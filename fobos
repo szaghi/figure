@@ -13,6 +13,7 @@ email      = stefano.zaghi@cnr.it
 # FUNDAL's fundal_mpih_object.F90 (the MPI handler, `use mpi`) is excluded by the templates: FIGURE has no MPI.
 # foresight (§6, K4: its printf-subset formatter and tick locators) joined after szaghi/foresight#2 (v0.6.2).
 # VecFor (§6: 3-D vector algebra, the 3-D plots' camera and picking rays) joined with #15 P13.
+# FiNeR (§6, K8: FIGURE's own INI, the Fortran core's window settings file) joined with #15 P18.
 [dependencies]
 deps_dir   = src/third_party
 PENF       = https://github.com/szaghi/PENF :: branch=master :: src=src/lib
@@ -22,6 +23,7 @@ StringiFor = https://github.com/szaghi/StringiFor :: branch=master :: src=src/li
 FUNDAL     = https://github.com/szaghi/FUNDAL :: branch=main :: src=src/lib
 foresight  = https://github.com/szaghi/foresight :: branch=master :: src=src/lib
 VecFor     = https://github.com/szaghi/VecFor :: branch=master :: src=src/lib
+FiNeR      = https://github.com/szaghi/FiNeR :: branch=master :: src=src/lib
 
 [modes]
 modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps

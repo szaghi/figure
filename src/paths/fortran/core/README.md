@@ -29,8 +29,8 @@ Windows, layout, clipping, scrolling (P18):
 - `figure_ui_window`: frames, windows and child windows, their rects, sizes, scrolling, moves and resizes, decorations,
   settings as ini text; `figure_ui_layout`: the layout cursor and the layout calls; `figure_ui_render`: the render
   helpers and the frame's draw data in Dear ImGui's order.
-  The windows' settings are gathered and applied (`ui_settings_gather`, `ui_settings_apply_all`), and saved through a
-  hook when a settings file is set; the file in FIGURE's own INI (K8) is written by FiNeR once FiNeR is a dependency.
+- `figure_ui_settings`: the windows' settings in FIGURE's own INI (K8), read and written by FiNeR to and from files and
+  strings, saved by the frame to the settings file when one is set (Dear ImGui's `io.IniFilename`).
 
 Widgets (P19), and the base of P22:
 - `figure_ui_widgets`: text items, separators, bullets, buttons; `figure_ui_widgets_basic` and `figure_ui_storage`:
