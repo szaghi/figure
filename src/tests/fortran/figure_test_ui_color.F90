@@ -10,22 +10,30 @@ module figure_test_ui_color_state
 !< NoSidePreview | PickerHueWheel | Float`, `NoInputs | NoAlpha` (no picker form: the right click's options popup, its
 !< two previews, the wheel picked there and stored), `NoInputs | InputHSV | AlphaBar | PickerHueBar | NoLabel` with a
 !< reference colour (`Current`, `Original`, a click on the original restoring it), `NoInputs | NoAlpha | PickerHueWheel
-!< | PickerNoRotate | AlphaPreviewHalf`, and `AlphaBar` with the input rows; colour edits as FIGURE builds them
+!< | PickerNoRotate | AlphaPreviewHalf`, `AlphaBar` with its three input rows (RGB, HSV, hexadecimal) and `Float |
+!< NoAlpha | PickerHueBar | DisplayRGB | DisplayHSV` with two (P11, from pure green); colour edits as FIGURE builds them
 !< (`ColorEdit3(NoInputs | NoLabel)`, the gradient editor's; `ColorEdit4(NoInputs | AlphaBar)`; `ColorEdit4(AlphaBar)`,
-!< `ig_color_edit`'s, with its input row), their swatches clicked to open the picker popup (its picker dragged, the popup
-!< closed by a click outside), the last one's options popup (a display picked, `Copy as..` and its popup). The mouse
-!< drags the saturation-value squares and triangles (inside, then outside: clamped, the closest point), the hue bars
-!< and wheels, the alpha bars, through grey and black (the hue and saturation kept).
+!< `ig_color_edit`'s, with its input row), their swatches clicked to open the picker popup (its picker, with the three
+!< rows, dragged, the popup closed by a click outside), the last one's options popup (HSV picked for the stored display,
+!< `Copy as..` and its popup). The mouse drags the saturation-value squares and triangles (inside, then outside:
+!< clamped, the closest point), the hue bars and wheels, the alpha bars, through grey and black (the hue and saturation
+!< kept); then the rows' drags: P11's HSV row (`DragFloat`, `%0.3f`), its value; its RGB row (`DragFloat`, the R/G/B
+!< markers), green dragged past 0, where the colour would turn black and lose its hue (`value_changed_fix_hue_wrap`
+!< keeps the hue and halves the value: P11 must never be black; pure green, as the hue 1/3 converts back exactly,
+!< where blue's 2/3 leaves a green residue that is not black); P5's RGB row (`DragInt`, `%3d`, the markers), green;
+!< its HSV row, the hue; the last edit's HSV row (`DragInt`, `H:%3d`, the letters), the saturation; a right click on a
+!< drag of P5 (the row's own options popup: the data type, `Copy as..`), closed by a click outside.
 !<
-!< The input rows are B's gap (figure_ui_widgets_color): laid out, not drawn. Each frame B reports where they are
-!< (`ui_color_gap`: the list, its vertex and index counts before them, their rect); a list holding a gap is compared
-!< with Dear ImGui's vertices and indices of the rows set apart (the indices after them shifted by their vertices,
-!< the command holding them longer by their indices) and the picture with the rows' rect (1 pixel around) masked.
-!< The mouse never rests on a swatch long enough for Dear ImGui's tooltip (not modelled: P22) nor drags one (drag and
-!< drop, not modelled). The last edit's colour keeps an `8` out of the `Copy as..` texts: that glyph (as `h` and `O`)
-!< lies at the left border of Dear ImGui's atlas texture (no padding column there) and inside B's, so the CPU
-!< renderer's bilinear sampling of its left edge differs by up to 34 levels on 3 pixels, an atlas layout residual
-!< unrelated to the colour widgets (the draw lists are identical).
+!< The hexadecimal rows are B's gap (figure_ui_widgets_color: an `InputText`, laid out, not drawn). Each frame B reports
+!< where they are (`ui_color_gap`: the list, its vertex and index counts before the row, its rect); a list holding a
+!< gap is compared with Dear ImGui's vertices and indices of the row set apart (the indices after them shifted by its
+!< vertices, the command holding it longer by its indices) and the picture with the row's rect (1 pixel around)
+!< masked. The RGB and HSV rows are compared as everything else. The mouse never rests on a swatch long enough for
+!< Dear ImGui's tooltip (not modelled: P22) nor drags one (drag and drop, not modelled). The characters are loaded in
+!< an order (`GLYPHS`: a `~` before the `8`) that keeps the digits off the left border of Dear ImGui's atlas texture: a
+!< glyph packed at x = 0 has no padding column on its left there (B's has one), so the CPU renderer's bilinear sampling
+!< of its left edge differs (by up to 35 levels on 3 pixels of each `8` the drags show in the natural order), an atlas
+!< layout residual unrelated to the colour widgets (the draw lists are identical).
 !<
 !< Compared on each frame: every widget's result and its colour bit for bit, the stored options
 !< (`io.ConfigColorEditFlags`), `IsPopupOpen`, the last item's queries and rect after each widget; after each frame's
@@ -50,7 +58,8 @@ use figure_cimgui_enums, only : ImGuiCond_FirstUseEver, ImGuiWindowFlags_NoDocki
                                 ImGuiColorEditFlags_NoSidePreview, ImGuiColorEditFlags_AlphaPreviewHalf,                &
                                 ImGuiColorEditFlags_AlphaBar, ImGuiColorEditFlags_Float, ImGuiColorEditFlags_PickerHueBar, &
                                 ImGuiColorEditFlags_PickerHueWheel, ImGuiColorEditFlags_PickerNoRotate,                 &
-                                ImGuiColorEditFlags_InputHSV, ImGuiColorEditFlags_DefaultOptions_
+                                ImGuiColorEditFlags_InputHSV, ImGuiColorEditFlags_DefaultOptions_,                      &
+                                ImGuiColorEditFlags_DisplayRGB, ImGuiColorEditFlags_DisplayHSV
 use figure_render, only : render_frame, render_texture
 use figure_render_cpu, only : cpu_renderer
 use figure_render_imgui, only : render_frame_from_imgui
@@ -200,11 +209,11 @@ endinterface
 
 integer(int32), parameter :: W = 800_int32           !< Display width [pixels].
 integer(int32), parameter :: H = 760_int32           !< Display height [pixels].
-integer(int32), parameter :: NF = 186_int32          !< Frames.
+integer(int32), parameter :: NF = 236_int32          !< Frames.
 integer(int32), parameter :: MAXREC = 64_int32       !< Item rects recorded.
 integer(int32), parameter :: MAXPAIR = 1024_int32    !< Texture rectangle pairs.
 integer(int32), parameter :: MAXLIST = 64_int32      !< Lists of a frame.
-integer(int32), parameter :: NW = 10_int32           !< Colour widgets.
+integer(int32), parameter :: NW = 11_int32           !< Colour widgets.
 real(c_float),  parameter :: TOL = 1.0e-3_c_float    !< Texel tolerance of the mapped texture coordinates.
 integer(int32), parameter :: PIX_THRESHOLD = 2_int32 !< A pixel differs when a channel differs by more.
 integer(int32), parameter :: OI_DISPLAY = 8_int32, OI_DT = 24_int32, OI_WANT_TEXT = 202_int32 !< ImGuiIO offsets.
@@ -212,13 +221,13 @@ integer(int32), parameter :: OI_RESIZE_EDGES = 101_int32, OI_MOVE_TITLE = 102_in
 integer(int32), parameter :: IO_SIZE = 3080_int32    !< sizeof(ImGuiIO).
 integer(int32), parameter :: NQ = 10_int32           !< Item queries compared.
 integer(int32), parameter :: ANY_POPUP = ior(ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyPopupLevel) !< Any popup.
-character(len=*), parameter :: GLYPHS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,;:!?''"#%&()*+-/<=>[]_' &
-                                        //'{|}~@$^' !< The characters the UI uses, loaded before the frames.
+character(len=*), parameter :: GLYPHS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234567~89 .,;:!?''"#%&()*+-/<=>[]_' &
+                                        //'{|}@$^' !< The characters the UI uses, loaded before the frames.
 character(len=*), parameter :: QNAME(NQ) = [character(len=20) :: 'hovered', 'active', 'activated', 'deactivated', &
                                             'deactivated-edit', 'edited', 'toggled-open', 'clicked', 'visible', &
                                             'focused'] !< The queries' names.
 character(len=*), parameter :: LABELS(NW) = [character(len=12) :: 'Bar##p1', 'Wheel##p2', '##p3', 'Opt##p4', 'In##p5', &
-                                             '##p6', 'Rot##p7', 'Stop##e1', 'Edit4##e2', 'Full##e3'] !< Widgets' labels.
+                                             '##p6', 'Rot##p7', 'Stop##e1', 'Edit4##e2', 'Full##e3', 'Wrap##p11'] !< Labels.
 integer(int32), parameter :: FLAGS(NW) = [ &
    ior(ior(ImGuiColorEditFlags_NoInputs, ImGuiColorEditFlags_AlphaBar), ImGuiColorEditFlags_PickerHueBar), &
    ior(ImGuiColorEditFlags_NoInputs, ImGuiColorEditFlags_PickerHueWheel), &
@@ -232,16 +241,21 @@ integer(int32), parameter :: FLAGS(NW) = [ &
        ImGuiColorEditFlags_PickerNoRotate), ImGuiColorEditFlags_AlphaPreviewHalf), &
    ior(ImGuiColorEditFlags_NoInputs, ImGuiColorEditFlags_NoLabel), &
    ior(ImGuiColorEditFlags_NoInputs, ImGuiColorEditFlags_AlphaBar), &
-   ImGuiColorEditFlags_AlphaBar] !< Widgets' flags.
+   ImGuiColorEditFlags_AlphaBar, &
+   ior(ior(ior(ior(ImGuiColorEditFlags_Float, ImGuiColorEditFlags_NoAlpha), ImGuiColorEditFlags_PickerHueBar), &
+       ImGuiColorEditFlags_DisplayRGB), ImGuiColorEditFlags_DisplayHSV)] !< Widgets' flags.
 real(c_float), parameter :: WIDTHS(NW) = [200.0_c_float, 170.0_c_float, 170.0_c_float, 170.0_c_float, 130.0_c_float, &
-                                          170.0_c_float, 140.0_c_float, 0.0_c_float, 0.0_c_float, 260.0_c_float] !< Widths.
-logical, parameter :: ABAR(NW) = [.true., .false., .true., .false., .true., .true., .false., .false., .true., .false.] !< Bars.
+                                          170.0_c_float, 140.0_c_float, 0.0_c_float, 0.0_c_float, 260.0_c_float, &
+                                          140.0_c_float] !< Widths.
+logical, parameter :: ABAR(NW) = [.true., .false., .true., .false., .true., .true., .false., .false., .true., .false., &
+                                  .false.] !< Alpha bars.
 real(c_float), parameter :: COL0(4, NW) = reshape([ &
    0.8_c_float, 0.3_c_float, 0.2_c_float, 0.7_c_float, 0.2_c_float, 0.6_c_float, 0.9_c_float, 1.0_c_float, &
    0.5_c_float, 0.5_c_float, 0.1_c_float, 0.4_c_float, 0.1_c_float, 0.9_c_float, 0.4_c_float, 1.0_c_float, &
    0.6_c_float, 0.2_c_float, 0.8_c_float, 0.5_c_float, 0.3_c_float, 0.7_c_float, 0.8_c_float, 0.9_c_float, &
    0.9_c_float, 0.9_c_float, 0.2_c_float, 1.0_c_float, 0.25_c_float, 0.5_c_float, 0.75_c_float, 1.0_c_float, &
-   0.9_c_float, 0.1_c_float, 0.5_c_float, 0.6_c_float, 0.3_c_float, 0.7_c_float, 0.3_c_float, 0.7_c_float], [4, 10]) !< Start.
+   0.9_c_float, 0.1_c_float, 0.5_c_float, 0.6_c_float, 0.3_c_float, 0.7_c_float, 0.3_c_float, 0.7_c_float, &
+   0.0_c_float, 0.4_c_float, 0.0_c_float, 1.0_c_float], [4, 11]) !< Start.
 
 type(app_object)           :: app               !< Application.
 type(ui_context), target   :: ctx               !< B's context.
@@ -290,6 +304,7 @@ integer(int32)             :: nopen_frames = 0_int32 !< Frames with a popup open
 integer(int32)             :: ncfg_changes = 0_int32 !< Frames the stored options changed (both agreeing).
 integer(int32)             :: last_cfg = 0_int32 !< The stored options, last frame.
 real(c_float)              :: geo(2, NW) = 0.0_c_float !< Each widget's top-left (B's), from its item rect.
+logical                    :: p11_black = .false. !< P11 black during or after its green's drag (the hue wrap not cancelled).
 ! the program's variables (Dear ImGui's: `_g`, B's: `_b`)
 real(c_float), target      :: col_g(4, NW)      !< Dear ImGui's colours.
 real(c_float)              :: col_b(4, NW)      !< B's colours.
@@ -299,8 +314,9 @@ real(c_float)              :: ref_b(4) = [0.6_c_float, 0.4_c_float, 0.5_c_float,
 contains
    subroutine run()
    !< The test.
-   integer(int32) :: f, s !< Frame, status.
-   logical        :: ok   !< Passed.
+   integer(int32) :: f, s   !< Frame, status.
+   logical        :: ok     !< Passed.
+   logical        :: wrapped !< P11's hue wrap cancelled.
 
    col_g = COL0
    col_b = COL0
@@ -346,14 +362,18 @@ contains
    do s = 1_int32, NQ
       write(output_unit, '(3A,I0)') 'figure_test_ui_color: query ', trim(QNAME(s)), ' true ', qtrue(s)
    enddo
-   write(output_unit, '(A,10(1X,I0))') 'figure_test_ui_color: frames changed per widget', nchanged
+   write(output_unit, '(A,11(1X,I0))') 'figure_test_ui_color: frames changed per widget', nchanged
    do s = 1_int32, NW
       write(output_unit, '(3A,4(1X,Z8.8))') 'figure_test_ui_color: final ', trim(LABELS(s)), ':', &
          transfer(col_b(:, s), [0_int32, 0_int32, 0_int32, 0_int32])
    enddo
+   ! the hue wrap: P11's green (its only component) dragged past 0 never made it black (the hue kept, the value halved)
+   wrapped = .not. p11_black .and. transfer(col_b(1, 11), 0_int32) == 0_int32 .and. &
+             transfer(col_b(3, 11), 0_int32) == 0_int32 .and. col_b(2, 11) > 0.0_c_float
+   write(output_unit, '(A,L1)') 'figure_test_ui_color: the hue wrap cancelled (P11 not black) ', wrapped
    ok = nfail == 0_int32 .and. nframes >= NF - 2_int32 .and. npix_bad == 0_int64 .and. nglyphv > 0_int64 .and. &
-        ngap_lists > 0_int64 .and. ngap_vtx > 0_int64 .and. all(nchanged(1:9) /= 0_int32) .and. nopen_frames > 20_int32 .and. &
-        ncfg_changes >= 2_int32
+        ngap_lists > 0_int64 .and. ngap_vtx > 0_int64 .and. all(nchanged /= 0_int32) .and. nopen_frames > 20_int32 .and. &
+        ncfg_changes >= 2_int32 .and. wrapped
    write(output_unit, '(A,I0)') 'figure_test_ui_color: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
    if (.not. ok) error stop 1
@@ -859,6 +879,32 @@ contains
    endif
    endsubroutine at_wheel
 
+   subroutine at_row(k, row, n, dx)
+   !< The mouse on a component's drag of an input row (the middle of its frame, moved by `dx`): a picker's row below its
+   !< saturation-value square (0 the first, RGB, 1 the second, HSV), or E3's row (`k` 10, `row` 0).
+   integer(int32), intent(in) :: k   !< Widget (a picker, or 10).
+   integer(int32), intent(in) :: row !< Row.
+   integer(int32), intent(in) :: n   !< Component, 1-based.
+   real(c_float),  intent(in) :: dx  !< Offset [pixels].
+   real(c_float)              :: rw, wi, x0, x1, y !< The row's width, the drags' widths, the drag's ends, the ordinate.
+   integer(int32)             :: c   !< Components.
+
+   c = merge(3_int32, 4_int32, iand(FLAGS(k), ImGuiColorEditFlags_NoAlpha) /= 0_int32)
+   if (k == 10_int32) then
+      rw = WIDTHS(k) - sq() - ctx%style%item_inner_spacing(1)
+      y = geo(2, k) + 0.5_c_float * sq()
+   else
+      rw = WIDTHS(k)
+      y = geo(2, k) + svs(k) + ctx%style%item_spacing(2) + real(row, c_float) * (sq() + ctx%style%item_spacing(2)) + &
+          0.5_c_float * sq()
+   endif
+   wi = rw - ctx%style%item_inner_spacing(1) * real(c - 1_int32, c_float)
+   x0 = geo(1, k) + aint(wi * real(n - 1_int32, c_float) / real(c, c_float)) + &
+        real(n - 1_int32, c_float) * ctx%style%item_inner_spacing(1)
+   x1 = geo(1, k) + aint(wi * real(n, c_float) / real(c, c_float)) + real(n - 1_int32, c_float) * ctx%style%item_inner_spacing(1)
+   call e_pos(0.5_c_float * (x0 + x1) + dx, y)
+   endsubroutine at_row
+
    subroutine e_pos(x, y)
    !< A mouse move to both.
    real(c_float), intent(in) :: x !< Abscissa.
@@ -1024,17 +1070,56 @@ contains
       call at_sv(1_int32, 0.6_c_float, 0.4_c_float)
    case (182)
       call e_pos(600.0_c_float, 700.0_c_float)
+   ! the input rows' drags: P11's HSV row (`Float`), its value; its RGB row (`Float`), green dragged past 0 to black (the
+   ! hue wrap cancelled); P5's RGB row (`Uint8`, the markers), green; its HSV row, the hue; E3's HSV row (`Uint8`, the
+   ! letters), the saturation; a right click on P5's red (the row's options popup), closed by a click outside
+   case (185)
+      call at_row(11_int32, 1_int32, 3_int32, 0.0_c_float)
+   case (187)
+      call at_row(11_int32, 1_int32, 3_int32, 12.0_c_float)
+   case (188)
+      call at_row(11_int32, 1_int32, 3_int32, 24.0_c_float)
+   case (192)
+      call at_row(11_int32, 0_int32, 2_int32, 0.0_c_float)
+   case (194)
+      call at_row(11_int32, 0_int32, 2_int32, -40.0_c_float)
+   case (195)
+      call at_row(11_int32, 0_int32, 2_int32, -90.0_c_float)
+   case (196)
+      call at_row(11_int32, 0_int32, 2_int32, -160.0_c_float)
+   case (200)
+      call at_row(5_int32, 0_int32, 2_int32, 0.0_c_float)
+   case (202)
+      call at_row(5_int32, 0_int32, 2_int32, 10.0_c_float)
+   case (203)
+      call at_row(5_int32, 0_int32, 2_int32, 25.0_c_float)
+   case (207)
+      call at_row(5_int32, 1_int32, 1_int32, 0.0_c_float)
+   case (209)
+      call at_row(5_int32, 1_int32, 1_int32, -8.0_c_float)
+   case (210)
+      call at_row(5_int32, 1_int32, 1_int32, -15.0_c_float)
+   case (214)
+      call at_row(10_int32, 0_int32, 2_int32, 0.0_c_float)
+   case (216)
+      call at_row(10_int32, 0_int32, 2_int32, -20.0_c_float)
+   case (217)
+      call at_row(10_int32, 0_int32, 2_int32, -30.0_c_float)
+   case (221)
+      call at_row(5_int32, 0_int32, 1_int32, 0.0_c_float)
+   case (228)
+      call e_pos(600.0_c_float, 700.0_c_float)
    endselect
    select case (f)
    case (5, 12, 19, 25, 32, 39, 44, 49, 54, 60, 65, 70, 75, 87, 91, 96, 101, 106, 111, 116, 121, 126, 131, 136, 146, 151, &
-         156, 161, 171, 177)
+         156, 161, 171, 177, 186, 193, 201, 208, 215, 229)
       call e_btn(0_int32, .true.)
    case (9, 16, 22, 29, 36, 41, 46, 51, 57, 62, 66, 72, 77, 88, 93, 97, 103, 108, 112, 117, 123, 127, 133, 138, 147, 152, &
-         157, 162, 174, 180)
+         157, 162, 174, 180, 189, 197, 204, 211, 218, 230)
       call e_btn(0_int32, .false.)
-   case (81, 141)
+   case (81, 141, 222)
       call e_btn(1_int32, .true.)
-   case (82, 142)
+   case (82, 142, 223)
       call e_btn(1_int32, .false.)
    endselect
    endsubroutine inject
@@ -1072,8 +1157,12 @@ contains
       call both_picker(7_int32)
    endif
    call both_end()
-   call both_window('Inputs', 10.0_c_float, 520.0_c_float, 390.0_c_float, 230.0_c_float, vg, vb)
-   if (vb) call both_picker(5_int32)
+   call both_window('Inputs', 10.0_c_float, 520.0_c_float, 580.0_c_float, 230.0_c_float, vg, vb)
+   if (vb) then
+      call both_picker(5_int32)
+      call both_same_line()
+      call both_picker(11_int32)
+   endif
    call both_end()
    call check_any_popup()
    cfg_g = transfer(io_raw(oi_cfg + 1:oi_cfg + 4), cfg_g)
@@ -1188,6 +1277,7 @@ contains
 
    call pressed(lab, rg, rb)
    if (rg .and. rb) nchanged(k) = nchanged(k) + 1_int32
+   if (k == 11_int32 .and. frame_now >= 192_int32 .and. all(col_b(1:3, k) == 0.0_c_float)) p11_black = .true.
    do j = 1_int32, 4_int32
       if (transfer(col_g(j, k), 0_int32) /= transfer(col_b(j, k), 0_int32)) then
          call fail('frame ' // itoa(frame_now) // ' ' // lab // ': component ' // itoa(j) // ' (Dear, B) ' // &

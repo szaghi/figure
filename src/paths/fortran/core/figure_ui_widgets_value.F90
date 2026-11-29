@@ -12,7 +12,8 @@ module figure_ui_widgets_value
 !<   `ui_slider_int2`/`3`/`4`, `ui_slider_angle`, `ui_vslider_float`, `ui_vslider_int`;
 !< - `ui_drag_scalar` (`DragScalar`), `ui_drag_scalar_n` (`DragScalarN`), generic as the sliders; the typed forms
 !<   `ui_drag_float`, `ui_drag_float2`/`3`/`4`, `ui_drag_int`, `ui_drag_int2`/`3`/`4`, `ui_drag_float_range2`,
-!<   `ui_drag_int_range2`.
+!<   `ui_drag_int_range2`; `ui_drag_scalar_marked` (`SetNextItemColorMarker` then `DragScalar`, `S32` or `Float`, the
+!<   bounds and format given: `ColorEdit4`'s rows, figure_ui_widgets_color).
 !<
 !< Each widget hashes its label (`GetID`), measures it, lays out its frame (the item width, or the given size of a
 !< vertical slider) and its label after it (`ItemSize`, `ItemAdd` with `ImGuiItemFlags_Inputable` unless `NoInput`),
@@ -70,7 +71,8 @@ public :: ui_slider_int, ui_slider_int2, ui_slider_int3, ui_slider_int4, ui_slid
 public :: ui_drag_scalar, ui_drag_scalar_n
 public :: ui_drag_float, ui_drag_float2, ui_drag_float3, ui_drag_float4
 public :: ui_drag_int, ui_drag_int2, ui_drag_int3, ui_drag_int4, ui_drag_float_range2, ui_drag_int_range2
-public :: UI_SLIDER_FLAGS_COLOR_MARKERS
+public :: ui_drag_scalar_marked
+public :: UI_SLIDER_FLAGS_COLOR_MARKERS, UI_DEFAULT_RGBA_COLOR_MARKERS
 
 integer(int32),   parameter :: UI_SLIDER_FLAGS_COLOR_MARKERS = 4096_int32 !< `ImGuiSliderFlags_ColorMarkers`.
 integer(int32),   parameter :: MODE_SLIDER = 1_int32                      !< A horizontal slider.
@@ -84,8 +86,8 @@ real(real32),     parameter :: IM_PI = 3.14159265358979323846_real32      !< `IM
 real(real32),     parameter :: TWO_PI = 2.0_real32 * IM_PI                !< `2 * IM_PI`, as C folds it.
 character(len=*), parameter :: MIXED_VALUE_LABEL = '-'                    !< `g.MixedValueLabel`.
 character(len=*), parameter :: ANGLE_FORMAT = '%.0f deg'                  !< `SliderAngle`'s default format.
-integer(c_int32_t), parameter :: MARKER_COLS(4) = [-15461136_c_int32_t, -15405036_c_int32_t, -1043436_c_int32_t, &
-                                                   -7566196_c_int32_t] !< `GDefaultRgbaColorMarkers` (R, G, B, A).
+integer(c_int32_t), parameter :: UI_DEFAULT_RGBA_COLOR_MARKERS(4) = &
+   [-15461136_c_int32_t, -15405036_c_int32_t, -1043436_c_int32_t, -7566196_c_int32_t] !< `GDefaultRgbaColorMarkers` (R, G, B, A).
 
 interface ui_slider_scalar
    !< `SliderScalar(label, data_type, p_data, p_min, p_max, format, flags)`: a slider; true when the value changed.
@@ -106,6 +108,13 @@ interface ui_drag_scalar
    !< `DragScalar(label, data_type, p_data, v_speed, p_min, p_max, format, flags)`: a drag; true when the value changed.
    module procedure drag_scalar_i32, drag_scalar_i64, drag_scalar_r32, drag_scalar_r64
 endinterface ui_drag_scalar
+
+interface ui_drag_scalar_marked
+   !< `SetNextItemColorMarker(marker)` then `DragScalar(label, data_type, p_data, v_speed, p_min, p_max, format, flags)`
+   !< of an `S32` or a `Float` value, its bounds and format given: the frame's component marker in the colour `marker`
+   !< (0: none), as `ColorEdit4`'s rows draw it.
+   module procedure drag_impl_i32, drag_impl_r32
+endinterface ui_drag_scalar_marked
 
 interface ui_drag_scalar_n
    !< `DragScalarN`: a drag per component, on a line, the label after them; true when a value changed.
@@ -375,7 +384,7 @@ contains
    call ui_push_id_int(ctx, i - 1_int32)
    if (i > 1_int32) call ui_same_line(ctx, 0.0_c_float, ctx%style%item_inner_spacing(1))
    marker = 0_c_int32_t
-   if (iand(flags, UI_SLIDER_FLAGS_COLOR_MARKERS) /= 0_int32) marker = MARKER_COLS(min(i, 4_int32))
+   if (iand(flags, UI_SLIDER_FLAGS_COLOR_MARKERS) /= 0_int32) marker = UI_DEFAULT_RGBA_COLOR_MARKERS(min(i, 4_int32))
    endsubroutine component_begin
 
    subroutine component_end(ctx)
