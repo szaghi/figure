@@ -29,6 +29,13 @@ module figure_ui_window
 !<   `ui_begin_child_id` (`BeginChild(ImGuiID, ...)`) / `ui_end_child`, `ui_set_next_window_pos` (condition, pivot),
 !<   `_size`, `_size_constraints`, `_content_size`, `_collapsed`, `_focus`, `_bg_alpha`, `_scroll`, `ui_set_window_pos`,
 !<   `ui_set_window_size`, `ui_set_window_collapsed` (by handle), `ui_push_clip_rect`/`ui_pop_clip_rect`.
+!< - Popups (P19, P22; opened and begun by figure_ui_popup): a window of the `Popup` flag pushed on the begin popup
+!<   stack, appearing when its popup ID changes (recycled windows), hidden a frame while its size is measured (an
+!<   auto-resized one's sizes reset), latched where it opened, then placed by `FindBestWindowPosForPopup`
+!<   (`ui_find_best_window_pos_for_popup_ex`: the `ImGuiPopupPositionPolicy` `Default`, `ComboBox`, `Tooltip`, within
+!<   `ui_get_popup_allowed_extent_rect`; a child menu beside its parent, not in a menu bar: P22); a click outside the
+!<   open popups closes them, a right click those over the hovered window; `ui_calc_window_next_auto_fit_size`
+!<   (`CalcWindowNextAutoFitSize`) for the combos.
 !< - Settings (K8): the windows' positions, sizes and collapsed states kept in memory as Dear ImGui's `[Window]`
 !<   entries and written to / read from text in Dear ImGui's ini format (`ui_settings_save`, `ui_settings_load`);
 !<   reading and writing that text to a file through FiNeR (src/third_party/FiNeR) is left to the application layer.
@@ -74,6 +81,7 @@ use figure_ui_context
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : ids_get_int, ids_get_str, ids_pop, ids_push_str, ids_reset
 use figure_ui_io, only : io_end_frame, io_mouse_pos_valid, io_new_frame, IO_MOUSE_BUTTONS
+use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiPopupFlags_AnyPopupLevel
 
 implicit none
 private
@@ -85,6 +93,8 @@ public :: ui_set_next_window_bg_alpha, ui_set_next_window_scroll
 public :: ui_set_window_pos, ui_set_window_size, ui_set_window_collapsed, ui_push_clip_rect, ui_pop_clip_rect
 public :: ui_calc_next_scroll, ui_window_scrollbar_rect
 public :: ui_settings_save, ui_settings_load
+public :: ui_find_best_window_pos_for_popup_ex, ui_get_popup_allowed_extent_rect, ui_calc_window_next_auto_fit_size
+public :: UI_POPUP_POLICY_DEFAULT, UI_POPUP_POLICY_COMBO_BOX, UI_POPUP_POLICY_TOOLTIP
 
 real(c_float), parameter :: RESIZE_FEEDBACK_TIMER = 0.04_c_float !< WINDOWS_RESIZE_FROM_EDGES_FEEDBACK_TIMER.
 real(c_float), parameter :: WHEEL_LOCK_TIMER = 0.70_c_float      !< WINDOWS_MOUSE_WHEEL_SCROLL_LOCK_TIMER.
@@ -94,6 +104,9 @@ integer(int32), parameter :: CONDS_ONCE = ior(ior(ImGuiCond_Once, ImGuiCond_Firs
                                                ImGuiCond_Appearing)
 integer(int32), parameter :: SETTINGS_FIRST = 8_int32           !< Settings entries of the first allocation.
 integer(int32), parameter :: NAME_LEN = 256_int32               !< Longest settings name kept.
+integer(int32), parameter :: UI_POPUP_POLICY_DEFAULT = 0_int32   !< ImGuiPopupPositionPolicy_Default.
+integer(int32), parameter :: UI_POPUP_POLICY_COMBO_BOX = 1_int32 !< ImGuiPopupPositionPolicy_ComboBox.
+integer(int32), parameter :: UI_POPUP_POLICY_TOOLTIP = 2_int32   !< ImGuiPopupPositionPolicy_Tooltip.
 
 contains
    ! frame
@@ -191,6 +204,7 @@ contains
          call ui_focus_top_most_window_under_one(ctx, 0_int32, 0_int32, UI_FOCUS_RESTORE_CHILD)
    endif
    ctx%n_stack = 0_int32
+   ctx%n_begin_popups = 0_int32
    ctx%n_item_flags = 1_int32
    ctx%item_flags_stack(1) = ImGuiItemFlags_Default_
    ctx%current_item_flags = ImGuiItemFlags_Default_
@@ -270,16 +284,22 @@ contains
    type(ui_context), intent(inout) :: ctx      !< Context.
    integer(int32)                  :: i        !< Counter.
    integer(int32)                  :: earliest !< Earliest button down.
+   integer(int32)                  :: modal    !< Top-most modal.
    logical                         :: avail    !< The mouse is Dear ImGui's.
+   logical                         :: clear    !< Hovering blocked by a modal.
 
    ctx%windows_border_hover_padding = im_max(im_max(ctx%style%touch_extra_padding(1), ctx%style%touch_extra_padding(2)), &
                                              ctx%style%window_border_hover_padding)
    call find_hovered_window(ctx, ctx%io%mouse_pos(1), ctx%io%mouse_pos(2), ctx%hovered_window, &
                             ctx%hovered_window_under_moving)
    ctx%hovered_window_before_clear = ctx%hovered_window
+   modal = ui_get_top_most_popup_modal(ctx)
+   clear = .false.
+   if (modal > 0_int32 .and. ctx%hovered_window > 0_int32) &
+      clear = .not. ui_is_window_within_begin_stack_of(ctx, ctx%windows(ctx%hovered_window)%root, modal)
    earliest = -1_int32
    do i = 0_int32, IO_MOUSE_BUTTONS - 1_int32
-      if (ctx%io%mouse_clicked(i)) ctx%mouse_down_owned(i) = ctx%hovered_window /= 0_int32
+      if (ctx%io%mouse_clicked(i)) ctx%mouse_down_owned(i) = ctx%hovered_window /= 0_int32 .or. ctx%n_open_popups > 0_int32
       if (ctx%io%mouse_down(i) .or. ctx%io%mouse_released(i)) then
          if (earliest == -1_int32) then
             earliest = i
@@ -290,7 +310,7 @@ contains
    enddo
    avail = earliest == -1_int32
    if (.not. avail) avail = ctx%mouse_down_owned(earliest)
-   if (.not. avail) then
+   if (.not. avail .or. clear) then
       ctx%hovered_window = 0_int32
       ctx%hovered_window_under_moving = 0_int32
    endif
@@ -389,7 +409,10 @@ contains
    type(ui_context), intent(inout) :: ctx  !< Context.
    integer(int32)                  :: hw   !< Hovered window.
    integer(int32)                  :: hr   !< Its root.
+   integer(int32)                  :: modal !< Top-most modal.
    real(c_float)                   :: tb(4) !< Root's title bar.
+   logical                         :: closed_popup !< The hovered root is a popup no longer open.
+   logical                         :: above !< The hovered window is above the modal.
 
    if (ctx%active_id /= 0_int32 .or. (ctx%hovered_id /= 0_int32 .and. .not. ctx%hovered_id_is_disabled)) return
    if (ctx%nav_window > 0_int32) then
@@ -397,7 +420,13 @@ contains
    endif
    hw = ctx%hovered_window
    if (ui_is_mouse_clicked(ctx, 0_int32, owner=UI_OWNER_NONE)) then
+      closed_popup = .false. ! a popup closed while clicking in its empty space: not focused (its parents kept open)
       if (hw /= 0_int32) then
+         hr = ctx%windows(hw)%root
+         if (iand(ctx%windows(hr)%flags, ImGuiWindowFlags_Popup) /= 0_int32) &
+            closed_popup = .not. ui_is_popup_open_id(ctx, ctx%windows(hr)%popup_id, ImGuiPopupFlags_AnyPopupLevel)
+      endif
+      if (hw /= 0_int32 .and. .not. closed_popup) then
          hr = ctx%windows(hw)%root
          call ui_start_mouse_moving_window(ctx, hw)
          if (iand(ctx%windows(hw)%bg_click_flags, BG_CLICK_MOVE) == 0_int32) then
@@ -411,8 +440,22 @@ contains
             ctx%moving_window = 0_int32
             ctx%active_id_disabled_id = ctx%hovered_id
          endif
-      elseif (ctx%nav_window /= 0_int32) then
+      elseif (hw == 0_int32 .and. ctx%nav_window /= 0_int32) then
          call ui_focus_window(ctx, 0_int32, UI_FOCUS_UNLESS_BELOW_MODAL)
+      endif
+   endif
+   ! the right button closes the popups above the hovered window (or the top-most modal), the focus restored under them
+   if (ctx%hovered_id == 0_int32 .and. ui_is_mouse_clicked(ctx, 1_int32, owner=UI_OWNER_NONE)) then
+      modal = ui_get_top_most_popup_modal(ctx)
+      above = .false.
+      if (hw /= 0_int32) then
+         above = modal == 0_int32
+         if (.not. above) above = ui_is_window_above(ctx, hw, modal)
+      endif
+      if (above) then
+         call ui_close_popups_over_window(ctx, hw, .true.)
+      else
+         call ui_close_popups_over_window(ctx, modal, .true.)
       endif
    endif
    endsubroutine update_mouse_moving_window_end_frame
@@ -1298,6 +1341,164 @@ contains
    enddo
    endfunction ui_calc_next_scroll
 
+   ! popups' placement
+
+   pure function ui_get_popup_allowed_extent_rect(ctx) result(r)
+   !< `GetPopupAllowedExtentRect(window)`: the main viewport's rect (not its work area) less the display safe area
+   !< padding (on an axis wider than twice the padding).
+   type(ui_context), intent(in) :: ctx  !< Context.
+   real(c_float)                :: r(4) !< Rect.
+   real(c_float)                :: p(2) !< Padding.
+
+   r = [0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2)]
+   p = ctx%style%display_safe_area_padding
+   if (r(3) - r(1) > p(1) * 2.0_c_float) then
+      r(1) = r(1) + p(1)
+      r(3) = r(3) - p(1)
+   endif
+   if (r(4) - r(2) > p(2) * 2.0_c_float) then
+      r(2) = r(2) + p(2)
+      r(4) = r(4) - p(2)
+   endif
+   endfunction ui_get_popup_allowed_extent_rect
+
+   function ui_find_best_window_pos_for_popup_ex(ref_pos, size, last_dir, r_outer, r_avoid, policy) result(pos)
+   !< `FindBestWindowPosForPopupEx(ref_pos, size, &last_dir, r_outer, r_avoid, policy)`: a position for a popup of
+   !< `size` in `r_outer` avoiding `r_avoid`, trying the last direction first (`UI_POPUP_POLICY_COMBO_BOX`: down, right,
+   !< left, up with a connecting edge; `UI_POPUP_POLICY_DEFAULT` and `UI_POPUP_POLICY_TOOLTIP`: right, down, up, left).
+   real(c_float),  intent(in)    :: ref_pos(2) !< Reference position.
+   real(c_float),  intent(in)    :: size(2)    !< Popup's size.
+   integer(int32), intent(inout) :: last_dir   !< Direction used last (`ImGuiDir`, -1: none); the one used.
+   real(c_float),  intent(in)    :: r_outer(4) !< Rect to stay within.
+   real(c_float),  intent(in)    :: r_avoid(4) !< Rect to avoid.
+   integer(int32), intent(in)    :: policy     !< `UI_POPUP_POLICY_*`.
+   real(c_float)                 :: pos(2)     !< Position.
+   integer(int32), parameter     :: ORDER_COMBO(0:3) = [ImGuiDir_Down, ImGuiDir_Right, ImGuiDir_Left, ImGuiDir_Up] !< ..
+   integer(int32), parameter     :: ORDER_DEFAULT(0:3) = [ImGuiDir_Right, ImGuiDir_Down, ImGuiDir_Up, ImGuiDir_Left] !< ..
+   real(c_float)                 :: base(2)    !< Reference position clamped.
+   real(c_float)                 :: avail_w    !< Width available.
+   real(c_float)                 :: avail_h    !< Height available.
+   real(c_float)                 :: ax         !< Avail's left or right bound.
+   real(c_float)                 :: ay         !< Avail's top or bottom bound.
+   integer(int32)                :: n          !< Counter.
+   integer(int32)                :: dir        !< Direction.
+
+   base(1) = im_clamp(ref_pos(1), r_outer(1), r_outer(3) - size(1))
+   base(2) = im_clamp(ref_pos(2), r_outer(2), r_outer(4) - size(2))
+   if (policy == UI_POPUP_POLICY_COMBO_BOX) then
+      do n = merge(-1_int32, 0_int32, last_dir /= ImGuiDir_None), 3_int32
+         if (n == -1_int32) then
+            dir = last_dir
+         else
+            dir = ORDER_COMBO(n)
+            if (dir == last_dir) cycle
+         endif
+         pos = 0.0_c_float
+         if (dir == ImGuiDir_Down) pos = [r_avoid(1), r_avoid(4)]
+         if (dir == ImGuiDir_Right) pos = [r_avoid(1), r_avoid(2) - size(2)]
+         if (dir == ImGuiDir_Left) pos = [r_avoid(3) - size(1), r_avoid(4)]
+         if (dir == ImGuiDir_Up) pos = [r_avoid(3) - size(1), r_avoid(2) - size(2)]
+         if (.not. (pos(1) >= r_outer(1) .and. pos(2) >= r_outer(2) .and. pos(1) + size(1) <= r_outer(3) .and. &
+                    pos(2) + size(2) <= r_outer(4))) cycle
+         last_dir = dir
+         return
+      enddo
+   endif
+   if (policy == UI_POPUP_POLICY_TOOLTIP .or. policy == UI_POPUP_POLICY_DEFAULT) then
+      do n = merge(-1_int32, 0_int32, last_dir /= ImGuiDir_None), 3_int32
+         if (n == -1_int32) then
+            dir = last_dir
+         else
+            dir = ORDER_DEFAULT(n)
+            if (dir == last_dir) cycle
+         endif
+         ax = r_outer(3) ! not merge() of reals (nvfortran -Munixlogical, see the scrollbars)
+         if (dir == ImGuiDir_Left) ax = r_avoid(1)
+         ay = r_outer(1)
+         if (dir == ImGuiDir_Right) ay = r_avoid(3)
+         avail_w = ax - ay
+         ax = r_outer(4)
+         if (dir == ImGuiDir_Up) ax = r_avoid(2)
+         ay = r_outer(2)
+         if (dir == ImGuiDir_Down) ay = r_avoid(4)
+         avail_h = ax - ay
+         if (avail_w < size(1) .and. (dir == ImGuiDir_Left .or. dir == ImGuiDir_Right)) cycle
+         if (avail_h < size(2) .and. (dir == ImGuiDir_Up .or. dir == ImGuiDir_Down)) cycle
+         if (dir == ImGuiDir_Left) then
+            pos(1) = r_avoid(1) - size(1)
+         elseif (dir == ImGuiDir_Right) then
+            pos(1) = r_avoid(3)
+         else
+            pos(1) = base(1)
+         endif
+         if (dir == ImGuiDir_Up) then
+            pos(2) = r_avoid(2) - size(2)
+         elseif (dir == ImGuiDir_Down) then
+            pos(2) = r_avoid(4)
+         else
+            pos(2) = base(2)
+         endif
+         pos(1) = im_max(pos(1), r_outer(1))
+         pos(2) = im_max(pos(2), r_outer(2))
+         last_dir = dir
+         return
+      enddo
+   endif
+   ! not enough room: the tooltip off the cursor, else within the display
+   last_dir = ImGuiDir_None
+   if (policy == UI_POPUP_POLICY_TOOLTIP) then
+      pos = ref_pos + 2.0_c_float
+      return
+   endif
+   pos(1) = im_max(im_min(ref_pos(1) + size(1), r_outer(3)) - size(1), r_outer(1))
+   pos(2) = im_max(im_min(ref_pos(2) + size(2), r_outer(4)) - size(2), r_outer(2))
+   endfunction ui_find_best_window_pos_for_popup_ex
+
+   function find_best_window_pos_for_popup(ctx, w) result(pos)
+   !< `FindBestWindowPosForPopup(window)`: a child menu beside its parent menu (not in a menu bar: P22), a popup near
+   !< where it opened (the tooltips' placement is P22's).
+   type(ui_context), intent(inout) :: ctx        !< Context.
+   integer(int32),   intent(in)    :: w          !< Popup window.
+   real(c_float)                   :: pos(2)     !< Position.
+   real(c_float)                   :: r_outer(4) !< Rect allowed.
+   real(c_float)                   :: r_avoid(4) !< Rect avoided.
+   real(c_float)                   :: overlap    !< Overlap with the parent menu.
+   integer(int32)                  :: p          !< Parent.
+
+   r_outer = ui_get_popup_allowed_extent_rect(ctx)
+   associate(win => ctx%windows(w))
+   if (iand(win%flags, ImGuiWindowFlags_ChildMenu) /= 0_int32) then
+      p = win%parent
+      overlap = ctx%style%item_inner_spacing(1)
+      r_avoid = [ctx%windows(p)%pos(1) + overlap, -FLT_MAX, &
+                 ctx%windows(p)%pos(1) + ctx%windows(p)%size(1) - overlap - ctx%windows(p)%scrollbar_sizes(1), FLT_MAX]
+      pos = ui_find_best_window_pos_for_popup_ex(win%pos, win%size, win%auto_pos_last_direction, r_outer, r_avoid, &
+                                                  UI_POPUP_POLICY_DEFAULT)
+   else
+      r_avoid = [win%pos(1), win%pos(2), win%pos(1), win%pos(2)]
+      pos = ui_find_best_window_pos_for_popup_ex(win%pos, win%size, win%auto_pos_last_direction, r_outer, r_avoid, &
+                                                  UI_POPUP_POLICY_DEFAULT)
+   endif
+   endassociate
+   endfunction find_best_window_pos_for_popup
+
+   function ui_calc_window_next_auto_fit_size(ctx, w) result(s)
+   !< `CalcWindowNextAutoFitSize(window)`: the size a window would fit to with last frame's contents, after the next
+   !< window's constraints.
+   type(ui_context), intent(in) :: ctx      !< Context.
+   integer(int32),   intent(in) :: w        !< Window.
+   real(c_float)                :: s(2)     !< Size.
+   real(c_float)                :: cur(2)   !< Contents size.
+   real(c_float)                :: ideal(2) !< Ideal contents size.
+   real(c_float)                :: fit(2)   !< Size fitted.
+
+   cur = ctx%windows(w)%content_size
+   ideal = ctx%windows(w)%content_size_ideal
+   call calc_window_content_sizes(ctx%windows(w), cur, ideal)
+   fit = calc_window_auto_fit_size(ctx, w, ideal(1), ideal(2), 3_int32)
+   s = calc_window_size_after_constraint(ctx, w, fit(1), fit(2))
+   endfunction ui_calc_window_next_auto_fit_size
+
    function ui_window_scrollbar_rect(ctx, w, axis) result(r)
    !< `GetWindowScrollbarRect(window, axis)` (axis 1 x, 2 y).
    type(ui_context), intent(in) :: ctx  !< Context.
@@ -1608,6 +1809,9 @@ contains
    logical         :: highlight       !< Title bar highlighted.
    real(real64)    :: hx              !< Cursor start x in double.
    real(real64)    :: hy              !< Cursor start y in double.
+   integer(int32)  :: pr              !< Level of the popup begun (1-based).
+   logical         :: after_hidden    !< Appearing after a frame hidden to measure its size.
+   type(ui_popup_data) :: pd          !< The popup begun.
 
    fl = 0_int32
    if (present(flags)) fl = flags
@@ -1622,6 +1826,11 @@ contains
    first_begin = ctx%windows(w)%last_frame_active /= frame
    ctx%windows(w)%is_fallback_window = ctx%n_stack == 0_int32 .and. ctx%within_frame_scope_with_implicit_window
    just_activated = ctx%windows(w)%last_frame_active < frame - 1_int32
+   if (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32 .and. ctx%n_open_popups > ctx%n_begin_popups) then
+      pr = ctx%n_begin_popups + 1_int32 ! popups recycle their windows: activated when the popup ID changed
+      if (ctx%windows(w)%popup_id /= ctx%open_popups(pr)%popup_id .or. ctx%open_popups(pr)%window /= w) &
+         just_activated = .true.
+   endif
    if (first_begin) then
       call ui_update_window_in_focus_order_list(ctx, w, just_created, fl)
       associate(win => ctx%windows(w))
@@ -1659,6 +1868,19 @@ contains
    if (first_begin) then
       call ui_update_window_parent_and_root_links(ctx, w, fl, parent)
       ctx%windows(w)%parent_in_begin_stack = parent_in_stack
+   endif
+   ! the popup stacks: the open popup's window, pushed on the begin stack
+   if (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32) then
+      pd = ui_popup_data()
+      if (ctx%n_open_popups > ctx%n_begin_popups) then
+         pr = ctx%n_begin_popups + 1_int32
+         ctx%open_popups(pr)%window = w
+         if (parent_in_stack > 0_int32) &
+            ctx%open_popups(pr)%parent_nav_layer = ctx%windows(parent_in_stack)%nav_layer_current
+         pd = ctx%open_popups(pr)
+      endif
+      call ui_push_popup_data(ctx%begin_popups, ctx%n_begin_popups, pd)
+      ctx%windows(w)%popup_id = pd%popup_id
    endif
    ! SetNextWindow*()
    pos_set = .false.
@@ -1715,10 +1937,26 @@ contains
       win%dl_window = w
       if (just_activated .and. .not. just_created .and. win%name /= name) win%name = name
       call calc_window_content_sizes(win, win%content_size, win%content_size_ideal)
+      after_hidden = win%hidden_frames_cannot_skip > 0_int32
       if (win%hidden_frames_can_skip > 0_int32) win%hidden_frames_can_skip = win%hidden_frames_can_skip - 1_int32
       if (win%hidden_frames_cannot_skip > 0_int32) win%hidden_frames_cannot_skip = win%hidden_frames_cannot_skip - 1_int32
       if (win%hidden_frames_render_only > 0_int32) win%hidden_frames_render_only = win%hidden_frames_render_only - 1_int32
       if (just_created .and. (.not. size_x_set .or. .not. size_y_set)) win%hidden_frames_cannot_skip = 1_int32
+      if (just_activated .and. iand(fl, ior(ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip)) /= 0_int32) then
+         win%hidden_frames_cannot_skip = 1_int32 ! hidden while measured (recycled), its sizes reset
+         if (iand(fl, ImGuiWindowFlags_AlwaysAutoResize) /= 0_int32) then
+            if (.not. size_x_set) then
+               win%size(1) = 0.0_c_float
+               win%size_full(1) = 0.0_c_float
+            endif
+            if (.not. size_y_set) then
+               win%size(2) = 0.0_c_float
+               win%size_full(2) = 0.0_c_float
+            endif
+            win%content_size = 0.0_c_float
+            win%content_size_ideal = 0.0_c_float
+         endif
+      endif
       endassociate
       ! the current window (SetCurrentWindow): the font size is the context's
       ctx%current_window = w
@@ -1824,7 +2062,13 @@ contains
          win%size = win%size_full
       endif
       endassociate
-      ! position
+      ! position: a popup latches where it opened, placed once its size is known
+      if (just_activated) then
+         ctx%windows(w)%auto_pos_last_direction = ImGuiDir_None
+         if (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32 .and. iand(fl, ImGuiWindowFlags_Modal) == 0_int32 .and. &
+             .not. pos_set .and. ctx%n_begin_popups > 0_int32) &
+            ctx%windows(w)%pos = ctx%begin_popups(ctx%n_begin_popups)%open_popup_pos
+      endif
       if (is_child) then
          call push_child(ctx, parent, w)
          if (iand(fl, ImGuiWindowFlags_Popup) == 0_int32 .and. .not. pos_set) ctx%windows(w)%pos = ctx%windows(parent)%cursor_pos
@@ -1837,6 +2081,10 @@ contains
          endassociate
          call ui_set_window_pos(ctx, w, sz(1), sz(2), 0_int32)
          if (ctx%windows(w)%hidden_frames_cannot_skip /= 0_int32) ctx%windows(w)%set_pos_val = sfc ! kept while hidden (#9568)
+      elseif (iand(fl, ImGuiWindowFlags_ChildMenu) /= 0_int32) then
+         ctx%windows(w)%pos = find_best_window_pos_for_popup(ctx, w)
+      elseif (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32 .and. .not. pos_set .and. after_hidden) then
+         ctx%windows(w)%pos = find_best_window_pos_for_popup(ctx, w)
       endif
       vp = [0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2)]
       vis_pad(1) = im_max(ctx%style%display_window_padding(1), ctx%style%display_safe_area_padding(1))
@@ -2531,6 +2779,8 @@ contains
    ctx%last_item_status = ctx%stack_item(3, ctx%n_stack)
    ctx%last_item_rect = ctx%stack_item_rect(:, ctx%n_stack)
    ctx%last_item_nav_rect = ctx%last_item_rect
+   if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .and. ctx%n_begin_popups > 0_int32) &
+      ctx%n_begin_popups = ctx%n_begin_popups - 1_int32
    ctx%n_stack = ctx%n_stack - 1_int32
    ctx%current_window = 0_int32
    if (ctx%n_stack > 0_int32) ctx%current_window = ctx%stack(ctx%n_stack)

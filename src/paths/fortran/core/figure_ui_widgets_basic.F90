@@ -36,11 +36,12 @@ module figure_ui_widgets_basic
 !< `NavLeftJumpsToParent`, `SelectOnNav`), multi-selection (P21), tables (`SpanAllColumns` in a table,
 !< `LabelSpanAllColumns`), the tree lines (`ImGuiTreeNodeFlags_DrawLines*`, `Style.TreeLinesFlags`: FIGURE's style
 !< draws none), drag and drop (a tree node opened by a payload held over it, a colour button as a drag source), the
-!< colour button's tooltip and the popups a `Selectable` closes (P22), logging. All act on the context's current window
-!< and return at once when it skips its items.
+!< colour button's tooltip (P22), logging; a `Selectable` pressed in a popup closes it (`CloseCurrentPopup`). All act
+!< on the context's current window and return at once when it skips its items.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t, c_long_long, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
+use figure_cimgui_enums, only : ImGuiWindowFlags_Popup, ImGuiSelectableFlags_NoAutoClosePopups, ImGuiItemFlags_AutoClosePopups
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_Border, ImGuiCol_BorderShadow,        &
                                 ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered, ImGuiCol_FrameBgActive, ImGuiCol_CheckMark, &
                                 ImGuiCol_CheckboxSelectedBg, ImGuiCol_Button, ImGuiCol_ButtonHovered,                 &
@@ -449,6 +450,7 @@ contains
          ctx%nav_id = id
          ctx%nav_layer = ctx%windows(w)%nav_layer_current
          ctx%windows(w)%nav_last_ids(ctx%nav_layer) = id
+         ctx%windows(w)%nav_rect_rel(:, ctx%nav_layer) = ui_window_rect_abs_to_rel(ctx%windows(w), bb)
          if (ctx%config_nav_cursor_visible_auto) ctx%nav_cursor_visible = .false.
       endif
    endif
@@ -467,6 +469,10 @@ contains
    if (ctx%nav_id == id) call ui_render_nav_cursor(ctx, bb, id, UI_NAV_CURSOR_COMPACT, ctx%style%selectable_rounding)
    call ui_render_text_clipped(ctx, pos, [im_min(pos(1) + sz(1), ctx%windows(w)%work_rect(3)), pos(2) + sz(2)], &
                                label(1:n), ls, ctx%style%selectable_text_align, bb)
+   ! a press closes the popup it is in (unless asked not to)
+   if (pressed .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .and. &
+       iand(f, ImGuiSelectableFlags_NoAutoClosePopups) == 0_int32 .and. &
+       iand(ctx%last_item_flags, ImGuiItemFlags_AutoClosePopups) /= 0_int32) call ui_close_current_popup(ctx)
    if (dis_item .and. .not. dis_glob) call ui_end_disabled(ctx)
    endfunction ui_selectable
 

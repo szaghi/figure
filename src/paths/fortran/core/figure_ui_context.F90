@@ -25,7 +25,13 @@ module figure_ui_context
 !< figure_ui_window adds the windows (`Begin`, `End`, children, sizes, scrolling, resizing, moving, settings) and the
 !< frame (`NewFrame`, `EndFrame`); figure_ui_layout the layout calls.
 !<
-!< Not modelled (Dear ImGui's paths that FIGURE's use of P17-P18 does not reach): docking, multi-viewports, popups,
+!< P19-P22 add the popup stacks (`open_popups`, Dear ImGui's `OpenPopupStack`; `begin_popups`, `BeginPopupStack`) and
+!< closing popups (`IsPopupOpen(id)`, `ClosePopupsOverWindow`, `ClosePopupToLevel`, `CloseCurrentPopup`,
+!< `GetTopMostPopupModal`): `FocusWindow` closes the popups over the window it focuses; the focused item's rect per
+!< window (`NavRectRel`, relative to the cursor start) and the navigation init's result rect, as the list clipper and
+!< `SetItemDefaultFocus` need them (figure_ui_popup, figure_ui_clipper).
+!<
+!< Not modelled (Dear ImGui's paths that FIGURE's use of P17-P18 does not reach): docking, multi-viewports, modals,
 !< tooltips and menus (P22), tables and columns (P21), keyboard and gamepad navigation moves (P23: the navigation's
 !< focused ID follows the mouse paths only), drag and drop, the hover delays, the debug tools.
 !<
@@ -67,11 +73,12 @@ use figure_ui_atlas, only : font_atlas
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared
 use figure_ui_font, only : text_size_font => text_size
 use figure_ui_storage, only : ui_storage, storage_move
+use figure_cimgui_enums, only : ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyPopupLevel, ImGuiWindowFlags_MenuBar
 
 implicit none
 private
 ! types
-public :: ui_context, ui_window, ui_group_data, ui_calc_text_size_fn
+public :: ui_context, ui_window, ui_group_data, ui_calc_text_size_fn, ui_popup_data
 ! constants
 public :: FLT_MAX, UI_OWNER_ANY, UI_OWNER_NONE
 public :: UI_ISF_HOVERED_RECT, UI_ISF_HAS_DEACTIVATED, UI_ISF_DEACTIVATED, UI_ISF_HOVERED_WINDOW, UI_ISF_VISIBLE
@@ -110,6 +117,9 @@ public :: ui_is_item_clicked, ui_is_item_toggled_open, ui_is_item_toggled_select
 public :: ui_is_mouse_double_clicked, ui_is_any_item_hovered, ui_is_any_item_active
 public :: ui_mark_item_edited, ui_is_item_activated, ui_is_item_deactivated, ui_is_item_deactivated_after_edit
 public :: ui_is_item_edited, ui_is_item_focused, ui_is_item_visible
+! popups (the stacks and closing them: focusing a window closes the popups over it)
+public :: ui_is_popup_open_id, ui_get_top_most_popup_modal, ui_close_popups_over_window, ui_close_popup_to_level
+public :: ui_close_current_popup, ui_window_rect_abs_to_rel, ui_push_popup_data
 
 real(c_float),  parameter :: FLT_MAX = huge(1.0_c_float) !< FLT_MAX.
 integer(int32), parameter :: UI_OWNER_ANY = 0_int32      !< ImGuiKeyOwner_Any.
@@ -163,6 +173,18 @@ abstract interface
    real(c_float)                :: text_size(2) !< Width and height [pixels].
    endfunction ui_calc_text_size_fn
 endinterface
+
+type :: ui_popup_data
+   !< A popup open or begun (Dear ImGui's `ImGuiPopupData`).
+   integer(int32) :: popup_id = 0_int32               !< PopupId.
+   integer(int32) :: window = 0_int32                 !< Window (0: not begun yet since opened).
+   integer(int32) :: restore_nav_window = 0_int32     !< RestoreNavWindow: the window focused when it opened.
+   integer(int32) :: parent_nav_layer = -1_int32      !< ParentNavLayer.
+   integer(int32) :: open_frame_count = -1_int32      !< OpenFrameCount.
+   integer(int32) :: open_parent_id = 0_int32         !< OpenParentId: the ID stack's top where it opened.
+   real(c_float)  :: open_popup_pos(2) = 0.0_c_float  !< OpenPopupPos: where it appears (the mouse, + 1 in x).
+   real(c_float)  :: open_mouse_pos(2) = 0.0_c_float  !< OpenMousePos.
+endtype ui_popup_data
 
 type :: ui_window
    !< A window (Dear ImGui's `ImGuiWindow` with its `DC`, `ImGuiWindowTempData`), the parts the logic needs.
@@ -287,6 +309,11 @@ type :: ui_window
    integer(int32)  :: n_text_wrap_pos = 0_int32            !< Wrap positions stacked.
    integer(int32)  :: tree_depth = 0_int32                 !< DC.TreeDepth: tree nodes pushed.
    type(ui_storage) :: state_storage                       !< StateStorage: tree nodes' open states, by ID.
+   ! popups (P19, P22: figure_ui_popup)
+   integer(int32)  :: popup_id = 0_int32                   !< PopupId: the popup it was last begun as.
+   integer(int32)  :: auto_pos_last_direction = -1_int32   !< AutoPosLastDirection (`ImGuiDir`, -1: none).
+   real(c_float)   :: nav_rect_rel(4, 0:1) = 0.0_c_float   !< NavRectRel: the focused item's rect per navigation layer,
+                                                           !< relative to `cursor_start_pos`.
    ! drawing
    type(ui_draw_list) :: draw_list                         !< Its draw list (`DrawListInst`).
    integer(int32)  :: dl_window = 0_int32                  !< Window whose list it draws into (`DrawList`: its own,
@@ -485,6 +512,13 @@ type :: ui_context
    real(c_float)   :: drag_speed_default_ratio = 1.0_c_float / 100.0_c_float !< DragSpeedDefaultRatio.
    real(c_float)   :: slider_grab_click_offset = 0.0_c_float !< SliderGrabClickOffset [pixels].
    integer(int64)  :: active_id_value_on_activation = 0_int64 !< ActiveIdValueOnActivation's bytes (up to 8).
+   ! popups (P19, P22: figure_ui_popup)
+   type(ui_popup_data), allocatable :: open_popups(:)      !< OpenPopupStack: the popups open, by level.
+   integer(int32)  :: n_open_popups = 0_int32              !< Popups open.
+   type(ui_popup_data), allocatable :: begin_popups(:)     !< BeginPopupStack: the popups begun, by level.
+   integer(int32)  :: n_begin_popups = 0_int32             !< Popups begun.
+   integer(int32)  :: begin_combo_depth = 0_int32          !< BeginComboDepth.
+   real(c_float)   :: nav_init_result_rect(4) = 0.0_c_float !< NavInitResult.RectRel.
 endtype ui_context
 
 contains
@@ -888,6 +922,8 @@ contains
    to%n_text_wrap_pos = from%n_text_wrap_pos ; to%dl_window = from%dl_window
    to%draw_list = from%draw_list
    to%tree_depth = from%tree_depth
+   to%popup_id = from%popup_id ; to%auto_pos_last_direction = from%auto_pos_last_direction
+   to%nav_rect_rel = from%nav_rect_rel
    call storage_move(from%state_storage, to%state_storage)
    endsubroutine move_window
 
@@ -1424,6 +1460,8 @@ contains
    ctx%nav_id = id
    ctx%nav_layer = layer
    ctx%windows(w)%nav_last_ids(layer) = id
+   if (ctx%last_item_id == id) ctx%windows(w)%nav_rect_rel(:, layer) = ui_window_rect_abs_to_rel(ctx%windows(w), &
+                                                                                                ctx%last_item_nav_rect)
    if (id == ctx%active_id_is_alive) ctx%nav_id_is_alive = .true.
    if (ctx%config_nav_cursor_visible_auto) ctx%nav_cursor_visible = .false.
    endsubroutine ui_set_focus_id
@@ -1444,6 +1482,7 @@ contains
    if (init) then
       ctx%nav_id = 0_int32
       ctx%windows(ctx%nav_window)%nav_last_ids(ctx%nav_layer) = 0_int32
+      ctx%windows(ctx%nav_window)%nav_rect_rel(:, ctx%nav_layer) = 0.0_c_float
       ctx%nav_init_request = .true.
       ctx%nav_init_result_id = 0_int32
       ctx%nav_any_request = .true.
@@ -1461,6 +1500,7 @@ contains
       if (ctx%nav_id /= ctx%nav_init_result_id) ctx%nav_just_moved_to_id = ctx%nav_init_result_id
       ctx%nav_id = ctx%nav_init_result_id
       ctx%windows(ctx%nav_window)%nav_last_ids(ctx%nav_layer) = ctx%nav_init_result_id
+      ctx%windows(ctx%nav_window)%nav_rect_rel(:, ctx%nav_layer) = ctx%nav_init_result_rect
    endif
    ctx%nav_init_request = .false.
    ctx%nav_init_result_id = 0_int32
@@ -1468,8 +1508,8 @@ contains
    ctx%nav_id_is_alive = .false.
    endsubroutine ui_nav_init_request_apply_result
 
-   subroutine ui_focus_window(ctx, w, flags)
-   !< `FocusWindow(window, flags)`: focus a window (0: none), bring its root to the front.
+   recursive subroutine ui_focus_window(ctx, w, flags)
+   !< `FocusWindow(window, flags)`: focus a window (0: none), bring its root to the front, close the popups over it.
    type(ui_context), intent(inout)        :: ctx   !< Context.
    integer(int32),   intent(in)           :: w     !< Window (0: none).
    integer(int32),   intent(in), optional :: flags !< ImGuiFocusRequestFlags.
@@ -1480,7 +1520,7 @@ contains
    f = 0_int32
    if (present(flags)) f = flags
    win = w
-   ! modals: none in P18 (FindBlockingModal finds none)
+   ! modals: none (FindBlockingModal finds none: `BeginPopupModal` is P22's)
    if (iand(f, UI_FOCUS_RESTORE_CHILD) /= 0_int32 .and. win > 0_int32) then
       if (ctx%windows(win)%nav_last_child > 0_int32) then
          if (ctx%windows(ctx%windows(win)%nav_last_child)%was_active) win = ctx%windows(win)%nav_last_child
@@ -1492,6 +1532,7 @@ contains
       if (win > 0_int32) ctx%nav_id = ctx%windows(win)%nav_last_ids(0)
       ctx%nav_layer = UI_LAYER_MAIN
       ctx%nav_id_is_alive = .false.
+      call ui_close_popups_over_window(ctx, win, .false.)
    endif
    front = 0_int32
    if (win > 0_int32) front = ctx%windows(win)%root
@@ -1506,7 +1547,7 @@ contains
             ImGuiWindowFlags_NoBringToFrontOnFocus) == 0_int32) call ui_bring_window_to_display_front(ctx, front)
    endsubroutine ui_focus_window
 
-   subroutine ui_focus_top_most_window_under_one(ctx, under, ignore, flags)
+   recursive subroutine ui_focus_top_most_window_under_one(ctx, under, ignore, flags)
    !< `FocusTopMostWindowUnderOne(under_this_window, ignore_window, NULL, flags)`.
    type(ui_context), intent(inout) :: ctx    !< Context.
    integer(int32),   intent(in)    :: under  !< Window to start under (0: the top).
@@ -1734,7 +1775,10 @@ contains
    if (ctx%nav_init_request .and. ctx%nav_layer == ctx%windows(w)%nav_layer_current .and. &
        iand(fl, ImGuiItemFlags_Disabled) == 0_int32) then
       candidate = iand(fl, ImGuiItemFlags_NoNavDefaultFocus) == 0_int32
-      if (candidate .or. ctx%nav_init_result_id == 0_int32) ctx%nav_init_result_id = id
+      if (candidate .or. ctx%nav_init_result_id == 0_int32) then ! NavApplyItemToResult
+         ctx%nav_init_result_id = id
+         ctx%nav_init_result_rect = ui_window_rect_abs_to_rel(ctx%windows(w), ctx%last_item_nav_rect)
+      endif
       if (candidate) then
          ctx%nav_init_request = .false.
          ctx%nav_any_request = .false.
@@ -1744,6 +1788,8 @@ contains
       if (ctx%nav_window /= w) call ui_set_nav_window(ctx, w)
       ctx%nav_layer = ctx%windows(w)%nav_layer_current
       ctx%nav_id_is_alive = .true.
+      ctx%windows(w)%nav_rect_rel(:, ctx%windows(w)%nav_layer_current) = &
+         ui_window_rect_abs_to_rel(ctx%windows(w), ctx%last_item_nav_rect)
    endif
    endsubroutine nav_process_item
 
@@ -2407,4 +2453,168 @@ contains
 
    yes = iand(ctx%last_item_status, UI_ISF_VISIBLE) /= 0_int32
    endfunction ui_is_item_visible
+
+   ! popups: the stacks and closing them (P19, P22; opening and beginning them is figure_ui_popup's)
+
+   pure function ui_window_rect_abs_to_rel(win, r) result(rel)
+   !< `WindowRectAbsToRel(window, r)`: a rect relative to the window's `cursor_start_pos`.
+   type(ui_window), intent(in) :: win    !< Window.
+   real(c_float),   intent(in) :: r(4)   !< Rect, absolute.
+   real(c_float)               :: rel(4) !< Rect, relative.
+
+   rel = [r(1) - win%cursor_start_pos(1), r(2) - win%cursor_start_pos(2), r(3) - win%cursor_start_pos(1), &
+          r(4) - win%cursor_start_pos(2)]
+   endfunction ui_window_rect_abs_to_rel
+
+   pure function ui_is_popup_open_id(ctx, id, popup_flags) result(is_open)
+   !< `IsPopupOpen(id, popup_flags)`: the popup open at the current level of the begin stack (`AnyPopupLevel`: at any
+   !< level; `AnyPopupId`: any popup, `id` 0).
+   type(ui_context), intent(in)           :: ctx         !< Context.
+   integer(int32),   intent(in)           :: id          !< Popup ID.
+   integer(int32),   intent(in), optional :: popup_flags !< `ImGuiPopupFlags` (`AnyPopupId`, `AnyPopupLevel`).
+   logical                                :: is_open     !< Open.
+   integer(int32)                         :: f           !< Flags.
+   integer(int32)                         :: i           !< Counter.
+
+   f = 0_int32
+   if (present(popup_flags)) f = popup_flags
+   if (iand(f, ImGuiPopupFlags_AnyPopupId) /= 0_int32) then
+      if (iand(f, ImGuiPopupFlags_AnyPopupLevel) /= 0_int32) then
+         is_open = ctx%n_open_popups > 0_int32
+      else
+         is_open = ctx%n_open_popups > ctx%n_begin_popups
+      endif
+   elseif (iand(f, ImGuiPopupFlags_AnyPopupLevel) /= 0_int32) then
+      is_open = .false.
+      do i = 1_int32, ctx%n_open_popups
+         if (ctx%open_popups(i)%popup_id == id) then
+            is_open = .true.
+            return
+         endif
+      enddo
+   else
+      is_open = .false.
+      if (ctx%n_open_popups > ctx%n_begin_popups) is_open = ctx%open_popups(ctx%n_begin_popups + 1_int32)%popup_id == id
+   endif
+   endfunction ui_is_popup_open_id
+
+   pure function ui_get_top_most_popup_modal(ctx) result(w)
+   !< `GetTopMostPopupModal()`: the top-most modal of the open popups (0: none).
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32)               :: w   !< Modal window.
+   integer(int32)               :: n   !< Counter.
+
+   do n = ctx%n_open_popups, 1_int32, -1_int32
+      w = ctx%open_popups(n)%window
+      if (w > 0_int32) then
+         if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_Modal) /= 0_int32) return
+      endif
+   enddo
+   w = 0_int32
+   endfunction ui_get_top_most_popup_modal
+
+   recursive subroutine ui_close_popups_over_window(ctx, ref_window, restore_focus)
+   !< `ClosePopupsOverWindow(ref_window, restore_focus_to_window_under_popup)`: close the popups above the highest one
+   !< `ref_window` is within the begin stack of (0: all of them).
+   type(ui_context), intent(inout) :: ctx           !< Context.
+   integer(int32),   intent(in)    :: ref_window    !< Reference window (0: none).
+   logical,          intent(in)    :: restore_focus !< Focus the window under the closed popups.
+   integer(int32)                  :: keep          !< Popups kept.
+   integer(int32)                  :: n             !< Counter.
+   integer(int32)                  :: pw            !< Popup window.
+   logical                         :: descendant    !< The reference window is within a popup's begin stack.
+
+   if (ctx%n_open_popups == 0_int32) return
+   keep = 0_int32
+   if (ref_window > 0_int32) then
+      do while (keep < ctx%n_open_popups)
+         if (ctx%open_popups(keep + 1_int32)%window == 0_int32) then
+            keep = keep + 1_int32
+            cycle
+         endif
+         descendant = .false.
+         do n = keep + 1_int32, ctx%n_open_popups
+            pw = ctx%open_popups(n)%window
+            if (pw == 0_int32) cycle
+            if (ui_is_window_within_begin_stack_of(ctx, ref_window, pw)) then
+               descendant = .true.
+               exit
+            endif
+         enddo
+         if (.not. descendant) exit
+         keep = keep + 1_int32
+      enddo
+   endif
+   if (keep < ctx%n_open_popups) call ui_close_popup_to_level(ctx, keep, restore_focus)
+   endsubroutine ui_close_popups_over_window
+
+   recursive subroutine ui_close_popup_to_level(ctx, remaining, restore_focus)
+   !< `ClosePopupToLevel(remaining, restore_focus_to_window_under_popup)`: keep the first `remaining` popups open; the
+   !< focus back to the window focused when the first closed one opened (a child menu: its parent).
+   type(ui_context), intent(inout) :: ctx           !< Context.
+   integer(int32),   intent(in)    :: remaining     !< Popups kept open.
+   logical,          intent(in)    :: restore_focus !< Restore the focus.
+   integer(int32)                  :: pw            !< Window of the first popup closed.
+   integer(int32)                  :: fw            !< Window to focus.
+
+   if (remaining < 0_int32 .or. remaining >= ctx%n_open_popups) return
+   pw = ctx%open_popups(remaining + 1_int32)%window
+   fw = ctx%open_popups(remaining + 1_int32)%restore_nav_window
+   ctx%n_open_popups = remaining
+   if (.not. restore_focus .or. pw == 0_int32) return
+   if (iand(ctx%windows(pw)%flags, ImGuiWindowFlags_ChildMenu) /= 0_int32) fw = ctx%windows(pw)%parent
+   if (fw > 0_int32) then
+      if (.not. ctx%windows(fw)%was_active) then
+         call ui_focus_top_most_window_under_one(ctx, pw, 0_int32, UI_FOCUS_RESTORE_CHILD)
+         return
+      endif
+   endif
+   if (ctx%nav_layer == UI_LAYER_MAIN) then
+      call ui_focus_window(ctx, fw, UI_FOCUS_RESTORE_CHILD)
+   else
+      call ui_focus_window(ctx, fw, 0_int32)
+   endif
+   endsubroutine ui_close_popup_to_level
+
+   subroutine ui_close_current_popup(ctx)
+   !< `CloseCurrentPopup()`: close the popup begun into (a child menu closes its parent popups but a menu bar's).
+   type(ui_context), intent(inout) :: ctx       !< Context.
+   integer(int32)                  :: idx       !< Level closed (0-based).
+   integer(int32)                  :: pw        !< Popup window.
+   integer(int32)                  :: ppw       !< Its parent popup's window.
+   logical                         :: close_parent !< Close the parent popup too.
+
+   idx = ctx%n_begin_popups - 1_int32
+   if (idx < 0_int32 .or. idx >= ctx%n_open_popups) return
+   if (ctx%begin_popups(idx + 1_int32)%popup_id /= ctx%open_popups(idx + 1_int32)%popup_id) return
+   do while (idx > 0_int32)
+      pw = ctx%open_popups(idx + 1_int32)%window
+      ppw = ctx%open_popups(idx)%window
+      close_parent = .false.
+      if (pw > 0_int32 .and. ppw > 0_int32) then
+         if (iand(ctx%windows(pw)%flags, ImGuiWindowFlags_ChildMenu) /= 0_int32 .and. &
+             iand(ctx%windows(ppw)%flags, ImGuiWindowFlags_MenuBar) == 0_int32) close_parent = .true.
+      endif
+      if (.not. close_parent) exit
+      idx = idx - 1_int32
+   enddo
+   call ui_close_popup_to_level(ctx, idx, .true.)
+   endsubroutine ui_close_current_popup
+
+   subroutine ui_push_popup_data(stack, n, pd)
+   !< Push a popup's data on a popup stack (grown by doubling, never shrunk).
+   type(ui_popup_data), allocatable, intent(inout) :: stack(:) !< Stack.
+   integer(int32),                   intent(inout) :: n        !< Its depth.
+   type(ui_popup_data),              intent(in)    :: pd       !< Popup's data.
+   type(ui_popup_data), allocatable                :: grown(:) !< Stack grown.
+
+   if (.not. allocated(stack)) allocate(stack(8))
+   if (n >= size(stack, kind=int32)) then
+      allocate(grown(2_int32 * size(stack, kind=int32)))
+      grown(1:n) = stack(1:n)
+      call move_alloc(grown, stack)
+   endif
+   n = n + 1_int32
+   stack(n) = pd
+   endsubroutine ui_push_popup_data
 endmodule figure_ui_context
