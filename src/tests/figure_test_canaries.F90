@@ -334,7 +334,7 @@ contains
    integer                       :: i      !< A character code.
 
    i = 206
-   g = char(i)
+   g = char(i) ! nvf-ok: the canary
    defect = len(g) /= 1
    endfunction char_defect
 

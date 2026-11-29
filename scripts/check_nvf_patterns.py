@@ -1,6 +1,6 @@
 """Check FIGURE's Fortran sources for the forms that nvfortran 26.9 compiles wrong (docs/adr/0001-fortran-stack.md).
 
-Five source patterns, each a defect with a reproducer on szaghi/figure#4 (the first four with a canary in
+Six source patterns, each a defect with a reproducer on szaghi/figure#4 (the first four with a canary in
 figure_test_canaries):
 
   - ``move-alloc``: ``call move_alloc(from, to)``, ``to`` a local array of a procedure or main program that has
@@ -20,6 +20,13 @@ figure_test_canaries):
   - ``stride-expr``: an arithmetic operator applied to a strided section (``x(1::4) * 0.25``, ``y(1:n:2, k) + 1``): the
     expression, assigned to an allocatable or passed as an actual argument, gets the parent array's extent (its
     ``size()`` is right); name the section first, or loop.
+
+  - ``char-length``: ``achar(i)`` or ``char(i)`` with a non-constant ``i`` as an operand of the expression (itself,
+    parenthesised or concatenated: ``s = achar(i)``, ``s = s//char(i)``) assigned to a scalar declared
+    ``character(len=:), allocatable`` in the procedure, a host or the module (a function result, a dummy and a
+    component too): the variable gets the length ``i`` (``len(s) + i`` for the concatenation; szaghi/figure#4). A
+    constant argument, a fixed-length or substring target, an array target, ``len(achar(i))`` and an actual argument
+    are right; assign the character to a ``character(len=1)`` local, or into a fixed-length buffer, first.
 
 Two more patterns are not wrong code but a heap allocation per execution (szaghi/figure#16 S5, C4; measured with a
 malloc counter, gfortran and ifx make none), checked in the library and the paths only (``src/lib``, ``src/paths``):
@@ -110,6 +117,26 @@ KEYWORDS = {
     "select", "associate", "call", "allocate", "deallocate", "nullify", "character", "type", "class", "integer",
     "complex", "rewind", "flush", "backspace", "endfile", "return", "stop", "error", "intent", "dimension", "go",
 }
+# char-length: the references, and the intrinsics a constant argument may apply (to constants)
+CHAR_REF = re.compile(r"(?<![%\w])(?:achar|char)\s*\(", re.I)
+CONSTANT_INTRINSICS = {
+    "iachar",
+    "ichar",
+    "ior",
+    "iand",
+    "ieor",
+    "ishft",
+    "not",
+    "int",
+    "mod",
+    "modulo",
+    "min",
+    "max",
+    "abs",
+    "kind",
+    "len",
+    "huge",
+}
 
 
 @dataclass
@@ -124,6 +151,8 @@ class Unit:
     declared: set[str] = field(default_factory=set)
     movable: set[str] = field(default_factory=set)
     derived: set[str] = field(default_factory=set)
+    deferred: set[str] = field(default_factory=set)
+    constants: set[str] = field(default_factory=set)
     internals: list[Unit] = field(default_factory=list)
     host: Unit | None = None
 
@@ -332,6 +361,74 @@ def single(triplet: str) -> bool:
     return lo == hi and ":" not in hi
 
 
+def deferred_scalars(statement: str) -> set[str]:
+    """Return the scalars a declaration statement declares ``character(len=:), allocatable`` (empty otherwise)."""
+    spec = re.match(r"^\s*character\s*\(([^()]*)\)", statement, re.I)
+    if "::" not in statement or not spec:
+        return set()
+    attributes, entities = statement.split("::", 1)
+    length = spec.group(1).replace(" ", "").lower()
+    if not (length == ":" or length.startswith(":,") or "len=:" in length):
+        return set()
+    if not re.search(r"\ballocatable\b", attributes, re.I) or re.search(
+        r"\b(dimension|pointer)\b", attributes, re.I
+    ):
+        return set()
+    out = set()
+    for entity in split_arguments(entities):
+        if (m := re.match(r"\s*([A-Za-z_]\w*)\s*([(\[])?", entity)) and not m.group(2):
+            out.add(m.group(1).lower())
+    return out
+
+
+def assignment_sides(statement: str) -> tuple[str, str] | None:
+    """Return the variable and the expression of an assignment statement, the action statement of a one-line ``if``
+    too (None for another statement)."""
+    code = re.sub(r"'[^']*'|\"[^\"]*\"", "''", statement)
+    if m := re.match(r"^\s*if\s*\(", code, re.I):
+        code = code[balanced_end(code, m.end() - 1) + 1 :]
+        if re.match(r"\s*then\b", code, re.I):
+            return None
+    depth = 0
+    for k, ch in enumerate(code):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "=" and depth == 0:
+            if code[k + 1 : k + 2] in ("=", ">") or (k and code[k - 1] in "=<>/"):
+                return None
+            lhs = code[:k].strip()
+            return (lhs, code[k + 1 :]) if is_designator(lhs) else None
+    return None
+
+
+def operand_of(expr: str, at: int) -> bool:
+    """Whether the reference at `at` is an operand of the expression (itself or parenthesised), not an actual argument
+    of a reference nor an item of an array constructor."""
+    depth = 0
+    for k in range(at - 1, -1, -1):
+        if expr[k] in ")]":
+            depth += 1
+        elif expr[k] in "([":
+            if depth:
+                depth -= 1
+            elif expr[k] == "[" or re.search(r"\w\s*$", expr[:k]):
+                return False
+    return True
+
+
+def constant_argument(args: str, constants: set[str]) -> bool:
+    """Whether the character code of an ``achar``/``char`` argument list is a constant expression: literals, named
+    constants and the intrinsics of ``CONSTANT_INTRINSICS`` applied to them."""
+    items = [a for a in split_arguments(args) if not re.match(r"\s*kind\s*=", a, re.I)]
+    code = re.sub(r"^\s*i\s*=(?!=)", "", items[0] if items else "", flags=re.I)
+    code = re.sub(r"'[^']*'|\"[^\"]*\"|\.[A-Za-z]+\.", " ", code)
+    code = re.sub(r"\b\d+(?:_\w+)?", " ", code)
+    names = {n.lower() for n in re.findall(r"[A-Za-z_]\w*", code)}
+    return names <= constants | CONSTANT_INTRINSICS
+
+
 def check_temporaries(lines: list[tuple[int, str, bool]], text: str) -> list[tuple[int, str, str]]:
     """Return the temp-actual and temp-overlap findings of a source's statements."""
     elemental = {
@@ -399,11 +496,17 @@ def check_temporaries(lines: list[tuple[int, str, bool]], text: str) -> list[tup
 
 
 def check_source(
-    path: str, text: str, derived_elsewhere: frozenset[str] = frozenset(), hot: bool | None = None
+    path: str,
+    text: str,
+    derived_elsewhere: frozenset[str] = frozenset(),
+    hot: bool | None = None,
+    deferred_elsewhere: frozenset[str] = frozenset(),
+    constants_elsewhere: frozenset[str] = frozenset(),
 ) -> list[tuple[int, str, str]]:
     """Return the findings of one source file: (line, pattern, statement); derived_elsewhere: the components other
     files' type definitions declare ``type(...)`` or ``class(...)``; hot: check the temporaries (default: a file under
-    ``HOT_DIRS``)."""
+    ``HOT_DIRS``); deferred_elsewhere: the components other files' type definitions declare ``character(len=:),
+    allocatable``; constants_elsewhere: the named constants other files' modules declare."""
     lines = logical_lines(text)
     findings: list[tuple[int, str, str]] = []
     if hot is None:
@@ -415,6 +518,9 @@ def check_source(
     module_names: set[str] = set()
     derived: set[str] = set(derived_elsewhere)
     module_derived: set[str] = set()
+    module_deferred: set[str] = set()
+    module_constants: set[str] = set(constants_elsewhere)
+    deferred_components: set[str] = set(deferred_elsewhere)
     deferred_results: set[str] = set()
     length_of_dummy: set[str] = set()
     has_typed_ctor = any(TYPED_CHAR_CTOR.search(s) for _, s, _ in lines)
@@ -431,6 +537,7 @@ def check_source(
         if in_type:  # a component: of a derived type, or not
             if re.match(r"^\s*(type|class)\s*\(", statement, re.I):
                 derived |= declared_names(statement)
+            deferred_components |= deferred_scalars(statement)
             continue
         if INTERFACE.match(statement):
             in_interface += 1
@@ -471,9 +578,15 @@ def check_source(
             continue
         names = declared_names(statement)
         is_derived = bool(re.match(r"^\s*(type|class)\s*\(", statement, re.I))
+        is_constant = bool(
+            names and re.search(r"\bparameter\b", statement.split("::", 1)[0], re.I)
+        )
         if stack:
             unit = stack[-1]
             unit.declared |= names
+            unit.deferred |= deferred_scalars(statement)
+            if is_constant:
+                unit.constants |= names
             if is_derived:
                 unit.derived |= names
             if re.search(
@@ -492,6 +605,9 @@ def check_source(
                     length_of_dummy.add(unit.name)
         else:
             module_names |= names
+            module_deferred |= deferred_scalars(statement)
+            if is_constant:
+                module_constants |= names
             if is_derived:
                 module_derived |= names
 
@@ -519,6 +635,30 @@ def check_source(
             and name not in unit.dummies
             and (name in unit.host.declared or name in unit.host.dummies)
         )
+
+    def chain_of(unit: Unit, attribute: str) -> list[set[str]]:
+        """Return a set attribute of a procedure and of its hosts."""
+        out: list[set[str]] = []
+        scope: Unit | None = unit
+        while scope is not None:
+            out.append(getattr(scope, attribute))
+            scope = scope.host
+        return out
+
+    def deferred_target(variable: str, unit: Unit) -> bool:
+        """Whether an assignment's variable is a scalar of deferred length: a whole variable declared so where it is
+        visible (the procedure, the hosts, the module), or a component declared so in a type definition."""
+        v = variable.strip().lower()
+        if v.endswith(")"):  # a substring or an element: its length is fixed
+            return False
+        if "%" in v:
+            return v.rsplit("%", 1)[1].strip() in deferred_components
+        scope: Unit | None = unit
+        while scope is not None:
+            if v in scope.declared:
+                return v in scope.deferred
+            scope = scope.host
+        return v in module_deferred
 
     def reallocatable_in_host(unit: Unit, name: str) -> bool:
         """Whether name (a whole array or a component) is a host's array that a call can reallocate: an allocatable or
@@ -605,6 +745,17 @@ def check_source(
             if stride_expr_exposed(code, m.start(), unit):
                 findings.append((number, "stride-expr", statement))
                 break
+        # char-length: achar/char of a non-constant, an operand of an expression assigned to a deferred-length scalar
+        if unit is not None and (sides := assignment_sides(statement)):
+            if deferred_target(sides[0], unit):
+                constants = module_constants.union(*chain_of(unit, "constants"))
+                for m in CHAR_REF.finditer(sides[1]):
+                    args = sides[1][m.end() : balanced_end(sides[1], m.end() - 1)]
+                    if operand_of(sides[1], m.start()) and not constant_argument(
+                        args, constants
+                    ):
+                        findings.append((number, "char-length", statement))
+                        break
         # select
         if has_typed_ctor:
             if (m := SELECT_CALL.match(statement)) and m.group(
@@ -932,6 +1083,73 @@ endsubroutine
         set(),
     ),
     (
+        "achar or char of a variable assigned to a deferred-length local or dummy, or concatenated",
+        """subroutine s(i, d)
+integer, intent(in) :: i
+character(len=:), allocatable, intent(inout) :: d
+character(len=:), allocatable :: t
+t = achar(i)
+t = t//char(i + 1)
+if (i > 0) d = 'x'//(achar(i))
+endsubroutine
+""",
+        {"char-length"},
+    ),
+    (
+        "achar of a variable into a deferred-length module variable, component and function result",
+        """module m
+type :: holder_t
+   character(len=:), allocatable :: text
+endtype
+character(len=:), allocatable :: log
+contains
+function glyph(c) result(g)
+integer, intent(in) :: c
+character(len=:), allocatable :: g
+g = achar(c, kind=kind('a'))
+endfunction
+subroutine add(h, c)
+type(holder_t), intent(inout) :: h
+character(len=1), intent(in) :: c
+h%text = h%text//achar(iachar(c) + 32)
+log = log//achar(iachar(c))
+endsubroutine
+endmodule
+""",
+        {"char-length"},
+    ),
+    (
+        "achar of a constant, fixed-length, substring and array targets, a function's actual, a shadowing local (right)",
+        """module m
+integer, parameter :: TAB = 9
+character(len=:), allocatable :: s
+contains
+subroutine t(i, buf)
+integer, intent(in) :: i
+character(len=4), intent(inout) :: buf
+character(len=:), allocatable :: u, a(:)
+character(len=1) :: c
+u = achar(65)//char(10_int32)//achar(TAB)//achar(iachar('a') - 32)//new_line('a')
+s = 'achar(i)'//achar(TAB + 1)
+buf = achar(i)//achar(i)
+u(1:1) = achar(i)
+c = achar(i)
+u = u//c
+u = trim(achar(i))//repeat(char(i), 2)
+a = [achar(i), achar(i)]
+a = achar(i)
+print *, len(achar(i))
+endsubroutine
+subroutine w(i)
+integer, intent(in) :: i
+character(len=1) :: s
+s = achar(i)
+endsubroutine
+endmodule
+""",
+        set(),
+    ),
+    (
         "an accepted line",
         """subroutine outer()
 real, allocatable :: a(:), b(:)
@@ -978,19 +1196,37 @@ def main() -> int:
         files += sorted(path.rglob("*.[Ff]90")) if path.is_dir() else [path]
     texts = {file: file.read_text(errors="replace") for file in files}
     derived: set[str] = set()
+    deferred: set[str] = set()
+    constants: set[str] = set()
     for text in texts.values():
-        in_type = False
+        in_type, depth = False, 0
         for _, statement, _ in logical_lines(text):
             if TYPE_DEF.match(statement):
                 in_type = True
             elif END_TYPE.match(statement):
                 in_type = False
-            elif in_type and re.match(r"^\s*(type|class)\s*\(", statement, re.I):
-                derived |= declared_names(statement)
+            elif in_type:
+                if re.match(r"^\s*(type|class)\s*\(", statement, re.I):
+                    derived |= declared_names(statement)
+                deferred |= deferred_scalars(statement)
+            elif END_PROC.match(statement):
+                depth -= 1
+            elif PROGRAM.match(statement) or (
+                PROC.match(statement) and not re.match(r"^\s*end\b", statement, re.I)
+            ):
+                depth += 1
+            elif depth == 0 and re.search(
+                r"\bparameter\b", statement.split("::", 1)[0], re.I
+            ):  # a module's named constant
+                constants |= declared_names(statement)
     count = 0
     for file, text in texts.items():
         for number, pattern, statement in check_source(
-            str(file), text, frozenset(derived)
+            str(file),
+            text,
+            frozenset(derived),
+            deferred_elsewhere=frozenset(deferred),
+            constants_elsewhere=frozenset(constants),
         ):
             print(f"{file}:{number}: {pattern}: {statement.strip()[:120]}")
             count += 1

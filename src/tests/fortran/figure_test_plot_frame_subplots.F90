@@ -303,8 +303,11 @@ contains
    character(len=*), intent(in)  :: prefix !< Prefix.
    integer(int32),   intent(in)  :: k      !< Number.
    character(len=:), allocatable :: id     !< ID.
+   character(len=1)              :: digit  !< The number's digit (through a fixed-length variable: szaghi/figure#4,
+                                           !< nvfortran gives `prefix//achar(n)` the length `len(prefix) + n`).
 
-   id = prefix//achar(48_int32 + k)
+   digit = achar(48_int32 + k)
+   id = prefix//digit
    endfunction cell_id
 
    function sbegin(title, rows, cols, height, lx, ly) result(visible)
