@@ -198,6 +198,7 @@ add_library(figure_native STATIC
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_image.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_items.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_swrast.cpp
+   ${CMAKE_CURRENT_SOURCE_DIR}/figure_stb_truetype.c # font leaves of the Fortran core, #15 P17
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_editor.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_core_text.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_plot3d.cpp
