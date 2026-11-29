@@ -7,13 +7,14 @@ module figure_ui_layout
 !< `PushItemWidth`, `PushMultiItemsWidths`, `PopItemWidth`, `CalcItemWidth`, `GetTextLineHeight*`, `GetFrameHeight*`,
 !< `BeginGroup`, `EndGroup`, `PushTextWrapPos`, `PopTextWrapPos`, `CalcWrapWidthForPos`), the scrolling API
 !< (`GetScrollX/Y`, `GetScrollMaxX/Y`, `SetScrollX/Y`, `SetScrollFromPosX/Y`, `SetScrollHereX/Y`), the item-only
-!< widgets (imgui_widgets.cpp `Spacing`, `Dummy`, `NewLine`, `AlignTextToFramePadding`, `InvisibleButton`) and the
-!< layout of a text item (`TextEx`'s common path: `ui_text_item`, nothing drawn), with Dear ImGui's arithmetic in
-!< `real(c_float)` in the same order. All act on the context's current window.
+!< widgets (imgui_widgets.cpp `Spacing`, `Dummy`, `NewLine`, `AlignTextToFramePadding`, `InvisibleButton`) and a text
+!< item (`TextEx`'s common path: `ui_text_item`, laid out and drawn with figure_ui_render), with Dear ImGui's
+!< arithmetic in `real(c_float)` in the same order. All act on the context's current window.
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_cimgui_enums, only : ImGuiItemFlags_NoNav, ImGuiItemFlags_NoTabStop, ImGuiButtonFlags_EnableNav
 use figure_ui_context
+use figure_ui_render, only : ui_render_nav_cursor, ui_render_text_wrapped
 
 implicit none
 private
@@ -521,7 +522,7 @@ contains
    ! item-only widgets
 
    function ui_invisible_button(ctx, str_id, size_x, size_y, flags) result(pressed)
-   !< `InvisibleButton(str_id, size, flags)`: a button's behaviour, nothing drawn.
+   !< `InvisibleButton(str_id, size, flags)`: a button's behaviour, nothing drawn but the navigation cursor.
    type(ui_context), intent(inout)        :: ctx     !< Context.
    character(len=*), intent(in)           :: str_id  !< Identifier.
    real(c_float),    intent(in)           :: size_x  !< Width (0: the available).
@@ -551,10 +552,12 @@ contains
    if (.not. ui_item_add(ctx, bb, id, merge(0_int32, ImGuiItemFlags_NoNav, iand(f, ImGuiButtonFlags_EnableNav) /= 0_int32))) &
       return
    pressed = ui_button_behavior(ctx, bb, id, hovered, held, f)
+   call ui_render_nav_cursor(ctx, bb, id)
    endfunction ui_invisible_button
 
    subroutine ui_text_item(ctx, text)
-   !< `TextEx(text)`'s layout (texts up to 2000 bytes, or wrapped): the text's size measured, its item added.
+   !< `TextEx(text)`'s common path (texts up to 2000 bytes, or wrapped): the text's size measured, its item added, the
+   !< text drawn (wrapped at the wrap position if one is pushed).
    type(ui_context), intent(inout) :: ctx      !< Context.
    character(len=*), intent(in)    :: text     !< Text.
    integer(int32)                  :: w        !< Window.
@@ -575,6 +578,7 @@ contains
    bb = [p(1), p(2), p(1) + ts(1), p(2) + ts(2)]
    call ui_item_size(ctx, ts(1), ts(2), 0.0_c_float)
    vis = ui_item_add(ctx, bb, 0_int32)
+   if (vis) call ui_render_text_wrapped(ctx, bb(1), bb(2), text, ww)
    endsubroutine ui_text_item
 
    ! scrolling

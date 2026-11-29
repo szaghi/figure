@@ -1,0 +1,950 @@
+!< figure_ui_render, the core's render helpers and its frame's draw data: colours, frames, texts, arrows, bullets, marks.
+module figure_ui_render
+!< figure_ui_render, the core's render helpers and its frame's draw data: colours, frames, texts, arrows, bullets, marks.
+!<
+!< szaghi/figure#15 P17-P18, Implementation B of the core, over figure_ui_context. Dear ImGui 1.93's render helpers
+!< (imgui.cpp section RENDER HELPERS and imgui_draw.cpp's "ImGui Internal Render Helpers"), drawing into the current
+!< window's draw list (`ctx%windows(w)%dl_window`'s, Dear ImGui's `window->DrawList`) with figure_ui_drawlist's
+!< primitives and figure_ui_font's text, the same vertices as Dear ImGui's for the same state:
+!<
+!< - colours: `ui_color_u32` (`GetColorU32(idx, alpha_mul)`: the style's colour, its alpha times the style's alpha),
+!<   `ui_color_vec_u32` (`GetColorU32(ImVec4)`), `ui_color_convert_u32` (`ColorConvertFloat4ToU32`);
+!< - frames: `ui_render_frame` (`RenderFrame`), `ui_render_frame_border` (`RenderFrameBorder`);
+!< - texts with the context's font (`ctx%font`, at `ctx%font_size`; nothing drawn without one): `ui_render_text`
+!<   (`RenderText`), `ui_render_text_wrapped` (`RenderTextWrapped`), `ui_render_text_clipped_ex` and
+!<   `ui_render_text_clipped` (`RenderTextClippedEx`, `RenderTextClipped`), `ui_render_text_ellipsis`
+!<   (`RenderTextEllipsis`, with `ImFont::RenderChar` for the ellipsis);
+!< - symbols: `ui_render_arrow` (`RenderArrow`, `RenderArrowEx`), `ui_render_bullet` (`RenderBullet`),
+!<   `ui_render_check_mark` (`RenderCheckMark`), `ui_render_rect_filled_in_range_h` (`RenderRectFilledInRangeH`),
+!<   `ui_render_color_rect_with_alpha_checkerboard` (`RenderColorRectWithAlphaCheckerboard`, with
+!<   `ImAlphaBlendColors`), `ui_render_nav_cursor` (`RenderNavCursor`: drawn only for the focused ID while the
+!<   navigation cursor is visible), `ui_calc_rounding_flags_for_rect_in_rect` (`CalcRoundingFlagsForRectInRect`);
+!< - the frame's lists: `ui_setup_draw_shared` (`SetupDrawListSharedData` and the atlas' coordinates,
+!<   `ImFontAtlasUpdateDrawListsSharedData`), `ui_sync_atlas` (the coordinates refreshed in the shared data and in
+!<   every list when the atlas replaced its texture), `ui_set_font` (`SetCurrentFont`), `ui_background_draw_list` and
+!<   `ui_foreground_draw_list` (`GetBackgroundDrawList`, `GetForegroundDrawList`: the main viewport's lists set up
+!<   once a frame), and `ui_render` (`Render`): the background list, the windows back to front (each root window
+!<   followed by its children, as `AddWindowToDrawData`), the foreground list, into a figure_render `render_frame`
+!<   whose `texture_of` (`ui_texture_of`) finds the atlas' pixels.
+!<
+!< The atlas' texture is referenced by the draw commands as its address (`ctx%atlas_ref`, the command's texture data;
+!< the atlas grows its texture in place): `ui_texture_of` reads it back. The modal and window-list dims of
+!< `RenderDimmedBackgrounds` need popups and the keyboard's window list (P22, P23): not drawn yet.
+use, intrinsic :: iso_c_binding, only : c_associated, c_f_pointer, c_float, c_int, c_int32_t, c_loc, c_long_long, &
+                                        c_null_ptr, c_ptr
+use, intrinsic :: iso_fortran_env, only : int32, int64
+use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_NavCursor,          &
+                                ImDrawFlags_AAFill, ImDrawFlags_AALines, ImDrawFlags_AALineEnds,                     &
+                                ImDrawFlags_UseTexForRoundCorners, ImDrawFlags_AllowTexForRoundCorners_,             &
+                                ImDrawFlags_UseVtxOffset, ImDrawFlags_StrokeInside, ImDrawFlags_JoinMiter,           &
+                                ImDrawFlags_RoundAll, ImDrawFlags_RoundMask_, ImDrawFlags_RoundNone,                 &
+                                ImDrawFlags_RoundTopLeft, ImDrawFlags_RoundTopRight, ImDrawFlags_RoundBottomLeft,    &
+                                ImDrawFlags_RoundBottomRight, ImGuiItemFlags_NoNav, ImGuiWindowFlags_ChildWindow
+use figure_render, only : render_frame, render_texture
+use figure_ui_atlas, only : font_atlas, atlas_baked, atlas_char_advance, atlas_find_glyph, atlas_texture, &
+                            ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES
+use figure_ui_context
+use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_shared_set_circle_max_error, ui_dl_reset,          &
+                               ui_dl_set_pixel_density, ui_dl_push_texture, ui_dl_push_clip_rect, ui_dl_pop_clip_rect, &
+                               ui_dl_add_rect, ui_dl_add_rect_filled, ui_dl_add_circle_filled,                      &
+                               ui_dl_add_convex_poly_filled, ui_dl_add_polyline, ui_dl_path_line_to,                &
+                               ui_dl_path_arc_to, ui_dl_path_arc_to_fast, ui_dl_path_fill_convex, ui_dl_path_stroke, &
+                               ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add, UI_TEX_LINES
+use figure_ui_font, only : text_add, text_size, TEXT_NO_PIXEL_SNAP
+
+implicit none
+private
+public :: ui_color_u32, ui_color_vec_u32, ui_color_convert_u32
+public :: ui_render_frame, ui_render_frame_border, ui_render_text, ui_render_text_wrapped, ui_render_text_clipped_ex
+public :: ui_render_text_clipped, ui_render_text_ellipsis, ui_render_char, ui_render_arrow, ui_render_bullet
+public :: ui_render_check_mark, ui_render_rect_filled_in_range_h, ui_render_color_rect_with_alpha_checkerboard
+public :: ui_render_nav_cursor, ui_calc_rounding_flags_for_rect_in_rect
+public :: ui_setup_draw_shared, ui_sync_atlas, ui_set_font, ui_background_draw_list, ui_foreground_draw_list
+public :: ui_render, ui_texture_of
+public :: UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW
+
+integer(int32), parameter :: UI_NAV_CURSOR_COMPACT = 2_int32     !< ImGuiNavRenderCursorFlags_Compact.
+integer(int32), parameter :: UI_NAV_CURSOR_ALWAYS_DRAW = 4_int32 !< ImGuiNavRenderCursorFlags_AlwaysDraw.
+real(c_float),  parameter :: IM_PI = 3.14159265358979323846_c_float !< IM_PI, as a float.
+real(c_float),  parameter :: FLT_EPSILON = epsilon(1.0_c_float)  !< FLT_EPSILON.
+real(c_float),  parameter :: DIR_COS_SIN(2, 0:3) = reshape([-1.0_c_float, 0.0_c_float, 1.0_c_float, 0.0_c_float, &
+                                                            0.0_c_float, -1.0_c_float, 0.0_c_float, 1.0_c_float], &
+                                                           [2, 4]) !< `g_ImGuiDirCosSin`: left, right, up, down.
+
+interface
+   pure function c_acosf(x) result(r) bind(C, name='acosf')
+   !< C's `acosf`.
+   import :: c_float
+   implicit none
+   real(c_float), value :: x !< Cosine.
+   real(c_float)        :: r !< Angle [radians].
+   endfunction c_acosf
+endinterface
+
+contains
+   ! colours
+
+   pure function ui_color_convert_u32(c) result(col)
+   !< `ColorConvertFloat4ToU32`: each component saturated, times 255 plus a half, truncated (`IM_F32_TO_INT8_SAT`),
+   !< packed as `IM_COL32` (r in the low byte, a in the high one), the bits in an `int32`.
+   real(c_float), intent(in) :: c(4) !< r, g, b, a in [0, 1].
+   integer(c_int32_t)        :: col  !< Packed colour.
+   integer(int64)            :: v    !< Packed, unsigned.
+   integer(int32)            :: k    !< Component.
+
+   v = 0_int64
+   do k = 1_int32, 4_int32
+      v = ior(v, ishft(int(int(im_saturate(c(k)) * 255.0_c_float + 0.5_c_float, int32), int64), 8_int32 * (k - 1_int32)))
+   enddo
+   if (v > 2147483647_int64) v = v - 4294967296_int64
+   col = int(v, c_int32_t)
+   endfunction ui_color_convert_u32
+
+   pure function ui_color_u32(ctx, idx, alpha_mul) result(col)
+   !< `GetColorU32(idx, alpha_mul)`: the style's colour `idx`, its alpha times the style's alpha times `alpha_mul`.
+   type(ui_context), intent(in)           :: ctx       !< Context.
+   integer(c_int),   intent(in)           :: idx       !< `ImGuiCol_` value.
+   real(c_float),    intent(in), optional :: alpha_mul !< Alpha factor (default 1).
+   integer(c_int32_t)                     :: col       !< Packed colour.
+   real(c_float)                          :: c(4)      !< Colour.
+   real(c_float)                          :: am        !< Alpha factor.
+
+   am = 1.0_c_float
+   if (present(alpha_mul)) am = alpha_mul
+   c = ctx%style%colors(:, idx)
+   c(4) = c(4) * (ctx%style%alpha * am)
+   col = ui_color_convert_u32(c)
+   endfunction ui_color_u32
+
+   pure function ui_color_vec_u32(ctx, c_in) result(col)
+   !< `GetColorU32(const ImVec4&)`: a colour, its alpha times the style's alpha.
+   type(ui_context), intent(in) :: ctx     !< Context.
+   real(c_float),    intent(in) :: c_in(4) !< r, g, b, a.
+   integer(c_int32_t)           :: col     !< Packed colour.
+   real(c_float)                :: c(4)    !< Colour.
+
+   c = c_in
+   c(4) = c(4) * ctx%style%alpha
+   col = ui_color_convert_u32(c)
+   endfunction ui_color_vec_u32
+
+   pure function alpha_of(col) result(a)
+   !< A packed colour's alpha byte (`(col & IM_COL32_A_MASK) >> IM_COL32_A_SHIFT`).
+   integer(c_int32_t), intent(in) :: col !< Packed colour.
+   integer(int32)                 :: a   !< Alpha, 0 to 255.
+
+   a = int(iand(ishft(iand(int(col, int64), 4294967295_int64), -24), 255_int64), int32)
+   endfunction alpha_of
+
+   pure function pack_u32(v) result(col)
+   !< An unsigned 32-bit value (in an `int64`) as a packed colour's bits.
+   integer(int64), intent(in) :: v   !< Value, 0 to 2**32 - 1.
+   integer(c_int32_t)         :: col !< Bits.
+
+   if (v > 2147483647_int64) then
+      col = int(v - 4294967296_int64, c_int32_t)
+   else
+      col = int(v, c_int32_t)
+   endif
+   endfunction pack_u32
+
+   ! the frame's lists
+
+   subroutine ui_set_font(ctx, f, size)
+   !< `SetCurrentFont(font, size)`: the font texts are measured and drawn with (an atlas font, 0: none) and its size;
+   !< the atlas' address kept as the draw commands' texture.
+   type(ui_context), target, intent(inout) :: ctx  !< Context (its atlas referenced by address).
+   integer(int32),           intent(in)    :: f    !< Font (figure_ui_atlas handle, 0: none).
+   real(c_float),            intent(in)    :: size !< Font size [pixels].
+
+   ctx%font = f
+   ctx%font_size = size
+   ctx%atlas_ref = c_loc(ctx%atlas)
+   ctx%atlas_version = -1_int64
+   call ui_setup_draw_shared(ctx)
+   endsubroutine ui_set_font
+
+   subroutine ui_setup_draw_shared(ctx)
+   !< `SetupDrawListSharedData()` and the atlas' coordinates (`ImFontAtlasUpdateDrawListsSharedData`): the full-screen
+   !< clip rectangle (the main viewport), the tessellation errors, the lists' initial flags (anti-aliasing as the
+   !< style asks, the baked round corners unless the atlas has none, `UseVtxOffset` as FIGURE's renderers declare
+   !< `RendererHasVtxOffset`), the white pixel's, lines' and corners' texture coordinates.
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   integer(c_int)                  :: fl   !< Initial flags.
+   logical                         :: aal  !< Anti-aliased lines.
+
+   associate(sh => ctx%draw_shared, st => ctx%style)
+   if (sh%arc_fast(1, 0) /= 1.0_c_float) &
+      call ui_shared_init(sh, st%circle_tessellation_max_error, st%curve_tessellation_max_error)
+   sh%clip_fullscreen = [0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2)]
+   sh%curve_max_error = st%curve_tessellation_max_error
+   call ui_shared_set_circle_max_error(sh, st%circle_tessellation_max_error)
+   aal = st%anti_aliased_lines
+   if (ctx%font > 0_int32) then
+      if (iand(ctx%atlas%flags, ATLAS_NO_BAKED_LINES) /= 0_int32) then
+         st%anti_aliased_lines = .false.
+         st%anti_aliased_line_ends = .false.
+         aal = .false.
+      endif
+   endif
+   fl = 0_c_int
+   if (st%anti_aliased_fill) fl = ior(fl, ImDrawFlags_AAFill)
+   if (aal) fl = ior(fl, ImDrawFlags_AALines)
+   if (st%anti_aliased_line_ends) fl = ior(fl, ImDrawFlags_AALineEnds)
+   if (ctx%font <= 0_int32) then
+      fl = ior(fl, ior(ImDrawFlags_UseTexForRoundCorners, ImDrawFlags_AllowTexForRoundCorners_))
+   elseif (iand(ctx%atlas%flags, ATLAS_NO_BAKED_CORNERS) == 0_int32) then
+      fl = ior(fl, ior(ImDrawFlags_UseTexForRoundCorners, ImDrawFlags_AllowTexForRoundCorners_))
+   endif
+   fl = ior(fl, ImDrawFlags_UseVtxOffset)
+   sh%initial_flags = fl
+   endassociate
+   call ui_sync_atlas(ctx)
+   endsubroutine ui_setup_draw_shared
+
+   subroutine ui_sync_atlas(ctx)
+   !< The atlas' texture coordinates (white pixel, lines, corners) into the shared data and every list's copy, when
+   !< the atlas replaced its texture since they were taken (grown or repacked: `ImFontAtlasUpdateDrawListsSharedData`).
+   !< The vertices already written keep their coordinates (Dear ImGui keeps the old texture to the frame's end).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32)                  :: w   !< Window.
+
+   if (ctx%font <= 0_int32) return
+   if (ctx%atlas%tex_version == ctx%atlas_version) return
+   ctx%atlas_version = ctx%atlas%tex_version
+   ctx%draw_shared%uv_white = ctx%atlas%uv_white
+   ctx%draw_shared%uv_lines = ctx%atlas%uv_lines
+   ctx%draw_shared%n_lines = merge(0_int32, UI_TEX_LINES, iand(ctx%atlas%flags, ATLAS_NO_BAKED_LINES) /= 0_int32)
+   ctx%draw_shared%uv_corners = ctx%atlas%uv_corners
+   do w = 1_int32, ctx%n_windows
+      call sync_list(ctx%windows(w)%draw_list, ctx%draw_shared)
+   enddo
+   call sync_list(ctx%bg_list, ctx%draw_shared)
+   call sync_list(ctx%fg_list, ctx%draw_shared)
+   endsubroutine ui_sync_atlas
+
+   subroutine sync_list(l, sh)
+   !< A list's copy of the shared texture coordinates refreshed.
+   type(ui_draw_list),   intent(inout) :: l  !< List.
+   type(ui_draw_shared), intent(in)    :: sh !< Shared data.
+   integer(int32)                      :: n  !< Lines' textures.
+
+   l%sh%uv_white = sh%uv_white
+   l%sh%uv_lines = sh%uv_lines
+   l%sh%n_lines = sh%n_lines
+   l%sh%uv_corners = sh%uv_corners
+   l%dl%uv_white = sh%uv_white
+   n = min(sh%n_lines, size(l%dl%uv_lines, 2, kind=int32))
+   l%dl%n_lines = n
+   if (n > 0_int32) l%dl%uv_lines(:, 1:n) = sh%uv_lines(:, 1:n)
+   endsubroutine sync_list
+
+   subroutine ui_background_draw_list(ctx)
+   !< `GetBackgroundDrawList()`: `ctx%bg_list` set up for this frame (reset, the atlas' texture and the viewport's
+   !< clip rectangle pushed) the first time it is asked for in a frame; it is then drawn first.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   if (ctx%bg_frame == ctx%frame_count) return
+   call setup_viewport_list(ctx%bg_list, ctx%draw_shared, ctx%fb_scale(1), ctx%atlas_ref, ctx%display_size)
+   ctx%bg_frame = ctx%frame_count
+   endsubroutine ui_background_draw_list
+
+   subroutine ui_foreground_draw_list(ctx)
+   !< `GetForegroundDrawList()`: `ctx%fg_list` set up for this frame; it is then drawn last.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   if (ctx%fg_frame == ctx%frame_count) return
+   call setup_viewport_list(ctx%fg_list, ctx%draw_shared, ctx%fb_scale(1), ctx%atlas_ref, ctx%display_size)
+   ctx%fg_frame = ctx%frame_count
+   endsubroutine ui_foreground_draw_list
+
+   subroutine setup_viewport_list(l, sh, density, tex, display)
+   !< `GetViewportBgFgDrawList`'s set-up: reset, pixel density, the atlas' texture, the viewport's clip rectangle.
+   type(ui_draw_list),   intent(inout) :: l          !< List.
+   type(ui_draw_shared), intent(in)    :: sh         !< Shared data.
+   real(c_float),        intent(in)    :: density    !< Pixel density.
+   type(c_ptr),          intent(in)    :: tex        !< The atlas' texture.
+   real(c_float),        intent(in)    :: display(2) !< Viewport's size [pixels].
+
+   call ui_dl_reset(l, sh)
+   call ui_dl_set_pixel_density(l, density)
+   call ui_dl_push_texture(l, tex, 0_c_long_long)
+   call ui_dl_push_clip_rect(l, 0.0_c_float, 0.0_c_float, display(1), display(2), .false.)
+   endsubroutine setup_viewport_list
+
+   subroutine ui_render(ctx, frame, owners)
+   !< `Render()` after `EndFrame`: the frame's draw data (an empty list left out): the background list if used this
+   !< frame, the root windows active and visible in display order each followed by its children (`AddWindowToDrawData`,
+   !< recursively, those active and visible), the foreground list if used; `frame%texture_of` is `ui_texture_of`.
+   type(ui_context),   target, intent(inout)         :: ctx       !< Context (the frame reads its lists in place).
+   type(render_frame),         intent(inout)         :: frame     !< Frame.
+   integer(int32),             intent(out), optional :: owners(:) !< Each list's window (0: background, -1:
+                                                                  !< foreground), as many as `frame%nlists`.
+   integer(int32)                                    :: i, w, n0  !< Counter, window, lists before.
+
+   call ui_draw_data_begin(frame, ctx%n_windows + 2_int32, [0.0_c_float, 0.0_c_float], ctx%display_size, ctx%fb_scale)
+   frame%texture_of => ui_texture_of
+   if (ctx%bg_frame == ctx%frame_count) then
+      n0 = frame%nlists
+      call ui_draw_data_add(frame, ctx%bg_list)
+      if (present(owners) .and. frame%nlists > n0) owners(frame%nlists) = 0_int32
+   endif
+   do i = 1_int32, ctx%n_windows
+      w = ctx%order(i)
+      if (.not. ctx%windows(w)%active .or. ctx%windows(w)%hidden) cycle
+      if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_ChildWindow) /= 0_int32) cycle
+      call add_window(ctx, frame, w, owners)
+   enddo
+   if (ctx%fg_frame == ctx%frame_count) then
+      n0 = frame%nlists
+      call ui_draw_data_add(frame, ctx%fg_list)
+      if (present(owners) .and. frame%nlists > n0) owners(frame%nlists) = -1_int32
+   endif
+   endsubroutine ui_render
+
+   recursive subroutine add_window(ctx, frame, w, owners)
+   !< `AddWindowToDrawData(window)`: its list, then its children's, those active and visible.
+   type(ui_context),   target, intent(inout)           :: ctx       !< Context.
+   type(render_frame),         intent(inout)           :: frame     !< Frame.
+   integer(int32),             intent(in)              :: w         !< Window.
+   integer(int32),             intent(inout), optional :: owners(:) !< Each list's window.
+   integer(int32)                                      :: k, c, n0  !< Counter, child, lists before.
+
+   n0 = frame%nlists
+   call ui_draw_data_add(frame, ctx%windows(w)%draw_list)
+   if (present(owners) .and. frame%nlists > n0) owners(frame%nlists) = w
+   do k = 1_int32, ctx%windows(w)%n_child_windows
+      c = ctx%windows(w)%child_windows(k)
+      if (ctx%windows(c)%active .and. .not. ctx%windows(c)%hidden) call add_window(ctx, frame, c, owners)
+   enddo
+   endsubroutine add_window
+
+   function ui_texture_of(tex_data, tex_id, tex) result(found)
+   !< The pixels of a command's texture (figure_render's `texture_lookup`): the core's atlas, referenced by address.
+   type(c_ptr),          intent(in)  :: tex_data !< The atlas' address, or null.
+   integer(c_long_long), intent(in)  :: tex_id   !< A user texture's id (none known here).
+   type(render_texture), intent(out) :: tex      !< Its pixels.
+   logical                           :: found    !< It has pixels.
+   type(font_atlas), pointer         :: at       !< Atlas.
+
+   found = .false.
+   if (tex_id /= 0_c_long_long) return
+   if (.not. c_associated(tex_data)) return
+   call c_f_pointer(tex_data, at)
+   if (at%tex_w <= 0_int32 .or. at%tex_h <= 0_int32) return
+   call atlas_texture(at, tex)
+   found = .true.
+   endfunction ui_texture_of
+
+   ! frames
+
+   subroutine ui_render_frame(ctx, x0, y0, x1, y1, fill_col, borders, rounding)
+   !< `RenderFrame(p_min, p_max, fill_col, borders, rounding)`: a filled rectangle, its border (`FrameBorderSize`, with
+   !< its shadow one pixel down and right) if asked.
+   type(ui_context),   intent(inout) :: ctx      !< Context.
+   real(c_float),      intent(in)    :: x0, y0   !< Upper-left corner [pixels].
+   real(c_float),      intent(in)    :: x1, y1   !< Lower-right corner [pixels].
+   integer(c_int32_t), intent(in)    :: fill_col !< Fill colour.
+   logical,            intent(in)    :: borders  !< With the border.
+   real(c_float),      intent(in)    :: rounding !< Corners' radius [pixels].
+   integer(c_int32_t)                :: cs, cb   !< Shadow, border colours.
+   real(c_float)                     :: bs       !< Border size.
+   integer(int32)                    :: lw       !< Window drawn into.
+
+   lw = ctx%windows(ctx%current_window)%dl_window
+   bs = ctx%style%frame_border_size
+   cs = ui_color_u32(ctx, ImGuiCol_BorderShadow)
+   cb = ui_color_u32(ctx, ImGuiCol_Border)
+   associate(l => ctx%windows(lw)%draw_list)
+   call ui_dl_add_rect_filled(l, x0, y0, x1, y1, fill_col, rounding, 0_c_int)
+   if (borders .and. bs > 0.0_c_float) then
+      call ui_dl_add_rect(l, x0 + 1.0_c_float, y0 + 1.0_c_float, x1 + 1.0_c_float, y1 + 1.0_c_float, cs, rounding, bs, 0_c_int)
+      call ui_dl_add_rect(l, x0, y0, x1, y1, cb, rounding, bs, 0_c_int)
+   endif
+   endassociate
+   endsubroutine ui_render_frame
+
+   subroutine ui_render_frame_border(ctx, x0, y0, x1, y1, rounding)
+   !< `RenderFrameBorder(p_min, p_max, rounding)`: the frame's border alone.
+   type(ui_context), intent(inout) :: ctx      !< Context.
+   real(c_float),    intent(in)    :: x0, y0   !< Upper-left corner [pixels].
+   real(c_float),    intent(in)    :: x1, y1   !< Lower-right corner [pixels].
+   real(c_float),    intent(in)    :: rounding !< Corners' radius [pixels].
+   integer(c_int32_t)              :: cs, cb   !< Shadow, border colours.
+   real(c_float)                   :: bs       !< Border size.
+   integer(int32)                  :: lw       !< Window drawn into.
+
+   lw = ctx%windows(ctx%current_window)%dl_window
+   bs = ctx%style%frame_border_size
+   if (bs <= 0.0_c_float) return
+   cs = ui_color_u32(ctx, ImGuiCol_BorderShadow)
+   cb = ui_color_u32(ctx, ImGuiCol_Border)
+   associate(l => ctx%windows(lw)%draw_list)
+   call ui_dl_add_rect(l, x0 + 1.0_c_float, y0 + 1.0_c_float, x1 + 1.0_c_float, y1 + 1.0_c_float, cs, rounding, bs, 0_c_int)
+   call ui_dl_add_rect(l, x0, y0, x1, y1, cb, rounding, bs, 0_c_int)
+   endassociate
+   endsubroutine ui_render_frame_border
+
+   ! texts
+
+   subroutine add_text(ctx, lw, x, y, col, text, wrap_width, fine_clip)
+   !< `ImDrawList::AddText(font, size, pos, col, text, end, wrap_width, cpu_fine_clip)` with the context's font and
+   !< size into window `lw`'s list (nothing without a font), the indices counted in its command.
+   type(ui_context),   intent(inout)        :: ctx          !< Context.
+   integer(int32),     intent(in)           :: lw           !< Window whose list is drawn into.
+   real(c_float),      intent(in)           :: x, y         !< Position [pixels].
+   integer(c_int32_t), intent(in)           :: col          !< Colour.
+   character(len=*),   intent(in)           :: text         !< Text.
+   real(c_float),      intent(in)           :: wrap_width   !< Wrap width [pixels] (0: none).
+   real(c_float),      intent(in), optional :: fine_clip(4) !< CPU fine clip rectangle.
+   integer(int32)                           :: nb, ni       !< Batches, indices before.
+
+   if (ctx%font <= 0_int32) return
+   associate(l => ctx%windows(lw)%draw_list)
+   nb = l%dl%nbatch
+   ni = l%dl%nidx
+   if (present(fine_clip)) then
+      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width, fine_clip)
+   else
+      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width)
+   endif
+   call ui_dl_prim_done(l, nb, ni)
+   endassociate
+   call ui_sync_atlas(ctx)
+   endsubroutine add_text
+
+   subroutine ui_render_text(ctx, x, y, text, hide_text_after_hash)
+   !< `RenderText(pos, text, NULL, hide_text_after_hash)`: the text (cut at `##` if asked) in the `Text` colour.
+   type(ui_context), intent(inout)        :: ctx                  !< Context.
+   real(c_float),    intent(in)           :: x, y                 !< Position [pixels].
+   character(len=*), intent(in)           :: text                 !< Text.
+   logical,          intent(in), optional :: hide_text_after_hash !< Cut at `##` (default true).
+   integer(int32)                         :: n                    !< Bytes shown.
+   logical                                :: hide                 !< Cut at `##`.
+
+   hide = .true.
+   if (present(hide_text_after_hash)) hide = hide_text_after_hash
+   n = len(text, kind=int32)
+   if (hide) n = ui_find_rendered_text_end(text)
+   if (n <= 0_int32) return
+   call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, ui_color_u32(ctx, ImGuiCol_Text), text(1:n), &
+                 0.0_c_float)
+   endsubroutine ui_render_text
+
+   subroutine ui_render_text_wrapped(ctx, x, y, text, wrap_width)
+   !< `RenderTextWrapped(pos, text, NULL, wrap_width)`: the whole text, wrapped at `wrap_width` (0: not wrapped).
+   type(ui_context), intent(inout) :: ctx        !< Context.
+   real(c_float),    intent(in)    :: x, y       !< Position [pixels].
+   character(len=*), intent(in)    :: text       !< Text.
+   real(c_float),    intent(in)    :: wrap_width !< Wrap width [pixels].
+
+   if (len(text) == 0) return
+   call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, ui_color_u32(ctx, ImGuiCol_Text), text, wrap_width)
+   endsubroutine ui_render_text_wrapped
+
+   subroutine ui_render_text_clipped_ex(ctx, lw, pmin, pmax, text, text_size_known, align, clip)
+   !< `RenderTextClippedEx(draw_list, pos_min, pos_max, text, end, text_size_if_known, align, clip_rect)`: the text
+   !< aligned in (pos_min, pos_max), clipped on the CPU to `clip` (default: pos_min to pos_max) when it reaches out.
+   type(ui_context), intent(inout)        :: ctx                !< Context.
+   integer(int32),   intent(in)           :: lw                 !< Window whose list is drawn into.
+   real(c_float),    intent(in)           :: pmin(2)            !< Layout rectangle's upper-left corner [pixels].
+   real(c_float),    intent(in)           :: pmax(2)            !< ... lower-right corner.
+   character(len=*), intent(in)           :: text               !< Text shown (already cut).
+   real(c_float),    intent(in), optional :: text_size_known(2) !< Its size, if known.
+   real(c_float),    intent(in), optional :: align(2)           !< Alignment (default 0, 0).
+   real(c_float),    intent(in), optional :: clip(4)            !< Clip rectangle.
+   real(c_float)                          :: pos(2), ts(2), cmin(2), cmax(2), al(2), fine(4) !< Geometry.
+   logical                                :: need               !< Clipped.
+   integer(c_int32_t)                     :: col                !< Colour.
+
+   pos = pmin
+   if (present(text_size_known)) then
+      ts = text_size_known
+   else
+      ts = ui_calc_text_size(ctx, text, wrap_width=0.0_c_float)
+   endif
+   if (present(clip)) then
+      cmin = clip(1:2)
+      cmax = clip(3:4)
+   else
+      cmin = pmin
+      cmax = pmax
+   endif
+   need = pos(1) + ts(1) >= cmax(1) .or. pos(2) + ts(2) >= cmax(2)
+   if (present(clip)) need = need .or. pos(1) < cmin(1) .or. pos(2) < cmin(2)
+   al = 0.0_c_float
+   if (present(align)) al = align
+   if (al(1) > 0.0_c_float) pos(1) = im_max(pos(1), pos(1) + (pmax(1) - pos(1) - ts(1)) * al(1))
+   if (al(2) > 0.0_c_float) pos(2) = im_max(pos(2), pos(2) + (pmax(2) - pos(2) - ts(2)) * al(2))
+   col = ui_color_u32(ctx, ImGuiCol_Text)
+   if (need) then
+      fine = [cmin(1), cmin(2), cmax(1), cmax(2)]
+      call add_text(ctx, lw, pos(1), pos(2), col, text, 0.0_c_float, fine)
+   else
+      call add_text(ctx, lw, pos(1), pos(2), col, text, 0.0_c_float)
+   endif
+   endsubroutine ui_render_text_clipped_ex
+
+   subroutine ui_render_text_clipped(ctx, pmin, pmax, text, text_size_known, align, clip)
+   !< `RenderTextClipped(pos_min, pos_max, text, NULL, text_size_if_known, align, clip_rect)`: cut at `##`, nothing for
+   !< an empty text, drawn into the current window's list.
+   type(ui_context), intent(inout)        :: ctx                !< Context.
+   real(c_float),    intent(in)           :: pmin(2)            !< Layout rectangle's upper-left corner [pixels].
+   real(c_float),    intent(in)           :: pmax(2)            !< ... lower-right corner.
+   character(len=*), intent(in)           :: text               !< Text.
+   real(c_float),    intent(in), optional :: text_size_known(2) !< Its size, if known.
+   real(c_float),    intent(in), optional :: align(2)           !< Alignment (default 0, 0).
+   real(c_float),    intent(in), optional :: clip(4)            !< Clip rectangle.
+   integer(int32)                         :: n                  !< Bytes shown.
+
+   n = ui_find_rendered_text_end(text)
+   if (n == 0_int32) return
+   call ui_render_text_clipped_ex(ctx, ctx%windows(ctx%current_window)%dl_window, pmin, pmax, text(1:n), &
+                                  text_size_known, align, clip)
+   endsubroutine ui_render_text_clipped
+
+   subroutine ui_render_text_ellipsis(ctx, pmin, pmax, ellipsis_max_x, text, text_size_known)
+   !< `RenderTextEllipsis(draw_list, pos_min, pos_max, ellipsis_max_x, text, text_end_full, text_size_if_known)`: the
+   !< text clipped to (pos_min, pos_max) and, when it does not fit, cut where an ellipsis (the font's) fits before
+   !< `max(pos_max.x, ellipsis_max_x)` and the ellipsis drawn after it; into the current window's list.
+   type(ui_context), intent(inout)        :: ctx                !< Context.
+   real(c_float),    intent(in)           :: pmin(2)            !< Layout rectangle's upper-left corner [pixels].
+   real(c_float),    intent(in)           :: pmax(2)            !< ... lower-right corner.
+   real(c_float),    intent(in)           :: ellipsis_max_x     !< Rightmost end of the ellipsis [pixels].
+   character(len=*), intent(in)           :: text               !< Text (already cut at `##`).
+   real(c_float),    intent(in), optional :: text_size_known(2) !< Its size, if known.
+   real(c_float)                          :: ts(2), cs(2), ew, avail, fine(4), ex, ey, fscale !< Geometry.
+   integer(int32)                         :: lw, bk, rem        !< List's window, bake, first byte not drawn.
+
+   lw = ctx%windows(ctx%current_window)%dl_window
+   if (present(text_size_known)) then
+      ts = text_size_known
+   else
+      ts = ui_calc_text_size(ctx, text, wrap_width=0.0_c_float)
+   endif
+   if (ts(1) > pmax(1) - pmin(1) .and. ctx%font > 0_int32) then
+      bk = atlas_baked(ctx%atlas, ctx%font, ctx%font_size)
+      fscale = ctx%font_size / ctx%atlas%baked(bk)%size
+      ew = atlas_char_advance(ctx%atlas, bk, ctx%atlas%font(ctx%font)%ellipsis_char) * fscale
+      avail = im_max((im_max(pmax(1), ellipsis_max_x) - ew) - pmin(1), 1.0_c_float)
+      cs = text_size(ctx%atlas, ctx%font, ctx%font_size, avail, 0.0_c_float, text, rem)
+      call ui_render_text_clipped_ex(ctx, lw, pmin, pmax, text(1:rem - 1_int32), ts)
+      fine = [pmin(1), pmin(2), pmax(1), pmax(2)]
+      ex = im_trunc(pmin(1) + cs(1))
+      ey = im_trunc(pmin(2))
+      call ui_render_char(ctx, lw, ctx%font_size, ex, ey, ui_color_u32(ctx, ImGuiCol_Text), &
+                          ctx%atlas%font(ctx%font)%ellipsis_char, fine)
+   else
+      call ui_render_text_clipped_ex(ctx, lw, pmin, pmax, text, ts)
+   endif
+   endsubroutine ui_render_text_ellipsis
+
+   subroutine ui_render_char(ctx, lw, size, x_in, y_in, col, c, fine_clip)
+   !< `ImFont::RenderChar(draw_list, size, pos, col, c, cpu_fine_clip)`: one glyph of the context's font, culled
+   !< horizontally and clipped exactly by `fine_clip` if given; nothing for an invisible glyph.
+   type(ui_context),   intent(inout)        :: ctx          !< Context.
+   integer(int32),     intent(in)           :: lw           !< Window whose list is drawn into.
+   real(c_float),      intent(in)           :: size         !< Font size [pixels].
+   real(c_float),      intent(in)           :: x_in, y_in   !< Position [pixels].
+   integer(c_int32_t), intent(in)           :: col          !< Colour.
+   integer(int32),     intent(in)           :: c            !< Code point.
+   real(c_float),      intent(in), optional :: fine_clip(4) !< CPU fine clip rectangle.
+   integer(int32)                           :: bk, g        !< Bake, glyph.
+   real(c_float)                            :: scale, x, y, x1, x2, y1, y2, u1, v1, u2, v2 !< Geometry.
+
+   if (ctx%font <= 0_int32) return
+   bk = atlas_baked(ctx%atlas, ctx%font, size)
+   g = atlas_find_glyph(ctx%atlas, bk, c)
+   call ui_sync_atlas(ctx)
+   if (g <= 0_int32) return
+   if (.not. ctx%atlas%baked(bk)%g_visible(g)) return
+   scale = 1.0_c_float
+   if (size >= 0.0_c_float) scale = size / ctx%atlas%baked(bk)%size
+   x = x_in
+   y = y_in
+   if (iand(ctx%windows(lw)%draw_list%flags, TEXT_NO_PIXEL_SNAP) == 0_c_int) then
+      x = im_trunc(x)
+      y = im_trunc(y)
+   endif
+   associate(bb => ctx%atlas%baked(bk))
+   x1 = x + bb%g_box(1, g) * scale
+   x2 = x + bb%g_box(3, g) * scale
+   if (present(fine_clip)) then
+      if (x1 > fine_clip(3) .or. x2 < fine_clip(1)) return
+   endif
+   y1 = y + bb%g_box(2, g) * scale
+   y2 = y + bb%g_box(4, g) * scale
+   u1 = bb%g_uv(1, g)
+   v1 = bb%g_uv(2, g)
+   u2 = bb%g_uv(3, g)
+   v2 = bb%g_uv(4, g)
+   endassociate
+   if (present(fine_clip)) then
+      if (x1 < fine_clip(1)) then
+         u1 = u1 + (1.0_c_float - (x2 - fine_clip(1)) / (x2 - x1)) * (u2 - u1)
+         x1 = fine_clip(1)
+      endif
+      if (y1 < fine_clip(2)) then
+         v1 = v1 + (1.0_c_float - (y2 - fine_clip(2)) / (y2 - y1)) * (v2 - v1)
+         y1 = fine_clip(2)
+      endif
+      if (x2 > fine_clip(3)) then
+         u2 = u1 + ((fine_clip(3) - x1) / (x2 - x1)) * (u2 - u1)
+         x2 = fine_clip(3)
+      endif
+      if (y2 > fine_clip(4)) then
+         v2 = v1 + ((fine_clip(4) - y1) / (y2 - y1)) * (v2 - v1)
+         y2 = fine_clip(4)
+      endif
+      if (y1 >= y2) return
+   endif
+   call ui_dl_prim_rect_uv(ctx%windows(lw)%draw_list, x1, y1, x2, y2, u1, v1, u2, v2, col)
+   endsubroutine ui_render_char
+
+   ! symbols
+
+   subroutine ui_render_arrow(ctx, x, y, col, dir, scale)
+   !< `RenderArrow(window->DrawList, pos, col, dir, scale)` (`RenderArrowEx`): an arrow a font size wide pointing
+   !< `dir` (`ImGuiDir_Left` to `_Down`), filled or stroked as the style's `SymbolArrowThicknessFactor` says.
+   type(ui_context),   intent(inout)        :: ctx    !< Context.
+   real(c_float),      intent(in)           :: x, y   !< Upper-left corner [pixels].
+   integer(c_int32_t), intent(in)           :: col    !< Colour.
+   integer(int32),     intent(in)           :: dir    !< Direction (`ImGuiDir`).
+   real(c_float),      intent(in), optional :: scale  !< Scale (default 1).
+   real(c_float)                            :: sc, ca, sa, r, th, bias, cx, cy, ah, aw, cs, ath !< Geometry.
+   real(c_float)                            :: px(3), py(3) !< Points.
+   integer(int32)                           :: lw, k  !< Window drawn into, point.
+   logical                                  :: fill   !< Filled.
+
+   sc = 1.0_c_float
+   if (present(scale)) sc = scale
+   lw = ctx%windows(ctx%current_window)%dl_window
+   ca = DIR_COS_SIN(1, dir)
+   sa = DIR_COS_SIN(2, dir)
+   ath = ctx%style%symbol_arrow_thickness_factor
+   fill = ath <= 0.0_c_float
+   r = ctx%font_size * 0.50_c_float * sc
+   th = 0.0_c_float
+   if (.not. fill) th = real(int(im_clamp(r * ath, 1.0_c_float, r * 0.5_c_float) + 0.5_c_float, int32), c_float)
+   if (fill) then
+      bias = r * 0.05_c_float
+   else
+      bias = th * 0.8_c_float * 0.7071_c_float
+   endif
+   cx = x + r + bias * ca
+   cy = y + r + bias * sa
+   ah = ctx%style%symbol_arrow_size_factor(2) * r
+   aw = ctx%style%symbol_arrow_size_factor(1) * r
+   px(1) = cx - ah * ca - aw * (-sa)
+   py(1) = cy - ah * sa - aw * ca
+   px(2) = cx + ah * ca
+   py(2) = cy + ah * sa
+   px(3) = cx - ah * ca + aw * (-sa)
+   py(3) = cy - ah * sa + aw * ca
+   cs = ca * sa
+   if (fill .and. cs >= -FLT_EPSILON .and. cs <= FLT_EPSILON) then
+      do k = 1_int32, 3_int32
+         px(k) = round_signed(px(k))
+         py(k) = round_signed(py(k))
+      enddo
+   endif
+   if (fill) then
+      call ui_dl_add_convex_poly_filled(ctx%windows(lw)%draw_list, px, py, col, 0_c_int)
+   else
+      call ui_dl_add_polyline(ctx%windows(lw)%draw_list, px, py, col, th, ior(ImDrawFlags_StrokeInside, ImDrawFlags_AALineEnds))
+   endif
+   endsubroutine ui_render_arrow
+
+   elemental function round_signed(f) result(r)
+   !< `ImRoundSigned`.
+   real(c_float), intent(in) :: f !< Value.
+   real(c_float)             :: r !< Rounded half away from zero.
+
+   if (f >= 0.0_c_float) then
+      r = real(int(f + 0.5_c_float, int32), c_float)
+   else
+      r = real(int(f - 0.5_c_float, int32), c_float)
+   endif
+   endfunction round_signed
+
+   subroutine ui_render_bullet(ctx, x, y, col)
+   !< `RenderBullet(window->DrawList, pos, col)`: a disc of a fifth of the font size centred at (x, y).
+   type(ui_context),   intent(inout) :: ctx  !< Context.
+   real(c_float),      intent(in)    :: x, y !< Centre [pixels].
+   integer(c_int32_t), intent(in)    :: col  !< Colour.
+   integer(int32)                    :: lw   !< Window drawn into.
+   integer(int32)                    :: ns   !< Segments.
+
+   lw = ctx%windows(ctx%current_window)%dl_window
+   if (ctx%font_size < 22.0_c_float) then
+      ns = 8_int32
+   elseif (ctx%font_size < 40.0_c_float) then
+      ns = 12_int32
+   else
+      ns = 0_int32
+   endif
+   call ui_dl_add_circle_filled(ctx%windows(lw)%draw_list, x, y, ctx%font_size * 0.20_c_float, col, ns)
+   endsubroutine ui_render_bullet
+
+   subroutine ui_render_check_mark(ctx, x_in, y_in, col, sz_in)
+   !< `RenderCheckMark(window->DrawList, pos, col, sz)`: a check mark stroked in a square of side `sz`.
+   type(ui_context),   intent(inout) :: ctx        !< Context.
+   real(c_float),      intent(in)    :: x_in, y_in !< Upper-left corner [pixels].
+   integer(c_int32_t), intent(in)    :: col        !< Colour.
+   real(c_float),      intent(in)    :: sz_in      !< Side [pixels].
+   real(c_float)                     :: th, sz, x, y, third, bx, by !< Geometry.
+   integer(int32)                    :: lw         !< Window drawn into.
+
+   lw = ctx%windows(ctx%current_window)%dl_window
+   th = im_max(sz_in / 5.0_c_float, 1.0_c_float)
+   sz = sz_in - th * 0.5_c_float
+   x = x_in + th * 0.25_c_float
+   y = y_in + th * 0.25_c_float
+   third = sz / 3.0_c_float
+   bx = x + third
+   by = y + sz - third * 0.5_c_float
+   associate(l => ctx%windows(lw)%draw_list)
+   call ui_dl_path_line_to(l, bx - third, by - third)
+   call ui_dl_path_line_to(l, bx, by)
+   call ui_dl_path_line_to(l, bx + third * 2.0_c_float, by - third * 2.0_c_float)
+   call ui_dl_path_stroke(l, col, th, ImDrawFlags_AALineEnds)
+   endassociate
+   endsubroutine ui_render_check_mark
+
+   subroutine ui_render_rect_filled_in_range_h(ctx, rect, col, fill_x0, fill_x1, rounding_in)
+   !< `RenderRectFilledInRangeH(window->DrawList, rect, col, fill_x0, fill_x1, rounding)`: the part of a rounded
+   !< rectangle between two abscissae filled (progress bars).
+   type(ui_context),   intent(inout) :: ctx         !< Context.
+   real(c_float),      intent(in)    :: rect(4)     !< Rectangle x0, y0, x1, y1 [pixels].
+   integer(c_int32_t), intent(in)    :: col         !< Colour.
+   real(c_float),      intent(in)    :: fill_x0     !< Filled from [pixels].
+   real(c_float),      intent(in)    :: fill_x1     !< Filled to [pixels].
+   real(c_float),      intent(in)    :: rounding_in !< Corners' radius [pixels].
+   real(c_float), parameter          :: HALF_PI = IM_PI * 0.5_c_float !< A quarter turn.
+   real(c_float)                     :: p0(2), p1(2), rounding, inv, a0b, a0e, a1b, a1e, x0, x1 !< Geometry.
+   integer(int32)                    :: lw          !< Window drawn into.
+
+   if (fill_x0 > fill_x1) return
+   lw = ctx%windows(ctx%current_window)%dl_window
+   p0 = [fill_x0, rect(2)]
+   p1 = [fill_x1, rect(4)]
+   associate(l => ctx%windows(lw)%draw_list)
+   if (rounding_in == 0.0_c_float) then
+      call ui_dl_add_rect_filled(l, p0(1), p0(2), p1(1), p1(2), col, 0.0_c_float, 0_c_int)
+   else
+      rounding = im_clamp(im_min((rect(3) - rect(1)) * 0.5_c_float, (rect(4) - rect(2)) * 0.5_c_float) - 1.0_c_float, &
+                          0.0_c_float, rounding_in)
+      inv = 1.0_c_float / rounding
+      a0b = acos01(1.0_c_float - (p0(1) - rect(1)) * inv)
+      a0e = acos01(1.0_c_float - (p1(1) - rect(1)) * inv)
+      x0 = im_max(p0(1), rect(1) + rounding)
+      if (a0b == a0e) then
+         call ui_dl_path_line_to(l, x0, p1(2))
+         call ui_dl_path_line_to(l, x0, p0(2))
+      elseif (a0b == 0.0_c_float .and. a0e == HALF_PI) then
+         call ui_dl_path_arc_to_fast(l, x0, p1(2) - rounding, rounding, 3_int32, 6_int32)
+         call ui_dl_path_arc_to_fast(l, x0, p0(2) + rounding, rounding, 6_int32, 9_int32)
+      else
+         call ui_dl_path_arc_to(l, x0, p1(2) - rounding, rounding, IM_PI - a0e, IM_PI - a0b, 0_int32)
+         call ui_dl_path_arc_to(l, x0, p0(2) + rounding, rounding, IM_PI + a0b, IM_PI + a0e, 0_int32)
+      endif
+      if (p1(1) > rect(1) + rounding) then
+         a1b = acos01(1.0_c_float - (rect(3) - p1(1)) * inv)
+         a1e = acos01(1.0_c_float - (rect(3) - p0(1)) * inv)
+         x1 = im_min(p1(1), rect(3) - rounding)
+         if (a1b == a1e) then
+            call ui_dl_path_line_to(l, x1, p0(2))
+            call ui_dl_path_line_to(l, x1, p1(2))
+         elseif (a1b == 0.0_c_float .and. a1e == HALF_PI) then
+            call ui_dl_path_arc_to_fast(l, x1, p0(2) + rounding, rounding, 9_int32, 12_int32)
+            call ui_dl_path_arc_to_fast(l, x1, p1(2) - rounding, rounding, 0_int32, 3_int32)
+         else
+            call ui_dl_path_arc_to(l, x1, p0(2) + rounding, rounding, -a1e, -a1b, 0_int32)
+            call ui_dl_path_arc_to(l, x1, p1(2) - rounding, rounding, a1b, a1e, 0_int32)
+         endif
+      endif
+      call ui_dl_path_fill_convex(l, col, ImDrawFlags_JoinMiter)
+   endif
+   endassociate
+   endsubroutine ui_render_rect_filled_in_range_h
+
+   pure function acos01(x) result(a)
+   !< `ImAcos01`: `acosf` with its argument clamped to [0, 1].
+   real(c_float), intent(in) :: x !< Cosine.
+   real(c_float)             :: a !< Angle [radians].
+
+   if (x <= 0.0_c_float) then
+      a = IM_PI * 0.5_c_float
+   elseif (x >= 1.0_c_float) then
+      a = 0.0_c_float
+   else
+      a = c_acosf(x)
+   endif
+   endfunction acos01
+
+   pure function alpha_blend_colors(col_a, col_b) result(col)
+   !< `ImAlphaBlendColors(col_a, col_b)`: b over a by b's alpha (`ImLerp<int>` per channel), opaque.
+   integer(c_int32_t), intent(in) :: col_a !< Below.
+   integer(c_int32_t), intent(in) :: col_b !< Above.
+   integer(c_int32_t)             :: col   !< Blend.
+   integer(int64)                 :: a, b, v !< Unsigned values, result.
+   integer(int32)                 :: k, ca, cb !< Channel, its values.
+   real(c_float)                  :: t     !< Factor.
+
+   a = iand(int(col_a, int64), 4294967295_int64)
+   b = iand(int(col_b, int64), 4294967295_int64)
+   t = real(iand(ishft(b, -24), 255_int64), c_float) / 255.0_c_float
+   v = ishft(255_int64, 24)
+   do k = 0_int32, 2_int32
+      ca = int(iand(ishft(a, -8_int32 * k), 255_int64), int32)
+      cb = int(iand(ishft(b, -8_int32 * k), 255_int64), int32)
+      v = ior(v, ishft(int(int(real(ca, c_float) + real(cb - ca, c_float) * t, int32), int64), 8_int32 * k))
+   enddo
+   col = pack_u32(v)
+   endfunction alpha_blend_colors
+
+   subroutine ui_render_color_rect_with_alpha_checkerboard(ctx, pmin, pmax, col, alpha, grid_step, grid_off, rounding, &
+                                                           flags_in)
+   !< `RenderColorRectWithAlphaCheckerboard(window->DrawList, p_min, p_max, col, alpha, grid_step, grid_off, rounding,
+   !< flags)`: a colour over a grey checkerboard when it is not opaque, else the colour alone.
+   type(ui_context),   intent(inout) :: ctx         !< Context.
+   real(c_float),      intent(in)    :: pmin(2)     !< Upper-left corner [pixels].
+   real(c_float),      intent(in)    :: pmax(2)     !< Lower-right corner [pixels].
+   integer(c_int32_t), intent(in)    :: col         !< Colour.
+   real(c_float),      intent(in)    :: alpha       !< The cells' alpha, [0, 1].
+   real(c_float),      intent(in)    :: grid_step   !< Cell size [pixels].
+   real(c_float),      intent(in)    :: grid_off(2) !< Grid offset [pixels].
+   real(c_float),      intent(in)    :: rounding    !< Corners' radius [pixels].
+   integer(c_int),     intent(in)    :: flags_in    !< `ImDrawFlags` (corners rounded).
+   integer(c_int)                    :: flags, cf   !< Flags, a cell's.
+   integer(c_int32_t)                :: bg1, bg2, cbg, amask !< Cell colours, alpha bits.
+   integer(int64)                    :: am          !< Alpha bits, unsigned.
+   real(c_float)                     :: x, y, x1, x2, y1, y2, xs, xstep !< Geometry.
+   integer(int32)                    :: lw, xi, yi  !< Window drawn into, cells.
+   logical                           :: dual        !< Two layers.
+
+   lw = ctx%windows(ctx%current_window)%dl_window
+   flags = flags_in
+   if (iand(flags, ImDrawFlags_RoundMask_) == 0_c_int) flags = ImDrawFlags_RoundAll
+   associate(l => ctx%windows(lw)%draw_list)
+   if (alpha_of(col) < 255_int32) then
+      am = ishft(int(int(alpha * 255.0_c_float, int32), int64), 24)
+      amask = pack_u32(am)
+      bg1 = alpha_blend_colors(pack_u32(4286611584_int64), col) ! IM_COL32(128, 128, 128, 255)
+      bg1 = ior(iand(bg1, int(z'00FFFFFF', c_int32_t)), amask)
+      bg2 = alpha_blend_colors(pack_u32(4291611852_int64), col) ! IM_COL32(204, 204, 204, 255)
+      bg2 = ior(iand(bg2, int(z'00FFFFFF', c_int32_t)), amask)
+      dual = alpha == 1.0_c_float
+      if (dual) call ui_dl_add_rect_filled(l, pmin(1), pmin(2), pmax(1), pmax(2), bg1, rounding, flags)
+      yi = 0_int32
+      y = pmin(2) + grid_off(2)
+      do while (y < pmax(2))
+         y1 = im_clamp(real(int(y, int32), c_float), pmin(2), pmax(2))
+         y2 = im_min(real(int(y + grid_step, int32), c_float), pmax(2))
+         if (y2 > y1) then
+            xs = 0.0_c_float
+            if (dual) xs = real(iand(ieor(yi, 1_int32), 1_int32), c_float) * grid_step
+            xstep = grid_step
+            if (dual) xstep = grid_step * 2.0_c_float
+            xi = 0_int32
+            x = pmin(1) + grid_off(1) + xs
+            do while (x < pmax(1))
+               x1 = im_clamp(real(int(x, int32), c_float), pmin(1), pmax(1))
+               x2 = im_min(real(int(x + grid_step, int32), c_float), pmax(1))
+               if (x2 > x1) then
+                  cf = ImDrawFlags_RoundNone
+                  if (y1 <= pmin(2)) then
+                     if (x1 <= pmin(1)) cf = ior(cf, ImDrawFlags_RoundTopLeft)
+                     if (x2 >= pmax(1)) cf = ior(cf, ImDrawFlags_RoundTopRight)
+                  endif
+                  if (y2 >= pmax(2)) then
+                     if (x1 <= pmin(1)) cf = ior(cf, ImDrawFlags_RoundBottomLeft)
+                     if (x2 >= pmax(1)) cf = ior(cf, ImDrawFlags_RoundBottomRight)
+                  endif
+                  if (flags == ImDrawFlags_RoundNone .or. cf == ImDrawFlags_RoundNone) then
+                     cf = ImDrawFlags_RoundNone
+                  else
+                     cf = iand(cf, flags)
+                  endif
+                  if (dual) then
+                     cbg = bg2
+                  elseif (iand(yi + xi, 1_int32) /= 0_int32) then
+                     cbg = bg2
+                  else
+                     cbg = bg1
+                  endif
+                  call ui_dl_add_rect_filled(l, x1, y1, x2, y2, cbg, rounding, cf)
+               endif
+               x = x + xstep
+               xi = xi + 1_int32
+            enddo
+         endif
+         y = y + grid_step
+         yi = yi + 1_int32
+      enddo
+   else
+      call ui_dl_add_rect_filled(l, pmin(1), pmin(2), pmax(1), pmax(2), col, rounding, flags)
+   endif
+   endassociate
+   endsubroutine ui_render_color_rect_with_alpha_checkerboard
+
+   subroutine ui_render_nav_cursor(ctx, bb, id, flags, rounding)
+   !< `RenderNavCursor(bb, id, flags, rounding)`: the keyboard navigation's highlight around the focused item, drawn
+   !< only for `g.NavId` while the cursor is visible (or with `AlwaysDraw`), not for an item that has `NoNav`.
+   type(ui_context), intent(inout)        :: ctx      !< Context.
+   real(c_float),    intent(in)           :: bb(4)    !< Item rectangle [pixels].
+   integer(int32),   intent(in)           :: id       !< Item ID.
+   integer(int32),   intent(in), optional :: flags    !< `UI_NAV_CURSOR_*` flags (default none).
+   real(c_float),    intent(in), optional :: rounding !< Corners' radius (default: the frames').
+   integer(int32)                         :: fl, lw, w !< Flags, window drawn into, window.
+   real(c_float)                          :: r, th, d, dr(4) !< Radius, thickness, distance, rectangle.
+   integer(c_int32_t)                     :: col      !< Colour.
+   logical                                :: inside   !< Fully visible.
+
+   fl = 0_int32
+   if (present(flags)) fl = flags
+   if (id /= ctx%nav_id) return
+   if (.not. ctx%nav_cursor_visible .and. iand(fl, UI_NAV_CURSOR_ALWAYS_DRAW) == 0_int32) return
+   if (id == ctx%last_item_id .and. iand(ctx%last_item_flags, ImGuiItemFlags_NoNav) /= 0_int32) return
+   w = ctx%current_window
+   lw = ctx%windows(w)%dl_window
+   r = -1.0_c_float
+   if (present(rounding)) r = rounding
+   if (r < 0.0_c_float) r = ctx%style%frame_rounding
+   dr = bb
+   call rect_clip_with(dr, ctx%windows(w)%clip_rect)
+   th = real(int(im_max(2.0_c_float, 1.5_c_float * ctx%style%main_scale), int32), c_float)
+   col = ui_color_u32(ctx, ImGuiCol_NavCursor)
+   associate(l => ctx%windows(lw)%draw_list, cr => ctx%windows(w)%clip_rect)
+   if (iand(fl, UI_NAV_CURSOR_COMPACT) /= 0_int32) then
+      call ui_dl_add_rect(l, dr(1), dr(2), dr(3), dr(4), col, r, th, 0_c_int)
+   else
+      d = real(int(3.0_c_float + th * 0.5_c_float, int32), c_float)
+      dr = [dr(1) - d, dr(2) - d, dr(3) + d, dr(4) + d]
+      inside = dr(1) >= cr(1) .and. dr(2) >= cr(2) .and. dr(3) <= cr(3) .and. dr(4) <= cr(4)
+      if (.not. inside) call ui_dl_push_clip_rect(l, dr(1), dr(2), dr(3), dr(4), .false.)
+      call ui_dl_add_rect(l, dr(1), dr(2), dr(3), dr(4), col, r, th, 0_c_int)
+      if (.not. inside) call ui_dl_pop_clip_rect(l)
+   endif
+   endassociate
+   endsubroutine ui_render_nav_cursor
+
+   pure function ui_calc_rounding_flags_for_rect_in_rect(r_in, r_outer, threshold) result(flags)
+   !< `CalcRoundingFlagsForRectInRect(r_in, r_outer, threshold)`: the corners of `r_in` that touch `r_outer`'s.
+   real(c_float), intent(in) :: r_in(4)    !< Inner rectangle.
+   real(c_float), intent(in) :: r_outer(4) !< Outer rectangle.
+   real(c_float), intent(in) :: threshold  !< Distance counted as touching [pixels].
+   integer(c_int)            :: flags      !< `ImDrawFlags_Round*`.
+   logical                   :: rl, rr, rt, rb !< Touching left, right, top, bottom.
+
+   rl = r_in(1) <= r_outer(1) + threshold
+   rr = r_in(3) >= r_outer(3) - threshold
+   rt = r_in(2) <= r_outer(2) + threshold
+   rb = r_in(4) >= r_outer(4) - threshold
+   flags = ImDrawFlags_RoundNone
+   if (rt .and. rl) flags = ior(flags, ImDrawFlags_RoundTopLeft)
+   if (rt .and. rr) flags = ior(flags, ImDrawFlags_RoundTopRight)
+   if (rb .and. rl) flags = ior(flags, ImDrawFlags_RoundBottomLeft)
+   if (rb .and. rr) flags = ior(flags, ImDrawFlags_RoundBottomRight)
+   endfunction ui_calc_rounding_flags_for_rect_in_rect
+endmodule figure_ui_render

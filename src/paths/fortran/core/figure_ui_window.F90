@@ -9,11 +9,20 @@ module figure_ui_window
 !< `UpdateHoveredWindowAndCaptureFlags`, `FindHoveredWindowEx`, `UpdateMouseMovingWindowNewFrame`/`EndFrame`,
 !< `UpdateMouseWheel`, the display order's sort) with its arithmetic in `real(c_float)` in the same order, so that a
 !< window's position, size, contents size, scroll, rectangles and its items' rectangles equal Dear ImGui's bit for bit.
-!< Drawing is not here (a later step): the decorations' interactive parts (resize grips and borders, scrollbars, the
-!< collapse and close buttons) are submitted as items, as Dear ImGui does, and nothing is drawn.
 !<
-!< - The frame: `ui_new_frame(ctx, dt, want_text_input)` (the input's frame step, hovered and active IDs' bookkeeping,
-!<   the hovered window, the window being moved, the wheel, the implicit "Debug##Default" window begun) and
+!< Each window draws into its draw list (figure_ui_drawlist), set up at its first Begin of a frame as Dear ImGui's
+!< (reset, pixel density, the atlas' texture, the host's clip rectangle), and its decorations are drawn as Dear ImGui
+!< 1.93 draws them, with figure_ui_render's helpers (`RenderWindowDecorations`: a collapsed window's title bar, the
+!< background with `SetNextWindowBgAlpha`'s alpha, the title bar, the menu bar's background and its line, the
+!< scrollbars' frames and grabs (`ScrollbarEx`), the resize grips in their hovered and held colours,
+!< `RenderWindowOuterBorders`: the border, the border being resized, the line under the title bar;
+!< `RenderWindowTitleBarContents`: the collapse button's arrow, the close button's cross, their hovered and held
+!< backgrounds, the title aligned and clipped); a child window's decorations go into its parent's list when the
+!< previous child does not overlap it, as Dear ImGui's. The keyboard's window list and the docking are not drawn.
+!<
+!< - The frame: `ui_new_frame(ctx, dt, want_text_input)` (the input's frame step, the font atlas' frame and the lists'
+!<   shared data, hovered and active IDs' bookkeeping, the hovered window, the window being moved, the wheel, the
+!<   implicit "Debug##Default" window begun) and
 !<   `ui_end_frame(ctx)` (the fallback window ended, a click focusing and starting to move a window, the display order
 !<   sorted with children after their parents, the input's end of frame).
 !< - The windows: `ui_begin(ctx, name, flags, p_open)` / `ui_end(ctx)`, `ui_begin_child` (`BeginChild(str_id, ...)`),
@@ -23,7 +32,7 @@ module figure_ui_window
 !< - Settings (K8): the windows' positions, sizes and collapsed states kept in memory as Dear ImGui's `[Window]`
 !<   entries and written to / read from text in Dear ImGui's ini format (`ui_settings_save`, `ui_settings_load`);
 !<   reading and writing that text to a file through FiNeR (src/third_party/FiNeR) is left to the application layer.
-use, intrinsic :: iso_c_binding, only : c_float
+use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoMove,     &
                                 ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoScrollWithMouse,                    &
@@ -43,8 +52,24 @@ use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_No
                                 ImGuiItemFlags_NoNavDefaultFocus, ImGuiMouseCursor_Arrow, ImGuiMouseCursor_ResizeNESW, &
                                 ImGuiMouseCursor_ResizeNWSE, ImGuiMouseCursor_ResizeEW, ImGuiMouseCursor_ResizeNS,   &
                                 ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_None
+use figure_cimgui_enums, only : ImGuiWindowFlags_NoBackground, ImGuiCol_WindowBg, ImGuiCol_ChildBg, ImGuiCol_PopupBg, &
+                                ImGuiCol_TitleBg, ImGuiCol_TitleBgActive, ImGuiCol_TitleBgCollapsed,                 &
+                                ImGuiCol_MenuBarBg, ImGuiCol_Border, ImGuiCol_ScrollbarBg, ImGuiCol_ScrollbarGrab,   &
+                                ImGuiCol_ScrollbarGrabHovered, ImGuiCol_ScrollbarGrabActive, ImGuiCol_ResizeGrip,    &
+                                ImGuiCol_ResizeGripHovered, ImGuiCol_ResizeGripActive, ImGuiCol_SeparatorHovered,    &
+                                ImGuiCol_SeparatorActive, ImGuiCol_Button, ImGuiCol_ButtonHovered,                   &
+                                ImGuiCol_ButtonActive, ImGuiCol_Text, ImGuiDir_Down, ImDrawFlags_RoundAll,           &
+                                ImDrawFlags_RoundBottom, ImDrawFlags_RoundTop, ImDrawFlags_StrokeCenterBiased
 use figure_cimgui_core_enums, only : ImGuiButtonFlags_FlattenChildren, ImGuiButtonFlags_NoNavFocus, &
                                      ImGuiItemFlags_NoFocus, ImGuiItemFlags_Default_
+use figure_ui_atlas, only : atlas_new_frame
+use figure_ui_drawlist, only : ui_dl_reset, ui_dl_set_pixel_density, ui_dl_push_texture, ui_dl_push_clip_rect,       &
+                               ui_dl_pop_clip_rect, ui_dl_add_rect_filled, ui_dl_add_rect, ui_dl_add_line,          &
+                               ui_dl_add_line_h, ui_dl_path_line_to, ui_dl_path_arc_to, ui_dl_path_arc_to_fast,     &
+                               ui_dl_path_fill_convex, ui_dl_path_stroke
+use figure_ui_render, only : ui_color_u32, ui_render_frame, ui_render_arrow, ui_render_nav_cursor,                 &
+                             ui_render_text_clipped, ui_calc_rounding_flags_for_rect_in_rect, ui_setup_draw_shared, &
+                             UI_NAV_CURSOR_COMPACT
 use figure_ui_context
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : ids_get_int, ids_get_str, ids_pop, ids_push_str, ids_reset
@@ -96,6 +121,9 @@ contains
    ctx%frame_count = ctx%frame_count + 1_int32
    ctx%windows_active_count = 0_int32
    call io_new_frame(ctx%io, dt, want_text_input)
+   ! the font atlas' frame, the lists' shared data (UpdateTexturesNewFrame, SetupDrawListSharedData)
+   if (ctx%font > 0_int32) call atlas_new_frame(ctx%atlas)
+   call ui_setup_draw_shared(ctx)
    ctx%within_frame_scope = .true.
    ! hovered ID
    if (ctx%hovered_id_previous_frame == 0_int32) ctx%hovered_id_timer = 0.0_c_float
@@ -758,7 +786,8 @@ contains
    endsubroutine ui_pop_clip_rect
 
    subroutine push_clip(win, min_x, min_y, max_x, max_y, intersect)
-   !< `ImDrawList::PushClipRect` and `window->ClipRect = ...back()`.
+   !< `ImDrawList::PushClipRect` and `window->ClipRect = ...back()`: the logic's stack and the window's list (the
+   !< rectangle intersected here, pushed as it is).
    type(ui_window), intent(inout) :: win       !< Window.
    real(c_float),   intent(in)    :: min_x     !< Min x.
    real(c_float),   intent(in)    :: min_y     !< Min y.
@@ -785,6 +814,7 @@ contains
    win%n_clip = win%n_clip + 1_int32
    win%clip_stack(:, win%n_clip) = cr
    win%clip_rect = cr
+   call ui_dl_push_clip_rect(win%draw_list, cr(1), cr(2), cr(3), cr(4), .false.)
    endsubroutine push_clip
 
    subroutine pop_clip(win)
@@ -793,6 +823,7 @@ contains
 
    if (win%n_clip > 0_int32) win%n_clip = win%n_clip - 1_int32
    if (win%n_clip > 0_int32) win%clip_rect = win%clip_stack(:, win%n_clip)
+   call ui_dl_pop_clip_rect(win%draw_list)
    endsubroutine pop_clip
 
    ! sizes
@@ -1019,14 +1050,17 @@ contains
    endselect
    endfunction resize_border_rect
 
-   function update_window_manual_resize(ctx, w, border_hovered, border_held, grip_count, visibility_rect) result(fit_mask)
-   !< `UpdateWindowManualResize(...)`: the resize grips and borders as items; a drag resizes, a double click fits.
-   type(ui_context), intent(inout) :: ctx                !< Context.
-   integer(int32),   intent(in)    :: w                  !< Window.
-   integer(int32),   intent(inout) :: border_hovered     !< Border hovered (-1: none).
-   integer(int32),   intent(inout) :: border_held        !< Border held (-1: none).
-   integer(int32),   intent(in)    :: grip_count         !< Grips.
-   real(c_float),    intent(in)    :: visibility_rect(4) !< Rect the window must stay in.
+   function update_window_manual_resize(ctx, w, border_hovered, border_held, grip_count, grip_col, visibility_rect) &
+      result(fit_mask)
+   !< `UpdateWindowManualResize(...)`: the resize grips and borders as items; a drag resizes, a double click fits; the
+   !< grips' colours (0: not drawn; the lower-right one shown on a root window before it is hovered).
+   type(ui_context),   intent(inout) :: ctx                !< Context.
+   integer(int32),     intent(in)    :: w                  !< Window.
+   integer(int32),     intent(inout) :: border_hovered     !< Border hovered (-1: none).
+   integer(int32),     intent(inout) :: border_held        !< Border held (-1: none).
+   integer(int32),     intent(in)    :: grip_count         !< Grips.
+   integer(c_int32_t), intent(inout) :: grip_col(4)        !< Grips' colours (`resize_grip_col`).
+   real(c_float),      intent(in)    :: visibility_rect(4) !< Rect the window must stay in.
    integer(int32)                  :: fit_mask           !< Axes auto-fitted (1 x, 2 y).
    real(c_float), parameter :: GRIP_CORNER(2, 0:1) = & !< CornerPosN.
                                reshape([1.0_c_float, 1.0_c_float, 0.0_c_float, 1.0_c_float], [2, 2])
@@ -1134,6 +1168,15 @@ contains
          ct(1) = im_clamp(ct(1), cmin(1), cmax(1))
          ct(2) = im_clamp(ct(2), cmin(2), cmax(2))
          call calc_resize_pos_size_from_any_corner(ctx, w, ct(1), ct(2), GRIP_CORNER(1, n), GRIP_CORNER(2, n), pos_t, size_t)
+      endif
+      if (held .or. hovered .or. (n == 0_int32 .and. iand(fl, ImGuiWindowFlags_ChildWindow) == 0_int32)) then
+         if (held) then
+            grip_col(n + 1_int32) = ui_color_u32(ctx, ImGuiCol_ResizeGripActive)
+         elseif (hovered) then
+            grip_col(n + 1_int32) = ui_color_u32(ctx, ImGuiCol_ResizeGripHovered)
+         else
+            grip_col(n + 1_int32) = ui_color_u32(ctx, ImGuiCol_ResizeGrip)
+         endif
       endif
    enddo
    mask = 0_int32
@@ -1286,7 +1329,8 @@ contains
    endfunction ui_window_scrollbar_rect
 
    subroutine scrollbar(ctx, w, axis)
-   !< `Scrollbar(axis)` and `ScrollbarEx(...)`'s logic: the scrollbar as an item, a drag or a click seeking.
+   !< `Scrollbar(axis)` and `ScrollbarEx(...)`: the scrollbar as an item, a drag or a click seeking, drawn (its frame
+   !< and its grab) into the window's list.
    type(ui_context), intent(inout) :: ctx      !< Context.
    integer(int32),   intent(in)    :: w        !< Window (the current one).
    integer(int32),   intent(in)    :: axis     !< Axis (1 x, 2 y).
@@ -1321,6 +1365,12 @@ contains
    logical                         :: allow    !< Interaction allowed.
    logical                         :: vis      !< ItemAdd's result.
    logical                         :: pressed  !< ButtonBehavior's result.
+   integer(c_int)                  :: rflags   !< The frame's rounded corners.
+   integer(c_int32_t)              :: bg_col   !< Frame colour.
+   integer(c_int32_t)              :: grab_col !< Grab colour.
+   integer(int32)                  :: lw       !< Window drawn into.
+   real(c_float)                   :: gr(4)    !< Grab rect.
+   real(c_float)                   :: gl       !< Grab start.
 
    id = ids_get_str(ctx%windows(w)%ids, merge('#SCROLLX', '#SCROLLY', axis == 1_int32))
    bbf = ui_window_scrollbar_rect(ctx, w, axis)
@@ -1392,8 +1442,32 @@ contains
             scroll = min(max(scroll + int(page * real(visible, c_float), int64), 0_int64), smax)
          endif
       endif
+      ratio = im_saturate(real(scroll, c_float) / real(smax, c_float))
+      grab_v = ratio * (size_v - grab_px) / size_v
    endif
    ctx%windows(w)%scroll(axis) = real(scroll, c_float)
+   ! render
+   rflags = ui_calc_rounding_flags_for_rect_in_rect(bbf, ui_window_rect(ctx%windows(w)), ctx%style%window_border_size)
+   bg_col = ui_color_u32(ctx, ImGuiCol_ScrollbarBg)
+   if (held) then
+      grab_col = ui_color_u32(ctx, ImGuiCol_ScrollbarGrabActive, alpha)
+   elseif (hovered) then
+      grab_col = ui_color_u32(ctx, ImGuiCol_ScrollbarGrabHovered, alpha)
+   else
+      grab_col = ui_color_u32(ctx, ImGuiCol_ScrollbarGrab, alpha)
+   endif
+   if (axis == 1_int32) then
+      gl = bb(1) + (bb(3) - bb(1)) * grab_v
+      gr = [gl, bb(2), gl + grab_px, bb(4)]
+   else
+      gl = bb(2) + (bb(4) - bb(2)) * grab_v
+      gr = [bb(1), gl, bb(3), gl + grab_px]
+   endif
+   lw = ctx%windows(w)%dl_window
+   associate(l => ctx%windows(lw)%draw_list)
+   call ui_dl_add_rect_filled(l, bbf(1), bbf(2), bbf(3), bbf(4), bg_col, ctx%windows(w)%window_rounding, rflags)
+   call ui_dl_add_rect_filled(l, gr(1), gr(2), gr(3), gr(4), grab_col, ctx%style%scrollbar_rounding, 0_c_int)
+   endassociate
    endsubroutine scrollbar
 
    ! Begin, End
@@ -1526,6 +1600,12 @@ contains
    real(c_float)   :: sfc(2)          !< Size for clamping.
    real(c_float)   :: sz(2)           !< Size.
    real(c_float)   :: sb_w            !< Vertical scrollbar's width this frame.
+   real(c_float)   :: grip_draw       !< Resize grips' drawn size.
+   integer(c_int32_t) :: grip_col(4)  !< Resize grips' colours.
+   integer(int32)  :: prev            !< The parent's previous child.
+   logical         :: in_parent       !< Decorations drawn into the parent's list.
+   logical         :: overlap         !< The previous child overlaps.
+   logical         :: highlight       !< Title bar highlighted.
    real(real64)    :: hx              !< Cursor start x in double.
    real(real64)    :: hy              !< Cursor start y in double.
 
@@ -1631,6 +1711,8 @@ contains
       win%clip_rect = [-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX]
       call ids_reset(win%ids, win%id)
       win%n_clip = 0_int32
+      call ui_dl_reset(win%draw_list, ctx%draw_shared)
+      win%dl_window = w
       if (just_activated .and. .not. just_created .and. win%name /= name) win%name = name
       call calc_window_content_sizes(win, win%content_size, win%content_size_ideal)
       if (win%hidden_frames_can_skip > 0_int32) win%hidden_frames_can_skip = win%hidden_frames_can_skip - 1_int32
@@ -1796,6 +1878,7 @@ contains
       endif
       border_hovered = -1_int32
       border_held = -1_int32
+      grip_col = 0_c_int32_t
       if (is_child .and. iand(fl, ImGuiWindowFlags_Popup) == 0_int32) then
          grip_count = 0_int32
          if (iand(ctx%windows(w)%child_flags, ImGuiChildFlags_ResizeX) /= 0_int32 .and. &
@@ -1804,7 +1887,7 @@ contains
          grip_count = merge(2_int32, 1_int32, ctx%config_windows_resize_from_edges)
       endif
       if (handle_borders .and. .not. ctx%windows(w)%collapsed) then
-         fit_mask = update_window_manual_resize(ctx, w, border_hovered, border_held, grip_count, vis_rect)
+         fit_mask = update_window_manual_resize(ctx, w, border_hovered, border_held, grip_count, grip_col, vis_rect)
          if (iand(fit_mask, 1_int32) /= 0_int32) cur_x = .true.
          if (iand(fit_mask, 2_int32) /= 0_int32) cur_y = .true.
       endif
@@ -1876,15 +1959,31 @@ contains
       win%deco_inner_x1 = 0.0_c_float
       win%deco_inner_y1 = 0.0_c_float
       endassociate
+      ! drawing: the list's density, texture and outer clip rect
+      call ui_dl_set_pixel_density(ctx%windows(w)%draw_list, ctx%fb_scale(1))
+      call ui_dl_push_texture(ctx%windows(w)%draw_list, ctx%atlas_ref, 0_c_long_long)
       call push_clip(ctx%windows(w), host(1), host(2), host(3), host(4), .false.)
-      ! decorations: the scrollbars (RenderWindowDecorations)
-      ctx%windows(w)%skip_items = .false.
-      ctx%windows(w)%nav_layer_current = UI_LAYER_MENU
-      if (.not. ctx%windows(w)%collapsed) then
-         if (ctx%windows(w)%scrollbar_x) call scrollbar(ctx, w, 1_int32)
-         if (ctx%windows(w)%scrollbar_y) call scrollbar(ctx, w, 2_int32)
+      ! decorations (RenderWindowDecorations), a child's into its parent's list when nothing overlaps
+      in_parent = .false.
+      if (is_child .and. iand(fl, ior(ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip)) == 0_int32) then
+         prev = 0_int32
+         if (ctx%windows(parent)%n_child_windows >= 2_int32) &
+            prev = ctx%windows(parent)%child_windows(ctx%windows(parent)%n_child_windows - 1_int32)
+         overlap = .false.
+         if (prev > 0_int32) overlap = rect_overlaps(ui_window_rect(ctx%windows(prev)), ui_window_rect(ctx%windows(w)))
+         associate(own => ctx%windows(w)%draw_list, pl => ctx%windows(ctx%windows(parent)%dl_window)%draw_list)
+         in_parent = own%ch(own%cur)%cmd%count(own%ch(own%cur)%cmd%n) == 0_int32 .and. pl%dl%nvtx /= 0_int32 .and. &
+                     .not. overlap
+         endassociate
       endif
-      ctx%windows(w)%nav_layer_current = UI_LAYER_MAIN
+      if (in_parent) ctx%windows(w)%dl_window = ctx%windows(parent)%dl_window
+      highlight = want_focus
+      if (ctx%nav_window > 0_int32) highlight = highlight .or. &
+         ctx%windows(w)%root_title_bar == ctx%windows(ctx%nav_window)%root_title_bar
+      grip_draw = im_trunc(im_max(ctx%font_size * 1.10_c_float, &
+                                  ctx%windows(w)%window_rounding + 1.0_c_float + ctx%font_size * 0.2_c_float))
+      call render_window_decorations(ctx, w, tb, highlight, handle_borders, grip_count, grip_col, grip_draw)
+      ctx%windows(w)%dl_window = w
       ! rects affected by scrolling, the layout's state
       associate(win => ctx%windows(w), st => ctx%style)
       allow_x = iand(fl, ImGuiWindowFlags_NoScrollbar) == 0_int32 .and. iand(fl, ImGuiWindowFlags_HorizontalScrollbar) /= 0_int32
@@ -1969,8 +2068,8 @@ contains
       if (want_focus .and. w == ctx%nav_window) call ui_nav_init_window(ctx, w, .false.)
       ! title bar: the collapse and close buttons
       if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32) &
-         call title_bar_buttons(ctx, w, tb(1) + ctx%windows(w)%window_border_size, tb(2), &
-                                tb(3) - ctx%windows(w)%window_border_size, p_open)
+         call title_bar_contents(ctx, w, tb(1) + ctx%windows(w)%window_border_size, tb(2), &
+                                 tb(3) - ctx%windows(w)%window_border_size, tb(4), name, p_open)
       associate(win => ctx%windows(w))
       if (is_child) then
          win%bg_click_flags = ctx%windows(parent)%bg_click_flags
@@ -2025,6 +2124,222 @@ contains
    visible = .not. ctx%windows(w)%skip_items
    endfunction ui_begin
 
+   subroutine render_window_decorations(ctx, w, tb, highlight, handle_borders, grip_count, grip_col, grip_draw)
+   !< `RenderWindowDecorations(...)`: a collapsed window's title bar; else the background (its alpha set by
+   !< `SetNextWindowBgAlpha`), the title bar, the menu bar's background, the scrollbars (items and drawing), the resize
+   !< grips and the borders; into the list of `dl_window`.
+   type(ui_context),   intent(inout) :: ctx            !< Context.
+   integer(int32),     intent(in)    :: w              !< Window (the current one).
+   real(c_float),      intent(in)    :: tb(4)          !< Title bar rect.
+   logical,            intent(in)    :: highlight      !< Title bar highlighted (focused).
+   logical,            intent(in)    :: handle_borders !< Borders and grips handled.
+   integer(int32),     intent(in)    :: grip_count     !< Resize grips.
+   integer(c_int32_t), intent(in)    :: grip_col(4)    !< Their colours.
+   real(c_float),      intent(in)    :: grip_draw      !< Their drawn size.
+   real(c_float), parameter :: GRIP_CORNER(2, 0:3) = reshape([1.0_c_float, 1.0_c_float, 0.0_c_float, 1.0_c_float, &
+                                                              0.0_c_float, 0.0_c_float, 1.0_c_float, 0.0_c_float], &
+                                                             [2, 4]) !< `resize_grip_def`'s CornerPosN.
+   real(c_float), parameter :: GRIP_INNER(2, 0:3) = reshape([-1.0_c_float, -1.0_c_float, 1.0_c_float, -1.0_c_float, &
+                                                             1.0_c_float, 1.0_c_float, -1.0_c_float, 1.0_c_float], &
+                                                            [2, 4]) !< ... InnerDir.
+   real(c_float)      :: backup        !< FrameBorderSize kept.
+   real(c_float)      :: rounding      !< Window rounding.
+   real(c_float)      :: border        !< Window border size.
+   real(c_float)      :: alpha         !< Background alpha.
+   real(c_float)      :: mb(4)         !< Menu bar rect.
+   real(c_float)      :: wr(4)         !< Window rect.
+   real(c_float)      :: corner(2)     !< A grip's corner.
+   real(c_float)      :: bi            !< Border inside.
+   real(c_float)      :: d1(2), d2(2)  !< A grip's points' offsets.
+   integer(c_int32_t) :: col           !< Colour.
+   integer(c_int)     :: rf            !< Rounded corners.
+   integer(int32)     :: fl            !< Window flags.
+   integer(int32)     :: lw            !< Window drawn into.
+   integer(int32)     :: n             !< Grip.
+
+   fl = ctx%windows(w)%flags
+   lw = ctx%windows(w)%dl_window
+   ctx%windows(w)%skip_items = .false.
+   ctx%windows(w)%nav_layer_current = UI_LAYER_MENU
+   rounding = ctx%windows(w)%window_rounding
+   border = ctx%windows(w)%window_border_size
+   if (ctx%windows(w)%collapsed) then
+      backup = ctx%style%frame_border_size
+      ctx%style%frame_border_size = border
+      if (highlight .and. ctx%nav_cursor_visible) then
+         col = ui_color_u32(ctx, ImGuiCol_TitleBgActive)
+      else
+         col = ui_color_u32(ctx, ImGuiCol_TitleBgCollapsed)
+      endif
+      call ui_render_frame(ctx, tb(1), tb(2), tb(3), tb(4), col, .true., rounding)
+      ctx%style%frame_border_size = backup
+   else
+      wr = ui_window_rect(ctx%windows(w))
+      ! background
+      if (iand(fl, ImGuiWindowFlags_NoBackground) == 0_int32) then
+         if (iand(fl, ior(ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_Popup)) /= 0_int32) then
+            col = ui_color_u32(ctx, ImGuiCol_PopupBg)
+         elseif (iand(fl, ImGuiWindowFlags_ChildWindow) /= 0_int32) then
+            col = ui_color_u32(ctx, ImGuiCol_ChildBg)
+         else
+            col = ui_color_u32(ctx, ImGuiCol_WindowBg)
+         endif
+         if (iand(ctx%nw_has, UI_NWD_HAS_BG_ALPHA) /= 0_int32) then
+            alpha = ctx%nw_bg_alpha
+            col = ior(iand(col, int(z'00FFFFFF', c_int32_t)), &
+                      to_u32(ishft(int(int(im_saturate(alpha) * 255.0_c_float + 0.5_c_float, int32), int64), 24)))
+         endif
+         if (iand(int(col, int64), 4278190080_int64) /= 0_int64) then
+            rf = merge(ImDrawFlags_RoundAll, ImDrawFlags_RoundBottom, iand(fl, ImGuiWindowFlags_NoTitleBar) /= 0_int32)
+            call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, wr(1), wr(2) + ctx%windows(w)%title_bar_height, &
+                                       wr(3), wr(4), col, rounding, rf)
+         endif
+      endif
+      ! title bar
+      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32) then
+         col = ui_color_u32(ctx, merge(ImGuiCol_TitleBgActive, ImGuiCol_TitleBg, highlight))
+         call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, tb(1), tb(2), tb(3), tb(4), col, rounding, ImDrawFlags_RoundTop)
+      endif
+      ! menu bar
+      if (iand(fl, ImGuiWindowFlags_MenuBar) /= 0_int32) then
+         mb = ui_menu_bar_rect(ctx%windows(w))
+         call rect_clip_with(mb, wr)
+         col = ui_color_u32(ctx, ImGuiCol_MenuBarBg)
+         call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, mb(1), mb(2), mb(3), mb(4), col, &
+                                    merge(rounding, 0.0_c_float, iand(fl, ImGuiWindowFlags_NoTitleBar) /= 0_int32), &
+                                    ImDrawFlags_RoundTop)
+         if (ctx%style%frame_border_size > 0.0_c_float .and. mb(4) < wr(4)) then
+            col = ui_color_u32(ctx, ImGuiCol_Border)
+            call ui_dl_add_line_h(ctx%windows(lw)%draw_list, mb(1) + border, mb(3) - border, mb(4), col, &
+                                  ctx%style%frame_border_size, ImDrawFlags_StrokeCenterBiased)
+         endif
+      endif
+      ! scrollbars
+      if (ctx%windows(w)%scrollbar_x) call scrollbar(ctx, w, 1_int32)
+      if (ctx%windows(w)%scrollbar_y) call scrollbar(ctx, w, 2_int32)
+      ! resize grips
+      if (handle_borders .and. iand(fl, ImGuiWindowFlags_NoResize) == 0_int32) then
+         wr = ui_window_rect(ctx%windows(w))
+         bi = real(int(border * 0.5_c_float + 0.5_c_float, int32), c_float)
+         do n = 0_int32, grip_count - 1_int32
+            col = grip_col(n + 1_int32)
+            if (iand(int(col, int64), 4278190080_int64) == 0_int64) cycle
+            corner(1) = wr(1) + (wr(3) - wr(1)) * GRIP_CORNER(1, n)
+            corner(2) = wr(2) + (wr(4) - wr(2)) * GRIP_CORNER(2, n)
+            if (iand(n, 1_int32) /= 0_int32) then
+               d1 = [bi, grip_draw]
+               d2 = [grip_draw, bi]
+            else
+               d1 = [grip_draw, bi]
+               d2 = [bi, grip_draw]
+            endif
+            associate(l => ctx%windows(lw)%draw_list)
+            call ui_dl_path_line_to(l, corner(1) + GRIP_INNER(1, n) * d1(1), corner(2) + GRIP_INNER(2, n) * d1(2))
+            call ui_dl_path_line_to(l, corner(1) + GRIP_INNER(1, n) * d2(1), corner(2) + GRIP_INNER(2, n) * d2(2))
+            call ui_dl_path_arc_to_fast(l, corner(1) + GRIP_INNER(1, n) * (rounding + bi), &
+                                        corner(2) + GRIP_INNER(2, n) * (rounding + bi), rounding, 3_int32 * n, &
+                                        3_int32 * n + 3_int32)
+            call ui_dl_path_fill_convex(l, col, 0_c_int)
+            endassociate
+         enddo
+      endif
+      ! borders
+      if (handle_borders) call render_window_outer_borders(ctx, w)
+   endif
+   ctx%windows(w)%nav_layer_current = UI_LAYER_MAIN
+   endsubroutine render_window_decorations
+
+   subroutine render_window_outer_borders(ctx, w)
+   !< `RenderWindowOuterBorders(window)`: the border (or a resizable child's resizable sides), the border hovered or
+   !< held for resizing (thicker, highlighted), the line under the title bar.
+   type(ui_context), intent(inout) :: ctx    !< Context.
+   integer(int32),   intent(in)    :: w      !< Window.
+   real(c_float)                   :: bs     !< Border size.
+   real(c_float)                   :: y      !< Line under the title bar.
+   real(c_float)                   :: wr(4)  !< Window rect.
+   integer(c_int32_t)              :: col    !< Border colour.
+   integer(c_int32_t)              :: col_r  !< Resizing border colour.
+   integer(int32)                  :: lw     !< Window drawn into.
+   integer(int32)                  :: n      !< Border.
+
+   lw = ctx%windows(w)%dl_window
+   bs = ctx%windows(w)%window_border_size
+   col = ui_color_u32(ctx, ImGuiCol_Border)
+   wr = ui_window_rect(ctx%windows(w))
+   if (bs > 0.0_c_float .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoBackground) == 0_int32) then
+      call ui_dl_add_rect(ctx%windows(lw)%draw_list, wr(1), wr(2), wr(3), wr(4), col, ctx%windows(w)%window_rounding, bs, &
+                          0_c_int)
+   elseif (bs > 0.0_c_float) then
+      if (iand(ctx%windows(w)%child_flags, ImGuiChildFlags_ResizeX) /= 0_int32) call outer_single_border(ctx, w, 1_int32, col, bs)
+      if (iand(ctx%windows(w)%child_flags, ImGuiChildFlags_ResizeY) /= 0_int32) call outer_single_border(ctx, w, 3_int32, col, bs)
+   endif
+   if (ctx%windows(w)%resize_border_hovered /= -1_int32 .or. ctx%windows(w)%resize_border_held /= -1_int32) then
+      if (ctx%windows(w)%resize_border_held /= -1_int32) then
+         n = ctx%windows(w)%resize_border_held
+         col_r = ui_color_u32(ctx, ImGuiCol_SeparatorActive)
+      else
+         n = ctx%windows(w)%resize_border_hovered
+         col_r = ui_color_u32(ctx, ImGuiCol_SeparatorHovered)
+      endif
+      call outer_single_border(ctx, w, n, col_r, im_max(2.0_c_float, ctx%windows(w)%window_border_size))
+   endif
+   if (ctx%style%frame_border_size > 0.0_c_float .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoTitleBar) == 0_int32) then
+      y = ctx%windows(w)%pos(2) + ctx%windows(w)%title_bar_height - 1.0_c_float
+      call ui_dl_add_line_h(ctx%windows(lw)%draw_list, ctx%windows(w)%pos(1) + bs, ctx%windows(w)%pos(1) + &
+                            ctx%windows(w)%size(1) - bs, y, col, ctx%style%frame_border_size, ImDrawFlags_StrokeCenterBiased)
+   endif
+   endsubroutine render_window_outer_borders
+
+   subroutine outer_single_border(ctx, w, n, col, thickness)
+   !< `RenderWindowOuterSingleBorder(window, border_n, col, size)`: one side of the border, its rounded ends.
+   type(ui_context),   intent(inout) :: ctx       !< Context.
+   integer(int32),     intent(in)    :: w         !< Window.
+   integer(int32),     intent(in)    :: n         !< Border (0 left, 1 right, 2 up, 3 down).
+   integer(c_int32_t), intent(in)    :: col       !< Colour.
+   real(c_float),      intent(in)    :: thickness !< Thickness [pixels].
+   real(c_float), parameter :: IM_PI = 3.14159265358979323846_c_float !< IM_PI, as a float.
+   real(c_float), parameter :: INNER(2, 0:3) = reshape([1.0_c_float, 0.0_c_float, -1.0_c_float, 0.0_c_float, &
+                                                        0.0_c_float, 1.0_c_float, 0.0_c_float, -1.0_c_float], &
+                                                       [2, 4]) !< `resize_border_def`'s InnerDir.
+   real(c_float), parameter :: SEG1(2, 0:3) = reshape([0.0_c_float, 1.0_c_float, 1.0_c_float, 0.0_c_float, &
+                                                       0.0_c_float, 0.0_c_float, 1.0_c_float, 1.0_c_float], &
+                                                      [2, 4]) !< ... SegmentN1.
+   real(c_float), parameter :: SEG2(2, 0:3) = reshape([0.0_c_float, 0.0_c_float, 1.0_c_float, 1.0_c_float, &
+                                                       1.0_c_float, 0.0_c_float, 0.0_c_float, 1.0_c_float], &
+                                                      [2, 4]) !< ... SegmentN2.
+   real(c_float), parameter :: OUTER(0:3) = [IM_PI * 1.00_c_float, IM_PI * 0.00_c_float, IM_PI * 1.50_c_float, &
+                                             IM_PI * 0.50_c_float] !< ... OuterAngle.
+   real(c_float)                     :: r      !< Rounding.
+   real(c_float)                     :: br(4)  !< Border rect.
+   real(c_float)                     :: cx, cy !< Arc centre.
+   integer(int32)                    :: lw     !< Window drawn into.
+
+   lw = ctx%windows(w)%dl_window
+   r = ctx%windows(w)%window_rounding
+   br = resize_border_rect(ctx%windows(w), n, r, 0.0_c_float)
+   associate(l => ctx%windows(lw)%draw_list)
+   cx = br(1) + (br(3) - br(1)) * SEG1(1, n) + 0.5_c_float + INNER(1, n) * r
+   cy = br(2) + (br(4) - br(2)) * SEG1(2, n) + 0.5_c_float + INNER(2, n) * r
+   call ui_dl_path_arc_to(l, cx, cy, r, OUTER(n) - IM_PI * 0.25_c_float, OUTER(n), 0_int32)
+   cx = br(1) + (br(3) - br(1)) * SEG2(1, n) + 0.5_c_float + INNER(1, n) * r
+   cy = br(2) + (br(4) - br(2)) * SEG2(2, n) + 0.5_c_float + INNER(2, n) * r
+   call ui_dl_path_arc_to(l, cx, cy, r, OUTER(n), OUTER(n) + IM_PI * 0.25_c_float, 0_int32)
+   call ui_dl_path_stroke(l, col, thickness, 0_c_int)
+   endassociate
+   endsubroutine outer_single_border
+
+   pure function to_u32(v) result(col)
+   !< An unsigned 32-bit value (in an `int64`) as an `ImU32`'s bits.
+   integer(int64), intent(in) :: v   !< Value.
+   integer(c_int32_t)         :: col !< Bits.
+
+   if (v > 2147483647_int64) then
+      col = int(v - 4294967296_int64, c_int32_t)
+   else
+      col = int(v, c_int32_t)
+   endif
+   endfunction to_u32
+
    subroutine push_child(ctx, parent, w)
    !< Append a child window to its parent's children this frame (`DC.ChildWindows.push_back`).
    type(ui_context), intent(inout) :: ctx    !< Context.
@@ -2062,17 +2377,22 @@ contains
    call move_alloc(gr, ctx%stack_item_rect)
    endsubroutine grow_stack
 
-   subroutine title_bar_buttons(ctx, w, x0, y0, x1, p_open)
-   !< `RenderWindowTitleBarContents`'s items: the collapse button and the close button (nothing drawn).
+   subroutine title_bar_contents(ctx, w, x0, y0, x1, y1, name, p_open)
+   !< `RenderWindowTitleBarContents(window, title_bar_rect, name, p_open)`: the collapse button (`CollapseButton`) and
+   !< the close button (`CloseButton`), items drawn when hovered or held, then the title (cut at `##`), aligned as the
+   !< style's `WindowTitleAlign` says, clipped before the buttons.
    type(ui_context), intent(inout)           :: ctx    !< Context.
    integer(int32),   intent(in)              :: w      !< Window (the current one).
    real(c_float),    intent(in)              :: x0     !< Title bar's left (inside the border).
    real(c_float),    intent(in)              :: y0     !< Title bar's top.
    real(c_float),    intent(in)              :: x1     !< Title bar's right (inside the border).
+   real(c_float),    intent(in)              :: y1     !< Title bar's bottom.
+   character(len=*), intent(in)              :: name   !< Window name (the title shown up to `##`).
    logical,          intent(inout), optional :: p_open !< Close flag.
    integer(int32)                            :: backup !< Item flags kept.
    integer(int32)                            :: backup2 !< Item flags kept around the close button.
    integer(int32)                            :: id     !< Button ID.
+   integer(int32)                            :: lw     !< Window drawn into.
    real(c_float)                             :: pad_l  !< Left padding.
    real(c_float)                             :: pad_r  !< Right padding.
    real(c_float)                             :: bsz    !< Button size.
@@ -2083,6 +2403,16 @@ contains
    real(c_float)                             :: ratio  !< Area ratio.
    real(c_float)                             :: ex     !< Shrink x.
    real(c_float)                             :: ey     !< Shrink y.
+   real(c_float)                             :: ts(2)  !< Title size.
+   real(c_float)                             :: cent   !< Centerness of the alignment.
+   real(c_float)                             :: pext   !< Padding extension.
+   real(c_float)                             :: cc(2)  !< Cross centre.
+   real(c_float)                             :: ce     !< Cross extent.
+   real(c_float)                             :: cth    !< Cross thickness.
+   real(c_float)                             :: lr(4)  !< Title layout rect.
+   real(c_float)                             :: cr(4)  !< Title clip rect.
+   integer(c_int32_t)                        :: bg_col !< Button colour.
+   integer(c_int32_t)                        :: tx_col !< Text colour.
    logical                                   :: has_close !< A close button.
    logical                                   :: has_coll  !< A collapse button.
    logical                                   :: vis    !< ItemAdd's result.
@@ -2111,20 +2441,34 @@ contains
       coll_pos = [x0 + pad_l, y0 + ctx%style%frame_padding(2)]
       pad_l = pad_l + (bsz + ctx%style%item_inner_spacing(1))
    endif
-   if (has_coll) then
+   lw = ctx%windows(w)%dl_window
+   if (has_coll) then ! CollapseButton
       id = ids_get_str(ctx%windows(w)%ids, '#COLLAPSE')
       bb = [coll_pos(1), coll_pos(2), coll_pos(1) + ctx%font_size, coll_pos(2) + ctx%font_size]
       vis = ui_item_add(ctx, bb, id)
       pressed = ui_button_behavior(ctx, bb, id, hovered, held, 0_int32)
       if (pressed) ctx%windows(w)%want_collapse_toggle = .true.
       if (vis) then
+         if (held .and. hovered) then
+            bg_col = ui_color_u32(ctx, ImGuiCol_ButtonActive)
+         elseif (hovered) then
+            bg_col = ui_color_u32(ctx, ImGuiCol_ButtonHovered)
+         else
+            bg_col = ui_color_u32(ctx, ImGuiCol_Button)
+         endif
+         tx_col = ui_color_u32(ctx, ImGuiCol_Text)
+         if (hovered .or. held) call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, bb(1), bb(2), bb(3), bb(4), bg_col, &
+                                                          0.0_c_float, 0_c_int)
+         call ui_render_nav_cursor(ctx, bb, id, UI_NAV_CURSOR_COMPACT)
+         call ui_render_arrow(ctx, bb(1), bb(2), tx_col, merge(ImGuiDir_Right, ImGuiDir_Down, ctx%windows(w)%collapsed), &
+                              1.0_c_float)
          if (ui_is_item_active(ctx) .and. ui_is_mouse_dragging(ctx, 0_int32)) then
             if ((ui_is_mouse_clicked(ctx, 0_int32) .or. ui_is_mouse_dragging(ctx, 0_int32)) .and. ctx%moving_window /= w) &
                call ui_start_mouse_moving_window(ctx, w)
          endif
       endif
    endif
-   if (has_close) then
+   if (has_close) then ! CloseButton
       backup2 = ctx%current_item_flags
       ctx%current_item_flags = ior(ctx%current_item_flags, ImGuiItemFlags_NoFocus)
       id = ids_get_str(ctx%windows(w)%ids, '#CLOSE')
@@ -2140,12 +2484,37 @@ contains
       endif
       vis = ui_item_add(ctx, bi, id)
       pressed = ui_button_behavior(ctx, bi, id, hovered, held)
+      if (vis) then
+         bg_col = ui_color_u32(ctx, merge(ImGuiCol_ButtonActive, ImGuiCol_ButtonHovered, held))
+         if (hovered) call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, bb(1), bb(2), bb(3), bb(4), bg_col, &
+                                                 0.0_c_float, 0_c_int)
+         call ui_render_nav_cursor(ctx, bb, id, UI_NAV_CURSOR_COMPACT)
+         tx_col = ui_color_u32(ctx, ImGuiCol_Text)
+         cc = [(bb(1) + bb(3)) * 0.5_c_float, (bb(2) + bb(4)) * 0.5_c_float]
+         ce = ctx%font_size * 0.5_c_float * 0.7071_c_float - 1.0_c_float
+         cth = 1.0_c_float * real(int(ctx%style%main_scale, int32), c_float)
+         call ui_dl_add_line(ctx%windows(lw)%draw_list, cc(1) + ce, cc(2) + ce, cc(1) + (-ce), cc(2) + (-ce), tx_col, cth, 0_c_int)
+         call ui_dl_add_line(ctx%windows(lw)%draw_list, cc(1) + ce, cc(2) + (-ce), cc(1) + (-ce), cc(2) + ce, tx_col, cth, 0_c_int)
+      endif
       if (pressed) p_open = .false.
       ctx%current_item_flags = backup2
    endif
    ctx%windows(w)%nav_layer_current = UI_LAYER_MAIN
    ctx%current_item_flags = backup
-   endsubroutine title_bar_buttons
+   ! the title
+   ts = ui_calc_text_size(ctx, name, hide_after_double_hash=.true.)
+   if (pad_l > ctx%style%frame_padding(1)) pad_l = pad_l + ctx%style%item_inner_spacing(1)
+   if (pad_r > ctx%style%frame_padding(1)) pad_r = pad_r + ctx%style%item_inner_spacing(1)
+   if (ctx%style%window_title_align(1) > 0.0_c_float .and. ctx%style%window_title_align(1) < 1.0_c_float) then
+      cent = im_saturate(1.0_c_float - abs(ctx%style%window_title_align(1) - 0.5_c_float) * 2.0_c_float)
+      pext = im_min(im_max(pad_l, pad_r), (x1 - x0) - pad_l - pad_r - ts(1))
+      pad_l = im_max(pad_l, pext * cent)
+      pad_r = im_max(pad_r, pext * cent)
+   endif
+   lr = [x0 + pad_l, y0, x1 - pad_r, y1]
+   cr = [lr(1), lr(2), im_min(lr(3) + ctx%style%item_inner_spacing(1), x1), lr(4)]
+   call ui_render_text_clipped(ctx, lr(1:2), lr(3:4), name, ts, ctx%style%window_title_align, cr)
+   endsubroutine title_bar_contents
 
    subroutine ui_end(ctx)
    !< `End()`: pop the current window.

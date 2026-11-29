@@ -29,7 +29,10 @@ module figure_ui_drawlist
 !<
 !< `ui_draw_data` gathers a frame's lists, in drawing order, into a `render_frame` (figure_render) as Dear ImGui's
 !< `ImDrawData` holds them: each list's vertices and indices in place (the indices converted once to 16 bits), its
-!< commands, the display position and size and the framebuffer scale. The lists must have the `target` attribute.
+!< commands, the display position and size and the framebuffer scale; `ui_draw_data_begin` and `ui_draw_data_add` do
+!< it a list at a time (the lists of a context's windows). The lists must have the `target` attribute. Primitives
+!< written into `l%dl` outside this module (figure_ui_font's text) are counted by `ui_dl_prim_done`;
+!< `ui_dl_prim_rect_uv` is `PrimRectUV` (a glyph's quad).
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_int16_t, c_int32_t, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImDrawFlags_AAFill, ImDrawFlags_AALineEnds, ImDrawFlags_AALines,                        &
@@ -64,7 +67,7 @@ public :: ui_dl_add_quad, ui_dl_add_quad_filled, ui_dl_add_triangle, ui_dl_add_t
 public :: ui_dl_add_circle, ui_dl_add_circle_filled, ui_dl_add_ngon, ui_dl_add_ngon_filled
 public :: ui_dl_add_ellipse, ui_dl_add_ellipse_filled, ui_dl_add_bezier_cubic, ui_dl_add_bezier_quadratic
 public :: ui_dl_add_image, ui_dl_add_image_quad, ui_dl_add_image_rounded
-public :: ui_draw_data
+public :: ui_draw_data, ui_draw_data_begin, ui_draw_data_add, ui_dl_prim_done, ui_dl_prim_rect_uv
 public :: UI_ARCFAST_SIZE, UI_CIRCLE_COUNTS, UI_TEX_LINES, UI_TEX_CORNERS
 
 integer(int32), parameter :: UI_ARCFAST_SIZE = 48_int32  !< IM_DRAWLIST_ARCFAST_TABLE_SIZE (= _SAMPLE_MAX).
@@ -1456,8 +1459,22 @@ contains
    real(c_float),              intent(in)    :: pos(2)      !< Display position [pixels].
    real(c_float),              intent(in)    :: size_(2)    !< Display size [pixels].
    real(c_float),              intent(in)    :: fb_scale(2) !< Framebuffer scale.
-   integer(int32)                            :: k, m, c, j  !< List, lists kept, command, index.
-   integer(c_int)                            :: v           !< An index.
+   integer(int32)                            :: k           !< List.
+
+   call ui_draw_data_begin(frame, n, pos, size_, fb_scale)
+   do k = 1_int32, n
+      call ui_draw_data_add(frame, lists(k))
+   enddo
+   endsubroutine ui_draw_data
+
+   subroutine ui_draw_data_begin(frame, n, pos, size_, fb_scale)
+   !< A frame's draw data started (`InitViewportDrawData`): no list yet, room for `n` lists, the display position and
+   !< size and the framebuffer scale; the lists are added in drawing order by `ui_draw_data_add`.
+   type(render_frame), intent(inout) :: frame       !< Frame.
+   integer(int32),     intent(in)    :: n           !< Lists expected at most.
+   real(c_float),      intent(in)    :: pos(2)      !< Display position [pixels].
+   real(c_float),      intent(in)    :: size_(2)    !< Display size [pixels].
+   real(c_float),      intent(in)    :: fb_scale(2) !< Framebuffer scale.
 
    frame%pos = pos
    frame%size = size_
@@ -1466,48 +1483,112 @@ contains
       if (size(frame%lists, kind=int32) < n) deallocate(frame%lists)
    endif
    if (.not. allocated(frame%lists)) allocate(frame%lists(max(n, 8_int32)))
-   m = 0_int32
-   do k = 1_int32, n
-      associate(l => lists(k))
-         if (l%nch > 1_int32) call ui_dl_channels_merge(l)
-         if (l%ch(1)%cmd%n == 0_int32) cycle
-         if (l%ch(1)%cmd%n == 1_int32 .and. l%ch(1)%cmd%count(1) == 0_int32) cycle
-         call ui_dl_pop_unused_draw_cmd(l)
-         m = m + 1_int32
-         if (.not. allocated(l%idx16)) allocate(l%idx16(max(l%dl%nidx, 1536_int32)))
-         if (size(l%idx16, kind=int32) < l%dl%nidx) then
-            deallocate(l%idx16)
-            allocate(l%idx16(l%dl%nidx + l%dl%nidx / 2_int32))
-         endif
-         do j = 1_int32, l%dl%nidx
-            v = l%dl%idx(j)
-            if (v > 32767_c_int) then
-               l%idx16(j) = int(v - 65536_c_int, c_int16_t)
-            else
-               l%idx16(j) = int(v, c_int16_t)
-            endif
-         enddo
-         associate(r => frame%lists(m), cb => l%ch(1)%cmd)
-            r%vtx => null()
-            r%idx => null()
-            if (l%dl%nvtx > 0_int32) r%vtx => l%dl%vtx(1:l%dl%nvtx)
-            if (l%dl%nidx > 0_int32) r%idx => l%idx16(1:l%dl%nidx)
-            r%ncmd = cb%n
-            call render_list_room(r, cb%n)
-            do c = 1_int32, cb%n
-               r%clip(:, c) = cb%clip(:, c)
-               r%tex_data(c) = cb%tex_data(c)
-               r%tex_id(c) = cb%tex_id(c)
-               r%vtx_offset(c) = cb%vtx_offset(c)
-               r%idx_offset(c) = cb%idx_offset(c)
-               r%count(c) = cb%count(c)
-               r%kind(c) = RENDER_DRAW
-            enddo
-         endassociate
-      endassociate
-   enddo
+   frame%nlists = 0_int32
+   endsubroutine ui_draw_data_begin
+
+   subroutine ui_draw_data_add(frame, l)
+   !< A list added to the frame's draw data (`AddDrawListToDrawDataEx`, `_PopUnusedDrawCmd`): an empty list left out,
+   !< the channels merged if split, the trailing empty commands removed, the indices converted to 16 bits; the frame
+   !< reads the vertices in place (the list a `target` in the caller too). The frame must have room (`ui_draw_data_begin`).
+   type(render_frame),         intent(inout) :: frame !< Frame.
+   type(ui_draw_list), target, intent(inout) :: l     !< List.
+   integer(int32)                            :: m, c, j !< Lists kept, command, index.
+   integer(c_int)                            :: v     !< An index.
+   type(render_list), allocatable            :: grown(:) !< Lists grown.
+
+   if (l%nch > 1_int32) call ui_dl_channels_merge(l)
+   if (l%ch(1)%cmd%n == 0_int32) return
+   if (l%ch(1)%cmd%n == 1_int32 .and. l%ch(1)%cmd%count(1) == 0_int32) return
+   call ui_dl_pop_unused_draw_cmd(l)
+   if (frame%nlists < 0_int32) frame%nlists = 0_int32
+   m = frame%nlists + 1_int32
+   if (.not. allocated(frame%lists)) allocate(frame%lists(8))
+   if (m > size(frame%lists, kind=int32)) then
+      allocate(grown(2_int32 * size(frame%lists, kind=int32)))
+      do j = 1_int32, m - 1_int32
+         call move_render_list(frame%lists(j), grown(j))
+      enddo
+      call move_alloc(grown, frame%lists)
+   endif
    frame%nlists = m
-   endsubroutine ui_draw_data
+   if (.not. allocated(l%idx16)) allocate(l%idx16(max(l%dl%nidx, 1536_int32)))
+   if (size(l%idx16, kind=int32) < l%dl%nidx) then
+      deallocate(l%idx16)
+      allocate(l%idx16(l%dl%nidx + l%dl%nidx / 2_int32))
+   endif
+   do j = 1_int32, l%dl%nidx
+      v = l%dl%idx(j)
+      if (v > 32767_c_int) then
+         l%idx16(j) = int(v - 65536_c_int, c_int16_t)
+      else
+         l%idx16(j) = int(v, c_int16_t)
+      endif
+   enddo
+   associate(r => frame%lists(m), cb => l%ch(1)%cmd)
+      r%vtx => null()
+      r%idx => null()
+      if (l%dl%nvtx > 0_int32) r%vtx => l%dl%vtx(1:l%dl%nvtx)
+      if (l%dl%nidx > 0_int32) r%idx => l%idx16(1:l%dl%nidx)
+      r%ncmd = cb%n
+      call render_list_room(r, cb%n)
+      do c = 1_int32, cb%n
+         r%clip(:, c) = cb%clip(:, c)
+         r%tex_data(c) = cb%tex_data(c)
+         r%tex_id(c) = cb%tex_id(c)
+         r%vtx_offset(c) = cb%vtx_offset(c)
+         r%idx_offset(c) = cb%idx_offset(c)
+         r%count(c) = cb%count(c)
+         r%kind(c) = RENDER_DRAW
+      enddo
+   endassociate
+   endsubroutine ui_draw_data_add
+
+   subroutine move_render_list(a, b)
+   !< A render list moved (its arrays moved, its buffers' pointers copied).
+   type(render_list), intent(inout) :: a !< Moved from.
+   type(render_list), intent(inout) :: b !< Moved to.
+
+   b%vtx => a%vtx
+   b%idx => a%idx
+   b%ncmd = a%ncmd
+   if (allocated(a%clip)) then
+      call move_alloc(a%clip, b%clip)
+      call move_alloc(a%tex_data, b%tex_data)
+      call move_alloc(a%tex_id, b%tex_id)
+      call move_alloc(a%vtx_offset, b%vtx_offset)
+      call move_alloc(a%idx_offset, b%idx_offset)
+      call move_alloc(a%count, b%count)
+      call move_alloc(a%kind, b%kind)
+   endif
+   endsubroutine move_render_list
+
+   subroutine ui_dl_prim_done(l, nb, ni)
+   !< After vertices and indices written into `l%dl` by a primitive outside this module (figure_ui_font's text): a new
+   !< batch is `_OnChangedVtxOffset`, the indices written are counted in the current command (`nb`, `ni`: the batches
+   !< and indices before).
+   type(ui_draw_list), intent(inout) :: l  !< List.
+   integer(int32),     intent(in)    :: nb !< Batches before.
+   integer(int32),     intent(in)    :: ni !< Indices before.
+
+   call prim_done(l, nb, ni)
+   endsubroutine ui_dl_prim_done
+
+   subroutine ui_dl_prim_rect_uv(l, x0, y0, x1, y1, u0, v0, u1, v1, col)
+   !< `PrimReserve(6, 4)` and `PrimRectUV(a, c, uv_a, uv_c, col)`: an axis-aligned textured quad (a glyph's).
+   type(ui_draw_list), intent(inout) :: l      !< List.
+   real(c_float),      intent(in)    :: x0, y0 !< Upper-left corner [pixels].
+   real(c_float),      intent(in)    :: x1, y1 !< Lower-right corner [pixels].
+   real(c_float),      intent(in)    :: u0, v0 !< Its texture coordinates.
+   real(c_float),      intent(in)    :: u1, v1 !< The lower-right corner's.
+   integer(c_int32_t), intent(in)    :: col    !< Colour.
+   real(c_float)                     :: qx(4), qy(4), qu(4), qv(4) !< Corners, their coordinates.
+
+   qx(1) = x0 ; qx(2) = x1 ; qx(3) = x1 ; qx(4) = x0
+   qy(1) = y0 ; qy(2) = y0 ; qy(3) = y1 ; qy(4) = y1
+   qu(1) = u0 ; qu(2) = u1 ; qu(3) = u1 ; qu(4) = u0
+   qv(1) = v0 ; qv(2) = v0 ; qv(3) = v1 ; qv(4) = v1
+   call quad_uv(l, qx, qy, qu, qv, col)
+   endsubroutine ui_dl_prim_rect_uv
 
    ! private: commands
 

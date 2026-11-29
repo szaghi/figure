@@ -23,10 +23,12 @@ module figure_ui_context
 !< tooltips and menus (P22), tables and columns (P21), keyboard and gamepad navigation moves (P23: the navigation's
 !< focused ID follows the mouse paths only), drag and drop, the hover delays, the debug tools.
 !<
-!< Text measurement is not this module's: `ctx%calc_text_size(text, wrap_width)` is a procedure pointer the program
-!< sets (the font's `CalcTextSize`: the size of `text` at the current font size, `text` already cut at `##` by the
-!< caller), so that the layout of labels is the font's.
-use, intrinsic :: iso_c_binding, only : c_float
+!< Text is measured with the context's font (`ui_calc_text_size`, `CalcTextSize`): the atlas `ctx%atlas`
+!< (figure_ui_atlas) and its font `ctx%font` at `ctx%font_size`, set by figure_ui_render's `ui_set_font`; without a
+!< font (0) by `ctx%calc_text_size(text, wrap_width)`, a procedure pointer the program sets (a test measures with Dear
+!< ImGui's). The drawing state lives here too: each window's draw list (`draw_list`, figure_ui_drawlist) and the list it
+!< draws into (`dl_window`), the lists' shared data, the main viewport's background and foreground lists.
+use, intrinsic :: iso_c_binding, only : c_float, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoMove, ImGuiWindowFlags_ChildWindow,      &
                                 ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_Modal,                 &
@@ -54,6 +56,9 @@ use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : id_stack, ids_get_int, ids_get_str, ids_pop, ids_push_int, ids_push_str, ids_reset, ids_top
 use figure_ui_io, only : io_key_index, io_mouse_pos_valid, io_state, IO_MOUSE_BUTTONS
 use figure_ui_style, only : ui_style
+use figure_ui_atlas, only : font_atlas
+use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared
+use figure_ui_font, only : text_size_font => text_size
 
 implicit none
 private
@@ -259,6 +264,10 @@ type :: ui_window
    integer(int32)  :: n_item_width = 0_int32               !< Item widths stacked.
    real(c_float), allocatable :: text_wrap_pos_stack(:)    !< DC.TextWrapPosStack.
    integer(int32)  :: n_text_wrap_pos = 0_int32            !< Wrap positions stacked.
+   ! drawing
+   type(ui_draw_list) :: draw_list                         !< Its draw list (`DrawListInst`).
+   integer(int32)  :: dl_window = 0_int32                  !< Window whose list it draws into (`DrawList`: its own,
+                                                           !< its parent's while a child's decorations are drawn there).
 endtype ui_window
 
 type :: ui_group_data
@@ -429,6 +438,19 @@ type :: ui_context
    real(c_float)   :: settings_dirty_timer = 0.0_c_float   !< SettingsDirtyTimer [s].
    logical         :: want_save_ini = .false.              !< io.WantSaveIniSettings.
    character(len=1024) :: name_buf = ''                    !< Scratch buffer for child window names.
+   ! fonts and drawing
+   type(font_atlas) :: atlas                               !< Font atlas (`g.IO.Fonts`; not copied once initialised).
+   integer(int32)  :: font = 0_int32                       !< Current font (`g.Font`; 0: none, the text measured by
+                                                           !< `calc_text_size` and not drawn).
+   type(c_ptr)     :: atlas_ref = c_null_ptr               !< The atlas' texture as the draw commands reference it
+                                                           !< (`TexRef`): the atlas' address (figure_ui_render).
+   integer(int64)  :: atlas_version = -1_int64             !< The atlas' texture version the shared data hold.
+   type(ui_draw_shared) :: draw_shared                     !< `g.DrawListSharedData`.
+   real(c_float)   :: fb_scale(2) = 1.0_c_float            !< Main viewport's framebuffer scale.
+   type(ui_draw_list) :: bg_list                           !< Main viewport's background list.
+   type(ui_draw_list) :: fg_list                           !< Main viewport's foreground list.
+   integer(int32)  :: bg_frame = -1_int32                  !< Frame the background list was last set up.
+   integer(int32)  :: fg_frame = -1_int32                  !< Frame the foreground list was last set up.
 endtype ui_context
 
 contains
@@ -829,7 +851,8 @@ contains
    to%item_width_default = from%item_width_default ; to%text_wrap_pos = from%text_wrap_pos
    to%window_item_status_flags = from%window_item_status_flags ; to%child_item_status_flags = from%child_item_status_flags
    to%n_child_windows = from%n_child_windows ; to%n_item_width = from%n_item_width
-   to%n_text_wrap_pos = from%n_text_wrap_pos
+   to%n_text_wrap_pos = from%n_text_wrap_pos ; to%dl_window = from%dl_window
+   to%draw_list = from%draw_list
    endsubroutine move_window
 
    subroutine ui_init_window(win, name)
@@ -2100,14 +2123,16 @@ contains
    endfunction ui_find_rendered_text_end
 
    function ui_calc_text_size(ctx, text, hide_after_double_hash, wrap_width) result(text_size)
-   !< `CalcTextSize(text, NULL, hide_text_after_double_hash, wrap_width)` through `ctx%calc_text_size`; an empty text
-   !< is 0 wide and a line high, as Dear ImGui's.
-   type(ui_context), intent(in)           :: ctx                    !< Context.
+   !< `CalcTextSize(text, NULL, hide_text_after_double_hash, wrap_width)`: the current font's (figure_ui_font's
+   !< `text_size`, the width rounded up as `ImCeilFast`), or `ctx%calc_text_size` without a font; an empty text is 0
+   !< wide and a line high, as Dear ImGui's.
+   type(ui_context), intent(inout)        :: ctx                    !< Context (the atlas loads glyphs).
    character(len=*), intent(in)           :: text                   !< Text.
    logical,          intent(in), optional :: hide_after_double_hash !< Cut at `##` (default false).
    real(c_float),    intent(in), optional :: wrap_width             !< Wrap width (default -1: none).
    real(c_float)                          :: text_size(2)           !< Size [pixels].
    integer(int32)                         :: n                      !< Characters measured.
+   integer(int32)                         :: i                      !< Truncated width.
    real(c_float)                          :: ww                     !< Wrap width.
 
    n = len(text, kind=int32)
@@ -2116,7 +2141,18 @@ contains
    endif
    ww = -1.0_c_float
    if (present(wrap_width)) ww = wrap_width
-   if (n == 0_int32 .or. .not. associated(ctx%calc_text_size)) then
+   if (n == 0_int32) then
+      text_size = [0.0_c_float, ctx%font_size]
+      return
+   endif
+   if (ctx%font > 0_int32) then
+      text_size = text_size_font(ctx%atlas, ctx%font, ctx%font_size, FLT_MAX, ww, text(1:n))
+      i = int(text_size(1), int32) ! ImCeilFast
+      if (text_size(1) > real(i, c_float)) i = i + 1_int32
+      text_size(1) = real(i, c_float)
+      return
+   endif
+   if (.not. associated(ctx%calc_text_size)) then
       text_size = [0.0_c_float, ctx%font_size]
       return
    endif
