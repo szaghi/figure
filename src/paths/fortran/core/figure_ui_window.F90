@@ -37,8 +37,15 @@ module figure_ui_window
 !<   open popups closes them, a right click those over the hovered window; `ui_calc_window_next_auto_fit_size`
 !<   (`CalcWindowNextAutoFitSize`) for the combos.
 !< - Settings (K8): the windows' positions, sizes and collapsed states kept in memory as Dear ImGui's `[Window]`
-!<   entries and written to / read from text in Dear ImGui's ini format (`ui_settings_save`, `ui_settings_load`);
-!<   reading and writing that text to a file through FiNeR (src/third_party/FiNeR) is left to the application layer.
+!<   entries, applied to a window when it is created (`ApplyWindowSettings`) and to the windows that exist when
+!<   entries are read (`ui_settings_apply_all`), and written to / read from text in Dear ImGui's ini format
+!<   (`ui_settings_save`, `ui_settings_load`, the side-by-side form). The entries keep `real(c_float)` values:
+!<   Dear ImGui's text stores 16-bit integers (`ImVec2ih`), FIGURE's own INI the windows' values to the bit;
+!<   figure_ui_settings reads and writes FIGURE's INI through FiNeR, with `ui_settings_gather` (the windows' values
+!<   into the entries), `ui_settings_open` (an entry read) and `ui_settings_apply_all`. A change marks the settings
+!<   dirty (`MarkIniSettingsDirty`); `io.IniSavingRate` seconds later the frame saves them through
+!<   `ctx%settings_save_hook` when a settings file is set (figure_ui_settings' `ui_settings_set_file`, Dear ImGui's
+!<   `io.IniFilename`), otherwise it sets `want_save_ini` (`io.WantSaveIniSettings`), as Dear ImGui's `UpdateSettings`.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoMove,     &
@@ -92,7 +99,7 @@ public :: ui_set_next_window_content_size, ui_set_next_window_collapsed, ui_set_
 public :: ui_set_next_window_bg_alpha, ui_set_next_window_scroll
 public :: ui_set_window_pos, ui_set_window_size, ui_set_window_collapsed, ui_push_clip_rect, ui_pop_clip_rect
 public :: ui_calc_next_scroll, ui_window_scrollbar_rect
-public :: ui_settings_save, ui_settings_load
+public :: ui_settings_save, ui_settings_load, ui_settings_gather, ui_settings_open, ui_settings_apply_all
 public :: ui_find_best_window_pos_for_popup_ex, ui_get_popup_allowed_extent_rect, ui_calc_window_next_auto_fit_size
 public :: UI_POPUP_POLICY_DEFAULT, UI_POPUP_POLICY_COMBO_BOX, UI_POPUP_POLICY_TOOLTIP
 
@@ -123,11 +130,16 @@ contains
    call ui_grow_windows(ctx)
    if (.not. allocated(ctx%item_flags_stack)) allocate(ctx%item_flags_stack(16))
    if (.not. allocated(ctx%groups)) allocate(ctx%groups(8))
-   ! UpdateSettings (no ini file: the application is told)
+   ! UpdateSettings: saved to FIGURE's settings file if one is set (figure_ui_settings' hook), otherwise the
+   ! application is told
    if (ctx%settings_dirty_timer > 0.0_c_float) then
       ctx%settings_dirty_timer = ctx%settings_dirty_timer - dt
       if (ctx%settings_dirty_timer <= 0.0_c_float) then
-         ctx%want_save_ini = .true.
+         if (associated(ctx%settings_save_hook)) then
+            call ctx%settings_save_hook(ctx)
+         else
+            ctx%want_save_ini = .true.
+         endif
          ctx%settings_dirty_timer = 0.0_c_float
       endif
    endif
@@ -1717,10 +1729,10 @@ contains
 
    associate(win => ctx%windows(w))
    if (s > 0_int32) then
-      win%pos(1) = im_trunc(real(ctx%settings_pos(1, s), c_float) + 0.0_c_float)
-      win%pos(2) = im_trunc(real(ctx%settings_pos(2, s), c_float) + 0.0_c_float)
-      if (ctx%settings_size(1, s) > 0_int32 .and. ctx%settings_size(2, s) > 0_int32) then
-         win%size = im_trunc(real(ctx%settings_size(:, s), c_float))
+      win%pos(1) = im_trunc(ctx%settings_pos(1, s))
+      win%pos(2) = im_trunc(ctx%settings_pos(2, s))
+      if (ctx%settings_size(1, s) > 0.0_c_float .and. ctx%settings_size(2, s) > 0.0_c_float) then
+         win%size = im_trunc(ctx%settings_size(:, s))
          win%size_full = win%size
          win%auto_fit_frames_x = 0_int32
          win%auto_fit_frames_y = 0_int32
@@ -2977,13 +2989,13 @@ contains
    endfunction find_settings
 
    function new_settings(ctx, name) result(s)
-   !< `CreateNewWindowSettings(name)`: an entry (the name without its prefix up to `###`).
+   !< `CreateNewWindowSettings(name)`: an entry (the name after its last `###`, if any).
    type(ui_context), intent(inout) :: ctx  !< Context.
    character(len=*), intent(in)    :: name !< Window name.
    integer(int32)                  :: s    !< Entry.
    character(len=:), allocatable   :: gn(:) !< Names grown.
    integer(int32), allocatable     :: gi(:) !< IDs grown.
-   integer(int32), allocatable     :: g2(:,:) !< Pairs grown.
+   real(c_float), allocatable      :: g2(:,:) !< Pairs grown.
    logical, allocatable            :: gl(:) !< Flags grown.
    integer(int32)                  :: cap  !< Capacity.
    integer(int32)                  :: k    !< Start of the contributing name.
@@ -3020,36 +3032,38 @@ contains
    endif
    ctx%n_settings = ctx%n_settings + 1_int32
    s = ctx%n_settings
-   k = index(name, '###', back=.true., kind=int32)
-   if (k < 1_int32) k = 1_int32
+   k = index(name, '###', back=.true., kind=int32) ! ImHashSkipUncontributingPrefix: after the last `###`
+   k = merge(k + 3_int32, 1_int32, k > 0_int32)
    ctx%settings_name(s) = name(k:)
    ctx%settings_id(s) = ui_hash_str(name(k:), 0_int32)
-   ctx%settings_pos(:, s) = 0_int32
-   ctx%settings_size(:, s) = 0_int32
+   ctx%settings_pos(:, s) = 0.0_c_float
+   ctx%settings_size(:, s) = 0.0_c_float
    ctx%settings_collapsed(s) = .false.
    ctx%settings_is_child(s) = .false.
    ctx%settings_want_apply(s) = .false.
    endfunction new_settings
 
    pure function short_trunc(v) result(i)
-   !< `(short)v`: a float truncated to a 16-bit integer.
+   !< `(short)v`: a float truncated to a 16-bit integer (wrapped as two's complement; beyond the 32-bit range, clamped
+   !< first: C leaves that case undefined).
    real(c_float), intent(in) :: v !< Value.
    integer(int32)            :: i !< Truncated, wrapped to 16 bits.
 
-   i = int(v, int32)
+   i = int(max(min(v, 2147483520.0_c_float), -2147483648.0_c_float), int32)
    i = iand(i, 65535_int32)
    if (i > 32767_int32) i = i - 65536_int32
    endfunction short_trunc
 
-   subroutine ui_settings_save(ctx, text)
-   !< `SaveIniSettingsToMemory()`'s window part (`WindowSettingsHandler_WriteAll`): the windows' entries, gathered
-   !< from the windows without NoSavedSettings, as `[Window][name]` sections.
-   type(ui_context),              intent(inout) :: ctx  !< Context.
-   character(len=:), allocatable, intent(out)   :: text !< Ini text.
-   character(len=64)                            :: line !< A line.
-   integer(int32)                               :: i    !< Counter.
-   integer(int32)                               :: w    !< Window.
-   integer(int32)                               :: s    !< Entry.
+   subroutine ui_settings_gather(ctx, as_ini_shorts)
+   !< `WindowSettingsHandler_WriteAll`'s first half: the entries of the windows without NoSavedSettings (created when
+   !< missing) updated from the windows: the position, the full size, collapsed, a child. `as_ini_shorts` true keeps
+   !< the values as Dear ImGui's `ImVec2ih` keeps them (truncated to 16-bit integers: Dear ImGui's text), false as
+   !< the windows have them (FIGURE's INI, figure_ui_settings).
+   type(ui_context), intent(inout) :: ctx           !< Context.
+   logical,          intent(in)    :: as_ini_shorts !< Values as Dear ImGui's 16-bit integers.
+   integer(int32)                  :: i             !< Counter.
+   integer(int32)                  :: w             !< Window.
+   integer(int32)                  :: s             !< Entry.
 
    do i = 1_int32, ctx%n_windows
       w = ctx%order(i)
@@ -3060,25 +3074,79 @@ contains
          s = new_settings(ctx, ctx%windows(w)%name)
          ctx%windows(w)%settings = s
       endif
-      ctx%settings_pos(1, s) = short_trunc(ctx%windows(w)%pos(1))
-      ctx%settings_pos(2, s) = short_trunc(ctx%windows(w)%pos(2))
-      ctx%settings_size(1, s) = short_trunc(ctx%windows(w)%size_full(1))
-      ctx%settings_size(2, s) = short_trunc(ctx%windows(w)%size_full(2))
+      if (as_ini_shorts) then
+         ctx%settings_pos(1, s) = real(short_trunc(ctx%windows(w)%pos(1)), c_float)
+         ctx%settings_pos(2, s) = real(short_trunc(ctx%windows(w)%pos(2)), c_float)
+         ctx%settings_size(1, s) = real(short_trunc(ctx%windows(w)%size_full(1)), c_float)
+         ctx%settings_size(2, s) = real(short_trunc(ctx%windows(w)%size_full(2)), c_float)
+      else
+         ctx%settings_pos(1, s) = ctx%windows(w)%pos(1)
+         ctx%settings_pos(2, s) = ctx%windows(w)%pos(2)
+         ctx%settings_size(1, s) = ctx%windows(w)%size_full(1)
+         ctx%settings_size(2, s) = ctx%windows(w)%size_full(2)
+      endif
       ctx%settings_collapsed(s) = ctx%windows(w)%collapsed
       ctx%settings_is_child(s) = ctx%windows(w)%root /= w
    enddo
+   endsubroutine ui_settings_gather
+
+   function ui_settings_open(ctx, name, id) result(s)
+   !< `WindowSettingsHandler_ReadOpen`: the entry of a window ID (found, or created with the name), cleared (no
+   !< position, no size, expanded, not a child) and marked to be applied to its window if it exists.
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   character(len=*), intent(in)    :: name !< Window name (kept for the entry's text; the ID identifies it).
+   integer(int32),   intent(in)    :: id   !< Window ID.
+   integer(int32)                  :: s    !< Entry.
+
+   s = find_settings(ctx, id)
+   if (s == 0_int32) s = new_settings(ctx, name)
+   ctx%settings_id(s) = id
+   ctx%settings_pos(:, s) = 0.0_c_float
+   ctx%settings_size(:, s) = 0.0_c_float
+   ctx%settings_collapsed(s) = .false.
+   ctx%settings_is_child(s) = .false.
+   ctx%settings_want_apply(s) = .true.
+   endfunction ui_settings_open
+
+   subroutine ui_settings_apply_all(ctx)
+   !< `WindowSettingsHandler_ApplyAll`: the entries read applied to the windows that exist (the others are applied
+   !< when their windows are created).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32)                  :: s   !< Entry.
+   integer(int32)                  :: w   !< Window.
+
+   do s = 1_int32, ctx%n_settings
+      if (.not. ctx%settings_want_apply(s)) cycle
+      w = ui_find_window_by_id(ctx, ctx%settings_id(s))
+      if (w > 0_int32) call apply_window_settings(ctx, w, s)
+      ctx%settings_want_apply(s) = .false.
+   enddo
+   endsubroutine ui_settings_apply_all
+
+   subroutine ui_settings_save(ctx, text)
+   !< `SaveIniSettingsToMemory()`'s window part (`WindowSettingsHandler_WriteAll`): the windows' entries, gathered
+   !< from the windows without NoSavedSettings, as `[Window][name]` sections.
+   type(ui_context),              intent(inout) :: ctx  !< Context.
+   character(len=:), allocatable, intent(out)   :: text !< Ini text.
+   character(len=64)                            :: line !< A line.
+   integer(int32)                               :: s    !< Entry.
+
+   ctx%settings_dirty_timer = 0.0_c_float ! saved: no longer dirty (SaveIniSettingsToMemory)
+   call ui_settings_gather(ctx, .true.)
    text = ''
    do s = 1_int32, ctx%n_settings
       text = text // '[Window][' // trim(ctx%settings_name(s)) // ']' // new_line('a')
       if (ctx%settings_is_child(s)) then
          text = text // 'IsChild=1' // new_line('a')
-         write(line, '(A,I0,A,I0)') 'Size=', ctx%settings_size(1, s), ',', ctx%settings_size(2, s)
+         write(line, '(A,I0,A,I0)') 'Size=', short_trunc(ctx%settings_size(1, s)), ',', &
+                                    short_trunc(ctx%settings_size(2, s))
          text = text // trim(line) // new_line('a')
       else
-         write(line, '(A,I0,A,I0)') 'Pos=', ctx%settings_pos(1, s), ',', ctx%settings_pos(2, s)
+         write(line, '(A,I0,A,I0)') 'Pos=', short_trunc(ctx%settings_pos(1, s)), ',', short_trunc(ctx%settings_pos(2, s))
          text = text // trim(line) // new_line('a')
-         if (ctx%settings_size(1, s) /= 0_int32 .or. ctx%settings_size(2, s) /= 0_int32) then
-            write(line, '(A,I0,A,I0)') 'Size=', ctx%settings_size(1, s), ',', ctx%settings_size(2, s)
+         if (short_trunc(ctx%settings_size(1, s)) /= 0_int32 .or. short_trunc(ctx%settings_size(2, s)) /= 0_int32) then
+            write(line, '(A,I0,A,I0)') 'Size=', short_trunc(ctx%settings_size(1, s)), ',', &
+                                       short_trunc(ctx%settings_size(2, s))
             text = text // trim(line) // new_line('a')
          endif
          text = text // 'Collapsed=' // merge('1', '0', ctx%settings_collapsed(s)) // new_line('a')
@@ -3095,7 +3163,6 @@ contains
    integer(int32)                  :: p     !< Line start.
    integer(int32)                  :: q     !< Line end.
    integer(int32)                  :: s     !< Entry (0: not a window section).
-   integer(int32)                  :: w     !< Window.
 
    p = 1_int32
    s = 0_int32
@@ -3109,12 +3176,7 @@ contains
       if (q >= p) call settings_line(ctx, text(p:q), s)
       p = q + 2_int32
    enddo
-   do s = 1_int32, ctx%n_settings
-      if (.not. ctx%settings_want_apply(s)) cycle
-      w = ui_find_window_by_id(ctx, ctx%settings_id(s))
-      if (w > 0_int32) call apply_window_settings(ctx, w, s)
-      ctx%settings_want_apply(s) = .false.
-   enddo
+   call ui_settings_apply_all(ctx)
    endsubroutine ui_settings_load
 
    subroutine settings_line(ctx, line, s)
@@ -3128,7 +3190,6 @@ contains
    integer(int32)                  :: a    !< First value.
    integer(int32)                  :: b    !< Second value.
    integer(int32)                  :: ios  !< Read status.
-   integer(int32)                  :: id   !< Window ID.
 
    n = len(line, kind=int32)
    if (line(1:1) == '[') then
@@ -3137,15 +3198,7 @@ contains
       if (line(1:9) /= '[Window][') return
       k = index(line, ']', back=.true., kind=int32)
       if (k <= 10_int32) return
-      id = ui_hash_str(line(10:k - 1_int32), 0_int32)
-      s = find_settings(ctx, id)
-      if (s == 0_int32) s = new_settings(ctx, line(10:k - 1_int32))
-      ctx%settings_id(s) = id
-      ctx%settings_pos(:, s) = 0_int32
-      ctx%settings_size(:, s) = 0_int32
-      ctx%settings_collapsed(s) = .false.
-      ctx%settings_is_child(s) = .false.
-      ctx%settings_want_apply(s) = .true.
+      s = ui_settings_open(ctx, line(10:k - 1_int32), ui_hash_str(line(10:k - 1_int32), 0_int32))
       return
    endif
    if (s == 0_int32) return
@@ -3155,7 +3208,10 @@ contains
       if (line(1:4) == 'Pos=') then
          read(line(5:k - 1_int32), *, iostat=ios) a
          if (ios == 0_int32) read(line(k + 1_int32:n), *, iostat=ios) b
-         if (ios == 0_int32) ctx%settings_pos(:, s) = [a, b]
+         if (ios == 0_int32) then
+            ctx%settings_pos(1, s) = real(a, c_float)
+            ctx%settings_pos(2, s) = real(b, c_float)
+         endif
          return
       endif
    endif
@@ -3163,7 +3219,10 @@ contains
       if (line(1:5) == 'Size=') then
          read(line(6:k - 1_int32), *, iostat=ios) a
          if (ios == 0_int32) read(line(k + 1_int32:n), *, iostat=ios) b
-         if (ios == 0_int32) ctx%settings_size(:, s) = [a, b]
+         if (ios == 0_int32) then
+            ctx%settings_size(1, s) = real(a, c_float)
+            ctx%settings_size(2, s) = real(b, c_float)
+         endif
          return
       endif
    endif

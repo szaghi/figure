@@ -78,7 +78,7 @@ use figure_cimgui_enums, only : ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyP
 implicit none
 private
 ! types
-public :: ui_context, ui_window, ui_group_data, ui_calc_text_size_fn, ui_popup_data
+public :: ui_context, ui_window, ui_group_data, ui_calc_text_size_fn, ui_popup_data, ui_settings_hook_fn
 ! constants
 public :: FLT_MAX, UI_OWNER_ANY, UI_OWNER_NONE
 public :: UI_ISF_HOVERED_RECT, UI_ISF_HAS_DEACTIVATED, UI_ISF_DEACTIVATED, UI_ISF_HOVERED_WINDOW, UI_ISF_VISIBLE
@@ -484,14 +484,21 @@ type :: ui_context
    ! settings (in memory)
    character(len=:), allocatable :: settings_name(:)       !< Settings: window names.
    integer(int32), allocatable :: settings_id(:)           !< Settings: window IDs.
-   integer(int32), allocatable :: settings_pos(:,:)        !< Settings: positions (ImVec2ih).
-   integer(int32), allocatable :: settings_size(:,:)       !< Settings: sizes (ImVec2ih).
+   real(c_float), allocatable :: settings_pos(:,:)         !< Settings: positions (FIGURE's INI: as the windows
+                                                           !< have them; Dear ImGui's text: its ImVec2ih values).
+   real(c_float), allocatable :: settings_size(:,:)        !< Settings: sizes (as `settings_pos`).
    logical, allocatable :: settings_collapsed(:)           !< Settings: collapsed.
    logical, allocatable :: settings_is_child(:)            !< Settings: a child window.
    logical, allocatable :: settings_want_apply(:)          !< Settings: to apply to an existing window.
    integer(int32)  :: n_settings = 0_int32                 !< Settings entries.
    real(c_float)   :: settings_dirty_timer = 0.0_c_float   !< SettingsDirtyTimer [s].
    logical         :: want_save_ini = .false.              !< io.WantSaveIniSettings.
+   character(len=:), allocatable :: settings_file          !< FIGURE's settings file (figure_ui_settings; unset:
+                                                           !< none, the program told by `want_save_ini`).
+   character(len=:), allocatable :: settings_extra         !< The sections and keys of the last settings loaded that
+                                                           !< no handler reads, kept as INI text and saved back.
+   procedure(ui_settings_hook_fn), pointer, nopass :: settings_save_hook => null() !< Saves the settings when the
+                                                           !< dirty timer runs out (io.IniFilename set).
    character(len=1024) :: name_buf = ''                    !< Scratch buffer for child window names.
    ! fonts and drawing
    type(font_atlas) :: atlas                               !< Font atlas (`g.IO.Fonts`; not copied once initialised).
@@ -528,6 +535,15 @@ type :: ui_context
    integer(int32)  :: color_edit_saved_color = 0_int32     !< ColorEditSavedColor (its alpha 0).
    real(c_float)   :: color_picker_ref(4) = 0.0_c_float    !< ColorPickerRef: the colour when the picker opened.
 endtype ui_context
+
+abstract interface
+   subroutine ui_settings_hook_fn(ctx)
+   !< The settings saved when the dirty timer runs out (`UpdateSettings` with `io.IniFilename` set).
+   import :: ui_context
+   implicit none
+   type(ui_context), intent(inout) :: ctx !< Context.
+   endsubroutine ui_settings_hook_fn
+endinterface
 
 contains
    ! math, Dear ImGui's helpers in single precision
