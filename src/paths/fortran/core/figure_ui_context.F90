@@ -519,6 +519,14 @@ type :: ui_context
    integer(int32)  :: n_begin_popups = 0_int32             !< Popups begun.
    integer(int32)  :: begin_combo_depth = 0_int32          !< BeginComboDepth.
    real(c_float)   :: nav_init_result_rect(4) = 0.0_c_float !< NavInitResult.RectRel.
+   ! colour widgets (P19, figure_ui_widgets_color)
+   integer(int32)  :: config_color_edit_flags = 311427072_int32 !< io.ConfigColorEditFlags (`DefaultOptions_`).
+   integer(int32)  :: color_edit_current_id = 0_int32      !< ColorEditCurrentID: the outermost colour widget's.
+   integer(int32)  :: color_edit_saved_id = 0_int32        !< ColorEditSavedID.
+   real(c_float)   :: color_edit_saved_hue = 0.0_c_float   !< ColorEditSavedHue.
+   real(c_float)   :: color_edit_saved_sat = 0.0_c_float   !< ColorEditSavedSat.
+   integer(int32)  :: color_edit_saved_color = 0_int32     !< ColorEditSavedColor (its alpha 0).
+   real(c_float)   :: color_picker_ref(4) = 0.0_c_float    !< ColorPickerRef: the colour when the picker opened.
 endtype ui_context
 
 contains
