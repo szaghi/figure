@@ -15,7 +15,13 @@ module figure_ui_context
 !< `IsMouseDown`, `IsMouseReleased`, `IsMouseHoveringRect`, `IsMouseDragging`), the focus (`FocusWindow`, the focus and
 !< display orders, the keyboard navigation's focused ID as far as mouse use reaches it: `SetFocusID`, the first item of
 !< a newly focused window), the items (`ItemSize`, `ItemAdd`, `ItemHoverable`, `IsItemHovered`, `IsWindowHovered`,
-!< `ButtonBehavior` with the `ImGuiButtonFlags` FIGURE uses), `CalcItemSize` and `GetContentRegionAvail`.
+!< `ButtonBehavior` with the `ImGuiButtonFlags` FIGURE uses), `CalcItemSize` and `GetContentRegionAvail`; P19 adds the
+!< item flags stack (`PushItemFlag`, `PopItemFlag`, `BeginDisabled`, `EndDisabled`: the style's alpha times
+!< `DisabledAlpha`), `MarkItemEdited` and the last item's queries (`IsItemClicked`, `IsItemActivated`,
+!< `IsItemDeactivated`, `IsItemDeactivatedAfterEdit`, `IsItemEdited`, `IsItemToggledOpen`, `IsItemToggledSelection`,
+!< `IsItemFocused`, `IsItemVisible`, `IsMouseDoubleClicked`, `IsAnyItemHovered`, `IsAnyItemActive`), each window's
+!< state storage (`StateStorage`, figure_ui_storage) and tree depth (`DC.TreeDepth`), the next item's open state
+!< (`SetNextItemOpen`) and storage ID (`SetNextItemStorageID`).
 !< figure_ui_window adds the windows (`Begin`, `End`, children, sizes, scrolling, resizing, moving, settings) and the
 !< frame (`NewFrame`, `EndFrame`); figure_ui_layout the layout calls.
 !<
@@ -51,7 +57,8 @@ use figure_cimgui_core_enums, only : ImGuiButtonFlags_PressedOnClick, ImGuiButto
                                      ImGuiButtonFlags_NoNavFocus, ImGuiButtonFlags_NoSetKeyOwner,                        &
                                      ImGuiButtonFlags_NoTestKeyOwner, ImGuiButtonFlags_NoFocus,                          &
                                      ImGuiItemFlags_NoWindowHoverableCheck, ImGuiItemFlags_AllowOverlap,                 &
-                                     ImGuiItemFlags_NoNavDisableMouseHover, ImGuiItemFlags_NoFocus, ImGuiItemFlags_Default_
+                                     ImGuiItemFlags_NoNavDisableMouseHover, ImGuiItemFlags_NoFocus, ImGuiItemFlags_Default_, &
+                                     ImGuiItemFlags_NoMarkEdited
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : id_stack, ids_get_int, ids_get_str, ids_pop, ids_push_int, ids_push_str, ids_reset, ids_top
 use figure_ui_io, only : io_key_index, io_mouse_pos_valid, io_state, IO_MOUSE_BUTTONS
@@ -59,6 +66,7 @@ use figure_ui_style, only : ui_style
 use figure_ui_atlas, only : font_atlas
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared
 use figure_ui_font, only : text_size_font => text_size
+use figure_ui_storage, only : ui_storage, storage_move
 
 implicit none
 private
@@ -67,7 +75,8 @@ public :: ui_context, ui_window, ui_group_data, ui_calc_text_size_fn
 ! constants
 public :: FLT_MAX, UI_OWNER_ANY, UI_OWNER_NONE
 public :: UI_ISF_HOVERED_RECT, UI_ISF_HAS_DEACTIVATED, UI_ISF_DEACTIVATED, UI_ISF_HOVERED_WINDOW, UI_ISF_VISIBLE
-public :: UI_ISF_EDITED
+public :: UI_ISF_EDITED, UI_ISF_HAS_DISPLAY_RECT, UI_ISF_TOGGLED_SELECTION, UI_ISF_TOGGLED_OPEN, UI_ISF_HAS_CLIP_RECT
+public :: UI_ISF_EDITED_INTERNAL, UI_NID_HAS_OPEN, UI_NID_HAS_STORAGE_ID
 public :: UI_NWD_HAS_POS, UI_NWD_HAS_SIZE, UI_NWD_HAS_CONTENT_SIZE, UI_NWD_HAS_COLLAPSED, UI_NWD_HAS_SIZE_CONSTRAINT
 public :: UI_NWD_HAS_FOCUS, UI_NWD_HAS_BG_ALPHA, UI_NWD_HAS_SCROLL, UI_NWD_HAS_WINDOW_FLAGS, UI_NWD_HAS_CHILD_FLAGS
 public :: UI_NID_HAS_WIDTH, UI_FOCUS_RESTORE_CHILD, UI_FOCUS_UNLESS_BELOW_MODAL, UI_SOURCE_NONE, UI_SOURCE_MOUSE
@@ -96,17 +105,27 @@ public :: ui_item_size, ui_item_add, ui_item_hoverable, ui_is_item_hovered, ui_i
 public :: ui_is_window_content_hoverable, ui_button_behavior, ui_set_last_item_data, ui_is_clipped_ex
 public :: ui_is_item_active, ui_get_item_rect_min, ui_get_item_rect_max, ui_get_item_id, ui_calc_item_size
 public :: ui_get_content_region_avail, ui_find_rendered_text_end, ui_calc_text_size
+public :: ui_push_item_flag, ui_pop_item_flag, ui_begin_disabled, ui_end_disabled
+public :: ui_is_item_clicked, ui_is_item_toggled_open, ui_is_item_toggled_selection
+public :: ui_is_mouse_double_clicked, ui_is_any_item_hovered, ui_is_any_item_active
+public :: ui_mark_item_edited, ui_is_item_activated, ui_is_item_deactivated, ui_is_item_deactivated_after_edit
+public :: ui_is_item_edited, ui_is_item_focused, ui_is_item_visible
 
 real(c_float),  parameter :: FLT_MAX = huge(1.0_c_float) !< FLT_MAX.
 integer(int32), parameter :: UI_OWNER_ANY = 0_int32      !< ImGuiKeyOwner_Any.
 integer(int32), parameter :: UI_OWNER_NONE = -1_int32    !< ImGuiKeyOwner_NoOwner.
 ! ImGuiItemStatusFlags_
 integer(int32), parameter :: UI_ISF_HOVERED_RECT = 1_int32      !< ImGuiItemStatusFlags_HoveredRect.
+integer(int32), parameter :: UI_ISF_HAS_DISPLAY_RECT = 2_int32  !< ImGuiItemStatusFlags_HasDisplayRect.
 integer(int32), parameter :: UI_ISF_EDITED = 4_int32            !< ImGuiItemStatusFlags_Edited.
+integer(int32), parameter :: UI_ISF_TOGGLED_SELECTION = 8_int32 !< ImGuiItemStatusFlags_ToggledSelection.
+integer(int32), parameter :: UI_ISF_TOGGLED_OPEN = 16_int32     !< ImGuiItemStatusFlags_ToggledOpen.
 integer(int32), parameter :: UI_ISF_HAS_DEACTIVATED = 32_int32  !< ImGuiItemStatusFlags_HasDeactivated.
 integer(int32), parameter :: UI_ISF_DEACTIVATED = 64_int32      !< ImGuiItemStatusFlags_Deactivated.
 integer(int32), parameter :: UI_ISF_HOVERED_WINDOW = 128_int32  !< ImGuiItemStatusFlags_HoveredWindow.
 integer(int32), parameter :: UI_ISF_VISIBLE = 256_int32         !< ImGuiItemStatusFlags_Visible.
+integer(int32), parameter :: UI_ISF_HAS_CLIP_RECT = 512_int32   !< ImGuiItemStatusFlags_HasClipRect.
+integer(int32), parameter :: UI_ISF_EDITED_INTERNAL = 2048_int32 !< ImGuiItemStatusFlags_EditedInternal.
 ! ImGuiNextWindowDataFlags_
 integer(int32), parameter :: UI_NWD_HAS_POS = 1_int32              !< ImGuiNextWindowDataFlags_HasPos.
 integer(int32), parameter :: UI_NWD_HAS_SIZE = 2_int32             !< ImGuiNextWindowDataFlags_HasSize.
@@ -119,6 +138,8 @@ integer(int32), parameter :: UI_NWD_HAS_SCROLL = 128_int32         !< ImGuiNextW
 integer(int32), parameter :: UI_NWD_HAS_WINDOW_FLAGS = 256_int32   !< ImGuiNextWindowDataFlags_HasWindowFlags.
 integer(int32), parameter :: UI_NWD_HAS_CHILD_FLAGS = 512_int32    !< ImGuiNextWindowDataFlags_HasChildFlags.
 integer(int32), parameter :: UI_NID_HAS_WIDTH = 1_int32            !< ImGuiNextItemDataFlags_HasWidth.
+integer(int32), parameter :: UI_NID_HAS_OPEN = 2_int32             !< ImGuiNextItemDataFlags_HasOpen.
+integer(int32), parameter :: UI_NID_HAS_STORAGE_ID = 16_int32      !< ImGuiNextItemDataFlags_HasStorageID.
 integer(int32), parameter :: UI_FOCUS_RESTORE_CHILD = 1_int32      !< ImGuiFocusRequestFlags_RestoreFocusedChild.
 integer(int32), parameter :: UI_FOCUS_UNLESS_BELOW_MODAL = 2_int32 !< ImGuiFocusRequestFlags_UnlessBelowModal.
 integer(int32), parameter :: UI_SOURCE_NONE = 0_int32              !< ImGuiInputSource_None.
@@ -264,6 +285,8 @@ type :: ui_window
    integer(int32)  :: n_item_width = 0_int32               !< Item widths stacked.
    real(c_float), allocatable :: text_wrap_pos_stack(:)    !< DC.TextWrapPosStack.
    integer(int32)  :: n_text_wrap_pos = 0_int32            !< Wrap positions stacked.
+   integer(int32)  :: tree_depth = 0_int32                 !< DC.TreeDepth: tree nodes pushed.
+   type(ui_storage) :: state_storage                       !< StateStorage: tree nodes' open states, by ID.
    ! drawing
    type(ui_draw_list) :: draw_list                         !< Its draw list (`DrawListInst`).
    integer(int32)  :: dl_window = 0_int32                  !< Window whose list it draws into (`DrawList`: its own,
@@ -371,6 +394,11 @@ type :: ui_context
    integer(int32)  :: current_item_flags = ImGuiItemFlags_Default_ !< CurrentItemFlags.
    integer(int32), allocatable :: item_flags_stack(:)      !< ItemFlagsStack.
    integer(int32)  :: n_item_flags = 0_int32               !< Item flags stacked.
+   integer(int32)  :: disabled_stack_size = 0_int32        !< DisabledStackSize: `BeginDisabled` calls open.
+   real(c_float)   :: disabled_alpha_backup = 0.0_c_float  !< DisabledAlphaBackup: the style's alpha before them.
+   logical         :: next_item_open_val = .false.         !< NextItemData.OpenVal.
+   integer(int32)  :: next_item_open_cond = 0_int32        !< NextItemData.OpenCond.
+   integer(int32)  :: next_item_storage_id = 0_int32       !< NextItemData.StorageId.
    ! next window data
    integer(int32)  :: nw_has = 0_int32                     !< NextWindowData.HasFlags.
    real(c_float)   :: nw_pos(2) = 0.0_c_float              !< PosVal.
@@ -451,6 +479,12 @@ type :: ui_context
    type(ui_draw_list) :: fg_list                           !< Main viewport's foreground list.
    integer(int32)  :: bg_frame = -1_int32                  !< Frame the background list was last set up.
    integer(int32)  :: fg_frame = -1_int32                  !< Frame the foreground list was last set up.
+   ! value widgets (P19, figure_ui_widgets_value)
+   real(c_float)   :: drag_current_accum = 0.0_c_float     !< DragCurrentAccum: a drag's delta not yet applied.
+   logical         :: drag_current_accum_dirty = .false.   !< DragCurrentAccumDirty.
+   real(c_float)   :: drag_speed_default_ratio = 1.0_c_float / 100.0_c_float !< DragSpeedDefaultRatio.
+   real(c_float)   :: slider_grab_click_offset = 0.0_c_float !< SliderGrabClickOffset [pixels].
+   integer(int64)  :: active_id_value_on_activation = 0_int64 !< ActiveIdValueOnActivation's bytes (up to 8).
 endtype ui_context
 
 contains
@@ -853,6 +887,8 @@ contains
    to%n_child_windows = from%n_child_windows ; to%n_item_width = from%n_item_width
    to%n_text_wrap_pos = from%n_text_wrap_pos ; to%dl_window = from%dl_window
    to%draw_list = from%draw_list
+   to%tree_depth = from%tree_depth
+   call storage_move(from%state_storage, to%state_storage)
    endsubroutine move_window
 
    subroutine ui_init_window(win, name)
@@ -2076,6 +2112,140 @@ contains
    id = ctx%last_item_id
    endfunction ui_get_item_id
 
+   ! item flags, disabled blocks and the last item's queries (P19)
+
+   subroutine push_item_flags(ctx, item_flags)
+   !< The item flags pushed on the stack (grown by doubling) and made current.
+   type(ui_context), intent(inout) :: ctx        !< Context.
+   integer(int32),   intent(in)    :: item_flags !< ImGuiItemFlags.
+   integer(int32), allocatable     :: grown(:)   !< The stack grown (only when full).
+
+   if (.not. allocated(ctx%item_flags_stack)) allocate(ctx%item_flags_stack(16))
+   if (ctx%n_item_flags >= size(ctx%item_flags_stack, kind=int32)) then
+      allocate(grown(2_int32 * size(ctx%item_flags_stack, kind=int32)))
+      grown(1:ctx%n_item_flags) = ctx%item_flags_stack(1:ctx%n_item_flags)
+      call move_alloc(grown, ctx%item_flags_stack)
+   endif
+   ctx%current_item_flags = item_flags
+   ctx%n_item_flags = ctx%n_item_flags + 1_int32
+   ctx%item_flags_stack(ctx%n_item_flags) = item_flags
+   endsubroutine push_item_flags
+
+   subroutine ui_push_item_flag(ctx, option, enabled)
+   !< `PushItemFlag(option, enabled)`: an item flag set or cleared for the items until `PopItemFlag`.
+   type(ui_context), intent(inout) :: ctx     !< Context.
+   integer(int32),   intent(in)    :: option  !< ImGuiItemFlags.
+   logical,          intent(in)    :: enabled !< Set (true) or cleared.
+
+   if (enabled) then
+      call push_item_flags(ctx, ior(ctx%current_item_flags, option))
+   else
+      call push_item_flags(ctx, iand(ctx%current_item_flags, not(option)))
+   endif
+   endsubroutine ui_push_item_flag
+
+   subroutine ui_pop_item_flag(ctx)
+   !< `PopItemFlag()` (never below the frame's base entry).
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   if (ctx%n_item_flags <= 1_int32) return
+   ctx%n_item_flags = ctx%n_item_flags - 1_int32
+   ctx%current_item_flags = ctx%item_flags_stack(ctx%n_item_flags)
+   endsubroutine ui_pop_item_flag
+
+   subroutine ui_begin_disabled(ctx, disabled)
+   !< `BeginDisabled(disabled)`: the items disabled until `EndDisabled` (`ImGuiItemFlags_Disabled`), drawn with the
+   !< style's alpha times `DisabledAlpha` (once, however deep the disabled blocks nest).
+   type(ui_context), intent(inout)        :: ctx      !< Context.
+   logical,          intent(in), optional :: disabled !< Disabled (default true).
+   logical                                :: dis      !< Disabled.
+   logical                                :: was      !< Already disabled.
+
+   dis = .true.
+   if (present(disabled)) dis = disabled
+   was = iand(ctx%current_item_flags, ImGuiItemFlags_Disabled) /= 0_int32
+   if (.not. was .and. dis) then
+      ctx%disabled_alpha_backup = ctx%style%alpha
+      ctx%style%alpha = ctx%style%alpha * ctx%style%disabled_alpha
+   endif
+   if (was .or. dis) then
+      call push_item_flags(ctx, ior(ctx%current_item_flags, ImGuiItemFlags_Disabled))
+   else
+      call push_item_flags(ctx, ctx%current_item_flags)
+   endif
+   ctx%disabled_stack_size = ctx%disabled_stack_size + 1_int32
+   endsubroutine ui_begin_disabled
+
+   subroutine ui_end_disabled(ctx)
+   !< `EndDisabled()`: the item flags before the matching `BeginDisabled`, the style's alpha restored when the
+   !< outermost disabled block ends.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   logical                         :: was !< Disabled before.
+
+   if (ctx%disabled_stack_size <= 0_int32) return
+   ctx%disabled_stack_size = ctx%disabled_stack_size - 1_int32
+   was = iand(ctx%current_item_flags, ImGuiItemFlags_Disabled) /= 0_int32
+   if (ctx%n_item_flags > 1_int32) ctx%n_item_flags = ctx%n_item_flags - 1_int32
+   ctx%current_item_flags = ctx%item_flags_stack(ctx%n_item_flags)
+   if (was .and. iand(ctx%current_item_flags, ImGuiItemFlags_Disabled) == 0_int32) &
+      ctx%style%alpha = ctx%disabled_alpha_backup
+   endsubroutine ui_end_disabled
+
+   function ui_is_item_clicked(ctx, button) result(clicked)
+   !< `IsItemClicked(button)`: `IsMouseClicked(button) && IsItemHovered()`.
+   type(ui_context), intent(inout)        :: ctx     !< Context.
+   integer(int32),   intent(in), optional :: button  !< Mouse button (default 0, the left one).
+   logical                                :: clicked !< Clicked on the last item.
+   integer(int32)                         :: b       !< Button.
+
+   b = 0_int32
+   if (present(button)) b = button
+   clicked = ui_is_mouse_clicked(ctx, b)
+   if (clicked) clicked = ui_is_item_hovered(ctx)
+   endfunction ui_is_item_clicked
+
+   pure function ui_is_item_toggled_open(ctx) result(toggled)
+   !< `IsItemToggledOpen()`: the last item (a tree node) toggled its open state this frame.
+   type(ui_context), intent(in) :: ctx     !< Context.
+   logical                      :: toggled !< Toggled.
+
+   toggled = iand(ctx%last_item_status, UI_ISF_TOGGLED_OPEN) /= 0_int32
+   endfunction ui_is_item_toggled_open
+
+   pure function ui_is_item_toggled_selection(ctx) result(toggled)
+   !< `IsItemToggledSelection()`: the last item toggled its selection (multi-selection; P21).
+   type(ui_context), intent(in) :: ctx     !< Context.
+   logical                      :: toggled !< Toggled.
+
+   toggled = iand(ctx%last_item_status, UI_ISF_TOGGLED_SELECTION) /= 0_int32
+   endfunction ui_is_item_toggled_selection
+
+   pure function ui_is_mouse_double_clicked(ctx, button) result(clicked)
+   !< `IsMouseDoubleClicked(button)`: the button's second click of a double click, this frame.
+   type(ui_context), intent(in) :: ctx     !< Context.
+   integer(int32),   intent(in) :: button  !< Mouse button.
+   logical                      :: clicked !< Double-clicked.
+
+   clicked = ctx%io%mouse_clicked_count(button) == 2_int32
+   if (clicked) clicked = ui_test_key_owner(ctx, button + 1_int32, UI_OWNER_ANY)
+   endfunction ui_is_mouse_double_clicked
+
+   pure function ui_is_any_item_hovered(ctx) result(hovered)
+   !< `IsAnyItemHovered()`: an item hovered this frame or the previous one.
+   type(ui_context), intent(in) :: ctx     !< Context.
+   logical                      :: hovered !< Hovered.
+
+   hovered = ctx%hovered_id /= 0_int32 .or. ctx%hovered_id_previous_frame /= 0_int32
+   endfunction ui_is_any_item_hovered
+
+   pure function ui_is_any_item_active(ctx) result(active)
+   !< `IsAnyItemActive()`.
+   type(ui_context), intent(in) :: ctx    !< Context.
+   logical                      :: active !< An item is active.
+
+   active = ctx%active_id /= 0_int32
+   endfunction ui_is_any_item_active
+
    pure function ui_get_content_region_avail(ctx) result(avail)
    !< `GetContentRegionAvail()`: from the cursor to the content region's corner (no columns, no tables).
    type(ui_context), intent(in) :: ctx      !< Context.
@@ -2158,4 +2328,83 @@ contains
    endif
    text_size = ctx%calc_text_size(text(1:n), ww)
    endfunction ui_calc_text_size
+
+   ! item status (P19)
+
+   subroutine ui_mark_item_edited(ctx, id)
+   !< `MarkItemEdited(id)`: the last item's value edited this frame (`IsItemEdited`, `IsItemDeactivatedAfterEdit`).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< Item ID.
+
+   ctx%last_item_status = ior(ctx%last_item_status, 2048_int32) ! ImGuiItemStatusFlags_EditedInternal
+   if (iand(ctx%last_item_flags, ImGuiItemFlags_NoMarkEdited) /= 0_int32) return
+   ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_EDITED)
+   if (ctx%active_id == id .or. ctx%active_id == 0_int32) then
+      ctx%any_id_edited_this_frame = .true.
+      ctx%active_id_has_been_edited_this_frame = .true.
+      ctx%active_id_has_been_edited_before = .true.
+   endif
+   if (ctx%deactivated_id == id) ctx%deactivated_edited_before = .true.
+   endsubroutine ui_mark_item_edited
+
+   pure function ui_is_item_activated(ctx) result(yes)
+   !< `IsItemActivated()`: the last item became active this frame.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< Activated.
+
+   yes = ctx%active_id /= 0_int32 .and. ctx%active_id == ctx%last_item_id .and. &
+         ctx%active_id_previous_frame /= ctx%last_item_id
+   endfunction ui_is_item_activated
+
+   pure function ui_is_item_deactivated(ctx) result(yes)
+   !< `IsItemDeactivated()`: the last item stopped being active this frame.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< Deactivated.
+
+   if (iand(ctx%last_item_status, UI_ISF_HAS_DEACTIVATED) /= 0_int32) then
+      yes = iand(ctx%last_item_status, UI_ISF_DEACTIVATED) /= 0_int32
+      return
+   endif
+   yes = ctx%deactivated_id == ctx%last_item_id .and. ctx%last_item_id /= 0_int32 .and. &
+         ctx%deactivated_elapse_frame >= ctx%frame_count
+   endfunction ui_is_item_deactivated
+
+   pure function ui_is_item_deactivated_after_edit(ctx) result(yes)
+   !< `IsItemDeactivatedAfterEdit()`: deactivated, its value edited while active.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< Deactivated after an edit.
+
+   yes = ui_is_item_deactivated(ctx)
+   if (yes) yes = ctx%deactivated_edited_before
+   endfunction ui_is_item_deactivated_after_edit
+
+   pure function ui_is_item_edited(ctx) result(yes)
+   !< `IsItemEdited()`: the last item's value edited this frame.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< Edited.
+
+   yes = iand(ctx%last_item_status, UI_ISF_EDITED) /= 0_int32
+   endfunction ui_is_item_edited
+
+   pure function ui_is_item_focused(ctx) result(yes)
+   !< `IsItemFocused()`: the last item is the focused one (not a collapsed window's title bar).
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< Focused.
+
+   yes = .false.
+   if (ctx%nav_id /= ctx%last_item_id .or. ctx%nav_id == 0_int32) return
+   if (ctx%current_window > 0_int32) then
+      if (ctx%last_item_id == ctx%windows(ctx%current_window)%id .and. &
+          ctx%windows(ctx%current_window)%write_accessed) return
+   endif
+   yes = .true.
+   endfunction ui_is_item_focused
+
+   pure function ui_is_item_visible(ctx) result(yes)
+   !< `IsItemVisible()`: the last item not clipped.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< Visible.
+
+   yes = iand(ctx%last_item_status, UI_ISF_VISIBLE) /= 0_int32
+   endfunction ui_is_item_visible
 endmodule figure_ui_context

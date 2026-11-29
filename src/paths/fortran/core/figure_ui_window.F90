@@ -2060,6 +2060,7 @@ contains
       win%n_item_width = 0_int32
       win%text_wrap_pos = -1.0_c_float
       win%n_text_wrap_pos = 0_int32
+      win%tree_depth = 0_int32
       if (win%auto_fit_frames_x > 0_int32) win%auto_fit_frames_x = win%auto_fit_frames_x - 1_int32
       if (win%auto_fit_frames_y > 0_int32) win%auto_fit_frames_y = win%auto_fit_frames_y - 1_int32
       endassociate
