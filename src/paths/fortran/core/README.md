@@ -36,6 +36,10 @@ Windows, layout, clipping, scrolling (P18):
   settings as ini text, the main viewport's work area and its side bars (`BeginViewportSideBar`, the main menu bar);
   `figure_ui_layout`: the layout cursor and the layout calls, the text item (`TextEx`, its long-text path);
   `figure_ui_render`: the render helpers and the frame's draw data in Dear ImGui's order.
+- `figure_ui_stack`: the style and font stacks (`PushStyleColor`, `PushStyleVar` and its X/Y forms, FIGURE's by-name
+  pushes, `PushFont` with 1.92's sizes before and after scaling) with integer handles, grown by doubling, and Dear
+  ImGui's error recovery (`io.ConfigErrorRecovery`): `End`, `EndChild` and `EndFrame` repair the groups, disabled
+  blocks, colours, item flags, variables and fonts left open, and the windows left open at the frame's end.
 - `figure_ui_settings`: the windows' settings in FIGURE's own INI (K8), read and written by FiNeR to and from files and
   strings, saved by the frame to the settings file when one is set (Dear ImGui's `io.IniFilename`).
 
@@ -47,4 +51,5 @@ Widgets (P19), and the base of P22:
   behaviours; `figure_ui_widgets_value`: sliders and drags.
 - `figure_ui_popup`, `figure_ui_clipper`, `figure_ui_widgets_combo`: popups, the list clipper, combos and list boxes.
 - `figure_ui_widgets_figure`: text links, the splitter (`SplitterBehavior`), and FIGURE's own widgets of the native
-  layer (`fig_splitter`, `fig_tool_button`, `fig_drag_range`, `fig_list_box`, `fig_canvas`) behind the public `ig_*` names.
+  layer (`fig_splitter`, `fig_tool_button`, `fig_drag_range`, `fig_list_box`, `fig_canvas`) behind the public `ig_*` names;
+  the aligned groups of `ig_align_begin`, `ig_align_end`, `ig_align_next` (`fig_align_*`, P18).

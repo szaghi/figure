@@ -31,6 +31,11 @@ module figure_ui_context
 !< window (`NavRectRel`, relative to the cursor start) and the navigation init's result rect, as the list clipper and
 !< `SetItemDefaultFocus` need them (figure_ui_popup, figure_ui_clipper).
 !<
+!< P18's leftovers keep their state here too: the style and font stacks (`color_stack_*`, `var_stack_*`,
+!< `font_stack_*`, figure_ui_stack's), the stacks' sizes at each `Begin` and after `NewFrame` for the error recovery
+!< (`stack_sizes_in_begin`, `stack_sizes_in_new_frame`, `config_error_recovery`, `error_count`), and FIGURE's open
+!< aligned groups (`align_stack`, figure_ui_widgets_figure's `ui_fig_align_*`).
+!<
 !< Not modelled (Dear ImGui's paths that FIGURE's use of P17-P18 does not reach): docking, multi-viewports, modals,
 !< tooltips and menus (P22), tables and columns (P21), keyboard and gamepad navigation moves (P23: the navigation's
 !< focused ID follows the mouse paths only), drag and drop, the hover delays, the debug tools.
@@ -545,6 +550,24 @@ type :: ui_context
    real(c_float)   :: color_edit_saved_sat = 0.0_c_float   !< ColorEditSavedSat.
    integer(int32)  :: color_edit_saved_color = 0_int32     !< ColorEditSavedColor (its alpha 0).
    real(c_float)   :: color_picker_ref(4) = 0.0_c_float    !< ColorPickerRef: the colour when the picker opened.
+   ! style and font stacks, error recovery (P18, figure_ui_stack)
+   integer(int32), allocatable :: color_stack_idx(:)       !< ColorStack: the colours pushed (`ImGuiCol`).
+   real(c_float),  allocatable :: color_stack_val(:,:)     !< ColorStack: their values before the push (r, g, b, a).
+   integer(int32)  :: n_color_stack = 0_int32              !< Colours pushed.
+   integer(int32), allocatable :: var_stack_idx(:)         !< StyleVarStack: the fields pushed (figure_ui_style's index).
+   real(c_float),  allocatable :: var_stack_val(:,:)       !< StyleVarStack: their values before the push.
+   integer(int32)  :: n_var_stack = 0_int32                !< Fields pushed.
+   integer(int32), allocatable :: font_stack_font(:)       !< FontStack: the fonts before the push.
+   real(c_float),  allocatable :: font_stack_size(:,:)     !< FontStack: their sizes before scaling and after [pixels].
+   integer(int32)  :: n_font_stack = 0_int32               !< Fonts pushed.
+   integer(int32), allocatable :: stack_sizes_in_begin(:,:) !< Begin stack: the stacks' sizes at each Begin
+                                                           !< (`StackSizesInBegin`, figure_ui_stack's `UI_SS_*` rows).
+   integer(int32)  :: stack_sizes_in_new_frame(7) = 0_int32 !< StackSizesInNewFrame.
+   logical         :: config_error_recovery = .true.       !< io.ConfigErrorRecovery: End and EndFrame repair stacks.
+   integer(int32)  :: error_count = 0_int32                !< Errors repaired (missing pops and ends), all frames.
+   ! FIGURE's aligned groups (figure_ui_widgets_figure's `ui_fig_align_*`)
+   integer(int32), allocatable :: align_stack(:,:)         !< The open aligned groups: window, key, frame.
+   integer(int32)  :: n_align = 0_int32                    !< Aligned groups open.
 endtype ui_context
 
 abstract interface

@@ -18,7 +18,13 @@ module figure_ui_widgets_figure
 !<   `ui_fig_drag_range` (`fig_drag_range`: `ig_drag_range`'s two drags of an `int32`, `int64`, `real32` or `real64`
 !<   range, each end bounded by the other, then the label), `ui_fig_list_box` (`fig_list_box`: `ig_list_box`'s list box
 !<   of a height in pixels, its rows clipped), `ui_fig_canvas` (`fig_canvas`: `ig_canvas`'s area taking the three mouse
-!<   buttons and the wheel, and its event of the frame, `ui_canvas_event`).
+!<   buttons and the wheel, and its event of the frame, `ui_canvas_event`);
+!< - FIGURE's aligned groups (P18), the native glue `fig_align_*` behind `ig_align_begin`, `ig_align_end`,
+!<   `ig_align_next`: `ui_fig_align_begin` (a group moved right by the space left on the line, all of it or half,
+!<   less its width on the previous frame, kept in the window's state storage under the group's ID; the open groups
+!<   on the context's stack `align_stack`, window, key and frame, never a pointer), `ui_fig_align_end` (the width
+!<   kept, and whether one more frame is wanted to draw the group in place), `ui_fig_align_next` (the next item of a
+!<   known width moved the same way).
 !<
 !< Not modelled: `TextLinkOpenURL`'s tooltip of the URL (`SetItemTooltip`, P22), its right click's popup (`Copy Link`,
 !< a `MenuItem`: P22) and the URL's opening (`Platform_OpenInShellFn`, the SDL3 backend's: the caller opens it on the
@@ -45,6 +51,7 @@ use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_calc_item_width, u
 use figure_ui_popup, only : ui_set_item_default_focus
 use figure_ui_render, only : ui_color_u32, ui_color_vec_u32, ui_render_nav_cursor, ui_render_text, ui_add_text
 use figure_ui_scalar, only : UI_SLIDER_FLAGS_READ_ONLY
+use figure_ui_storage, only : storage_get_float, storage_set_float
 use figure_ui_widgets, only : ui_button
 use figure_ui_widgets_basic, only : ui_selectable, ui_color_convert_hsv_to_rgb
 use figure_ui_widgets_color, only : ui_color_convert_rgb_to_hsv
@@ -55,10 +62,14 @@ implicit none
 private
 public :: ui_text_link, ui_text_link_open_url, ui_splitter_behavior
 public :: ui_fig_splitter, ui_fig_tool_button, ui_fig_drag_range, ui_fig_list_box, ui_fig_canvas, ui_canvas_event
-public :: UI_AXIS_X, UI_AXIS_Y
+public :: ui_fig_align_begin, ui_fig_align_end, ui_fig_align_next
+public :: UI_AXIS_X, UI_AXIS_Y, UI_ALIGN_CENTRE, UI_ALIGN_RIGHT
 
 integer(int32), parameter :: UI_AXIS_X = 0_int32 !< ImGuiAxis_X.
 integer(int32), parameter :: UI_AXIS_Y = 1_int32 !< ImGuiAxis_Y.
+integer(int32), parameter :: UI_ALIGN_CENTRE = 1_int32 !< `ig_align_*`'s `where='centre'` (`fig_align_*`'s 1).
+integer(int32), parameter :: UI_ALIGN_RIGHT = 2_int32  !< `ig_align_*`'s `where='right'` (`fig_align_*`'s 2).
+integer(int32), parameter :: ALIGN_FIRST = 8_int32     !< Aligned groups of the first allocation.
 
 type :: ui_canvas_event
    !< The event of a canvas in a frame (`fig_canvas_event`), per button (left, right, middle).
@@ -664,6 +675,105 @@ contains
    if (ctx%hovered_id /= id .and. ctx%active_id /= id) return
    call ui_set_key_owner(ctx, slot, id)
    endsubroutine set_item_key_owner
+
+   ! FIGURE's aligned groups (native/figure_native.cpp's fig_align_*)
+
+   function ui_fig_align_begin(ctx, id, where) result(begun)
+   !< `fig_align_begin(id, where)` (`ig_align_begin`): a group begun after the cursor moved right by the space left on
+   !< the line (`UI_ALIGN_RIGHT`: all of it, `UI_ALIGN_CENTRE`: half), less the group's width on the previous frame,
+   !< kept in the window's state storage under `id`'s ID (none on the first frame: the group starts at the cursor); the
+   !< cursor moved as `Indent` moves it. Another `where`: the group begun, not moved. Outside a frame: nothing begun,
+   !< false (the native function's `FIG_ERR_STATE`). Always paired with `ui_fig_align_end`; groups left open by an
+   !< earlier frame are forgotten.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   character(len=*), intent(in)    :: id    !< Name of the group, unique in its window.
+   integer(int32),   intent(in)    :: where !< `UI_ALIGN_CENTRE` or `UI_ALIGN_RIGHT`.
+   logical                         :: begun !< Begun (a frame is open).
+   integer(int32), allocatable     :: grown(:,:) !< The stack grown (only when full).
+   integer(int32)                  :: w     !< Window.
+   integer(int32)                  :: key   !< ID.
+   real(c_float)                   :: width !< The group's width on the previous frame (-1: none).
+
+   begun = .false.
+   if (.not. ctx%within_frame_scope) return
+   begun = .true.
+   do while (ctx%n_align > 0_int32)
+      if (ctx%align_stack(3, ctx%n_align) == ctx%frame_count) exit
+      ctx%n_align = ctx%n_align - 1_int32
+   enddo
+   w = ctx%current_window
+   key = ui_get_id(ctx, id)
+   width = storage_get_float(ctx%windows(w)%state_storage, key, -1.0_c_float)
+   if (width >= 0.0_c_float) call align_shift(ctx, width, where)
+   call ui_begin_group(ctx)
+   if (.not. allocated(ctx%align_stack)) allocate(ctx%align_stack(3, ALIGN_FIRST))
+   if (ctx%n_align >= size(ctx%align_stack, 2, kind=int32)) then
+      allocate(grown(3, 2_int32 * ctx%n_align))
+      grown(:, 1:ctx%n_align) = ctx%align_stack(:, 1:ctx%n_align)
+      call move_alloc(grown, ctx%align_stack)
+   endif
+   ctx%n_align = ctx%n_align + 1_int32
+   ctx%align_stack(:, ctx%n_align) = [w, key, ctx%frame_count]
+   endfunction ui_fig_align_begin
+
+   subroutine ui_fig_align_end(ctx, redraw)
+   !< `fig_align_end()` (`ig_align_end`): the group ended; its width (the item's) kept for the next frame when it is
+   !< the first or changed by more than half a pixel, `redraw` then true (the native layer asks for one more frame,
+   !< `frames_at_least(1)`, which draws the group where it belongs).
+   type(ui_context), intent(inout)         :: ctx    !< Context.
+   logical,          intent(out), optional :: redraw !< One more frame wanted.
+   integer(int32)                          :: w      !< Window.
+   integer(int32)                          :: key    !< ID.
+   integer(int32)                          :: frame  !< Frame it began on.
+   real(c_float)                           :: width  !< The group's width.
+
+   if (present(redraw)) redraw = .false.
+   call ui_end_group(ctx)
+   if (ctx%n_align <= 0_int32) return
+   w = ctx%align_stack(1, ctx%n_align)
+   key = ctx%align_stack(2, ctx%n_align)
+   frame = ctx%align_stack(3, ctx%n_align)
+   ctx%n_align = ctx%n_align - 1_int32
+   if (frame /= ctx%frame_count) return
+   width = ctx%last_item_rect(3) - ctx%last_item_rect(1)
+   if (abs(storage_get_float(ctx%windows(w)%state_storage, key, -1.0_c_float) - width) > 0.5_c_float) then
+      call storage_set_float(ctx%windows(w)%state_storage, key, width)
+      if (present(redraw)) redraw = .true.
+   endif
+   endsubroutine ui_fig_align_end
+
+   subroutine ui_fig_align_next(ctx, width, where)
+   !< `fig_align_next(width, where)` (`ig_align_next`): the cursor moved right for an item `width` pixels wide to be
+   !< centred (`UI_ALIGN_CENTRE`) or right-aligned (`UI_ALIGN_RIGHT`) in the space left on the line; nothing when the
+   !< item is wider than the space, for another `where`, or outside a frame.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   real(real64),     intent(in)    :: width !< Width of the next item [pixels].
+   integer(int32),   intent(in)    :: where !< `UI_ALIGN_CENTRE` or `UI_ALIGN_RIGHT`.
+
+   if (.not. ctx%within_frame_scope) return
+   call align_shift(ctx, real(width, c_float), where)
+   endsubroutine ui_fig_align_next
+
+   subroutine align_shift(ctx, width, where)
+   !< The cursor moved right by the space left on the line less `width` (`UI_ALIGN_RIGHT`) or half of it
+   !< (`UI_ALIGN_CENTRE`), truncated, when positive (figure_native.cpp's `align_shift`).
+   type(ui_context), intent(inout) :: ctx      !< Context.
+   real(c_float),    intent(in)    :: width    !< Width to align [pixels].
+   integer(int32),   intent(in)    :: where    !< `UI_ALIGN_CENTRE` or `UI_ALIGN_RIGHT`.
+   real(c_float)                   :: avail(2) !< Space left.
+   real(c_float)                   :: off      !< Shift.
+   integer(int32)                  :: w        !< Window.
+
+   if (where /= UI_ALIGN_CENTRE .and. where /= UI_ALIGN_RIGHT) return
+   avail = ui_get_content_region_avail(ctx)
+   if (where == UI_ALIGN_CENTRE) then
+      off = (avail(1) - width) * 0.5_c_float
+   else
+      off = avail(1) - width
+   endif
+   w = ctx%current_window
+   if (off > 0.0_c_float) ctx%windows(w)%cursor_pos(1) = ctx%windows(w)%cursor_pos(1) + im_trunc(off)
+   endsubroutine align_shift
 
    pure function u32_to_float4(col) result(c)
    !< `ColorConvertU32ToFloat4(col)`: a packed colour's components times 1/255.

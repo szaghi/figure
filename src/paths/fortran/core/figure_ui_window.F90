@@ -53,6 +53,10 @@ module figure_ui_window
 !<   dirty (`MarkIniSettingsDirty`); `io.IniSavingRate` seconds later the frame saves them through
 !<   `ctx%settings_save_hook` when a settings file is set (figure_ui_settings' `ui_settings_set_file`, Dear ImGui's
 !<   `io.IniFilename`), otherwise it sets `want_save_ini` (`io.WantSaveIniSettings`), as Dear ImGui's `UpdateSettings`.
+!< - Error recovery (`io.ConfigErrorRecovery`, `ctx%config_error_recovery`): `Begin` and `NewFrame` keep the stacks'
+!<   sizes (figure_ui_stack's `ui_error_recovery_store_*`), `End` repairs what its window left open
+!<   (`ErrorRecoveryTryToRecoverWindowState`) and `EndFrame` first ends the windows left open, then repairs the fallback
+!<   window's (`ErrorRecoveryTryToRecoverState`), each repair counted in `ctx%error_count`.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoMove,     &
@@ -96,6 +100,8 @@ use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : ids_get_int, ids_get_str, ids_pop, ids_push_str, ids_reset
 use figure_ui_io, only : io_end_frame, io_mouse_pos_valid, io_new_frame, IO_MOUSE_BUTTONS
 use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_align_text_to_frame_padding, ui_get_frame_height
+use figure_ui_stack, only : ui_error_recovery_store_begin, ui_error_recovery_store_state, ui_error_recovery_window_state, &
+                            UI_SS_WINDOWS
 use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiPopupFlags_AnyPopupLevel
 
 implicit none
@@ -239,6 +245,7 @@ contains
    ctx%within_frame_scope_with_implicit_window = .true.
    call ui_set_next_window_size(ctx, 400.0_c_float, 400.0_c_float, ImGuiCond_FirstUseEver)
    visible = ui_begin(ctx, 'Debug##Default')
+   ctx%stack_sizes_in_new_frame = ui_error_recovery_store_state(ctx) ! StackSizesInNewFrame (figure_ui_stack)
    endsubroutine ui_new_frame
 
    subroutine ui_end_frame(ctx)
@@ -249,6 +256,20 @@ contains
    integer(int32)                  :: w   !< Window.
 
    if (ctx%frame_count_ended == ctx%frame_count) return
+   ! error recovery (ErrorRecoveryTryToRecoverState): the windows left open ended, then the fallback window's stacks
+   ! brought back to their sizes after NewFrame
+   if (ctx%config_error_recovery) then
+      do while (ctx%n_stack > ctx%stack_sizes_in_new_frame(UI_SS_WINDOWS) .and. ctx%n_stack > 1_int32)
+         ctx%error_count = ctx%error_count + 1_int32
+         if (iand(ctx%windows(ctx%current_window)%flags, ImGuiWindowFlags_ChildWindow) /= 0_int32) then
+            call ui_end_child(ctx)
+         else
+            call ui_end(ctx)
+         endif
+      enddo
+      if (ctx%n_stack == ctx%stack_sizes_in_new_frame(UI_SS_WINDOWS)) &
+         call ui_error_recovery_window_state(ctx, ctx%stack_sizes_in_new_frame)
+   endif
    ctx%within_frame_scope_with_implicit_window = .false.
    w = ctx%current_window
    if (w > 0_int32) then
@@ -1883,6 +1904,7 @@ contains
    ctx%stack(ctx%n_stack) = w
    ctx%stack_item(:, ctx%n_stack) = [ctx%last_item_id, ctx%last_item_flags, ctx%last_item_status]
    ctx%stack_item_rect(:, ctx%n_stack) = ctx%last_item_rect
+   call ui_error_recovery_store_begin(ctx) ! StackSizesInBegin (figure_ui_stack)
    if (first_begin) then
       call ui_update_window_parent_and_root_links(ctx, w, fl, parent)
       ctx%windows(w)%parent_in_begin_stack = parent_in_stack
@@ -2798,6 +2820,11 @@ contains
    ctx%last_item_nav_rect = ctx%last_item_rect
    if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .and. ctx%n_begin_popups > 0_int32) &
       ctx%n_begin_popups = ctx%n_begin_popups - 1_int32
+   ! error recovery: the stacks back to their sizes at the Begin (ErrorRecoveryTryToRecoverWindowState)
+   if (ctx%config_error_recovery .and. allocated(ctx%stack_sizes_in_begin)) then
+      if (size(ctx%stack_sizes_in_begin, 2, kind=int32) >= ctx%n_stack) &
+         call ui_error_recovery_window_state(ctx, ctx%stack_sizes_in_begin(:, ctx%n_stack))
+   endif
    ctx%n_stack = ctx%n_stack - 1_int32
    ctx%current_window = 0_int32
    if (ctx%n_stack > 0_int32) ctx%current_window = ctx%stack(ctx%n_stack)
