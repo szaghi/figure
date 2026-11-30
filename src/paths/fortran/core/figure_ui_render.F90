@@ -13,7 +13,8 @@ module figure_ui_render
 !< - texts with the context's font (`ctx%font`, at `ctx%font_size`; nothing drawn without one): `ui_render_text`
 !<   (`RenderText`), `ui_render_text_wrapped` (`RenderTextWrapped`), `ui_render_text_clipped_ex` and
 !<   `ui_render_text_clipped` (`RenderTextClippedEx`, `RenderTextClipped`), `ui_render_text_ellipsis`
-!<   (`RenderTextEllipsis`, with `ImFont::RenderChar` for the ellipsis);
+!<   (`RenderTextEllipsis`, with `ImFont::RenderChar` for the ellipsis), `ui_add_text` (`ImDrawList::AddText` of the
+!<   window's list at a colour and a font size);
 !< - symbols: `ui_render_arrow` (`RenderArrow`, `RenderArrowEx`), `ui_render_bullet` (`RenderBullet`),
 !<   `ui_render_check_mark` (`RenderCheckMark`), `ui_render_rect_filled_in_range_h` (`RenderRectFilledInRangeH`),
 !<   `ui_render_color_rect_with_alpha_checkerboard` (`RenderColorRectWithAlphaCheckerboard`, with
@@ -63,7 +64,7 @@ public :: ui_render_text_clipped, ui_render_text_ellipsis, ui_render_char, ui_re
 public :: ui_render_check_mark, ui_render_rect_filled_in_range_h, ui_render_color_rect_with_alpha_checkerboard
 public :: ui_render_nav_cursor, ui_calc_rounding_flags_for_rect_in_rect
 public :: ui_setup_draw_shared, ui_sync_atlas, ui_set_font, ui_background_draw_list, ui_foreground_draw_list
-public :: ui_render, ui_texture_of
+public :: ui_render, ui_texture_of, ui_add_text
 public :: UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW
 
 integer(int32), parameter :: UI_NAV_CURSOR_COMPACT = 2_int32     !< ImGuiNavRenderCursorFlags_Compact.
@@ -417,6 +418,24 @@ contains
    call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, ui_color_u32(ctx, ImGuiCol_Text), text(1:n), &
                  0.0_c_float)
    endsubroutine ui_render_text
+
+   subroutine ui_add_text(ctx, x, y, col, text, size)
+   !< `GetWindowDrawList()->AddText(GetFont(), size, pos, col, text)`: the whole text in a colour, at a font size
+   !< (default: the context's), into the current window's list (nothing without a font, for a transparent colour or an
+   !< empty text).
+   type(ui_context),   intent(inout)        :: ctx  !< Context.
+   real(c_float),      intent(in)           :: x, y !< Position [pixels].
+   integer(c_int32_t), intent(in)           :: col  !< Colour (packed `ImU32`).
+   character(len=*),   intent(in)           :: text !< Text.
+   real(c_float),      intent(in), optional :: size !< Font size [pixels].
+   real(c_float)                            :: kept !< The context's font size kept.
+
+   if (len(text) == 0) return
+   kept = ctx%font_size
+   if (present(size)) ctx%font_size = size
+   call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, col, text, 0.0_c_float)
+   ctx%font_size = kept
+   endsubroutine ui_add_text
 
    subroutine ui_render_text_wrapped(ctx, x, y, text, wrap_width)
    !< `RenderTextWrapped(pos, text, NULL, wrap_width)`: the whole text, wrapped at `wrap_width` (0: not wrapped).

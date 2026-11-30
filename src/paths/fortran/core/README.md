@@ -46,3 +46,5 @@ Widgets (P19), and the base of P22:
   parsing (`strtod` as glibc's, `sscanf` as ISO C's, which glibc follows since 2.43), rounding, the slider and drag
   behaviours; `figure_ui_widgets_value`: sliders and drags.
 - `figure_ui_popup`, `figure_ui_clipper`, `figure_ui_widgets_combo`: popups, the list clipper, combos and list boxes.
+- `figure_ui_widgets_figure`: text links, the splitter (`SplitterBehavior`), and FIGURE's own widgets of the native
+  layer (`fig_splitter`, `fig_tool_button`, `fig_drag_range`, `fig_list_box`, `fig_canvas`) behind the public `ig_*` names.
