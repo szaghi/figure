@@ -4,12 +4,13 @@ program figure_test_sibling_libs
 !<
 !< FIGURE's library does not use them yet (szaghi/figure#15, P3), and a FoBiS mode compiles only what a program uses: this
 !< program uses the root module of each one, so that the tests modes compile every library with FIGURE's flags on each
-!< compiler. One call per library checks that it links and runs: a library that fails here fails before any FIGURE layer
-!< depends on it.
+!< compiler (foresight's figure module in place of its root one: the root module uses foresight_markdown, which fobos'
+!< $EXCLUDE leaves out, with the files using it). One call per library checks that it links and runs: a library that fails
+!< here fails before any FIGURE layer depends on it.
 use, intrinsic :: iso_fortran_env, only : error_unit, output_unit
 use befor64, only : b64_encode, b64_init
 use face, only : colorize
-use foresight, only : foresight_figure => figure_object
+use foresight_figure, only : foresight_plot => figure_object
 use foresight_format, only : fixed
 use fundal, only : dev_alloc, dev_free
 use penf, only : I1P, I4P, R8P, penf_init, str
@@ -22,7 +23,7 @@ type(string)                  :: csv           !< Text to split.
 type(string), allocatable     :: tokens(:)     !< Its fields.
 real(R8P), pointer            :: buffer(:)     !< FUNDAL buffer (CPU mode: host memory).
 integer(I4P)                  :: ierr          !< FUNDAL error status.
-type(foresight_figure)        :: plot          !< A foresight figure (its root module compiles the whole library).
+type(foresight_plot)          :: plot          !< A foresight figure (its module compiles most of the library).
 logical                       :: test_passed(6) !< Per-check outcome.
 
 call penf_init

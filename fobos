@@ -11,6 +11,9 @@ email      = stefano.zaghi@cnr.it
 # and fpm.toml are never read. The list is closed (§6's rule): every library a listed one uses is listed here too, and in
 # fpm.toml [dependencies] (scripts/check_sync.py checks both). PENF is built without PENF_R16P (no quadruple precision).
 # FUNDAL's fundal_mpih_object.F90 (the MPI handler, `use mpi`) is excluded by the templates: FIGURE has no MPI.
+# foresight's foresight_markdown.F90 (`use baruch`: szaghi/BARUCH, not one of FIGURE's libraries) and the files using it
+# (foresight_datafile.F90, foresight_script.F90, the umbrella foresight.F90) are excluded by the templates: FIGURE uses
+# foresight_format and foresight_ticks only.
 # foresight (§6, K4: its printf-subset formatter and tick locators) joined after szaghi/foresight#2 (v0.6.2).
 # VecFor (§6: 3-D vector algebra, the 3-D plots' camera and picking rays) joined with #15 P13.
 # FiNeR (§6, K8: FIGURE's own INI, the Fortran core's window settings file) joined with #15 P18.
@@ -63,6 +66,8 @@ $CGNU_DEBUG  = -Og -g3 -fcheck=all -fbacktrace -Wall -Wimplicit-interface -Wimpl
 $CNVF        = -c -Mstandard -Mfree -Munixlogical
 $CIFX        = -c -stand f18 -free -fpscomp logicals
 $EXCLUDE     = src/third_party/FUNDAL/src/lib/fundal_mpih_object.F90
+               src/third_party/foresight/src/lib/foresight.F90 src/third_party/foresight/src/lib/foresight_datafile.F90
+               src/third_party/foresight/src/lib/foresight_markdown.F90 src/third_party/foresight/src/lib/foresight_script.F90
 # the two paths (szaghi/figure#15 §2): each seam's implementations in sibling directories outside src/lib, under the same
 # module names, one directory per seam (src/paths/imgui/core/ and, in block E, src/paths/fortran/core/; ...); a mode
 # picks one implementation of each seam through its `src`, with no preprocessor macro. $PATH_IMGUI is the current path
@@ -264,7 +269,7 @@ exclude_dirs =
 mod_dir         = mod
 obj_dir         = obj
 src             = src/tests/bench/
-exclude         = src/tests/bench/figure_bench_scenes.F90
+exclude         = src/tests/bench/figure_bench_scenes.F90 $EXCLUDE
 target          = $BENCH_DATA
 mklib           = static
 output          = libfigure_bench_data.a
