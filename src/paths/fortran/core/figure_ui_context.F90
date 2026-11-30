@@ -39,8 +39,11 @@ module figure_ui_context
 !< (figure_ui_atlas) and its font `ctx%font` at `ctx%font_size`, set by figure_ui_render's `ui_set_font`; without a
 !< font (0) by `ctx%calc_text_size(text, wrap_width)`, a procedure pointer the program sets (a test measures with Dear
 !< ImGui's). The drawing state lives here too: each window's draw list (`draw_list`, figure_ui_drawlist) and the list it
-!< draws into (`dl_window`), the lists' shared data, the main viewport's background and foreground lists.
-use, intrinsic :: iso_c_binding, only : c_float, c_null_ptr, c_ptr
+!< draws into (`dl_window`), the lists' shared data, the main viewport's background and foreground lists. Loading
+!< glyphs can make the atlas replace its texture: `ui_atlas_sync`, after every measurement or drawing that loads
+!< glyphs, moves the lists to the new texture (`ui_atlas_retarget`, `ImFontAtlasUpdateDrawListsTextures`: the commands
+!< written before keep the old one, kept by the atlas to the next frame) and refreshes the shared texture coordinates.
+use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoMove, ImGuiWindowFlags_ChildWindow,      &
                                 ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_Modal,                 &
@@ -69,8 +72,8 @@ use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : id_stack, ids_get_int, ids_get_str, ids_pop, ids_push_int, ids_push_str, ids_reset, ids_top
 use figure_ui_io, only : io_key_index, io_mouse_pos_valid, io_state, IO_MOUSE_BUTTONS
 use figure_ui_style, only : ui_style
-use figure_ui_atlas, only : font_atlas
-use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared
+use figure_ui_atlas, only : font_atlas, ATLAS_NO_BAKED_LINES
+use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_dl_set_texture, ui_dl_add_draw_cmd, UI_TEX_LINES
 use figure_ui_font, only : text_size_font => text_size
 use figure_ui_storage, only : ui_storage, storage_move
 use figure_cimgui_enums, only : ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyPopupLevel, ImGuiWindowFlags_MenuBar
@@ -93,6 +96,7 @@ public :: im_trunc, im_trunc64, im_floor, im_round, im_round_positive64, im_max,
 public :: rect_overlaps, rect_contains, rect_contains_pad, rect_clip_with, rect_clip_with_full
 ! windows and IDs
 public :: ui_find_window_by_id, ui_find_window_by_name, ui_window_rect, ui_title_bar_rect, ui_menu_bar_rect
+public :: ui_viewport_update_work_rect, ui_viewport_work_rect, ui_viewport_build_work_rect
 public :: ui_current_window, ui_write_window, ui_get_id, ui_get_id_int, ui_push_id, ui_push_id_int, ui_pop_id
 public :: ui_window_get_id, ui_window_get_id_int, ui_mark_ini_dirty, ui_set_window_condition_allow_flags
 public :: ui_grow_windows, ui_init_window
@@ -112,6 +116,7 @@ public :: ui_item_size, ui_item_add, ui_item_hoverable, ui_is_item_hovered, ui_i
 public :: ui_is_window_content_hoverable, ui_button_behavior, ui_set_last_item_data, ui_is_clipped_ex
 public :: ui_is_item_active, ui_get_item_rect_min, ui_get_item_rect_max, ui_get_item_id, ui_calc_item_size
 public :: ui_get_content_region_avail, ui_find_rendered_text_end, ui_calc_text_size
+public :: ui_atlas_sync, ui_atlas_retarget
 public :: ui_push_item_flag, ui_pop_item_flag, ui_begin_disabled, ui_end_disabled
 public :: ui_is_item_clicked, ui_is_item_toggled_open, ui_is_item_toggled_selection
 public :: ui_is_mouse_double_clicked, ui_is_any_item_hovered, ui_is_any_item_active
@@ -290,6 +295,7 @@ type :: ui_window
    real(c_float)   :: columns_offset = 0.0_c_float         !< DC.ColumnsOffset.x.
    real(c_float)   :: group_offset = 0.0_c_float           !< DC.GroupOffset.x.
    real(c_float)   :: menu_bar_offset(2) = 0.0_c_float     !< DC.MenuBarOffset.
+   logical         :: menu_bar_appending = .false.         !< DC.MenuBarAppending: between BeginMenuBar and EndMenuBar.
    integer(int32)  :: nav_layer_current = 0_int32          !< DC.NavLayerCurrent.
    integer(int32)  :: nav_layers_active_mask = 0_int32     !< DC.NavLayersActiveMask.
    integer(int32)  :: nav_layers_active_mask_next = 0_int32 !< DC.NavLayersActiveMaskNext.
@@ -345,8 +351,12 @@ type :: ui_context
    procedure(ui_calc_text_size_fn), pointer, nopass :: calc_text_size => null() !< Text measurement (the font's).
    real(c_float)   :: font_size = 13.0_c_float             !< Current font size (`g.FontSize`) [pixels].
    real(c_float)   :: display_size(2) = [1280.0_c_float, 720.0_c_float] !< Main viewport's size [pixels].
-   real(c_float)   :: work_offset_min(2) = 0.0_c_float     !< Main viewport's work area inset, top-left [pixels].
-   real(c_float)   :: work_offset_max(2) = 0.0_c_float     !< Main viewport's work area inset, bottom-right (<= 0).
+   real(c_float)   :: work_inset_min(2) = 0.0_c_float      !< Main viewport's WorkInsetMin: locked for the frame (>= 0).
+   real(c_float)   :: work_inset_max(2) = 0.0_c_float      !< Main viewport's WorkInsetMax: locked for the frame (>= 0).
+   real(c_float)   :: build_work_inset_min(2) = 0.0_c_float !< BuildWorkInsetMin: this frame's side bars, next frame's.
+   real(c_float)   :: build_work_inset_max(2) = 0.0_c_float !< BuildWorkInsetMax: this frame's side bars, next frame's.
+   real(c_float)   :: work_pos(2) = 0.0_c_float            !< Main viewport's WorkPos [pixels].
+   real(c_float)   :: work_size(2) = [1280.0_c_float, 720.0_c_float] !< Main viewport's WorkSize [pixels].
    ! configuration (ImGuiIO)
    logical         :: config_windows_resize_from_edges = .true.        !< io.ConfigWindowsResizeFromEdges.
    logical         :: config_windows_move_from_title_bar_only = .false. !< io.ConfigWindowsMoveFromTitleBarOnly.
@@ -505,7 +515,8 @@ type :: ui_context
    integer(int32)  :: font = 0_int32                       !< Current font (`g.Font`; 0: none, the text measured by
                                                            !< `calc_text_size` and not drawn).
    type(c_ptr)     :: atlas_ref = c_null_ptr               !< The atlas' texture as the draw commands reference it
-                                                           !< (`TexRef`): the atlas' address (figure_ui_render).
+                                                           !< (`TexRef`): its current texture's record's address
+                                                           !< (`font_atlas%tex_ref`, `ui_atlas_retarget`).
    integer(int64)  :: atlas_version = -1_int64             !< The atlas' texture version the shared data hold.
    type(ui_draw_shared) :: draw_shared                     !< `g.DrawListSharedData`.
    real(c_float)   :: fb_scale(2) = 1.0_c_float            !< Main viewport's framebuffer scale.
@@ -740,6 +751,37 @@ contains
    r = [win%pos(1), win%pos(2), win%pos(1) + win%size_full(1), win%pos(2) + win%title_bar_height]
    endfunction ui_title_bar_rect
 
+   subroutine ui_viewport_update_work_rect(ctx)
+   !< `ImGuiViewportP::UpdateWorkRect()` of the main viewport (at the origin, of the display's size): `WorkPos`
+   !< and `WorkSize` from the insets locked for the frame.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   ctx%work_pos = 0.0_c_float + ctx%work_inset_min
+   ctx%work_size(1) = im_max(0.0_c_float, ctx%display_size(1) - ctx%work_inset_min(1) - ctx%work_inset_max(1))
+   ctx%work_size(2) = im_max(0.0_c_float, ctx%display_size(2) - ctx%work_inset_min(2) - ctx%work_inset_max(2))
+   endsubroutine ui_viewport_update_work_rect
+
+   pure function ui_viewport_work_rect(ctx) result(r)
+   !< `GetWorkRect()` of the main viewport: the work area locked for the frame, min and max corners.
+   type(ui_context), intent(in) :: ctx  !< Context.
+   real(c_float)                :: r(4) !< Rect.
+
+   r = [ctx%work_pos(1), ctx%work_pos(2), ctx%work_pos(1) + ctx%work_size(1), ctx%work_pos(2) + ctx%work_size(2)]
+   endfunction ui_viewport_work_rect
+
+   pure function ui_viewport_build_work_rect(ctx) result(r)
+   !< `GetBuildWorkRect()` of the main viewport: the work area left by the side bars begun so far this frame.
+   type(ui_context), intent(in) :: ctx  !< Context.
+   real(c_float)                :: r(4) !< Rect.
+   real(c_float)                :: p(2) !< Position.
+   real(c_float)                :: s(2) !< Size.
+
+   p = 0.0_c_float + ctx%build_work_inset_min
+   s(1) = im_max(0.0_c_float, ctx%display_size(1) - ctx%build_work_inset_min(1) - ctx%build_work_inset_max(1))
+   s(2) = im_max(0.0_c_float, ctx%display_size(2) - ctx%build_work_inset_min(2) - ctx%build_work_inset_max(2))
+   r = [p(1), p(2), p(1) + s(1), p(2) + s(2)]
+   endfunction ui_viewport_build_work_rect
+
    pure function ui_menu_bar_rect(win) result(r)
    !< `ImGuiWindow::MenuBarRect()`.
    type(ui_window), intent(in) :: win  !< Window.
@@ -936,6 +978,7 @@ contains
    to%prev_line_text_base_offset = from%prev_line_text_base_offset ; to%is_same_line = from%is_same_line
    to%is_set_pos = from%is_set_pos ; to%indent = from%indent ; to%columns_offset = from%columns_offset
    to%group_offset = from%group_offset ; to%menu_bar_offset = from%menu_bar_offset
+   to%menu_bar_appending = from%menu_bar_appending
    to%nav_layer_current = from%nav_layer_current ; to%nav_layers_active_mask = from%nav_layers_active_mask
    to%nav_layers_active_mask_next = from%nav_layers_active_mask_next
    to%nav_window_has_scroll_y = from%nav_window_has_scroll_y ; to%layout_type = from%layout_type
@@ -2387,6 +2430,7 @@ contains
    endif
    if (ctx%font > 0_int32) then
       text_size = text_size_font(ctx%atlas, ctx%font, ctx%font_size, FLT_MAX, ww, text(1:n))
+      call ui_atlas_sync(ctx) ! glyphs loaded may have replaced the atlas' texture
       i = int(text_size(1), int32) ! ImCeilFast
       if (text_size(1) > real(i, c_float)) i = i + 1_int32
       text_size(1) = real(i, c_float)
@@ -2641,4 +2685,110 @@ contains
    n = n + 1_int32
    stack(n) = pd
    endsubroutine ui_push_popup_data
+
+   ! the atlas' texture (P17)
+
+   subroutine ui_atlas_sync(ctx)
+   !< After glyphs were loaded (text measured or drawn): if the atlas replaced its texture (grown or repacked), what
+   !< Dear ImGui does at once in the atlas: the lists moved to the new texture (`ui_atlas_retarget`), the texture
+   !< coordinates of the white pixel, the lines and the corners refreshed in the shared data and in every list's copy
+   !< (`ImFontAtlasUpdateDrawListsSharedData`). The vertices already written keep the old texture's coordinates: their
+   !< commands keep the old texture, which the atlas keeps to the next frame.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32)                  :: w   !< Window.
+
+   if (ctx%font <= 0_int32) return
+   if (ctx%atlas%tex_version == ctx%atlas_version) return
+   ctx%atlas_version = ctx%atlas%tex_version
+   call ui_atlas_retarget(ctx, ctx%atlas%tex_cur)
+   ctx%draw_shared%uv_white = ctx%atlas%uv_white
+   ctx%draw_shared%uv_lines = ctx%atlas%uv_lines
+   ctx%draw_shared%n_lines = UI_TEX_LINES
+   if (iand(ctx%atlas%flags, ATLAS_NO_BAKED_LINES) /= 0_int32) ctx%draw_shared%n_lines = 0_int32
+   ctx%draw_shared%uv_corners = ctx%atlas%uv_corners
+   do w = 1_int32, ctx%n_windows
+      call sync_list(ctx%windows(w)%draw_list, ctx%draw_shared)
+   enddo
+   call sync_list(ctx%bg_list, ctx%draw_shared)
+   call sync_list(ctx%fg_list, ctx%draw_shared)
+   endsubroutine ui_atlas_sync
+
+   subroutine ui_atlas_retarget(ctx, slot, lw, idx_at, restart)
+   !< `ImFontAtlasUpdateDrawListsTextures(old, new)`: the atlas' texture `slot` made the one the lists draw text with
+   !< (`ctx%atlas_ref`, from the old one); within the frame every list whose current texture is the old one moved to it
+   !< (`_SetTexture`: its open command, if it has indices, closed and a new one opened) and the old one replaced in the
+   !< lists' texture stacks. The list of window `lw` has indices written past `idx_at` not counted yet (a text being
+   !< drawn, figure_ui_render's `add_text`): its new command starts at `idx_at`; with `restart` (`RenderText`'s retry
+   !< after the texture changed under it: the command the change opened dropped, a new one added) it is opened anyway.
+   type(ui_context), intent(inout)        :: ctx     !< Context.
+   integer(int32),   intent(in)           :: slot    !< The atlas' texture (`tex_cur` or one it was).
+   integer(int32),   intent(in), optional :: lw      !< The window whose list has a text being drawn.
+   integer(int32),   intent(in), optional :: idx_at  !< Its index count before the text.
+   logical,          intent(in), optional :: restart !< `RenderText`'s retry.
+   type(c_ptr)                            :: old, new !< Textures.
+   integer(int32)                         :: w, iw   !< Window, the one drawing.
+   logical                                :: rs      !< Retry.
+
+   new = ctx%atlas%tex_ref(slot)
+   old = ctx%atlas_ref
+   ctx%atlas_ref = new
+   if (.not. c_associated(old)) return
+   if (c_associated(old, new)) return
+   if (.not. ctx%within_frame_scope) return
+   iw = 0_int32
+   if (present(lw)) iw = lw
+   rs = .false.
+   if (present(restart)) rs = restart
+   do w = 1_int32, ctx%n_windows
+      if (w == iw) then
+         call retarget_list(ctx%windows(w)%draw_list, old, new, rs, idx_at)
+      else
+         call retarget_list(ctx%windows(w)%draw_list, old, new, .false.)
+      endif
+   enddo
+   call retarget_list(ctx%bg_list, old, new, .false.)
+   call retarget_list(ctx%fg_list, old, new, .false.)
+   endsubroutine ui_atlas_retarget
+
+   subroutine retarget_list(l, old, new, restart, idx_at)
+   !< A list's texture moved from old to new (`ImFontAtlasUpdateDrawListsTextures`' loop body; see `ui_atlas_retarget`).
+   type(ui_draw_list), intent(inout)        :: l        !< List.
+   type(c_ptr),        intent(in)           :: old, new !< Textures.
+   logical,            intent(in)           :: restart  !< `RenderText`'s retry.
+   integer(int32),     intent(in), optional :: idx_at   !< A new command's index offset.
+   integer(int32)                           :: k        !< Stacked texture.
+
+   if (.not. allocated(l%ch)) return
+   if (l%ch(l%cur)%cmd%n > 0_int32 .and. l%hdr_tex_id == 0_c_long_long) then
+      if (c_associated(l%hdr_tex_data, old)) then
+         if (restart) then
+            l%hdr_tex_data = new
+            if (l%ntex > 0_int32) l%tex_stack_data(l%ntex) = new
+            call ui_dl_add_draw_cmd(l, idx_at)
+         else
+            call ui_dl_set_texture(l, new, 0_c_long_long, idx_at)
+         endif
+      endif
+   endif
+   do k = 1_int32, l%ntex
+      if (l%tex_stack_id(k) /= 0_c_long_long) cycle
+      if (c_associated(l%tex_stack_data(k), old)) l%tex_stack_data(k) = new
+   enddo
+   endsubroutine retarget_list
+
+   subroutine sync_list(l, sh)
+   !< A list's copy of the shared texture coordinates refreshed.
+   type(ui_draw_list),   intent(inout) :: l  !< List.
+   type(ui_draw_shared), intent(in)    :: sh !< Shared data.
+   integer(int32)                      :: n  !< Lines' textures.
+
+   l%sh%uv_white = sh%uv_white
+   l%sh%uv_lines = sh%uv_lines
+   l%sh%n_lines = sh%n_lines
+   l%sh%uv_corners = sh%uv_corners
+   l%dl%uv_white = sh%uv_white
+   n = min(sh%n_lines, size(l%dl%uv_lines, 2, kind=int32))
+   l%dl%n_lines = n
+   if (n > 0_int32) l%dl%uv_lines(:, 1:n) = sh%uv_lines(:, 1:n)
+   endsubroutine sync_list
 endmodule figure_ui_context

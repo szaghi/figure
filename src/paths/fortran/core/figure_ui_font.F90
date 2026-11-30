@@ -22,7 +22,9 @@ module figure_ui_font
 !< Texts are Fortran strings of UTF-8 bytes (the whole string, `len(text)`, as Dear ImGui's text with its end);
 !< positions in them are 1-based. A text that loads glyphs which make the atlas replace its texture (grown or repacked)
 !< is drawn again from its start, so all its quads have the new texture's coordinates (Dear ImGui does the same when
-!< its draw command's texture changes).
+!< its draw command's texture changes); `text_add` tells the caller which texture was current when the text's room was
+!< reserved and after each pass drawn again, so the draw commands can follow Dear ImGui's (figure_ui_render's
+!< `add_text`).
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_drawlist, only : draw_list, dl_reserve, dl_unreserve
@@ -268,10 +270,13 @@ contains
    endif
    endfunction text_line_start
 
-   subroutine text_add(at, dl, f, size, x, y, col, text, clip, wrap_width, fine_clip)
+   subroutine text_add(at, dl, f, size, x, y, col, text, clip, wrap_width, fine_clip, tex_at_reserve, restart_tex, &
+                       n_restart)
    !< `ImDrawList::AddText(font, size, pos, col, text, end, wrap_width, cpu_fine_clip_rect)`: nothing for a transparent
    !< colour or an empty text (or one starting with a NUL); `clip` the list's current clip rectangle, narrowed by
-   !< `fine_clip` (which also clips the glyphs exactly).
+   !< `fine_clip` (which also clips the glyphs exactly). The atlas' texture (`tex_cur`) when the room was reserved (-1:
+   !< none reserved) and after each pass drawn again because the texture was replaced (`restart_tex`, `n_restart`
+   !< passes, the first `size(restart_tex)` of them recorded).
    type(font_atlas),   intent(inout)        :: at           !< Atlas.
    type(draw_list),    intent(inout)        :: dl           !< Draw list.
    integer(int32),     intent(in)           :: f            !< Font.
@@ -282,9 +287,14 @@ contains
    real(c_float),      intent(in)           :: clip(4)      !< Clip rectangle x0, y0, x1, y1 [pixels].
    real(c_float),      intent(in), optional :: wrap_width   !< Wrap width [pixels] (0: none).
    real(c_float),      intent(in), optional :: fine_clip(4) !< Fine clip rectangle.
+   integer(int32),     intent(out), optional :: tex_at_reserve !< The texture when the room was reserved (-1: none).
+   integer(int32),     intent(out), optional :: restart_tex(:) !< The texture after each pass drawn again.
+   integer(int32),     intent(out), optional :: n_restart    !< Passes drawn again.
    real(c_float)                            :: cr(4), ww    !< Clip rectangle in effect, wrap width.
    integer(c_int)                           :: fl           !< Flags.
 
+   if (present(tex_at_reserve)) tex_at_reserve = -1_int32
+   if (present(n_restart)) n_restart = 0_int32
    if (iand(ishft(iand(int(col, int64), 4294967295_int64), -24), 255_int64) == 0_int64) return
    if (len(text) == 0) return
    if (text(1:1) == achar(0)) return
@@ -299,12 +309,14 @@ contains
       if (.not. cr(4) < fine_clip(4)) cr(4) = fine_clip(4)
       fl = TEXT_CPU_FINE_CLIP
    endif
-   call text_render(at, dl, f, size, x, y, col, cr, text, ww, fl)
+   call text_render(at, dl, f, size, x, y, col, cr, text, ww, fl, tex_at_reserve, restart_tex, n_restart)
    endsubroutine text_add
 
-   subroutine text_render(at, dl, f, size, x_in, y_in, col, clip, text, wrap_width, flags)
+   subroutine text_render(at, dl, f, size, x_in, y_in, col, clip, text, wrap_width, flags, tex_at_reserve, restart_tex, &
+                          n_restart)
    !< The text's quads written into the draw list (`ImFont::RenderText`), from (x_in, y_in) at the top left of its first
-   !< line; `clip` the clip rectangle (x0, y0, x1, y1), flags `TEXT_*` (or-ed with the list's).
+   !< line; `clip` the clip rectangle (x0, y0, x1, y1), flags `TEXT_*` (or-ed with the list's). The atlas' texture when
+   !< the room was reserved and after each pass drawn again, as `text_add`.
    type(font_atlas),   intent(inout) :: at         !< Atlas.
    type(draw_list),    intent(inout) :: dl         !< Draw list.
    integer(int32),     intent(in)    :: f          !< Font.
@@ -315,12 +327,19 @@ contains
    character(len=*),   intent(in)    :: text       !< Text (UTF-8).
    real(c_float),      intent(in)    :: wrap_width !< Wrap width [pixels] (0: none).
    integer(c_int),     intent(in)    :: flags      !< Flags.
+   integer(int32),     intent(out), optional :: tex_at_reserve !< The texture when the room was reserved (-1: none).
+   integer(int32),     intent(out), optional :: restart_tex(:) !< The texture after each pass drawn again.
+   integer(int32),     intent(out), optional :: n_restart      !< Passes drawn again.
+   integer(int32)                    :: nr         !< Passes drawn again so far.
    integer(c_int)                    :: fl         !< Flags in effect.
    integer(int32)                    :: bk, s, te, line_end, s_end, eol, c, g, b, vmax, imax, iv, ii, iv0, ii0 !< State.
    integer(int64)                    :: version    !< The texture's version at the start.
    real(c_float)                     :: x, y, origin_x, scale, y_end, cw, x1, x2, y1, y2, u1, v1, u2, v2 !< Geometry.
    logical                           :: wrap, fine !< Wrapping, fine clipping.
 
+   nr = 0_int32
+   if (present(tex_at_reserve)) tex_at_reserve = -1_int32
+   if (present(n_restart)) n_restart = 0_int32
    restart: do
       x = x_in
       y = y_in
@@ -381,6 +400,7 @@ contains
       ii = ii0
       fine = iand(fl, TEXT_CPU_FINE_CLIP) /= 0_c_int
       version = at%tex_version
+      if (nr == 0_int32 .and. present(tex_at_reserve)) tex_at_reserve = at%tex_cur
       eol = 0_int32
       do while (s < te)
          if (wrap) then
@@ -487,6 +507,11 @@ contains
       enddo
       if (at%tex_version /= version) then ! the texture was replaced: drawn again with its coordinates
          call dl_unreserve(dl, vmax, imax)
+         nr = nr + 1_int32
+         if (present(n_restart)) n_restart = nr
+         if (present(restart_tex)) then
+            if (nr <= ubound(restart_tex, 1, kind=int32)) restart_tex(nr) = at%tex_cur
+         endif
          cycle restart
       endif
       call dl_unreserve(dl, vmax - (iv - iv0), imax - (ii - ii0))

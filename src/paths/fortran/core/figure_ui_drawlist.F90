@@ -375,11 +375,14 @@ contains
    call on_changed_texture(l)
    endsubroutine ui_dl_pop_texture
 
-   subroutine ui_dl_set_texture(l, tex_data, tex_id)
-   !< `_SetTexture`: the top of the texture stack replaced (what `PushFont` does).
-   type(ui_draw_list),   intent(inout) :: l        !< List.
-   type(c_ptr),          intent(in)    :: tex_data !< `ImTextureRef._TexData`.
-   integer(c_long_long), intent(in)    :: tex_id   !< `ImTextureRef._TexID`.
+   subroutine ui_dl_set_texture(l, tex_data, tex_id, idx_at)
+   !< `_SetTexture`: the top of the texture stack replaced (what `PushFont` does, and the atlas when it replaces its
+   !< texture). `idx_at`: where a new command starts (default the index count; less when indices were written that
+   !< are not counted yet, a text being drawn).
+   type(ui_draw_list),   intent(inout)        :: l        !< List.
+   type(c_ptr),          intent(in)           :: tex_data !< `ImTextureRef._TexData`.
+   integer(c_long_long), intent(in)           :: tex_id   !< `ImTextureRef._TexID`.
+   integer(int32),       intent(in), optional :: idx_at   !< A new command's index offset.
 
    if (same_tex(l%hdr_tex_data, l%hdr_tex_id, tex_data, tex_id)) return
    l%hdr_tex_data = tex_data
@@ -388,14 +391,19 @@ contains
       l%tex_stack_data(l%ntex) = tex_data
       l%tex_stack_id(l%ntex) = tex_id
    endif
-   call on_changed_texture(l)
+   call on_changed_texture(l, idx_at)
    endsubroutine ui_dl_set_texture
 
-   subroutine ui_dl_add_draw_cmd(l)
-   !< `AddDrawCmd`: a new command of the current header, starting at the current channel's index count.
-   type(ui_draw_list), intent(inout) :: l !< List.
+   subroutine ui_dl_add_draw_cmd(l, idx_at)
+   !< `AddDrawCmd`: a new command of the current header, starting at the current channel's index count (or `idx_at`).
+   type(ui_draw_list), intent(inout)        :: l      !< List.
+   integer(int32),     intent(in), optional :: idx_at !< Its index offset (default the index count).
 
-   call add_draw_cmd(l, l%dl%nidx)
+   if (present(idx_at)) then
+      call add_draw_cmd(l, idx_at)
+   else
+      call add_draw_cmd(l, l%dl%nidx)
+   endif
    endsubroutine ui_dl_add_draw_cmd
 
    subroutine ui_dl_pop_unused_draw_cmd(l)
@@ -1629,13 +1637,14 @@ contains
    endassociate
    endsubroutine on_changed_clip_rect
 
-   subroutine on_changed_texture(l)
-   !< `_OnChangedTexture`.
-   type(ui_draw_list), intent(inout) :: l !< List.
+   subroutine on_changed_texture(l, idx_at)
+   !< `_OnChangedTexture` (`idx_at`: a new command's index offset, default the index count).
+   type(ui_draw_list), intent(inout)        :: l      !< List.
+   integer(int32),     intent(in), optional :: idx_at !< A new command's index offset.
 
    associate(c => l%ch(l%cur)%cmd)
       if (c%count(c%n) /= 0_int32 .and. .not. same_tex(c%tex_data(c%n), c%tex_id(c%n), l%hdr_tex_data, l%hdr_tex_id)) then
-         call ui_dl_add_draw_cmd(l)
+         call ui_dl_add_draw_cmd(l, idx_at)
          return
       endif
       if (c%count(c%n) == 0_int32 .and. c%n > 1_int32) then

@@ -29,6 +29,13 @@ module figure_ui_window
 !<   `ui_begin_child_id` (`BeginChild(ImGuiID, ...)`) / `ui_end_child`, `ui_set_next_window_pos` (condition, pivot),
 !<   `_size`, `_size_constraints`, `_content_size`, `_collapsed`, `_focus`, `_bg_alpha`, `_scroll`, `ui_set_window_pos`,
 !<   `ui_set_window_size`, `ui_set_window_collapsed` (by handle), `ui_push_clip_rect`/`ui_pop_clip_rect`.
+!< - The main viewport's work area and its side bars: the work area (`ctx%work_pos`, `ctx%work_size`, Dear ImGui's
+!<   `WorkPos`, `WorkSize`) is locked at `ui_new_frame` to the insets the side bars reported during the last frame
+!<   (`WorkInsetMin/Max` from `BuildWorkInsetMin/Max`, `UpdateWorkRect`); windows are clamped to it and their
+!<   auto-fit sizes bounded by it, popups to the whole viewport. `ui_begin_viewport_side_bar` (`BeginViewportSideBar`:
+!<   a window along an edge of what the bars begun before it leave, `ui_end` follows), `ui_begin_main_menu_bar` /
+!<   `ui_end_main_menu_bar` (`BeginMainMenuBar`, `EndMainMenuBar`), `ui_begin_menu_bar` / `ui_end_menu_bar`
+!<   (`BeginMenuBar`, `EndMenuBar`: the bar's horizontal layout on the menu layer, appended to across Begins).
 !< - Popups (P19, P22; opened and begun by figure_ui_popup): a window of the `Popup` flag pushed on the begin popup
 !<   stack, appearing when its popup ID changes (recycled windows), hidden a frame while its size is measured (an
 !<   auto-resized one's sizes reset), latched where it opened, then placed by `FindBestWindowPosForPopup`
@@ -88,6 +95,7 @@ use figure_ui_context
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : ids_get_int, ids_get_str, ids_pop, ids_push_str, ids_reset
 use figure_ui_io, only : io_end_frame, io_mouse_pos_valid, io_new_frame, IO_MOUSE_BUTTONS
+use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_align_text_to_frame_padding, ui_get_frame_height
 use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiPopupFlags_AnyPopupLevel
 
 implicit none
@@ -102,6 +110,7 @@ public :: ui_calc_next_scroll, ui_window_scrollbar_rect
 public :: ui_settings_save, ui_settings_load, ui_settings_gather, ui_settings_open, ui_settings_apply_all
 public :: ui_find_best_window_pos_for_popup_ex, ui_get_popup_allowed_extent_rect, ui_calc_window_next_auto_fit_size
 public :: UI_POPUP_POLICY_DEFAULT, UI_POPUP_POLICY_COMBO_BOX, UI_POPUP_POLICY_TOOLTIP
+public :: ui_begin_viewport_side_bar, ui_begin_main_menu_bar, ui_end_main_menu_bar, ui_begin_menu_bar, ui_end_menu_bar
 
 real(c_float), parameter :: RESIZE_FEEDBACK_TIMER = 0.04_c_float !< WINDOWS_RESIZE_FROM_EDGES_FEEDBACK_TIMER.
 real(c_float), parameter :: WHEEL_LOCK_TIMER = 0.70_c_float      !< WINDOWS_MOUSE_WHEEL_SCROLL_LOCK_TIMER.
@@ -145,6 +154,12 @@ contains
    endif
    ctx%frame_count = ctx%frame_count + 1_int32
    ctx%windows_active_count = 0_int32
+   ! UpdateViewportsNewFrame: the main viewport's work area locked to the side bars of the last frame
+   ctx%work_inset_min = ctx%build_work_inset_min
+   ctx%work_inset_max = ctx%build_work_inset_max
+   ctx%build_work_inset_min = 0.0_c_float
+   ctx%build_work_inset_max = 0.0_c_float
+   call ui_viewport_update_work_rect(ctx)
    call io_new_frame(ctx%io, dt, want_text_input)
    ! the font atlas' frame, the lists' shared data (UpdateTexturesNewFrame, SetupDrawListSharedData)
    if (ctx%font > 0_int32) call atlas_new_frame(ctx%atlas)
@@ -992,8 +1007,8 @@ contains
    endif
    smax = FLT_MAX
    if (iand(fl, ImGuiWindowFlags_ChildWindow) == 0_int32 .or. iand(fl, ImGuiWindowFlags_Popup) /= 0_int32) then
-      smax(1) = work_size(ctx, 1_int32) - ctx%style%display_safe_area_padding(1) * 2.0_c_float
-      smax(2) = work_size(ctx, 2_int32) - ctx%style%display_safe_area_padding(2) * 2.0_c_float
+      smax(1) = ctx%work_size(1) - ctx%style%display_safe_area_padding(1) * 2.0_c_float
+      smax(2) = ctx%work_size(2) - ctx%style%display_safe_area_padding(2) * 2.0_c_float
    endif
    if (iand(fl, ImGuiWindowFlags_Tooltip) /= 0_int32) then
       fit(1) = im_min(desired(1), smax(1))
@@ -1017,15 +1032,6 @@ contains
    if (will_y) fit(1) = fit(1) + ctx%style%scrollbar_size
    endassociate
    endfunction calc_window_auto_fit_size
-
-   pure function work_size(ctx, axis) result(s)
-   !< The main viewport's work size on an axis (`WorkSize`).
-   type(ui_context), intent(in) :: ctx  !< Context.
-   integer(int32),   intent(in) :: axis !< Axis.
-   real(c_float)                :: s    !< Work size.
-
-   s = ctx%display_size(axis) - ctx%work_offset_min(axis) + ctx%work_offset_max(axis)
-   endfunction work_size
 
    subroutine calc_resize_pos_size_from_any_corner(ctx, w, target_x, target_y, norm_x, norm_y, out_pos, out_size)
    !< `CalcResizePosSizeFromAnyCorner(window, corner_target, corner_norm, &out_pos, &out_size)`.
@@ -2101,10 +2107,9 @@ contains
       vp = [0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2)]
       vis_pad(1) = im_max(ctx%style%display_window_padding(1), ctx%style%display_safe_area_padding(1))
       vis_pad(2) = im_max(ctx%style%display_window_padding(2), ctx%style%display_safe_area_padding(2))
-      vis_rect(1) = ctx%work_offset_min(1) + vis_pad(1)
-      vis_rect(2) = ctx%work_offset_min(2) + vis_pad(2)
-      vis_rect(3) = ctx%display_size(1) + ctx%work_offset_max(1) - vis_pad(1)
-      vis_rect(4) = ctx%display_size(2) + ctx%work_offset_max(2) - vis_pad(2)
+      vis_rect = ui_viewport_work_rect(ctx)
+      vis_rect(1:2) = vis_rect(1:2) + vis_pad
+      vis_rect(3:4) = vis_rect(3:4) - vis_pad
       associate(win => ctx%windows(w))
       if (.not. pos_set .and. .not. is_child) then
          if (vp(3) - vp(1) > 0.0_c_float .and. vp(4) - vp(2) > 0.0_c_float) then
@@ -2797,6 +2802,164 @@ contains
    ctx%current_window = 0_int32
    if (ctx%n_stack > 0_int32) ctx%current_window = ctx%stack(ctx%n_stack)
    endsubroutine ui_end
+
+   ! side bars and menu bars
+
+   function ui_begin_viewport_side_bar(ctx, name, dir, axis_size, flags) result(visible)
+   !< `BeginViewportSideBar(name, main viewport, dir, axis_size, window_flags)`: a window along one edge of what the side
+   !< bars begun before it this frame leave of the main viewport, `axis_size` thick, reported to the work area (next
+   !< frame's) at its first Begin of the frame; `ui_end` always follows.
+   type(ui_context), intent(inout)        :: ctx       !< Context.
+   character(len=*), intent(in)           :: name      !< Window name.
+   integer(int32),   intent(in)           :: dir       !< ImGuiDir: Left, Right, Up, Down.
+   real(c_float),    intent(in)           :: axis_size !< Thickness [pixels].
+   integer(int32),   intent(in), optional :: flags     !< ImGuiWindowFlags.
+   logical                                :: visible   !< Begin's result.
+   integer(int32)                         :: w         !< The bar's window.
+   integer(int32)                         :: axis      !< The bar's axis (1: x, 2: y).
+   integer(int32)                         :: fl        !< Flags.
+   real(c_float)                          :: avail(4)  !< Area left by the side bars so far.
+   real(c_float)                          :: pos(2)    !< Position.
+   real(c_float)                          :: sz(2)     !< Size.
+   real(c_float)                          :: rounding  !< WindowRounding kept.
+   real(c_float)                          :: min_size(2) !< WindowMinSize kept.
+   logical                                :: first     !< The bar's first Begin of the frame.
+
+   w = ui_find_window_by_name(ctx, name)
+   first = w == 0_int32
+   if (.not. first) first = ctx%windows(w)%begin_count == 0_int32
+   if (first) then
+      avail = ui_viewport_build_work_rect(ctx)
+      axis = merge(2_int32, 1_int32, dir == ImGuiDir_Up .or. dir == ImGuiDir_Down)
+      pos = avail(1:2)
+      if (dir == ImGuiDir_Right .or. dir == ImGuiDir_Down) pos(axis) = avail(axis + 2_int32) - axis_size
+      sz = [avail(3) - avail(1), avail(4) - avail(2)]
+      sz(axis) = axis_size
+      call ui_set_next_window_pos(ctx, pos(1), pos(2))
+      call ui_set_next_window_size(ctx, sz(1), sz(2))
+      if (dir == ImGuiDir_Up .or. dir == ImGuiDir_Left) then
+         ctx%build_work_inset_min(axis) = ctx%build_work_inset_min(axis) + axis_size
+      elseif (dir == ImGuiDir_Down .or. dir == ImGuiDir_Right) then
+         ctx%build_work_inset_max(axis) = ctx%build_work_inset_max(axis) + axis_size
+      endif
+   endif
+   fl = 0_int32
+   if (present(flags)) fl = flags
+   fl = ior(fl, ior(ior(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize), &
+                    ior(ImGuiWindowFlags_NoMove, ImGuiWindowFlags_NoDocking)))
+   rounding = ctx%style%window_rounding
+   min_size = ctx%style%window_min_size
+   ctx%style%window_rounding = 0.0_c_float
+   ctx%style%window_min_size = 0.0_c_float
+   visible = ui_begin(ctx, name, fl)
+   ctx%style%window_rounding = rounding
+   ctx%style%window_min_size = min_size
+   endfunction ui_begin_viewport_side_bar
+
+   function ui_begin_main_menu_bar(ctx) result(visible)
+   !< `BeginMainMenuBar()`: the side bar `##MainMenuBar` at the top, a frame high, its menu bar begun (the menu bar
+   !< offset by the display's safe area); false when hidden (then ended here). `ui_end_main_menu_bar` follows when true.
+   type(ui_context), intent(inout) :: ctx     !< Context.
+   logical                         :: visible !< The menu bar is begun.
+   integer(int32)                  :: fl      !< Flags.
+   logical                         :: bar     !< BeginMenuBar's result.
+
+   ctx%nw_menu_bar_offset_min = [ctx%style%display_safe_area_padding(1), &
+                                 im_max(ctx%style%display_safe_area_padding(2) - ctx%style%frame_padding(2), 0.0_c_float)]
+   fl = ior(ior(ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoSavedSettings), ImGuiWindowFlags_MenuBar)
+   visible = ui_begin_viewport_side_bar(ctx, '##MainMenuBar', ImGuiDir_Up, ui_get_frame_height(ctx), fl)
+   ctx%nw_menu_bar_offset_min = 0.0_c_float
+   if (.not. visible) then
+      call ui_end(ctx)
+      return
+   endif
+   associate(win => ctx%windows(ctx%current_window))
+   win%flags = iand(win%flags, not(ImGuiWindowFlags_NoSavedSettings))
+   endassociate
+   bar = ui_begin_menu_bar(ctx) ! false only when the window skips its items: the bar is still begun
+   visible = .true.
+   endfunction ui_begin_main_menu_bar
+
+   subroutine ui_end_main_menu_bar(ctx)
+   !< `EndMainMenuBar()`: the menu bar ended, the focus given back to the window under it when the menus left it,
+   !< the side bar ended.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32)                  :: w   !< The bar's window.
+
+   call ui_end_menu_bar(ctx)
+   w = ctx%current_window
+   ctx%windows(w)%flags = ior(ctx%windows(w)%flags, ImGuiWindowFlags_NoSavedSettings)
+   if (w == ctx%nav_window .and. ctx%nav_layer == UI_LAYER_MAIN .and. .not. ctx%nav_any_request .and. &
+       ctx%active_id == 0_int32) &
+      call ui_focus_top_most_window_under_one(ctx, ctx%nav_window, 0_int32, &
+                                              ior(UI_FOCUS_UNLESS_BELOW_MODAL, UI_FOCUS_RESTORE_CHILD))
+   call ui_end(ctx)
+   endsubroutine ui_end_main_menu_bar
+
+   function ui_begin_menu_bar(ctx) result(visible)
+   !< `BeginMenuBar()`: the current window's menu bar as a horizontal layout on the menu layer, clipped to the bar,
+   !< from where the last append left it; false when the window skips its items or has no menu bar.
+   type(ui_context), intent(inout) :: ctx         !< Context.
+   logical                         :: visible     !< `ui_end_menu_bar` follows.
+   integer(int32)                  :: w           !< Window.
+   real(c_float)                   :: border_top  !< Top border inside the bar.
+   real(c_float)                   :: border_half !< Half the border.
+   real(c_float)                   :: bar(4)      !< The bar's rect.
+   real(c_float)                   :: clip(4)     !< Its clip rect.
+
+   visible = .false.
+   w = ui_write_window(ctx)
+   if (ctx%windows(w)%skip_items) return
+   if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_MenuBar) == 0_int32) return
+   call ui_begin_group(ctx)
+   call ui_push_id(ctx, '##MenuBar')
+   associate(win => ctx%windows(w))
+   border_top = im_max(im_round(win%window_border_size * 0.5_c_float - win%title_bar_height), 0.0_c_float)
+   border_half = im_round(win%window_border_size * 0.5_c_float)
+   bar = ui_menu_bar_rect(win)
+   clip = [im_floor(bar(1) + border_half), im_floor(bar(2) + border_top), &
+           im_floor(im_max(bar(1), bar(3) - im_max(win%window_rounding, border_half))), im_floor(bar(4))]
+   call rect_clip_with(clip, win%outer_rect_clipped)
+   endassociate
+   call ui_push_clip_rect(ctx, clip(1), clip(2), clip(3), clip(4), .false.)
+   associate(win => ctx%windows(w))
+   win%cursor_pos = [bar(1) + win%menu_bar_offset(1), bar(2) + win%menu_bar_offset(2)]
+   win%cursor_max_pos = win%cursor_pos
+   win%layout_type = UI_LAYOUT_HORIZONTAL
+   win%is_same_line = .false.
+   win%nav_layer_current = UI_LAYER_MENU
+   win%menu_bar_appending = .true.
+   endassociate
+   call ui_align_text_to_frame_padding(ctx)
+   visible = .true.
+   endfunction ui_begin_menu_bar
+
+   subroutine ui_end_menu_bar(ctx)
+   !< `EndMenuBar()`: the menu bar's layout ended (where it ends kept for the next append), the window's layout
+   !< restored (the bar's group not an item, the cursor's extent as before the bar).
+   type(ui_context), intent(inout) :: ctx     !< Context.
+   integer(int32)                  :: w       !< Window.
+   real(c_float)                   :: restore(2) !< CursorMaxPos before the bar.
+
+   w = ui_write_window(ctx)
+   if (ctx%windows(w)%skip_items) return
+   call ui_pop_clip_rect(ctx)
+   call ui_pop_id(ctx)
+   associate(win => ctx%windows(w))
+   win%menu_bar_offset(1) = win%cursor_pos(1) - win%pos(1)
+   ctx%groups(ctx%n_groups)%emit_item = .false.
+   restore = ctx%groups(ctx%n_groups)%backup_cursor_max_pos
+   win%ideal_max_pos(1) = im_max(win%ideal_max_pos(1), win%cursor_max_pos(1) - win%scroll(1))
+   endassociate
+   call ui_end_group(ctx)
+   associate(win => ctx%windows(w))
+   win%layout_type = UI_LAYOUT_VERTICAL
+   win%is_same_line = .false.
+   win%nav_layer_current = UI_LAYER_MAIN
+   win%menu_bar_appending = .false.
+   win%cursor_max_pos = restore
+   endassociate
+   endsubroutine ui_end_menu_bar
 
    ! child windows
 

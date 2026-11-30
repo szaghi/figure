@@ -8,7 +8,10 @@ module figure_ui_atlas
 !<
 !< - **fonts** added from memory (`atlas_add_font`, a `font_config` as `ImFontConfig`): a font is its sources, the first
 !<   one and those merged into it (`merge_mode`), asked in order for each glyph; each source's scale is stb_truetype's
-!<   for a 1-pixel height, times its size over the first source's for a merged one (`FontSrcInit`);
+!<   for a 1-pixel height, times its size over the first source's for a merged one (`FontSrcInit`); from compressed
+!<   bytes (`atlas_add_font_compressed`, `AddFontFromMemoryCompressedTTF`) or base85 text
+!<   (`atlas_add_font_compressed_base85`), unpacked once by figure_ui_decompress; Dear ImGui's embedded ProggyClean
+!<   (`atlas_add_font_default_bitmap`, `AddFontDefaultBitmap`: figure_ui_proggy's bytes and its configuration);
 !< - **baked sizes** made on demand (`atlas_baked`, `ImFont::GetFontBaked`): a font at a size (rounded to a pixel) and a
 !<   rasterizer density, its ascent and descent, its glyphs, the advance of each code point loaded so far;
 !< - **glyphs** rasterized on demand (`atlas_find_glyph`, `ImFontBaked::FindGlyph`) with the same oversampling (2
@@ -18,7 +21,14 @@ module figure_ui_atlas
 !< - **one texture** (RGBA or alpha only), rectangles packed by stb_rect_pack with a pixel of padding, grown (height
 !<   before width, powers of two) or repacked (when a fifth of it is discarded) when full, the bakes unused for two
 !<   frames discarded first; it holds the white pixels and mouse cursors, the lines' and the corners' textures
-!<   (figure_ui_atlas_data) as Dear ImGui's does.
+!<   (figure_ui_atlas_data) as Dear ImGui's does;
+!< - **textures replaced, not changed in place**: growing or repacking makes a new texture (`ImFontAtlasTextureAdd`)
+!<   and keeps the old one, pixels and size, until the next frame (`WantDestroyNextFrame`, freed by `atlas_new_frame`):
+!<   the draw commands written before the replacement sample the old texture with the old coordinates, those after it
+!<   the new one. A texture is an `atlas_texture_data` (`ImTextureData`) in a fixed array of ATLAS_MAX_TEXTURES (the
+!<   current one and those replaced in the frame), `tex_cur` the current one; draw commands reference a texture by its
+!<   record's address (`ImTextureRef._TexData`), taken once the atlas is in its place (`atlas_bind_refs`, `tex_ref`),
+!<   and a renderer finds its pixels back with `atlas_texture_from_ref`.
 !<
 !< The glyph's bitmap is stb_truetype's, called from C with Dear ImGui's configuration (figure_ui_stb), and the metrics
 !< are computed in `real(c_float)` in Dear ImGui's order: on the same font a glyph is the same advance, box and bytes on
@@ -28,10 +38,13 @@ module figure_ui_atlas
 !< and its glyphs' are valid in the frame they were obtained (`atlas_new_frame` may reuse discarded bakes' slots), as
 !< Dear ImGui's `ImFontBaked*`. A glyph's data are the baked size's arrays (`g_*`, structure of arrays). The atlas must
 !< not be copied once initialised (stb_truetype and stb_rect_pack keep addresses of its buffers), and must be a
-!< `target` for `atlas_texture` (the texture handed out points at its pixels).
-use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int8_t
+!< `target` for `atlas_texture` and `atlas_bind_refs` (the texture handed out points at its pixels, the references are
+!< its textures' addresses).
+use, intrinsic :: iso_c_binding, only : c_associated, c_f_pointer, c_float, c_int, c_int8_t, c_loc, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_render, only : render_texture
+use figure_ui_decompress, only : decode85_size, decode85, stb_decompress_length, stb_decompress
+use figure_ui_proggy, only : PROGGY_CLEAN_COMPRESSED
 use figure_ui_atlas_data, only : CURSOR_W, CURSOR_H, N_LINES, N_CORNERS, cursors_draw, lines_size, lines_draw, &
                                  corners_size, corners_draw
 use figure_ui_stb, only : fig_stbtt_fontinfo_size, fig_stbrp_context_size, fig_stbrp_node_size, fig_stbtt_font_offset, &
@@ -42,14 +55,16 @@ use figure_ui_stb, only : fig_stbtt_fontinfo_size, fig_stbrp_context_size, fig_s
 
 implicit none
 private
-public :: font_config, font_source, font_face, baked_font, font_atlas
+public :: font_config, font_source, font_face, baked_font, font_atlas, atlas_texture_data
 public :: atlas_init, atlas_destroy, atlas_add_font, atlas_new_frame, atlas_baked, atlas_set_density
+public :: atlas_add_font_compressed, atlas_add_font_compressed_base85, atlas_add_font_default_bitmap
+public :: atlas_bind_refs, atlas_texture_from_ref
 public :: atlas_find_glyph, atlas_find_glyph_no_fallback, atlas_char_advance, atlas_load_advance, atlas_glyph_in_font
 public :: atlas_rect, atlas_texture, atlas_take_update
 public :: ATLAS_ALPHA8, ATLAS_RGBA32, ATLAS_NO_POWER_OF_TWO_HEIGHT, ATLAS_NO_MOUSE_CURSORS, ATLAS_NO_BAKED_LINES
 public :: ATLAS_NO_BAKED_CORNERS, FONT_NO_LOAD_GLYPHS, FONT_LOCK_BAKED_SIZES, FONT_IMPLICIT_REF_SIZE
 public :: GLYPH_UNUSED, GLYPH_NOT_FOUND, RECT_INVALID, MAX_SOURCES, UNICODE_MAX, UNICODE_INVALID, TAB_SIZE
-public :: LOAD_ADVANCE_ONLY_SIZE
+public :: LOAD_ADVANCE_ONLY_SIZE, ATLAS_MAX_TEXTURES
 
 integer(int32), parameter :: ATLAS_ALPHA8 = 1_int32 !< Texture format: alpha only (1 byte a pixel).
 integer(int32), parameter :: ATLAS_RGBA32 = 4_int32 !< Texture format: RGBA, white with the glyph's alpha (4 bytes).
@@ -72,6 +87,8 @@ integer(int32), parameter :: RECT_INDEX_MASK = 524287_int32       !< ImFontAtlas
 integer(int32), parameter :: RECT_GEN_SHIFT = 20_int32            !< ImFontAtlasRectId_GenerationShift_.
 integer(int32), parameter :: RECT_GEN_MAX = 1023_int32            !< 10-bit generations.
 real(c_float),  parameter :: FLT_MAX = huge(1.0_c_float)          !< FLT_MAX.
+integer(int32), parameter :: ATLAS_MAX_TEXTURES = 16_int32 !< Textures at once: the current one and those replaced in
+                                                           !< the frame (a frame replacing more stops).
 
 type :: font_config
    !< A font source's configuration, Dear ImGui's `ImFontConfig` (its defaults).
@@ -148,6 +165,16 @@ type :: baked_font
    integer(int32), allocatable :: g_pack(:)                   !< ... its rectangle's id (RECT_INVALID: none).
 endtype baked_font
 
+type :: atlas_texture_data
+   !< A texture (`ImTextureData`): its size and pixels, kept to the next frame once replaced.
+   integer(int32)                 :: unique_id = 0_int32  !< `UniqueID`, from 1 (0: a free slot).
+   integer(int32)                 :: width = 0_int32      !< Width [pixels].
+   integer(int32)                 :: height = 0_int32     !< Height [pixels].
+   integer(int32)                 :: bpp = 0_int32        !< Bytes per pixel.
+   integer(c_int8_t), allocatable :: pixels(:)            !< Its bytes, rows from the top.
+   logical                        :: want_destroy_next_frame = .false. !< Replaced: freed at the next frame.
+endtype atlas_texture_data
+
 type :: font_atlas
    !< The atlas: the texture, its packer, the fonts, their sources and baked sizes.
    logical                        :: ready = .false.         !< Initialised.
@@ -160,7 +187,11 @@ type :: font_atlas
    integer(int32)                 :: tex_max_h = 8192_int32  !< ...
    integer(int32)                 :: tex_w = 0_int32         !< Texture width [pixels].
    integer(int32)                 :: tex_h = 0_int32         !< Texture height [pixels].
-   integer(c_int8_t), allocatable :: pixels(:)               !< Its bytes, rows from the top.
+   type(atlas_texture_data)       :: tex(ATLAS_MAX_TEXTURES) !< The textures (`TexList`): the current one, those
+                                                             !< replaced in the frame.
+   integer(int32)                 :: tex_cur = 0_int32       !< The current one (`TexData`; 0: none).
+   integer(int32)                 :: tex_next_id = 1_int32   !< Next texture's `UniqueID`.
+   type(c_ptr)                    :: tex_ref(ATLAS_MAX_TEXTURES) = c_null_ptr !< Their addresses (`atlas_bind_refs`).
    integer(int64)                 :: tex_version = 0_int64   !< Changes when the texture is replaced (grown, repacked).
    logical                        :: upd_any = .false.       !< Pixels changed since `atlas_take_update`.
    integer(int32)                 :: upd(4) = 0_int32        !< ... where: x0, y0, x1, y1 (x1, y1 excluded).
@@ -222,8 +253,14 @@ contains
    !< Everything freed; the atlas back to its defaults.
    type(font_atlas), intent(inout) :: at !< Atlas.
    type(font_atlas)                :: fresh !< Defaults.
+   integer(int32)                  :: k     !< Texture.
 
-   if (allocated(at%pixels)) deallocate(at%pixels)
+   do k = 1_int32, ATLAS_MAX_TEXTURES
+      if (allocated(at%tex(k)%pixels)) deallocate(at%tex(k)%pixels)
+      at%tex(k)%unique_id = 0_int32
+      at%tex(k)%want_destroy_next_frame = .false.
+   enddo
+   at%tex_cur = 0_int32
    if (allocated(at%pack_ctx)) deallocate(at%pack_ctx)
    if (allocated(at%pack_nodes)) deallocate(at%pack_nodes)
    if (allocated(at%rect)) deallocate(at%rect)
@@ -316,6 +353,69 @@ contains
    call setup_special_glyphs(at, f, s)
    endfunction atlas_add_font
 
+   function atlas_add_font_compressed(at, cdata, size_pixels, cfg) result(f)
+   !< A font source from stb_compress'd bytes (`ImFontAtlas::AddFontFromMemoryCompressedTTF`): unpacked
+   !< (figure_ui_decompress's `stb_decompress`), then added as `atlas_add_font`; 0 if the bytes do not unpack (Dear
+   !< ImGui does not check) or are not a font.
+   type(font_atlas),  intent(inout) :: at          !< Atlas.
+   integer(c_int8_t), intent(in)    :: cdata(:)    !< Compressed bytes.
+   real(c_float),     intent(in)    :: size_pixels !< Reference size [pixels] (0: the configuration's).
+   type(font_config), intent(in)    :: cfg         !< Configuration.
+   integer(int32)                   :: f           !< The font.
+   integer(c_int8_t), allocatable   :: buf(:)      !< The font file's bytes.
+   integer(int32)                   :: n           !< Their number.
+
+   f = 0_int32
+   if (size(cdata) < 16) return
+   n = stb_decompress_length(cdata)
+   if (n <= 0_int32) return
+   allocate(buf(n))
+   call stb_decompress(buf, cdata, n)
+   if (n == 0_int32) return
+   f = atlas_add_font(at, buf, size_pixels, cfg)
+   endfunction atlas_add_font_compressed
+
+   function atlas_add_font_compressed_base85(at, text, size_pixels, cfg) result(f)
+   !< A font source from base85 text of stb_compress'd bytes (`ImFontAtlas::AddFontFromMemoryCompressedBase85TTF`):
+   !< decoded (`decode85`), then added as `atlas_add_font_compressed`.
+   type(font_atlas),  intent(inout) :: at          !< Atlas.
+   character(len=*),  intent(in)    :: text        !< Base85 text (up to its end or its first NUL).
+   real(c_float),     intent(in)    :: size_pixels !< Reference size [pixels] (0: the configuration's).
+   type(font_config), intent(in)    :: cfg         !< Configuration.
+   integer(int32)                   :: f           !< The font.
+   integer(c_int8_t), allocatable   :: cdata(:)    !< The compressed bytes.
+
+   allocate(cdata(decode85_size(text)))
+   call decode85(text, cdata)
+   f = atlas_add_font_compressed(at, cdata, size_pixels, cfg)
+   endfunction atlas_add_font_compressed_base85
+
+   function atlas_add_font_default_bitmap(at, cfg_template) result(f)
+   !< Dear ImGui's embedded ProggyClean.ttf (`ImFontAtlas::AddFontDefaultBitmap`, figure_ui_proggy), its configuration
+   !< as Dear ImGui sets it: without a template the pixels snapped; a size of 0 taken as 13 (an implicit reference
+   !< size, `FONT_IMPLICIT_REF_SIZE`); the name `ProggyClean.ttf` if none; the ellipsis U+0085; every glyph one pixel
+   !< lower per 13 of size.
+   type(font_atlas),  intent(inout)        :: at           !< Atlas.
+   type(font_config), intent(in), optional :: cfg_template !< Configuration (default `font_config()`).
+   integer(int32)                          :: f            !< The font.
+   type(font_config)                       :: cfg          !< Configuration used.
+
+   if (present(cfg_template)) then
+      cfg = cfg_template
+   else
+      cfg = font_config()
+      cfg%pixel_snap_h = .true.
+   endif
+   if (cfg%size_pixels <= 0.0_c_float) then
+      cfg%size_pixels = 13.0_c_float
+      cfg%flags = ior(cfg%flags, FONT_IMPLICIT_REF_SIZE)
+   endif
+   if (len_trim(cfg%name) == 0) cfg%name = 'ProggyClean.ttf'
+   cfg%ellipsis_char = 133_int32
+   cfg%glyph_offset(2) = cfg%glyph_offset(2) + 1.0_c_float * (cfg%size_pixels / 13.0_c_float)
+   f = atlas_add_font_compressed(at, PROGGY_CLEAN_COMPRESSED, cfg%size_pixels, cfg)
+   endfunction atlas_add_font_default_bitmap
+
    subroutine atlas_set_density(at, f, density)
    !< A font's current rasterizer density (`ImFont::CurrentRasterizerDensity`), the one `atlas_baked` uses by default.
    type(font_atlas), intent(inout) :: at      !< Atlas.
@@ -326,12 +426,18 @@ contains
    endsubroutine atlas_set_density
 
    subroutine atlas_new_frame(at)
-   !< A new frame (`ImFontAtlasUpdateNewFrame`): the frame counted, the fonts' last baked sizes forgotten, the discarded
-   !< bakes' slots freed.
+   !< A new frame (`ImFontAtlasUpdateNewFrame`): the frame counted, the textures replaced in the last frame freed, the
+   !< fonts' last baked sizes forgotten, the discarded bakes' slots freed.
    type(font_atlas), intent(inout) :: at !< Atlas.
    integer(int32)                  :: k  !< Counter.
 
    at%frame = at%frame + 1_int32
+   do k = 1_int32, ATLAS_MAX_TEXTURES ! ImTextureDataUpdateNewFrame: the textures replaced last frame freed
+      if (.not. at%tex(k)%want_destroy_next_frame) cycle
+      if (allocated(at%tex(k)%pixels)) deallocate(at%tex(k)%pixels)
+      at%tex(k)%unique_id = 0_int32
+      at%tex(k)%want_destroy_next_frame = .false.
+   enddo
    do k = 1_int32, at%nfont
       at%font(k)%last_baked = 0_int32
    enddo
@@ -485,17 +591,48 @@ contains
    endsubroutine atlas_rect
 
    subroutine atlas_texture(at, tex)
-   !< The texture as a renderer reads it (figure_render's `render_texture`): its pixels in place (the atlas a target;
-   !< valid until the texture is replaced, `tex_version`), linear filtering.
+   !< The current texture as a renderer reads it (figure_render's `render_texture`): its pixels in place (the atlas a
+   !< target; valid until the frame after the texture is replaced, `tex_version`), linear filtering.
    type(font_atlas), intent(in), target :: at  !< Atlas.
    type(render_texture), intent(out)    :: tex !< Texture.
 
    tex%width = at%tex_w
    tex%height = at%tex_h
    tex%channels = at%bpp
-   tex%pixels => at%pixels
+   tex%pixels => at%tex(at%tex_cur)%pixels
    tex%smooth = .true.
    endsubroutine atlas_texture
+
+   subroutine atlas_bind_refs(at)
+   !< The textures' references taken (`tex_ref`: each texture record's address, the draw commands' texture data), once
+   !< the atlas is in its place: it must be a target that does not move while they are used.
+   type(font_atlas), intent(inout), target :: at !< Atlas.
+   integer(int32)                          :: k  !< Texture.
+
+   do k = 1_int32, ATLAS_MAX_TEXTURES
+      at%tex_ref(k) = c_loc(at%tex(k))
+   enddo
+   endsubroutine atlas_bind_refs
+
+   function atlas_texture_from_ref(ref, tex) result(found)
+   !< A texture referenced by a draw command (`ref`, one of `tex_ref`), as a renderer reads it: its pixels in place,
+   !< linear filtering; not found for a null reference or a texture freed.
+   type(c_ptr),          intent(in)  :: ref   !< Reference.
+   type(render_texture), intent(out) :: tex   !< Texture.
+   logical                           :: found !< It has pixels.
+   type(atlas_texture_data), pointer :: td    !< The texture.
+
+   found = .false.
+   if (.not. c_associated(ref)) return
+   call c_f_pointer(ref, td)
+   if (td%unique_id <= 0_int32 .or. .not. allocated(td%pixels)) return
+   tex%width = td%width
+   tex%height = td%height
+   tex%channels = td%bpp
+   tex%pixels => td%pixels
+   tex%smooth = .true.
+   found = .true.
+   endfunction atlas_texture_from_ref
 
    subroutine atlas_take_update(at, any, rect)
    !< The pixels changed since the last call (a renderer's upload): whether any and their bounding rectangle (x0, y0,
@@ -948,12 +1085,12 @@ contains
          if (mul /= 1.0_c_float) v = int(min(int(real(v, c_float) * mul, int64), 255_int64), int32)
          o = ((y + j) * at%tex_w + x + i) * at%bpp + 1_int32
          if (at%bpp == 1_int32) then
-            at%pixels(o) = to_byte(v)
+            at%tex(at%tex_cur)%pixels(o) = to_byte(v)
          else
-            at%pixels(o) = -1_c_int8_t
-            at%pixels(o + 1_int32) = -1_c_int8_t
-            at%pixels(o + 2_int32) = -1_c_int8_t
-            at%pixels(o + 3_int32) = to_byte(v)
+            at%tex(at%tex_cur)%pixels(o) = -1_c_int8_t
+            at%tex(at%tex_cur)%pixels(o + 1_int32) = -1_c_int8_t
+            at%tex(at%tex_cur)%pixels(o + 2_int32) = -1_c_int8_t
+            at%tex(at%tex_cur)%pixels(o + 3_int32) = to_byte(v)
          endif
       enddo
    enddo
@@ -1073,7 +1210,7 @@ contains
          so = ((at%rect(2, td) + j) * at%tex_w + at%rect(1, td)) * at%bpp
          dsto = ((at%rect(2, t) + j) * at%tex_w + at%rect(1, t) + (dw + 1_int32) * n) * at%bpp
          do i = 1_int32, nb
-            at%pixels(dsto + i) = at%pixels(so + i)
+            at%tex(at%tex_cur)%pixels(dsto + i) = at%tex(at%tex_cur)%pixels(so + i)
          enddo
       enddo
    enddo
@@ -1113,13 +1250,31 @@ contains
    ! private: texture and packing
 
    subroutine texture_add(at, w, h)
-   !< A new texture, cleared (`ImFontAtlasTextureAdd`): its scale, a new version, all of it to upload.
+   !< A new texture, cleared (`ImFontAtlasTextureAdd`): the current one kept to the next frame (`WantDestroyNextFrame`),
+   !< the new one current, its scale, a new version, all of it to upload.
    type(font_atlas), intent(inout) :: at   !< Atlas.
    integer(int32),   intent(in)    :: w, h !< Size [pixels].
+   integer(int32)                  :: k, t !< Slot, the new texture.
 
-   if (allocated(at%pixels)) deallocate(at%pixels)
-   allocate(at%pixels(w * h * at%bpp))
-   at%pixels(:) = 0_c_int8_t
+   t = 0_int32
+   do k = 1_int32, ATLAS_MAX_TEXTURES
+      if (at%tex(k)%unique_id == 0_int32) then
+         t = k
+         exit
+      endif
+   enddo
+   if (t == 0_int32) error stop 'figure_ui_atlas: too many textures replaced in a frame'
+   if (at%tex_cur > 0_int32) at%tex(at%tex_cur)%want_destroy_next_frame = .true.
+   at%tex(t)%unique_id = at%tex_next_id
+   at%tex_next_id = at%tex_next_id + 1_int32
+   at%tex(t)%width = w
+   at%tex(t)%height = h
+   at%tex(t)%bpp = at%bpp
+   at%tex(t)%want_destroy_next_frame = .false.
+   if (allocated(at%tex(t)%pixels)) deallocate(at%tex(t)%pixels)
+   allocate(at%tex(t)%pixels(w * h * at%bpp))
+   at%tex(t)%pixels(:) = 0_c_int8_t
+   at%tex_cur = t
    at%tex_w = w
    at%tex_h = h
    at%uv_scale(1) = 1.0_c_float / real(w, c_float)
@@ -1285,23 +1440,25 @@ contains
    endsubroutine texture_grow
 
    recursive subroutine texture_repack(at, w, h)
-   !< The rectangles repacked into a new texture (`ImFontAtlasTextureRepack`), in id order, their pixels copied, the
-   !< discarded ones dropped; the glyphs' and the fixed pictures' coordinates refreshed. Grown instead if they do not
-   !< fit.
+   !< The rectangles repacked into a new texture (`ImFontAtlasTextureRepack`), in id order, their pixels copied from
+   !< the old texture (kept to the next frame), the discarded ones dropped; the glyphs' and the fixed pictures'
+   !< coordinates refreshed. Grown instead if they do not fit (the new texture dropped at the next frame, the old one
+   !< current again).
    type(font_atlas), intent(inout) :: at                     !< Atlas.
    integer(int32),   intent(in)    :: w, h                   !< New size [pixels].
-   integer(c_int8_t), allocatable  :: old_pixels(:)          !< The old texture.
    integer(int32),    allocatable  :: old_rect(:,:)          !< The old rectangles.
    integer(int32),    allocatable  :: old_target(:)          !< The old ids' rectangles.
    integer(int32)                  :: ow, oh, onrect, k, t, id, nt, bk, g, j, i, so, dso, nb !< Counters.
+   integer(int32)                  :: ot, cur                !< The old texture, the new one.
    real(c_float)                   :: old_uv(2)              !< Old scale.
 
    at%lock_resize = .true.
    ow = at%tex_w
    oh = at%tex_h
    old_uv = at%uv_scale
-   call move_alloc(at%pixels, old_pixels)
+   ot = at%tex_cur
    call texture_add(at, w, h)
+   cur = at%tex_cur
    call pack_init(at)
    onrect = at%nrect
    call move_alloc(at%rect, old_rect)
@@ -1323,7 +1480,9 @@ contains
          do i = 0_int32, at%nri - 1_int32
             at%ri_target(i) = old_target(i)
          enddo
-         call move_alloc(old_pixels, at%pixels)
+         at%tex(cur)%want_destroy_next_frame = .true. ! ImFontAtlasBuildSetTexture(atlas, old_tex)
+         at%tex(ot)%want_destroy_next_frame = .false.
+         at%tex_cur = ot
          at%tex_w = ow
          at%tex_h = oh
          at%uv_scale = old_uv
@@ -1337,7 +1496,7 @@ contains
          so = ((old_rect(2, t) + j) * ow + old_rect(1, t)) * at%bpp
          dso = ((at%rect(2, nt) + j) * at%tex_w + at%rect(1, nt)) * at%bpp
          do i = 1_int32, nb
-            at%pixels(dso + i) = old_pixels(so + i)
+            at%tex(cur)%pixels(dso + i) = at%tex(ot)%pixels(so + i)
          enddo
       enddo
    enddo
@@ -1375,7 +1534,7 @@ contains
          at%pack_cursors = add_custom_rect(at, 2_int32, 2_int32)
       endif
       call atlas_rect(at, at%pack_cursors, x, y, w, h, found)
-      call cursors_draw(at%pixels, at%tex_w, at%bpp, x, y, cursors)
+      call cursors_draw(at%tex(at%tex_cur)%pixels, at%tex_w, at%bpp, x, y, cursors)
    endif
    at%uv_white(1) = (real(x, c_float) + 0.5_c_float) * at%uv_scale(1)
    at%uv_white(2) = (real(y, c_float) + 0.5_c_float) * at%uv_scale(2)
@@ -1387,7 +1546,7 @@ contains
          call atlas_rect(at, at%pack_lines, x, y, w, h, found)
          found = .false.
       endif
-      call lines_draw(at%pixels, at%tex_w, at%bpp, x, y, w, at%uv_scale, .not. found, at%uv_lines)
+      call lines_draw(at%tex(at%tex_cur)%pixels, at%tex_w, at%bpp, x, y, w, at%uv_scale, .not. found, at%uv_lines)
    endif
    if (iand(at%flags, ATLAS_NO_BAKED_CORNERS) == 0_int32) then
       call atlas_rect(at, at%pack_corners, x, y, w, h, found)
@@ -1397,7 +1556,8 @@ contains
          call atlas_rect(at, at%pack_corners, x, y, w, h, found)
          found = .false.
       endif
-      call corners_draw(at%pixels, at%tex_w, at%bpp, x, y, w, h, at%uv_scale, .not. found, at%uv_corners)
+      call corners_draw(at%tex(at%tex_cur)%pixels, at%tex_w, at%bpp, x, y, w, h, at%uv_scale, .not. found, &
+                        at%uv_corners)
    endif
    endsubroutine update_tex_data
 

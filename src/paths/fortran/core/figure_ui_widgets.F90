@@ -6,7 +6,7 @@ module figure_ui_widgets
 !< imgui_widgets.cpp text and button widgets, their layout (`ItemSize`, `ItemAdd`), behaviour (`ButtonBehavior`) and
 !< drawing, with Dear ImGui's arithmetic in `real(c_float)` in the same order:
 !<
-!< - texts: `ui_text` (`TextUnformatted`, `Text("%s")`: `TextEx`'s common path, texts up to 2000 bytes or wrapped),
+!< - texts: `ui_text` (`TextUnformatted`, `Text("%s")`: `TextEx`, a text over 2000 bytes drawn line by line),
 !<   `ui_text_colored` (`TextColored`), `ui_text_disabled` (`TextDisabled`), `ui_text_wrapped` (`TextWrapped`),
 !<   `ui_label_text` (`LabelText`), `ui_bullet_text` (`BulletText`), `ui_text_aligned` (`TextAligned`: aligned in a
 !<   width, cut with an ellipsis when it does not fit; its tooltip of the whole text is P22's);
@@ -25,7 +25,7 @@ use figure_cimgui_core_enums, only : ImGuiButtonFlags_AlignTextBaseLine
 use figure_ui_context
 use figure_ui_drawlist, only : ui_dl_add_rect_filled, ui_dl_add_line_h
 use figure_ui_layout, only : ui_text_item, ui_same_line, ui_push_text_wrap_pos, ui_pop_text_wrap_pos, ui_calc_item_width, &
-                             ui_get_frame_height
+                             ui_get_frame_height, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT
 use figure_ui_render, only : ui_color_u32, ui_render_frame, ui_render_nav_cursor, ui_render_text, ui_render_text_clipped, &
                              ui_render_text_ellipsis, ui_render_bullet, ui_render_arrow
 
@@ -47,7 +47,7 @@ contains
    type(ui_context), intent(inout) :: ctx  !< Context.
    character(len=*), intent(in)    :: text !< Text.
 
-   call ui_text_item(ctx, text)
+   call ui_text_item(ctx, text, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT)
    endsubroutine ui_text
 
    subroutine ui_text_colored(ctx, col, text)
@@ -59,7 +59,7 @@ contains
 
    kept = ctx%style%colors(:, ImGuiCol_Text)
    ctx%style%colors(:, ImGuiCol_Text) = col
-   call ui_text_item(ctx, text)
+   call ui_text_item(ctx, text, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT)
    ctx%style%colors(:, ImGuiCol_Text) = kept
    endsubroutine ui_text_colored
 
@@ -81,7 +81,7 @@ contains
 
    backup = ctx%windows(ctx%current_window)%text_wrap_pos < 0.0_c_float
    if (backup) call ui_push_text_wrap_pos(ctx, 0.0_c_float)
-   call ui_text_item(ctx, text)
+   call ui_text_item(ctx, text, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT)
    if (backup) call ui_pop_text_wrap_pos(ctx)
    endsubroutine ui_text_wrapped
 

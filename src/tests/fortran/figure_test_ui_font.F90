@@ -6,8 +6,15 @@ program figure_test_ui_font
 !< ImGui atlas holds FIGURE's three text fonts (IBM Plex Sans with the Lucide icons and Noto Sans Math merged, IBM Plex
 !< Mono likewise, Dear ImGui's ProggyClean likewise: native/figure_native.cpp's `get_font`); the Fortran atlas is given
 !< the same sources (their bytes, checked equal to third_party/fonts, and their configurations, read from Dear
-!< ImGui's `ImFontConfig`s). Checked, bit for bit unless said:
+!< ImGui's `ImFontConfig`s), but ProggyClean, which it loads itself from its own embedded copy
+!< (`atlas_add_font_default_bitmap` with the template native/figure_native.cpp gives Dear ImGui). Checked, bit for bit
+!< unless said:
 !<
+!< 0. the embedded font: the bytes figure_ui_decompress unpacks equal those Dear ImGui unpacked (its source's
+!<    `FontData`), every field of the configuration equals Dear ImGui's; the compressed bytes written as base85
+!<    (`encode85`) and decoded back (`decode85`) are the same, and a scratch Dear ImGui atlas given that text
+!<    (`AddFontFromMemoryCompressedBase85TTF`) unpacks the bytes `atlas_add_font_compressed_base85` unpacks; a stream
+!<    with a byte changed is refused (the Adler-32 check);
 !< 1. each font's fallback and ellipsis code points;
 !< 2. at sizes 13 to 130 (oversampling on and off, the advance-only layout from 128): each bake's ascent and descent,
 !<    and for ASCII, tab, Latin-1, the code points FIGURE's docs use, icons, and missing ones (the fallback): each
@@ -22,7 +29,8 @@ program figure_test_ui_font
 !<    rectangles and fine clip rectangles, and a 12000-byte text: the number of vertices and indices, the indices
 !<    (relative to the first vertex), every position and colour bit for bit, and the texture coordinates mapped to
 !<    texels through each atlas's glyph rectangle (exact for unclipped glyphs, to 1e-3 texel for clipped ones).
-!< 6. the texture handed out (`atlas_texture`) is the atlas' pixels.
+!< 6. the texture handed out (`atlas_texture`) is the atlas' pixels, and the same through its reference
+!<    (`atlas_texture_from_ref`).
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_int8_t, c_int16_t, c_int32_t,  &
                                         c_int64_t, c_intptr_t, c_loc, c_null_ptr, c_ptr, c_associated
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64, output_unit
@@ -31,7 +39,12 @@ use figure_cimgui, only : igGetWindowDrawList, igGetDrawListSharedData, igGetFon
 use figure_drawlist, only : draw_list, draw_vert, dl_reset
 use figure_render, only : render_texture
 use figure_ui_atlas, only : font_atlas, font_config, atlas_init, atlas_add_font, atlas_new_frame, atlas_baked, &
-                            atlas_set_density, atlas_find_glyph, atlas_rect, atlas_texture, RECT_INVALID
+                            atlas_set_density, atlas_find_glyph, atlas_rect, atlas_texture, RECT_INVALID, &
+                            atlas_add_font_default_bitmap, atlas_add_font_compressed_base85, atlas_bind_refs, &
+                            atlas_texture_from_ref
+use figure_ui_decompress, only : decode85_size, decode85, encode85_size, encode85, stb_decompress_length, &
+                                 stb_decompress
+use figure_ui_proggy, only : PROGGY_CLEAN_COMPRESSED, PROGGY_CLEAN_COMPRESSED_SIZE, PROGGY_CLEAN_TTF_SIZE
 use figure_ui_font, only : text_size, text_add
 
 implicit none
@@ -215,6 +228,33 @@ interface
    implicit none
    type(c_ptr), value :: self !< Draw list.
    endsubroutine ImDrawList_PopClipRect
+
+   function ImFontAtlas_ImFontAtlas() result(res) bind(C, name='ImFontAtlas_ImFontAtlas')
+   !< `new ImFontAtlas()`.
+   import :: c_ptr
+   implicit none
+   type(c_ptr) :: res !< Atlas.
+   endfunction ImFontAtlas_ImFontAtlas
+
+   subroutine ImFontAtlas_destroy(self) bind(C, name='ImFontAtlas_destroy')
+   !< `delete atlas`.
+   import :: c_ptr
+   implicit none
+   type(c_ptr), value :: self !< Atlas.
+   endsubroutine ImFontAtlas_destroy
+
+   function ImFontAtlas_AddFontFromMemoryCompressedBase85TTF(self, text, size, cfg, ranges) result(res) &
+      bind(C, name='ImFontAtlas_AddFontFromMemoryCompressedBase85TTF')
+   !< `ImFontAtlas::AddFontFromMemoryCompressedBase85TTF`.
+   import :: c_char, c_float, c_ptr
+   implicit none
+   type(c_ptr), value     :: self    !< Atlas.
+   character(kind=c_char) :: text(*) !< Base85 text, NUL-terminated.
+   real(c_float), value   :: size    !< Size [pixels].
+   type(c_ptr), value     :: cfg     !< `const ImFontConfig*` or null.
+   type(c_ptr), value     :: ranges  !< Glyph ranges or null.
+   type(c_ptr)            :: res     !< `ImFont*`.
+   endfunction ImFontAtlas_AddFontFromMemoryCompressedBase85TTF
 endinterface
 
 integer(int32), parameter :: W = 800_int32        !< Display width [pixels].
@@ -267,6 +307,7 @@ call app%set_font('plex-sans', 15.0_real64)
 call begin_frame()
 call find_fonts()
 call build_fortran_atlas()
+call check_base85()
 call end_frame()
 ! 1-2: glyphs
 do f = 1_int32, NFONT
@@ -645,7 +686,11 @@ contains
          cfg%flags = int(cp%flags, int32)
          if (cfg%merge_mode) cfg%dst_font = bfont(k)
          call check_file(nm, bytes)
-         g = atlas_add_font(at, bytes, 0.0_c_float, cfg)
+         if (nm == 'ProggyClean.ttf') then ! B's own copy, the template figure_native.cpp gives Dear ImGui
+            g = add_proggy(cp, bytes)
+         else
+            g = atlas_add_font(at, bytes, 0.0_c_float, cfg)
+         endif
          if (g == 0_int32) error stop 'figure_test_ui_font: a source not added'
          if (j == 1_int32) bfont(k) = g
          if (g /= bfont(k)) call fail('a merged source went to another font: '//nm)
@@ -662,6 +707,112 @@ contains
          at%font(bfont(k))%ellipsis_char, ' baked ', at%font(bfont(k))%ellipsis_auto_bake
    enddo
    endsubroutine build_fortran_atlas
+
+   function add_proggy(cp, bytes) result(g)
+   !< ProggyClean added from B's embedded copy (`atlas_add_font_default_bitmap`) with figure_native.cpp's template
+   !< (`GlyphMaxAdvanceX` and `SizePixels` set, the rest default); its bytes and configuration checked against Dear
+   !< ImGui's source.
+   type(dear_config), intent(in) :: cp       !< Dear ImGui's source.
+   integer(c_int8_t), intent(in) :: bytes(:) !< Its bytes (Dear ImGui's unpacking).
+   integer(int32)                :: g        !< The font.
+   type(font_config)             :: tpl      !< Template.
+   integer(int32)                :: s        !< B's source.
+
+   tpl = font_config()
+   tpl%glyph_max_advance_x = cp%max_adv
+   tpl%size_pixels = cp%size_pixels
+   g = atlas_add_font_default_bitmap(at, tpl)
+   if (g == 0_int32) error stop 'figure_test_ui_font: ProggyClean not added'
+   s = at%nsrc
+   write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_font: ProggyClean, compressed ', &
+      PROGGY_CLEAN_COMPRESSED_SIZE, ' bytes, unpacked by B ', size(at%src(s)%data), ', by Dear ImGui ', size(bytes)
+   if (size(at%src(s)%data) /= size(bytes) .or. size(bytes) /= PROGGY_CLEAN_TTF_SIZE) then
+      call fail('ProggyClean: unpacked size')
+   elseif (any(at%src(s)%data /= bytes)) then
+      call fail('ProggyClean: unpacked bytes')
+   endif
+   associate(c => at%src(s)%cfg)
+      if (c%name /= cname(cp%name)) call fail('ProggyClean: name')
+      if (c%merge_mode .neqv. logical(cp%merge_mode)) call fail('ProggyClean: merge mode')
+      if (c%pixel_snap_h .neqv. logical(cp%pixel_snap_h)) call fail('ProggyClean: pixel snap')
+      if (c%oversample_h /= int(cp%oversample_h, int32)) call fail('ProggyClean: oversample h')
+      if (c%oversample_v /= int(cp%oversample_v, int32)) call fail('ProggyClean: oversample v')
+      if (c%ellipsis_char /= iand(int(cp%ellipsis_char, int32), 65535_int32)) call fail('ProggyClean: ellipsis')
+      if (c%size_pixels /= cp%size_pixels) call fail('ProggyClean: size')
+      if (any(c%glyph_offset /= cp%glyph_offset)) call fail('ProggyClean: glyph offset')
+      if (c%glyph_min_advance_x /= cp%min_adv) call fail('ProggyClean: least advance')
+      if (c%glyph_max_advance_x /= cp%max_adv) call fail('ProggyClean: greatest advance')
+      if (c%glyph_extra_advance_x /= cp%extra_adv) call fail('ProggyClean: extra advance')
+      if (c%font_no /= int(cp%font_no, int32)) call fail('ProggyClean: font number')
+      if (c%rasterizer_multiply /= cp%multiply) call fail('ProggyClean: multiply')
+      if (c%rasterizer_density /= cp%density) call fail('ProggyClean: density')
+      if (c%extra_size_scale /= cp%extra_scale) call fail('ProggyClean: extra scale')
+      if (c%flags /= int(cp%flags, int32)) call fail('ProggyClean: flags')
+   endassociate
+   endfunction add_proggy
+
+   subroutine check_base85()
+   !< The compressed font as base85 text and back; Dear ImGui's and B's unpacking of the text (each in a scratch atlas)
+   !< equal; a damaged stream refused.
+   type(font_atlas), target       :: bt       !< B's scratch atlas.
+   type(font_config)              :: cfg      !< Configuration.
+   type(c_ptr)                    :: da, df   !< Dear ImGui's scratch atlas, its font.
+   type(dear_font),   pointer     :: fp       !< The font.
+   type(dear_config), pointer     :: cp       !< Its source.
+   type(c_ptr),       pointer     :: sl(:)    !< Sources.
+   integer(c_int8_t), pointer     :: dbytes(:) !< Dear ImGui's unpacked bytes.
+   character(len=:), allocatable  :: text     !< Base85 text.
+   character(kind=c_char), allocatable :: ctext(:) !< ... NUL-terminated.
+   integer(c_int8_t), allocatable :: back(:), out(:), bad(:) !< Decoded, unpacked, damaged.
+   integer(int32)                 :: n, k, g, olen !< Sizes, counter, font, unpacked length.
+
+   n = encode85_size(PROGGY_CLEAN_COMPRESSED_SIZE)
+   allocate(character(len=n) :: text)
+   call encode85(PROGGY_CLEAN_COMPRESSED, text)
+   if (decode85_size(text) /= ((PROGGY_CLEAN_COMPRESSED_SIZE + 3_int32) / 4_int32) * 4_int32) &
+      call fail('base85: decoded size')
+   allocate(back(decode85_size(text)))
+   call decode85(text, back)
+   if (any(back(1:PROGGY_CLEAN_COMPRESSED_SIZE) /= PROGGY_CLEAN_COMPRESSED)) call fail('base85: round trip')
+   if (index(text, achar(92)) > 0) call fail('base85: a backslash written')
+   ! Dear ImGui's unpacking of the text against B's
+   allocate(ctext(n + 1_int32))
+   do k = 1_int32, n
+      ctext(k) = text(k:k)
+   enddo
+   ctext(n + 1_int32) = achar(0)
+   da = ImFontAtlas_ImFontAtlas()
+   df = ImFontAtlas_AddFontFromMemoryCompressedBase85TTF(da, ctext, 13.0_c_float, c_null_ptr, c_null_ptr)
+   if (.not. c_associated(df)) then
+      call fail('base85: Dear ImGui did not add the font')
+   else
+      call c_f_pointer(df, fp)
+      call c_f_pointer(fp%sources%data, sl, [fp%sources%size])
+      call c_f_pointer(sl(1), cp)
+      call c_f_pointer(cp%font_data, dbytes, [cp%font_data_size])
+      cfg = font_config()
+      call atlas_init(bt)
+      g = atlas_add_font_compressed_base85(bt, text, 13.0_c_float, cfg)
+      if (g == 0_int32) then
+         call fail('base85: B did not add the font')
+      elseif (size(bt%src(1)%data) /= size(dbytes)) then
+         call fail('base85: unpacked sizes')
+      elseif (any(bt%src(1)%data /= dbytes)) then
+         call fail('base85: unpacked bytes')
+      endif
+      write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_font: base85 text ', n, ' characters, unpacked by B ', &
+         size(bt%src(1)%data), ', by Dear ImGui ', size(dbytes)
+   endif
+   call ImFontAtlas_destroy(da)
+   ! a damaged stream: refused
+   allocate(out(stb_decompress_length(PROGGY_CLEAN_COMPRESSED)))
+   bad = PROGGY_CLEAN_COMPRESSED
+   bad(5000) = int(ieor(int(bad(5000), int32), 1_int32), c_int8_t)
+   call stb_decompress(out, bad, olen)
+   if (olen /= 0_int32) call fail('a damaged stream unpacked')
+   call stb_decompress(out, PROGGY_CLEAN_COMPRESSED, olen)
+   if (olen /= PROGGY_CLEAN_TTF_SIZE) call fail('the stream not unpacked')
+   endsubroutine check_base85
 
    subroutine check_file(name, bytes)
    !< A bundled source's bytes equal its file of third_party/fonts.
@@ -734,7 +885,7 @@ contains
    integer(int32), intent(in) :: ch   !< Channel (0-based).
    integer(int32)             :: b    !< Byte, 0 to 255.
 
-   b = iand(int(at%pixels((y * at%tex_w + x) * at%bpp + ch + 1_int32), int32), 255_int32)
+   b = iand(int(at%tex(at%tex_cur)%pixels((y * at%tex_w + x) * at%bpp + ch + 1_int32), int32), 255_int32)
    endfunction fortran_pixel
 
    function blocks_equal(dx, dy, bx, by, bw, bh) result(ok)
@@ -1136,17 +1287,30 @@ contains
    endsubroutine check_long
 
    subroutine check_texture()
-   !< The texture handed out is the atlas' pixels.
-   type(render_texture) :: tex !< Texture.
+   !< The texture handed out is the atlas' pixels, directly and through its reference. The pixels compared by address
+   !< (`c_loc`): nvfortran 26.9's front end dies (signal 11) on `associated(tex%pixels, at%tex(k)%pixels)` in this
+   !< program.
+   type(render_texture) :: tex, tr !< Texture, through its reference.
+   integer(int32)       :: k       !< The current texture.
 
+   k = at%tex_cur
    call atlas_texture(at, tex)
    if (tex%width /= at%tex_w .or. tex%height /= at%tex_h .or. tex%channels /= at%bpp) call fail('render texture size')
    if (.not. associated(tex%pixels)) then
       call fail('render texture pixels')
-   elseif (size(tex%pixels) /= size(at%pixels)) then
+   elseif (size(tex%pixels) /= size(at%tex(k)%pixels)) then
       call fail('render texture pixels size')
-   elseif (.not. associated(tex%pixels, at%pixels)) then
+   elseif (.not. c_associated(c_loc(tex%pixels(1)), c_loc(at%tex(k)%pixels(1)))) then
       call fail('render texture pixels not the atlas')
+   endif
+   call atlas_bind_refs(at)
+   if (.not. atlas_texture_from_ref(at%tex_ref(k), tr)) then
+      call fail('render texture by reference not found')
+   elseif (size(tr%pixels) /= size(at%tex(k)%pixels) .or. tr%width /= at%tex_w .or. tr%height /= at%tex_h .or. &
+           tr%channels /= at%bpp) then
+      call fail('render texture by reference not the atlas')
+   elseif (.not. c_associated(c_loc(tr%pixels(1)), c_loc(at%tex(k)%pixels(1)))) then
+      call fail('render texture by reference not the atlas')
    endif
    endsubroutine check_texture
 endprogram figure_test_ui_font

@@ -8,13 +8,14 @@ module figure_ui_layout
 !< `BeginGroup`, `EndGroup`, `PushTextWrapPos`, `PopTextWrapPos`, `CalcWrapWidthForPos`), the scrolling API
 !< (`GetScrollX/Y`, `GetScrollMaxX/Y`, `SetScrollX/Y`, `SetScrollFromPosX/Y`, `SetScrollHereX/Y`), the item-only
 !< widgets (imgui_widgets.cpp `Spacing`, `Dummy`, `NewLine`, `AlignTextToFramePadding`, `InvisibleButton`) and a text
-!< item (`TextEx`'s common path: `ui_text_item`, laid out and drawn with figure_ui_render), with Dear ImGui's
-!< arithmetic in `real(c_float)` in the same order. All act on the context's current window.
+!< item (`TextEx`: `ui_text_item`, laid out and drawn with figure_ui_render; a text over 2000 bytes not wrapped drawn
+!< line by line, the lines outside the window's clip rect skipped and counted), with Dear ImGui's arithmetic in
+!< `real(c_float)` in the same order. All act on the context's current window.
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_cimgui_enums, only : ImGuiItemFlags_NoNav, ImGuiItemFlags_NoTabStop, ImGuiButtonFlags_EnableNav
 use figure_ui_context
-use figure_ui_render, only : ui_render_nav_cursor, ui_render_text_wrapped
+use figure_ui_render, only : ui_render_nav_cursor, ui_render_text_wrapped, ui_render_text
 
 implicit none
 private
@@ -28,6 +29,9 @@ public :: ui_calc_wrap_width_for_pos, ui_invisible_button, ui_text_item
 public :: ui_get_scroll_x, ui_get_scroll_y, ui_get_scroll_max_x, ui_get_scroll_max_y, ui_set_scroll_x, ui_set_scroll_y
 public :: ui_set_scroll_from_pos_x, ui_set_scroll_from_pos_y, ui_set_scroll_here_x, ui_set_scroll_here_y
 public :: ui_get_window_pos, ui_get_window_size
+public :: UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT
+
+integer(int32), parameter :: UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT = 1_int32 !< ImGuiTextFlags_NoWidthForLargeClippedText.
 
 contains
    ! lines and cursor
@@ -555,31 +559,131 @@ contains
    call ui_render_nav_cursor(ctx, bb, id)
    endfunction ui_invisible_button
 
-   subroutine ui_text_item(ctx, text)
-   !< `TextEx(text)`'s common path (texts up to 2000 bytes, or wrapped): the text's size measured, its item added, the
-   !< text drawn (wrapped at the wrap position if one is pushed).
-   type(ui_context), intent(inout) :: ctx      !< Context.
-   character(len=*), intent(in)    :: text     !< Text.
-   integer(int32)                  :: w        !< Window.
-   real(c_float)                   :: ww       !< Wrap width.
-   real(c_float)                   :: ts(2)    !< Text size.
-   real(c_float)                   :: p(2)     !< Text position.
-   real(c_float)                   :: bb(4)    !< Rect.
-   logical                         :: vis      !< ItemAdd's result.
+   subroutine ui_text_item(ctx, text, flags)
+   !< `TextEx(text, NULL, flags)`: the text's size measured, its item added, the text drawn (wrapped at the wrap
+   !< position if one is pushed); a text over 2000 bytes not wrapped takes the long-text path (`ui_text_item_long`).
+   type(ui_context), intent(inout)        :: ctx   !< Context.
+   character(len=*), intent(in)           :: text  !< Text.
+   integer(int32),   intent(in), optional :: flags !< ImGuiTextFlags (`UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT`).
+   integer(int32)                         :: w     !< Window.
+   real(c_float)                          :: ww    !< Wrap width.
+   real(c_float)                          :: ts(2) !< Text size.
+   real(c_float)                          :: p(2)  !< Text position.
+   real(c_float)                          :: bb(4) !< Rect.
+   logical                                :: vis   !< ItemAdd's result.
+   logical                                :: wrap  !< A wrap position is pushed.
 
    w = ui_write_window(ctx)
    if (ctx%windows(w)%skip_items) return
    associate(win => ctx%windows(w))
    p = [win%cursor_pos(1), win%cursor_pos(2) + win%curr_line_text_base_offset]
-   ww = 0.0_c_float
-   if (win%text_wrap_pos >= 0.0_c_float) ww = ui_calc_wrap_width_for_pos(ctx, win%cursor_pos(1), win%text_wrap_pos)
+   wrap = win%text_wrap_pos >= 0.0_c_float
    endassociate
+   if (len(text) > 2000 .and. .not. wrap) then
+      call ui_text_item_long(ctx, text, p, flags)
+      return
+   endif
+   ww = 0.0_c_float
+   if (wrap) ww = ui_calc_wrap_width_for_pos(ctx, ctx%windows(w)%cursor_pos(1), ctx%windows(w)%text_wrap_pos)
    ts = ui_calc_text_size(ctx, text, wrap_width=ww)
    bb = [p(1), p(2), p(1) + ts(1), p(2) + ts(2)]
    call ui_item_size(ctx, ts(1), ts(2), 0.0_c_float)
    vis = ui_item_add(ctx, bb, 0_int32)
    if (vis) call ui_render_text_wrapped(ctx, bb(1), bb(2), text, ww)
    endsubroutine ui_text_item
+
+   subroutine ui_text_item_long(ctx, text, p, flags)
+   !< `TextEx`'s long-text path (a text over 2000 bytes, not wrapped): drawn line by line, the lines above and below
+   !< the window's clip rect skipped and counted (their widths measured unless `UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT`),
+   !< the item's height the lines' count times the line height, accumulated as Dear ImGui does.
+   type(ui_context), intent(inout)        :: ctx       !< Context.
+   character(len=*), intent(in)           :: text      !< Text.
+   real(c_float),    intent(in)           :: p(2)      !< Text position (the cursor, at the line's text base offset).
+   integer(int32),   intent(in), optional :: flags     !< ImGuiTextFlags.
+   real(c_float)                          :: lh        !< Line height.
+   real(c_float)                          :: ts(2)     !< Text size.
+   real(c_float)                          :: pos(2)    !< Current line's position.
+   real(c_float)                          :: lr(4)     !< Current line's rect.
+   real(c_float)                          :: ls(2)     !< A line's size.
+   real(c_float)                          :: bb(4)     !< Item rect.
+   integer(int32)                         :: n         !< Text length.
+   integer(int32)                         :: line      !< Line's first byte.
+   integer(int32)                         :: le        !< Line's end (its newline, or n + 1).
+   integer(int32)                         :: skippable !< Lines above the clip rect.
+   integer(int32)                         :: skipped   !< Lines skipped.
+   logical                                :: widths    !< Measure the clipped lines.
+   logical                                :: vis       !< ItemAdd's result.
+
+   widths = .true.
+   if (present(flags)) widths = iand(flags, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT) == 0_int32
+   n = len(text, kind=int32)
+   lh = ui_get_text_line_height(ctx)
+   ts = 0.0_c_float
+   pos = p
+   line = 1_int32
+   ! lines to skip
+   skippable = int((ctx%windows(ctx%current_window)%clip_rect(2) - p(2)) / lh, int32)
+   if (skippable > 0_int32) then
+      skipped = 0_int32
+      do while (line <= n .and. skipped < skippable)
+         le = line_end(text, line, n)
+         if (widths) then
+            ls = ui_calc_text_size(ctx, text(line:le - 1_int32))
+            ts(1) = im_max(ts(1), ls(1))
+         endif
+         line = le + 1_int32
+         skipped = skipped + 1_int32
+      enddo
+      pos(2) = pos(2) + real(skipped, c_float) * lh
+   endif
+   ! lines to render
+   if (line <= n) then
+      lr = [pos(1), pos(2), pos(1) + FLT_MAX, pos(2) + lh]
+      do while (line <= n)
+         if (ui_is_clipped_ex(ctx, lr, 0_int32)) exit
+         le = line_end(text, line, n)
+         ls = ui_calc_text_size(ctx, text(line:le - 1_int32))
+         ts(1) = im_max(ts(1), ls(1))
+         call ui_render_text(ctx, pos(1), pos(2), text(line:le - 1_int32), .false.)
+         line = le + 1_int32
+         lr(2) = lr(2) + lh
+         lr(4) = lr(4) + lh
+         pos(2) = pos(2) + lh
+      enddo
+      ! lines remaining
+      skipped = 0_int32
+      do while (line <= n)
+         le = line_end(text, line, n)
+         if (widths) then
+            ls = ui_calc_text_size(ctx, text(line:le - 1_int32))
+            ts(1) = im_max(ts(1), ls(1))
+         endif
+         line = le + 1_int32
+         skipped = skipped + 1_int32
+      enddo
+      pos(2) = pos(2) + real(skipped, c_float) * lh
+   endif
+   ts(2) = pos(2) - p(2)
+   bb = [p(1), p(2), p(1) + ts(1), p(2) + ts(2)]
+   call ui_item_size(ctx, ts(1), ts(2), 0.0_c_float)
+   vis = ui_item_add(ctx, bb, 0_int32)
+   endsubroutine ui_text_item_long
+
+   pure function line_end(text, line, n) result(le)
+   !< `ImMemchr(line, '\n', text_end - line)`: the line's newline, or the text's end (n + 1).
+   character(len=*), intent(in) :: text !< Text.
+   integer(int32),   intent(in) :: line !< Line's first byte.
+   integer(int32),   intent(in) :: n    !< Text length.
+   integer(int32)               :: le   !< Line's end.
+   integer(int32)               :: k    !< Newline's offset in the line.
+
+   k = index(text(line:n), achar(10))
+   if (k == 0) then
+      le = n + 1_int32
+   else
+      le = line + k - 1_int32
+   endif
+   endfunction line_end
 
    ! scrolling
 

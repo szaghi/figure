@@ -20,18 +20,21 @@ module figure_ui_render
 !<   `ImAlphaBlendColors`), `ui_render_nav_cursor` (`RenderNavCursor`: drawn only for the focused ID while the
 !<   navigation cursor is visible), `ui_calc_rounding_flags_for_rect_in_rect` (`CalcRoundingFlagsForRectInRect`);
 !< - the frame's lists: `ui_setup_draw_shared` (`SetupDrawListSharedData` and the atlas' coordinates,
-!<   `ImFontAtlasUpdateDrawListsSharedData`), `ui_sync_atlas` (the coordinates refreshed in the shared data and in
-!<   every list when the atlas replaced its texture), `ui_set_font` (`SetCurrentFont`), `ui_background_draw_list` and
+!<   `ImFontAtlasUpdateDrawListsSharedData`), `ui_sync_atlas` (figure_ui_context's `ui_atlas_sync`: the lists moved to
+!<   the atlas' new texture and the coordinates refreshed in the shared data and in every list when the atlas replaced
+!<   its texture), `ui_set_font` (`SetCurrentFont`), `ui_background_draw_list` and
 !<   `ui_foreground_draw_list` (`GetBackgroundDrawList`, `GetForegroundDrawList`: the main viewport's lists set up
 !<   once a frame), and `ui_render` (`Render`): the background list, the windows back to front (each root window
 !<   followed by its children, as `AddWindowToDrawData`), the foreground list, into a figure_render `render_frame`
 !<   whose `texture_of` (`ui_texture_of`) finds the atlas' pixels.
 !<
-!< The atlas' texture is referenced by the draw commands as its address (`ctx%atlas_ref`, the command's texture data;
-!< the atlas grows its texture in place): `ui_texture_of` reads it back. The modal and window-list dims of
+!< The atlas' textures are referenced by the draw commands as their records' addresses (`ctx%atlas_ref`, the current
+!< one, the command's texture data): a texture replaced in a frame (the atlas grown or repacked) stays to the next
+!< frame, the commands written before sampling it, and `ui_texture_of` reads either back (figure_ui_atlas's
+!< `atlas_texture_from_ref`). A text whose glyphs make the atlas replace its texture while it is drawn gets Dear
+!< ImGui's commands (`RenderText`'s retry: a new command with the new texture). The modal and window-list dims of
 !< `RenderDimmedBackgrounds` need popups and the keyboard's window list (P22, P23): not drawn yet.
-use, intrinsic :: iso_c_binding, only : c_associated, c_f_pointer, c_float, c_int, c_int32_t, c_loc, c_long_long, &
-                                        c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_int32_t, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_NavCursor,          &
                                 ImDrawFlags_AAFill, ImDrawFlags_AALines, ImDrawFlags_AALineEnds,                     &
@@ -41,15 +44,15 @@ use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderS
                                 ImDrawFlags_RoundTopLeft, ImDrawFlags_RoundTopRight, ImDrawFlags_RoundBottomLeft,    &
                                 ImDrawFlags_RoundBottomRight, ImGuiItemFlags_NoNav, ImGuiWindowFlags_ChildWindow
 use figure_render, only : render_frame, render_texture
-use figure_ui_atlas, only : font_atlas, atlas_baked, atlas_char_advance, atlas_find_glyph, atlas_texture, &
-                            ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES
+use figure_ui_atlas, only : atlas_baked, atlas_char_advance, atlas_find_glyph, atlas_bind_refs, atlas_texture_from_ref, &
+                            ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES, ATLAS_MAX_TEXTURES
 use figure_ui_context
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_shared_set_circle_max_error, ui_dl_reset,          &
                                ui_dl_set_pixel_density, ui_dl_push_texture, ui_dl_push_clip_rect, ui_dl_pop_clip_rect, &
                                ui_dl_add_rect, ui_dl_add_rect_filled, ui_dl_add_circle_filled,                      &
                                ui_dl_add_convex_poly_filled, ui_dl_add_polyline, ui_dl_path_line_to,                &
                                ui_dl_path_arc_to, ui_dl_path_arc_to_fast, ui_dl_path_fill_convex, ui_dl_path_stroke, &
-                               ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add, UI_TEX_LINES
+                               ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add
 use figure_ui_font, only : text_add, text_size, TEXT_NO_PIXEL_SNAP
 
 implicit none
@@ -152,14 +155,16 @@ contains
 
    subroutine ui_set_font(ctx, f, size)
    !< `SetCurrentFont(font, size)`: the font texts are measured and drawn with (an atlas font, 0: none) and its size;
-   !< the atlas' address kept as the draw commands' texture.
+   !< the atlas' textures referenced by address (`atlas_bind_refs`), its current one the draw commands' texture.
    type(ui_context), target, intent(inout) :: ctx  !< Context (its atlas referenced by address).
    integer(int32),           intent(in)    :: f    !< Font (figure_ui_atlas handle, 0: none).
    real(c_float),            intent(in)    :: size !< Font size [pixels].
 
    ctx%font = f
    ctx%font_size = size
-   ctx%atlas_ref = c_loc(ctx%atlas)
+   call atlas_bind_refs(ctx%atlas)
+   if (.not. c_associated(ctx%atlas_ref) .and. ctx%atlas%tex_cur > 0_int32) &
+      ctx%atlas_ref = ctx%atlas%tex_ref(ctx%atlas%tex_cur)
    ctx%atlas_version = -1_int64
    call ui_setup_draw_shared(ctx)
    endsubroutine ui_set_font
@@ -203,41 +208,14 @@ contains
    endsubroutine ui_setup_draw_shared
 
    subroutine ui_sync_atlas(ctx)
-   !< The atlas' texture coordinates (white pixel, lines, corners) into the shared data and every list's copy, when
-   !< the atlas replaced its texture since they were taken (grown or repacked: `ImFontAtlasUpdateDrawListsSharedData`).
-   !< The vertices already written keep their coordinates (Dear ImGui keeps the old texture to the frame's end).
+   !< When the atlas replaced its texture since the last call (grown or repacked by glyphs loaded): the lists moved to
+   !< the new one and the texture coordinates (white pixel, lines, corners) refreshed in the shared data and every
+   !< list's copy (figure_ui_context's `ui_atlas_sync`). The vertices already written keep their coordinates and their
+   !< commands the old texture (kept by the atlas to the next frame, as Dear ImGui keeps it).
    type(ui_context), intent(inout) :: ctx !< Context.
-   integer(int32)                  :: w   !< Window.
 
-   if (ctx%font <= 0_int32) return
-   if (ctx%atlas%tex_version == ctx%atlas_version) return
-   ctx%atlas_version = ctx%atlas%tex_version
-   ctx%draw_shared%uv_white = ctx%atlas%uv_white
-   ctx%draw_shared%uv_lines = ctx%atlas%uv_lines
-   ctx%draw_shared%n_lines = merge(0_int32, UI_TEX_LINES, iand(ctx%atlas%flags, ATLAS_NO_BAKED_LINES) /= 0_int32)
-   ctx%draw_shared%uv_corners = ctx%atlas%uv_corners
-   do w = 1_int32, ctx%n_windows
-      call sync_list(ctx%windows(w)%draw_list, ctx%draw_shared)
-   enddo
-   call sync_list(ctx%bg_list, ctx%draw_shared)
-   call sync_list(ctx%fg_list, ctx%draw_shared)
+   call ui_atlas_sync(ctx)
    endsubroutine ui_sync_atlas
-
-   subroutine sync_list(l, sh)
-   !< A list's copy of the shared texture coordinates refreshed.
-   type(ui_draw_list),   intent(inout) :: l  !< List.
-   type(ui_draw_shared), intent(in)    :: sh !< Shared data.
-   integer(int32)                      :: n  !< Lines' textures.
-
-   l%sh%uv_white = sh%uv_white
-   l%sh%uv_lines = sh%uv_lines
-   l%sh%n_lines = sh%n_lines
-   l%sh%uv_corners = sh%uv_corners
-   l%dl%uv_white = sh%uv_white
-   n = min(sh%n_lines, size(l%dl%uv_lines, 2, kind=int32))
-   l%dl%n_lines = n
-   if (n > 0_int32) l%dl%uv_lines(:, 1:n) = sh%uv_lines(:, 1:n)
-   endsubroutine sync_list
 
    subroutine ui_background_draw_list(ctx)
    !< `GetBackgroundDrawList()`: `ctx%bg_list` set up for this frame (reset, the atlas' texture and the viewport's
@@ -320,20 +298,16 @@ contains
    endsubroutine add_window
 
    function ui_texture_of(tex_data, tex_id, tex) result(found)
-   !< The pixels of a command's texture (figure_render's `texture_lookup`): the core's atlas, referenced by address.
-   type(c_ptr),          intent(in)  :: tex_data !< The atlas' address, or null.
+   !< The pixels of a command's texture (figure_render's `texture_lookup`): one of the core's atlas' textures, referenced
+   !< by its record's address (`atlas_texture_from_ref`; a texture replaced in the frame is still there).
+   type(c_ptr),          intent(in)  :: tex_data !< The texture's record's address, or null.
    integer(c_long_long), intent(in)  :: tex_id   !< A user texture's id (none known here).
    type(render_texture), intent(out) :: tex      !< Its pixels.
    logical                           :: found    !< It has pixels.
-   type(font_atlas), pointer         :: at       !< Atlas.
 
    found = .false.
    if (tex_id /= 0_c_long_long) return
-   if (.not. c_associated(tex_data)) return
-   call c_f_pointer(tex_data, at)
-   if (at%tex_w <= 0_int32 .or. at%tex_h <= 0_int32) return
-   call atlas_texture(at, tex)
-   found = .true.
+   found = atlas_texture_from_ref(tex_data, tex)
    endfunction ui_texture_of
 
    ! frames
@@ -398,16 +372,29 @@ contains
    real(c_float),      intent(in)           :: wrap_width   !< Wrap width [pixels] (0: none).
    real(c_float),      intent(in), optional :: fine_clip(4) !< CPU fine clip rectangle.
    integer(int32)                           :: nb, ni       !< Batches, indices before.
+   integer(int32)                           :: tr, nr, k    !< Texture at the reservation, passes drawn again, counter.
+   integer(int32)                           :: rt(ATLAS_MAX_TEXTURES) !< The texture after each pass drawn again.
 
    if (ctx%font <= 0_int32) return
    associate(l => ctx%windows(lw)%draw_list)
    nb = l%dl%nbatch
    ni = l%dl%nidx
    if (present(fine_clip)) then
-      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width, fine_clip)
+      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width, fine_clip, &
+                    tex_at_reserve=tr, restart_tex=rt, n_restart=nr)
    else
-      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width)
+      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width, &
+                    tex_at_reserve=tr, restart_tex=rt, n_restart=nr)
    endif
+   endassociate
+   ! the atlas' texture replaced by the text's glyphs: the lists moved as Dear ImGui moves them, this list's new
+   ! commands starting before the text: once before its room was reserved (any glyph loading), then once per pass
+   ! drawn again (`RenderText`'s retry: the command its texture change opened dropped, a new one added)
+   if (tr > 0_int32) call ui_atlas_retarget(ctx, tr, lw, ni)
+   do k = 1_int32, min(nr, ATLAS_MAX_TEXTURES)
+      call ui_atlas_retarget(ctx, rt(k), lw, ni, restart=.true.)
+   enddo
+   associate(l => ctx%windows(lw)%draw_list)
    call ui_dl_prim_done(l, nb, ni)
    endassociate
    call ui_sync_atlas(ctx)
@@ -528,6 +515,7 @@ contains
       ew = atlas_char_advance(ctx%atlas, bk, ctx%atlas%font(ctx%font)%ellipsis_char) * fscale
       avail = im_max((im_max(pmax(1), ellipsis_max_x) - ew) - pmin(1), 1.0_c_float)
       cs = text_size(ctx%atlas, ctx%font, ctx%font_size, avail, 0.0_c_float, text, rem)
+      call ui_sync_atlas(ctx)
       call ui_render_text_clipped_ex(ctx, lw, pmin, pmax, text(1:rem - 1_int32), ts)
       fine = [pmin(1), pmin(2), pmax(1), pmax(2)]
       ex = im_trunc(pmin(1) + cs(1))
