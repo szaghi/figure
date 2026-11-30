@@ -22,7 +22,12 @@ program figure_test_ui_scalar
 !<    before it, `%-5d` that glibc refuses), on NSTR strings: edge cases (hexadecimal floats, `inf`/`infinity`
 !<    prefixes, `nan(...)`, `0x` alone, exponents without digits, overflow, underflow, subnormal boundaries), values
 !<    printed in many formats, exact float halfway points and their neighbours, random digit strings up to 800
-!<    digits, random characters;
+!<    digits, random characters. `sscanf`'s result for a few classes of texts changed across glibc versions, as glibc
+!<    moved to ISO C's rule (figure_ui_scalar_text's notes): an exponent without digits (`1e`, `0x1p-`), `0x.`,
+!<    `nan(` (with `%f`), a prefix `0x` or `0b` without digits (with `%x`, `%i`). B reads them as ISO C (glibc 2.43):
+!<    a text of these classes (`real_class`, `integer_prefix`) is checked against ISO C's result (a matching failure,
+!<    or `strtod`'s NaN for `nan(n-char-sequence)`), Dear ImGui's (the C library's) only counted; every other text
+!<    against Dear ImGui's to the bit;
 !< 5. `DataTypeClamp` (each bound optional), `DataTypeApplyOp` (+, -, near the integer limits) and `DataTypeCompare`;
 !< 6. `ScaleValueFromRatioT` (the template instances Dear ImGui exports as weak symbols, called by their C++ names):
 !<    NSCALE positions for each type, linear and logarithmic, ranges crossing zero, negative, backwards, dead zones;
@@ -309,6 +314,9 @@ integer(int64)                      :: seed = 88172645463325252_int64 !< Generat
 logical                             :: test_passed(8) !< Per-section outcome.
 integer(int64)                      :: checks(8)      !< Comparisons per section.
 integer(int64)                      :: fails(8)       !< Differences per section.
+integer(int64)                      :: dep_count(4) = 0_int64 !< Section 4's libc-dependent texts, per class.
+integer(int64)                      :: dep_checks = 0_int64   !< Their checks.
+integer(int64)                      :: dep_same = 0_int64     !< Of them, the C library's result equal to B's.
 character(len=SLEN), allocatable    :: strs(:)        !< Strings read (section 4).
 integer(int32),      allocatable    :: strl(:)        !< Their lengths.
 integer(int32)                      :: nstr           !< Strings.
@@ -352,6 +360,9 @@ do s = 1_int32, 8_int32
    test_passed(s) = fails(s) == 0_int64 .and. checks(s) > 0_int64
    write(output_unit, '(A,I0,A,I0,A,I0)') 'section ', s, ': checks ', checks(s), ', differences ', fails(s)
 enddo
+write(output_unit, '(A,4(I0,A),I0,A,I0,A)') 'section 4, libc-dependent texts (checked against ISO C): exponent '// &
+   'without digits ', dep_count(1), ', 0x. ', dep_count(2), ', nan( ', dep_count(3), ', integer prefix ', &
+   dep_count(4), '; the C library equal to ISO C on ', dep_same, ' of ', dep_checks, ' checks'
 write(output_unit, '(A,*(L2))') 'figure_test_ui_scalar checks:', test_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
 if (.not. all(test_passed)) error stop 1
@@ -878,6 +889,10 @@ contains
    real(real64),   target         :: f64c, f64b, ed  !< Doubles.
    logical                        :: chc, chb      !< Changed.
    character(len=:), allocatable  :: t             !< The string.
+   integer(int32)                 :: dep           !< Its libc-dependent class for `%f` (0: none).
+   logical                        :: closed        !< `nan(` closed by `)`.
+   integer(int64)                 :: old64         !< A value's bits before reading.
+   integer(int32)                 :: old32         !< A float's bits before reading.
 
    do i = 1_int32, nstr
       t = strs(i)(1:strl(i))
@@ -892,9 +907,13 @@ contains
       call tally(4_int32, transfer(fc, 0_int32) == transfer(fb, 0_int32) .and. &
                  offset(endp, c_loc(cs)) - 1_int32 == used, 'strtof "'//t//'"')
       if (strl(i) > 600_int32) cycle ! (InputScalar's texts are short; long ones only for strtod)
-      ! floats and doubles, with and without the empty text's value
+      ! floats and doubles, with and without the empty text's value; a text of a libc-dependent class checked against
+      ! ISO C's result, the C library's only counted
+      dep = real_class(t, closed)
+      if (dep > 0_int32) dep_count(dep) = dep_count(dep) + 1_int64
       f64c = gen_double(i)
       f64b = f64c
+      old64 = transfer(f64c, 0_int64)
       ed = gen_double(i + 7_int32)
       call to_c('%f', fbuf)
       if (modulo(i, 2_int32) == 0_int32) then
@@ -904,10 +923,21 @@ contains
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_DOUBLE, c_loc(f64c), c_loc(fbuf), c_loc(ed)))
          call ui_data_type_apply_from_text(t, f64b, '%f', chb, ed)
       endif
-      call tally(4_int32, (chc .eqv. chb) .and. transfer(f64c, 0_int64) == transfer(f64b, 0_int64), &
-                 'apply double "'//t//'"')
+      if (dep == 0_int32) then
+         call tally(4_int32, (chc .eqv. chb) .and. transfer(f64c, 0_int64) == transfer(f64b, 0_int64), &
+                    'apply double "'//t//'"')
+      else ! ISO C: a matching failure, but for `nan(n-char-sequence)`, strtod's NaN
+         if (closed) then
+            call tally(4_int32, (chb .eqv. transfer(dc, 0_int64) /= old64) .and. &
+                       transfer(f64b, 0_int64) == transfer(dc, 0_int64), 'apply double (ISO C) "'//t//'"')
+         else
+            call tally(4_int32, (.not. chb) .and. transfer(f64b, 0_int64) == old64, 'apply double (ISO C) "'//t//'"')
+         endif
+         call count_libc((chc .eqv. chb) .and. transfer(f64c, 0_int64) == transfer(f64b, 0_int64))
+      endif
       f32c = gen_float(i)
       f32b = f32c
+      old32 = transfer(f32c, 0_int32)
       ef = gen_float(i + 7_int32)
       if (modulo(i, 2_int32) == 0_int32) then
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_FLOAT, c_loc(f32c), c_loc(fbuf), c_null_ptr))
@@ -916,13 +946,24 @@ contains
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_FLOAT, c_loc(f32c), c_loc(fbuf), c_loc(ef)))
          call ui_data_type_apply_from_text(t, f32b, '%f', chb, ef)
       endif
-      call tally(4_int32, (chc .eqv. chb) .and. transfer(f32c, 0_int32) == transfer(f32b, 0_int32), &
-                 'apply float "'//t//'"')
+      if (dep == 0_int32) then
+         call tally(4_int32, (chc .eqv. chb) .and. transfer(f32c, 0_int32) == transfer(f32b, 0_int32), &
+                    'apply float "'//t//'"')
+      else
+         if (closed) then
+            call tally(4_int32, (chb .eqv. transfer(fc, 0_int32) /= old32) .and. &
+                       transfer(f32b, 0_int32) == transfer(fc, 0_int32), 'apply float (ISO C) "'//t//'"')
+         else
+            call tally(4_int32, (.not. chb) .and. transfer(f32b, 0_int32) == old32, 'apply float (ISO C) "'//t//'"')
+         endif
+         call count_libc((chc .eqv. chb) .and. transfer(f32c, 0_int32) == transfer(f32b, 0_int32))
+      endif
       ! integers, each format in turn
       k = modulo(i, size(FMT_SCAN_S32, kind=int32)) + 1_int32
       call to_c(trim(FMT_SCAN_S32(k)), fbuf)
       i32c = int(rnd(), int32)
       i32b = i32c
+      old32 = i32c
       e32 = int(rnd_int(-1000_int32, 1000_int32), int32)
       if (modulo(i, 3_int32) == 0_int32) then
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_S32, c_loc(i32c), c_loc(fbuf), c_loc(e32)))
@@ -931,11 +972,19 @@ contains
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_S32, c_loc(i32c), c_loc(fbuf), c_null_ptr))
          call ui_data_type_apply_from_text(t, i32b, trim(FMT_SCAN_S32(k)), chb)
       endif
-      call tally(4_int32, (chc .eqv. chb) .and. i32c == i32b, 'apply S32 "'//t//'" format '//trim(FMT_SCAN_S32(k)))
+      if (integer_prefix(t, trim(FMT_SCAN_S32(k)))) then ! ISO C: a matching failure
+         dep_count(4) = dep_count(4) + 1_int64
+         call tally(4_int32, (.not. chb) .and. i32b == old32, &
+                    'apply S32 (ISO C) "'//t//'" format '//trim(FMT_SCAN_S32(k)))
+         call count_libc((chc .eqv. chb) .and. i32c == i32b)
+      else
+         call tally(4_int32, (chc .eqv. chb) .and. i32c == i32b, 'apply S32 "'//t//'" format '//trim(FMT_SCAN_S32(k)))
+      endif
       k = modulo(i, size(FMT_SCAN_S64, kind=int32)) + 1_int32
       call to_c(trim(FMT_SCAN_S64(k)), fbuf)
       i64c = rnd()
       i64b = i64c
+      old64 = i64c
       e64 = rnd()
       if (modulo(i, 3_int32) == 1_int32) then
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_S64, c_loc(i64c), c_loc(fbuf), c_loc(e64)))
@@ -944,9 +993,179 @@ contains
          chc = logical(ig_apply_text(c_loc(cs), UI_DATA_TYPE_S64, c_loc(i64c), c_loc(fbuf), c_null_ptr))
          call ui_data_type_apply_from_text(t, i64b, trim(FMT_SCAN_S64(k)), chb)
       endif
-      call tally(4_int32, (chc .eqv. chb) .and. i64c == i64b, 'apply S64 "'//t//'" format '//trim(FMT_SCAN_S64(k)))
+      if (integer_prefix(t, trim(FMT_SCAN_S64(k)))) then
+         dep_count(4) = dep_count(4) + 1_int64
+         call tally(4_int32, (.not. chb) .and. i64b == old64, &
+                    'apply S64 (ISO C) "'//t//'" format '//trim(FMT_SCAN_S64(k)))
+         call count_libc((chc .eqv. chb) .and. i64c == i64b)
+      else
+         call tally(4_int32, (chc .eqv. chb) .and. i64c == i64b, 'apply S64 "'//t//'" format '//trim(FMT_SCAN_S64(k)))
+      endif
    enddo
    endsubroutine section_text
+
+   subroutine count_libc(same)
+   !< A libc-dependent check: the C library's result counted, as the same as ISO C's (B's) or not.
+   logical, intent(in) :: same !< Dear ImGui's result (through the C library's `sscanf`) equal to B's.
+
+   dep_checks = dep_checks + 1_int64
+   if (same) dep_same = dep_same + 1_int64
+   endsubroutine count_libc
+
+   function c_space(c) result(yes)
+   !< C's `isspace` in the C locale.
+   character(len=1), intent(in) :: c   !< Character.
+   logical                      :: yes !< Blank, tab, newline, vertical tab, form feed or carriage return.
+
+   yes = c == ' ' .or. (iachar(c) >= 9 .and. iachar(c) <= 13)
+   endfunction c_space
+
+   function lc(c) result(l)
+   !< A letter in lower case.
+   character(len=1), intent(in) :: c !< Character.
+   character(len=1)             :: l !< Lower case.
+
+   l = c
+   if (c >= 'A' .and. c <= 'Z') l = achar(iachar(c) + 32)
+   endfunction lc
+
+   function is_digit(c, radix) result(yes)
+   !< A digit of radix 2, 10 or 16.
+   character(len=1), intent(in) :: c     !< Character.
+   integer(int32),   intent(in) :: radix !< Radix.
+   logical                      :: yes   !< A digit.
+
+   select case (radix)
+   case (2)
+      yes = c == '0' .or. c == '1'
+   case (16)
+      yes = index('0123456789abcdef', lc(c)) > 0
+   case default
+      yes = c >= '0' .and. c <= '9'
+   endselect
+   endfunction is_digit
+
+   function number_start(t, n) result(i)
+   !< The position past the white space (C's `isspace`) and the sign of a text's first `n` characters.
+   character(len=*), intent(in) :: t !< Text.
+   integer(int32),   intent(in) :: n !< Its length (to the first NUL).
+   integer(int32)               :: i !< Position (`n + 1`: none).
+
+   i = 1_int32
+   do while (i <= n)
+      if (.not. c_space(t(i:i))) exit
+      i = i + 1_int32
+   enddo
+   if (i <= n) then
+      if (t(i:i) == '+' .or. t(i:i) == '-') i = i + 1_int32
+   endif
+   endfunction number_start
+
+   function real_class(t, closed) result(k)
+   !< The libc-dependent class of a text read by `%f`/`%lf` (0: none): the texts whose `sscanf` result changed across
+   !< glibc versions on the way to ISO C's rule (figure_ui_scalar_text's notes), each of which B reads as ISO C does.
+   !< 1, a number's significand (at least one digit) and its exponent marker (`e`, or `p` after `0x`), with an optional
+   !< sign and no digit after it (glibc 2.42, bug 12701): ISO C, a matching failure; glibc before, the significand read.
+   !< 2, the hexadecimal prefix and a point, `0x.`, with no hexadecimal digit after it (glibc 2.43, bug 12701): ISO C,
+   !< a matching failure; glibc before, 0. 3, `nan(` (glibc 2.41, bug 30647): ISO C, the NaN of strtod when an
+   !< n-char-sequence and `)` follow (`closed`), else a matching failure; glibc before, `nan` read, its payload dropped.
+   !< Every other text's result is the same in glibc 2.39, 2.41, 2.42 and 2.43 (checked on 110067 texts).
+   character(len=*), intent(in)  :: t      !< Text.
+   logical,          intent(out) :: closed !< Class 3, a closed n-char-sequence.
+   integer(int32)                :: k      !< Class.
+   integer(int32)                :: n, i   !< Length, position.
+   integer(int32)                :: radix  !< 10, or 16 after `0x`.
+   integer(int32)                :: digits !< Digits of the significand.
+   logical                       :: point  !< A point read.
+   character(len=1)              :: c      !< A character.
+
+   k = 0_int32
+   closed = .false.
+   n = index(t, achar(0)) - 1_int32
+   if (n < 0_int32) n = len(t, kind=int32)
+   i = number_start(t, n)
+   if (i + 3_int32 <= n) then
+      if (lc(t(i:i))//lc(t(i + 1_int32:i + 1_int32))//lc(t(i + 2_int32:i + 2_int32)) == 'nan' .and. &
+          t(i + 3_int32:i + 3_int32) == '(') then
+         k = 3_int32
+         i = i + 4_int32
+         do while (i <= n)
+            c = lc(t(i:i))
+            if (.not. (is_digit(c, 10_int32) .or. c == '_' .or. (c >= 'a' .and. c <= 'z'))) exit
+            i = i + 1_int32
+         enddo
+         if (i <= n) closed = t(i:i) == ')'
+         return
+      endif
+   endif
+   radix = 10_int32
+   if (i + 1_int32 <= n) then
+      if (t(i:i) == '0' .and. lc(t(i + 1_int32:i + 1_int32)) == 'x') then
+         radix = 16_int32
+         i = i + 2_int32
+         if (i <= n) then
+            if (t(i:i) == '.') then
+               if (i == n) then
+                  k = 2_int32
+               elseif (.not. is_digit(t(i + 1_int32:i + 1_int32), 16_int32)) then
+                  k = 2_int32
+               endif
+               if (k > 0_int32) return
+            endif
+         endif
+      endif
+   endif
+   digits = 0_int32
+   point = .false.
+   do while (i <= n)
+      if (is_digit(t(i:i), radix)) then
+         digits = digits + 1_int32
+      elseif (t(i:i) == '.' .and. .not. point) then
+         point = .true.
+      else
+         exit
+      endif
+      i = i + 1_int32
+   enddo
+   if (digits == 0_int32 .or. i > n) return
+   if (lc(t(i:i)) /= merge('p', 'e', radix == 16_int32)) return
+   i = i + 1_int32
+   if (i <= n) then
+      if (t(i:i) == '+' .or. t(i:i) == '-') i = i + 1_int32
+   endif
+   if (i > n) then
+      k = 1_int32
+   elseif (.not. is_digit(t(i:i), 10_int32)) then
+      k = 1_int32
+   endif
+   endfunction real_class
+
+   function integer_prefix(t, format) result(yes)
+   !< The libc-dependent class of a text read by an integer format (glibc 2.42, bug 12701): a prefix `0x` (`%x`, `%i`)
+   !< or `0b` (`%i`) with no digit of its radix after it. ISO C: a matching failure; glibc before, 0 read. Every other
+   !< text's result is the same in glibc 2.39, 2.41, 2.42 and 2.43 (checked on 110067 texts, nine formats).
+   character(len=*), intent(in) :: t      !< Text.
+   character(len=*), intent(in) :: format !< The integer format (its conversion last).
+   logical                      :: yes    !< Of the class.
+   integer(int32)               :: n, i   !< Length, position.
+   character(len=1)             :: conv   !< The conversion.
+
+   yes = .false.
+   conv = format(len(format):len(format))
+   if (.not. (conv == 'x' .or. conv == 'X' .or. conv == 'i')) return
+   n = index(t, achar(0)) - 1_int32
+   if (n < 0_int32) n = len(t, kind=int32)
+   i = number_start(t, n)
+   if (i + 1_int32 > n) return
+   if (t(i:i) /= '0') return
+   if (lc(t(i + 1_int32:i + 1_int32)) == 'x') then
+      yes = i + 2_int32 > n
+      if (.not. yes) yes = .not. is_digit(t(i + 2_int32:i + 2_int32), 16_int32)
+   elseif (conv == 'i' .and. lc(t(i + 1_int32:i + 1_int32)) == 'b') then
+      yes = i + 2_int32 > n
+      if (.not. yes) yes = .not. is_digit(t(i + 2_int32:i + 2_int32), 2_int32)
+   endif
+   endfunction integer_prefix
 
    ! 5. DataTypeClamp, DataTypeApplyOp, DataTypeCompare
 

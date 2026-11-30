@@ -6,7 +6,9 @@ module figure_ui_scalar_text
 !< through the C library: `RoundScalarWithFormatT` prints a value with the widget's format and reads it back with
 !< `ImAtof` (`atof`, that is `strtod`); `DataTypeApplyFromText` (Ctrl+Click on a drag or a slider, `InputScalar`)
 !< reads the user's text with `sscanf` and the format `%f` (a float), `%lf` (a double) or the widget's integer format
-!< sanitized (`%d`, `%lld`, `%i`, `%u`, ...). This module reproduces glibc 2.39's results bit for bit, in Fortran:
+!< sanitized (`%d`, `%lld`, `%i`, `%u`, ...). This module gives, in Fortran, one fixed result for every text: `strtod`
+!< and `strtof` as glibc's (bit for bit; the same in every glibc version checked, 2.39 to 2.43), `sscanf` as ISO C
+!< specifies it, which is glibc's since 2.43 and not before (see the scanner's rule below):
 !<
 !< - `ui_strtod`, `ui_strtof`: the value and the characters read, as `strtod` and `strtof`: leading white space, a
 !<   sign, then `inf`/`infinity`, `nan`/`nan(chars)` (a number in the parentheses is the payload, as glibc's
@@ -14,13 +16,26 @@ module figure_ui_scalar_text
 !<   point, an exponent `e`); an exponent without digits is not read. The value is the correctly rounded one (half to
 !<   even), `strtof` rounding the decimal to a float directly (not through a double: the two differ on some decimals);
 !<   overflow gives infinity, underflow a subnormal or zero.
-!< - `ui_scan_real32`, `ui_scan_real64`: `sscanf(text, "%f")` and `sscanf(text, "%lf")`: the value `strtof`/`strtod`
-!<   read, and `ok` false where glibc's scanner fails although `strtod` reads something: `0x` not followed by a
-!<   hexadecimal digit or a point, `inf` followed by a partial `inity`; a NaN read by the scanner has no payload.
-!< - `ui_scan_integer`: `sscanf` of one integer conversion (`%d`, `%i`, `%u`, `%x`, `%o`, with a length modifier), the
-!<   64-bit value glibc's `strtol`/`strtoul` give (saturated on overflow, an unsigned one negated modulo 2**64) and the
-!<   bytes the conversion stores (4 for `int`, 8 for `l`, `ll`, `j`, `z`, `t`, `q`, 2 for `h`, 1 for `hh`). `%i` reads
-!<   the prefixes `0x`, `0` and C23's `0b` (Dear ImGui, C++ with `_GNU_SOURCE`, calls glibc's `__isoc23_sscanf`).
+!< - `ui_scan_real32`, `ui_scan_real64`: `sscanf(text, "%f")` and `sscanf(text, "%lf")`; `ui_scan_integer`: `sscanf`
+!<   of one integer conversion (`%d`, `%i`, `%u`, `%x`, `%o`, with a length modifier), the 64-bit value glibc's
+!<   `strtol`/`strtoul` give (saturated on overflow, an unsigned one negated modulo 2**64: C leaves an unrepresentable
+!<   result undefined) and the bytes the conversion stores (4 for `int`, 8 for `l`, `ll`, `j`, `z`, `t`, `q`, 2 for `h`,
+!<   1 for `hh`). `%i` reads the prefixes `0x`, `0` and C23's `0b` (Dear ImGui, C++ with `_GNU_SOURCE`, calls glibc's
+!<   `__isoc23_sscanf`).
+!<
+!< The scanner's rule is ISO C's (C23 7.23.6.2, `fscanf`): after white space, the input item is the longest prefix of
+!< the text that is, or is a prefix of, a matching input sequence (the subject sequence of `strtod`, of `strtol` or
+!< `strtoul` with the conversion's base); the conversion fails (a matching failure: the value is not stored) unless the
+!< item is itself a matching sequence, and its value is then `strtod`'s, `strtof`'s, `strtol`'s or `strtoul`'s of the
+!< item (a NaN keeps the payload of its n-char-sequence, as `strtod`). The standard's own example: `100ergs` fails
+!< `%f`, its item `100e` being only a prefix of a number. So `1e`, `1e+`, `0x1p`, `0x1p-` (an exponent without
+!< digits), `0x.` (a hexadecimal prefix and a point only), `nan(`, `nan(1 2)`, `nan(-)` (an unclosed n-char-sequence)
+!< fail `%f`; `0x` and `0x.8` fail `%x` and `%i`, `0b` and `0b2` fail `%i`. glibc followed the rule in steps
+!< (sourceware bugs 30647 and 12701): before 2.41 its scanner read `nan(...)` as `nan` (the payload dropped, the rest
+!< left unread), before 2.42 it read an exponent without digits as none, a bare `0x` or `0b` of `%x`/`%i` as 0, and
+!< before 2.43 `0x.` as 0. Each of these inputs read the old way is a shorter prefix of the item, the rest of the text
+!< left unread, with the value `strtod` (or `strtol`) gives the whole text: what figure_test_ui_scalar's
+!< libc-dependent classes are.
 !<
 !< The text is a Fortran string read up to its end or its first NUL (as C reads a zero-terminated string). The exact
 !< conversion works on big integers (base 2**32 limbs in `int64`, fixed arrays): the decimal `D 10**E` (at most 800
@@ -53,7 +68,7 @@ contains
    integer(int32),   intent(out) :: used  !< Characters read (white space included), 0 if none.
    integer(int64)                :: bits  !< The value's bits.
 
-   call strto(text, .true., .false., bits, used)
+   call strto(text, .true., bits, used)
    value = transfer(bits, value)
    endsubroutine ui_strtod
 
@@ -64,7 +79,7 @@ contains
    integer(int32),   intent(out) :: used  !< Characters read (white space included), 0 if none.
    integer(int64)                :: bits  !< The value's bits (the low 32).
 
-   call strto(text, .false., .false., bits, used)
+   call strto(text, .false., bits, used)
    value = transfer(int(bits, int32), value)
    endsubroutine ui_strtof
 
@@ -207,12 +222,11 @@ contains
    yes = .true.
    endfunction matches
 
-   pure subroutine strto(text, double, scanner, bits, used)
+   pure subroutine strto(text, double, bits, used)
    !< `strtod` (`double`) or `strtof` of `text`: the bits of the value (a float's in the low 32) and the characters
-   !< read. `scanner`: a NaN without its payload (what `sscanf` reads).
+   !< read.
    character(len=*), intent(in)  :: text    !< Text.
    logical,          intent(in)  :: double  !< A double (else a float).
-   logical,          intent(in)  :: scanner !< Read for `sscanf`.
    integer(int64),   intent(out) :: bits    !< The value's bits.
    integer(int32),   intent(out) :: used    !< Characters read, 0 if none.
    integer(int32)                :: n, i, j !< Length, positions.
@@ -245,7 +259,7 @@ contains
    if (matches(text, n, i, 'nan')) then
       used = i + 2_int32
       payload = -1_int64
-      if (.not. scanner .and. i + 3_int32 <= n) then
+      if (i + 3_int32 <= n) then
          if (text(i + 3_int32:i + 3_int32) == '(') then
             j = i + 4_int32
             do while (j <= n)
@@ -283,15 +297,16 @@ contains
    endsubroutine strto
 
    pure subroutine scan_real(text, double, bits, ok)
-   !< `sscanf` of `%lf` (`double`) or `%f`: glibc's scanner checks the text, `strtod`/`strtof` gives the value.
-   character(len=*), intent(in)  :: text   !< Text.
-   logical,          intent(in)  :: double !< `%lf` (else `%f`).
-   integer(int64),   intent(out) :: bits   !< The value's bits.
-   logical,          intent(out) :: ok     !< A number read.
-   integer(int32)                :: n, i   !< Length, position.
-   integer(int32)                :: used   !< Characters read by `strtod`.
-   logical                       :: neg    !< A minus sign.
-   character(len=1)              :: c      !< The first character after the sign.
+   !< `sscanf` of `%lf` (`double`) or `%f`, ISO C's rule (the module's notes): the input item read, `ok` if it is a
+   !< matching sequence, its value then `strtod`'s or `strtof`'s.
+   character(len=*), intent(in)  :: text     !< Text.
+   logical,          intent(in)  :: double   !< `%lf` (else `%f`).
+   integer(int64),   intent(out) :: bits     !< The value's bits.
+   logical,          intent(out) :: ok       !< A number read.
+   integer(int32)                :: n, i     !< Length, position.
+   integer(int32)                :: last     !< The input item's last character.
+   integer(int32)                :: used     !< Characters read by `strtod`.
+   logical                       :: complete !< The input item is a matching sequence.
 
    bits = 0_int64
    ok = .false.
@@ -301,43 +316,114 @@ contains
       if (.not. is_space(text(i:i))) exit
       i = i + 1_int32
    enddo
-   neg = .false.
-   if (i <= n) then
-      if (text(i:i) == '-' .or. text(i:i) == '+') then
-         neg = text(i:i) == '-'
-         i = i + 1_int32
-      endif
-   endif
    if (i > n) return
-   c = lower(text(i:i))
-   select case (c)
-   case ('n')
-      if (.not. matches(text, n, i, 'nan')) return
-   case ('i')
-      if (.not. matches(text, n, i, 'inf')) return
-      if (i + 3_int32 <= n) then
-         if (lower(text(i + 3_int32:i + 3_int32)) == 'i' .and. .not. matches(text, n, i, 'infinity')) return
-      endif
-   case ('0')
-      if (i < n) then
-         if (lower(text(i + 1_int32:i + 1_int32)) == 'x') then
-            if (i + 2_int32 > n) return
-            if (digit_of(text(i + 2_int32:i + 2_int32), 16_int32) < 0_int32 .and. text(i + 2_int32:i + 2_int32) /= '.') &
-               return
-         endif
-      endif
-   case ('.')
-      if (i >= n) return
-      if (digit_of(text(i + 1_int32:i + 1_int32), 10_int32) < 0_int32) return
-   case default
-      if (digit_of(c, 10_int32) < 0_int32) return
-   endselect
-   call strto(text(1:n), double, .true., bits, used)
-   ok = used > 0_int32
+   call real_item(text, n, i, last, complete)
+   if (.not. complete) return
+   call strto(text(1:last), double, bits, used) ! (a matching sequence is the subject sequence strtod reads whole)
+   ok = used == last
+   if (.not. ok) bits = 0_int64
    endsubroutine scan_real
 
+   pure subroutine real_item(text, n, i0, last, complete)
+   !< The input item of `%f` starting at `i0` (past the white space): `text(i0:last)`, the longest prefix of
+   !< `text(i0:n)` that is, or is a prefix of, a subject sequence of `strtod` (a sign, then `inf`, `infinity`, `nan`,
+   !< `nan(n-char-sequence)`, a decimal or a hexadecimal number with an optional exponent), and whether it is one.
+   character(len=*), intent(in)  :: text     !< Text.
+   integer(int32),   intent(in)  :: n        !< Its length.
+   integer(int32),   intent(in)  :: i0       !< The item's first character.
+   integer(int32),   intent(out) :: last     !< The item's last character (`i0 - 1`: an empty item).
+   logical,          intent(out) :: complete !< The item is a matching sequence.
+   character(len=*), parameter   :: INFINITY = 'infinity' !< The longest word.
+   character(len=*), parameter   :: NAN_WORD = 'nan'      !< The NaN's word.
+   integer(int32)                :: j, k     !< Positions.
+   integer(int32)                :: radix    !< 10, or 16 after `0x`.
+   integer(int32)                :: digits   !< Digits read.
+   logical                       :: point    !< A point read.
+   character(len=1)              :: c        !< A character, lower case.
+
+   complete = .false.
+   j = i0
+   if (text(j:j) == '-' .or. text(j:j) == '+') j = j + 1_int32
+   last = j - 1_int32
+   if (j > n) return
+   select case (lower(text(j:j)))
+   case ('i') ! inf, infinity: the longest prefix of `infinity`, complete at 3 or 8 characters
+      k = 0_int32
+      do while (k < 8_int32 .and. j + k <= n)
+         if (lower(text(j + k:j + k)) /= INFINITY(k + 1_int32:k + 1_int32)) exit
+         k = k + 1_int32
+      enddo
+      last = j + k - 1_int32
+      complete = k == 3_int32 .or. k == 8_int32
+   case ('n') ! nan, nan(n-char-sequence): an unclosed sequence is a prefix only
+      k = 0_int32
+      do while (k < 3_int32 .and. j + k <= n)
+         if (lower(text(j + k:j + k)) /= NAN_WORD(k + 1_int32:k + 1_int32)) exit
+         k = k + 1_int32
+      enddo
+      last = j + k - 1_int32
+      if (k < 3_int32) return
+      complete = .true.
+      if (j + 3_int32 > n) return
+      if (text(j + 3_int32:j + 3_int32) /= '(') return
+      complete = .false.
+      k = j + 4_int32
+      do while (k <= n) ! the n-chars: digits, Latin letters, underscores
+         c = lower(text(k:k))
+         if (.not. (digit_of(c, 10_int32) >= 0_int32 .or. c == '_' .or. (c >= 'a' .and. c <= 'z'))) exit
+         k = k + 1_int32
+      enddo
+      last = k - 1_int32
+      if (k <= n) then
+         if (text(k:k) == ')') then
+            last = k
+            complete = .true.
+         endif
+      endif
+   case default ! a decimal number, or a hexadecimal one after `0x`: digits with one point, at least one digit
+      radix = 10_int32
+      k = j
+      if (text(j:j) == '0' .and. j < n) then
+         if (lower(text(j + 1_int32:j + 1_int32)) == 'x') then
+            radix = 16_int32
+            k = j + 2_int32
+         endif
+      endif
+      digits = 0_int32
+      point = .false.
+      do while (k <= n)
+         if (digit_of(text(k:k), radix) >= 0_int32) then
+            digits = digits + 1_int32
+         elseif (text(k:k) == '.' .and. .not. point) then
+            point = .true.
+         else
+            exit
+         endif
+         k = k + 1_int32
+      enddo
+      last = k - 1_int32
+      if (digits == 0_int32) return ! a sign, a point, `0x`, `0x.`: a prefix only
+      complete = .true.
+      if (k > n) return
+      if (lower(text(k:k)) /= merge('p', 'e', radix == 16_int32)) return
+      k = k + 1_int32 ! the exponent: its marker, a sign, at least one decimal digit
+      if (k <= n) then
+         if (text(k:k) == '+' .or. text(k:k) == '-') k = k + 1_int32
+      endif
+      digits = 0_int32
+      do while (k <= n)
+         if (digit_of(text(k:k), 10_int32) < 0_int32) exit
+         digits = digits + 1_int32
+         k = k + 1_int32
+      enddo
+      last = k - 1_int32
+      complete = digits > 0_int32
+   endselect
+   endsubroutine real_item
+
    pure subroutine scan_integer(text, conv, value, ok)
-   !< glibc's scanner of one integer (`d`, `i`, `u`, `x`, `X`, `o`) and `strtol`/`strtoul` of what it collected.
+   !< The scanner of one integer (`d`, `i`, `u`, `x`, `X`, `o`), ISO C's rule (the module's notes): a prefix `0x`
+   !< (`%x`, `%i`) or `0b` (`%i`) without a digit after it is no number; `strtol`/`strtoul` of the digits read.
    character(len=*), intent(in)  :: text  !< Text.
    character(len=1), intent(in)  :: conv  !< Conversion.
    integer(int64),   intent(out) :: value !< Value (two's complement bits).
@@ -348,7 +434,7 @@ contains
    integer(int64)                :: hi, lo !< The magnitude, 32 bits each (unsigned 64 bits).
    logical                       :: neg   !< A minus sign.
    logical                       :: over  !< The magnitude past 2**64 - 1.
-   logical                       :: any_digit !< A digit read (or a `0x` prefix, which reads as 0).
+   logical                       :: any_digit !< A digit read (after the prefix, if any).
 
    value = 0_int64
    ok = .false.
@@ -375,10 +461,7 @@ contains
    case ('x', 'X')
       radix = 16_int32
       if (text(i:i) == '0' .and. i < n) then
-         if (lower(text(i + 1_int32:i + 1_int32)) == 'x') then
-            any_digit = .true.
-            i = i + 2_int32
-         endif
+         if (lower(text(i + 1_int32:i + 1_int32)) == 'x') i = i + 2_int32
       endif
    case default ! 'i': the radix from the prefix (C23's `0b` too: Dear ImGui calls glibc's `__isoc23_sscanf`)
       radix = 10_int32
@@ -387,11 +470,9 @@ contains
          if (i < n) then
             if (lower(text(i + 1_int32:i + 1_int32)) == 'x') then
                radix = 16_int32
-               any_digit = .true.
                i = i + 2_int32
             elseif (lower(text(i + 1_int32:i + 1_int32)) == 'b') then
                radix = 2_int32
-               any_digit = .true.
                i = i + 2_int32
             endif
          endif

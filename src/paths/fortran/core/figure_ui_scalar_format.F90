@@ -20,8 +20,9 @@ module figure_ui_scalar_format
 !< - `ui_round_scalar_with_format`: `RoundScalarWithFormatT`, the value printed with the conversion alone (sanitized,
 !<   64 bytes) and read back by `atof` (`ui_strtod`), a float through a double as C's cast;
 !< - `ui_data_type_apply_from_text`: `DataTypeApplyFromText`, the user's text read with `sscanf` (`%f`, `%lf`, or the
-!<   integer format sanitized for scanning, `%d`/`%lld` when it leaves nothing), true when the value's bits changed;
-!<   the empty text sets the optional `when_empty` (`ParseEmptyRefVal`).
+!<   integer format sanitized for scanning, `%d`/`%lld` when it leaves nothing; ISO C's rule, glibc's since 2.43:
+!<   figure_ui_scalar_text), true when the value's bits changed; the empty text sets the optional `when_empty`
+!<   (`ParseEmptyRefVal`).
 !<
 !< Formats are Fortran strings read up to their end or their first NUL. No allocation: fixed buffers throughout (a
 !< format's conversion is at most 64 characters, as Dear ImGui's 32-byte sanitizing buffers allow less).

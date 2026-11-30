@@ -43,5 +43,6 @@ Widgets (P19), and the base of P22:
 - `figure_ui_widgets`: text items, separators, bullets, buttons; `figure_ui_widgets_basic` and `figure_ui_storage`:
   check boxes, radio buttons, selectables, trees and headers (open state per ID), progress bars, images, colour buttons.
 - `figure_ui_scalar`, `figure_ui_scalar_format`, `figure_ui_scalar_text`: the numeric widgets' values: formats (K4),
-  parsing as glibc, rounding, the slider and drag behaviours; `figure_ui_widgets_value`: sliders and drags.
+  parsing (`strtod` as glibc's, `sscanf` as ISO C's, which glibc follows since 2.43), rounding, the slider and drag
+  behaviours; `figure_ui_widgets_value`: sliders and drags.
 - `figure_ui_popup`, `figure_ui_clipper`, `figure_ui_widgets_combo`: popups, the list clipper, combos and list boxes.
