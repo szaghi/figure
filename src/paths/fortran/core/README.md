@@ -129,3 +129,40 @@ Keyboard navigation and focus (P23):
   Enter, the whole text selected), the menus (Down opens a menu bar's menu, Right a sub-menu, Left and Right move along
   the bar, the bar wraps in x, the popups loop in y), the child windows (Enter enters, Escape leaves), the tables (no
   horizontal push in a cell).
+
+Tab bars (P24):
+- `figure_ui_tabbar_data`: the types (`ImGuiTabBar`, `ImGuiTabItem` as `ui_tab_bar`, `ui_tab_item`; the private flags
+  `UI_TAB_BAR_DOCK_NODE`, `UI_TAB_BAR_IS_FOCUSED`, `UI_TAB_BAR_SAVE_SETTINGS`, `UI_TAB_ITEM_NO_CLOSE_BUTTON`,
+  `UI_TAB_ITEM_FLAGS_BUTTON`, ...), held by the context by integer handle (`ctx%tab_bars`, the stack of the bars begun
+  `ctx%tab_bar_stack`, `ctx%current_tab_bar`); the explicit bars are found by ID, a dock node's is the node's.
+- `figure_ui_tabbar`: `BeginTabBar`/`EndTabBar`, `BeginTabItem`/`EndTabItem`, `TabItemButton`, `SetTabItemClosed` and
+  the layout behind them: the sections (leading, central, trailing), the fitting policies (shrink, scroll with the
+  arrows and the wheel, mixed), the list popup, the selection across frames, the close buttons and the unsaved marker,
+  the reordering by drag, the keyboard (a tab is a navigation item), the draw. The dock nodes' entry points:
+  `ui_tab_bar_new` and `ui_tab_bar_remove` (a bar owned by the node), `ui_begin_tab_bar_ex(ctx, b, bb, flags)` with
+  `UI_TAB_BAR_DOCK_NODE` (no ID pushed), `ui_tab_item_ex(ctx, b, label, flags, p_open, docked_window, tab_id,
+  can_undock, undock)` (a docked window's tab: its ID the window's tab ID, pulled out of the bar by a drag, the window
+  then moving and `undock` set for the caller to queue the undocking), `ui_tab_bar_add_tab`, `ui_tab_bar_remove_tab`,
+  `ui_tab_bar_close_tab`, `ui_tab_bar_queue_focus`, `ui_tab_bar_queue_reorder`, and the queries
+  `ui_tab_bar_find_tab_by_id`, `ui_tab_bar_get_tab_pos`, `ui_tab_bar_tab_at` (the tab under a point),
+  `ui_tab_bar_dragged_tab` (the tab held and dragged), `ui_tab_bar_find_most_recently_selected_tab_for_active_window`.
+
+Docking and the saved layout (P24, K2, K8):
+- `figure_ui_dock_data`: the types (`ImGuiDockNode`, `ImGuiDockRequest`, `ImGuiDockContext`, `ImGuiDockNodeSettings`
+  as `ui_dock_node`, `ui_dock_request`, `ui_dock_context`, `ui_dock_node_settings`; the `ImGuiDockNodeFlags` as
+  `UI_DNF_*`), the nodes held by the context by integer handle (`ctx%dock`), walked in the order of their IDs where
+  Dear ImGui's storage orders them; `ui_dock_queue_undock_window` for figure_ui_tabbar's tabs pulled out of a bar.
+- `figure_ui_dock`: K2's tiling tree. The dock spaces (`DockSpace`, `DockSpaceOverViewport`; FIGURE's
+  `fig_dock_space`, `fig_dock_layout_begin` as `ui_fig_dock_space`, `ui_fig_dock_layout_begin`), the dock builder
+  (`DockBuilderAddNode`, `RemoveNode`, `RemoveNodeChildNodes`, `RemoveNodeDockedWindows`, `SetNodePos`, `SetNodeSize`,
+  `SplitNode`, `DockWindow`, `Finish`, `GetNode`), the nodes' update (the windows no longer submitted taken out, the
+  visibility, the central node, the positions and sizes down the tree, the splitters and the nodes they lock, the
+  empty central node's background and hit-test hole, the tab bars through figure_ui_tabbar, the window menu button, the
+  close button), the windows docked (`SetNextWindowDockID`; `BeginDocked`, called by `Begin` through `ctx%dock_hook`,
+  which `ui_dock_enable` sets: a docked window is a child of its node's host, at the node's place, its background on
+  the host's background channel, hidden when its tab is not selected), the drops (a window moved by its title bar or
+  a tab pulled out of a bar is a `_IMWINDOW` drag and drop source, a dock space a target: the drop rectangles, the
+  previews on the foreground list, the dock queued and done by the next `NewFrame`), the undocking (a tab pulled out,
+  `SetNextWindowPos` on a docked window: an ordinary floating window). K2: no floating dock nodes. The saved layout's
+  nodes (`ui_dock_settings_*`), written and read by figure_ui_settings as FIGURE's INI (`[dock.XXXXXXXX]`, a window's
+  `dock_id` and `dock_order`).

@@ -116,6 +116,8 @@ use figure_ui_font, only : text_size_font => text_size
 use figure_ui_storage, only : ui_storage, storage_move
 use figure_ui_table_data, only : ui_table, ui_table_temp, ui_table_settings
 use figure_ui_multiselect_data, only : ui_ms_temp, ui_ms_state, ui_box_select, UI_SEL_INVALID
+use figure_ui_tabbar_data, only : ui_tab_bar
+use figure_ui_dock_data, only : ui_dock_context
 use figure_cimgui_core_enums, only : ImGuiItemFlags_HasSelectionUserData
 use figure_cimgui_enums, only : ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyPopupLevel, ImGuiWindowFlags_MenuBar
 use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiDir_Down, ImGuiKey_Space, &
@@ -134,6 +136,9 @@ public :: UI_ISF_EDITED, UI_ISF_HAS_DISPLAY_RECT, UI_ISF_TOGGLED_SELECTION, UI_I
 public :: UI_ISF_EDITED_INTERNAL, UI_NID_HAS_OPEN, UI_NID_HAS_STORAGE_ID
 public :: UI_NWD_HAS_POS, UI_NWD_HAS_SIZE, UI_NWD_HAS_CONTENT_SIZE, UI_NWD_HAS_COLLAPSED, UI_NWD_HAS_SIZE_CONSTRAINT
 public :: UI_NWD_HAS_FOCUS, UI_NWD_HAS_BG_ALPHA, UI_NWD_HAS_SCROLL, UI_NWD_HAS_WINDOW_FLAGS, UI_NWD_HAS_CHILD_FLAGS
+public :: UI_NWD_HAS_DOCK, ui_dock_hook_fn, UI_DOCK_EV_SET_WINDOW_DOCK, UI_DOCK_EV_BEGIN_DOCKED, UI_DOCK_EV_SOURCE_TARGET
+public :: UI_DOCK_EV_END, UI_DOCK_EV_NEW_FRAME_UNDOCK, UI_DOCK_EV_NEW_FRAME_DOCK, UI_DOCK_EV_END_FRAME, UI_DOCK_EV_UNHIDE_DRAG
+public :: ImGuiWindowFlags_DockNodeHost
 public :: UI_NID_HAS_WIDTH, UI_FOCUS_RESTORE_CHILD, UI_FOCUS_UNLESS_BELOW_MODAL, UI_SOURCE_NONE, UI_SOURCE_MOUSE
 public :: UI_LAYER_MAIN, UI_LAYER_MENU, UI_LAYOUT_VERTICAL, UI_LAYOUT_HORIZONTAL, UI_SLOT_WHEEL_X, UI_SLOT_WHEEL_Y
 ! math
@@ -223,6 +228,17 @@ integer(int32), parameter :: UI_NWD_HAS_BG_ALPHA = 64_int32        !< ImGuiNextW
 integer(int32), parameter :: UI_NWD_HAS_SCROLL = 128_int32         !< ImGuiNextWindowDataFlags_HasScroll.
 integer(int32), parameter :: UI_NWD_HAS_WINDOW_FLAGS = 256_int32   !< ImGuiNextWindowDataFlags_HasWindowFlags.
 integer(int32), parameter :: UI_NWD_HAS_CHILD_FLAGS = 512_int32    !< ImGuiNextWindowDataFlags_HasChildFlags.
+integer(int32), parameter :: UI_NWD_HAS_DOCK = 2048_int32          !< ImGuiNextWindowDataFlags_HasDock (P24).
+integer(int32), parameter :: ImGuiWindowFlags_DockNodeHost = 8388608_int32 !< ImGuiWindowFlags_DockNodeHost (1 << 23).
+! the docking's calls from the windows and the frame (P24: figure_ui_dock's `ctx%dock_hook`)
+integer(int32), parameter :: UI_DOCK_EV_SET_WINDOW_DOCK = 1_int32  !< Begin: `SetWindowDock` of the next window data.
+integer(int32), parameter :: UI_DOCK_EV_BEGIN_DOCKED = 2_int32     !< Begin, first of the frame: `BeginDocked`.
+integer(int32), parameter :: UI_DOCK_EV_SOURCE_TARGET = 3_int32    !< Begin: the dockable drag and drop's source, target.
+integer(int32), parameter :: UI_DOCK_EV_END = 4_int32              !< End: a docked window's contents size to its host.
+integer(int32), parameter :: UI_DOCK_EV_NEW_FRAME_UNDOCK = 5_int32 !< NewFrame: `DockContextNewFrameUpdateUndocking`.
+integer(int32), parameter :: UI_DOCK_EV_NEW_FRAME_DOCK = 6_int32   !< NewFrame: `DockContextNewFrameUpdateDocking`.
+integer(int32), parameter :: UI_DOCK_EV_END_FRAME = 7_int32        !< EndFrame: `DockContextEndFrame`.
+integer(int32), parameter :: UI_DOCK_EV_UNHIDE_DRAG = 8_int32      !< Begin: a hidden tab bar's triangle dragged.
 integer(int32), parameter :: UI_NID_HAS_WIDTH = 1_int32            !< ImGuiNextItemDataFlags_HasWidth.
 integer(int32), parameter :: UI_NID_HAS_OPEN = 2_int32             !< ImGuiNextItemDataFlags_HasOpen.
 integer(int32), parameter :: UI_NID_HAS_STORAGE_ID = 16_int32      !< ImGuiNextItemDataFlags_HasStorageID.
@@ -454,6 +470,22 @@ type :: ui_window
    type(ui_draw_list) :: draw_list                         !< Its draw list (`DrawListInst`).
    integer(int32)  :: dl_window = 0_int32                  !< Window whose list it draws into (`DrawList`: its own,
                                                            !< its parent's while a child's decorations are drawn there).
+   ! docking (P24: figure_ui_dock, figure_ui_dock_data)
+   integer(int32)  :: tab_id = 0_int32                     !< TabId: `GetID("#TAB")`.
+   integer(int32)  :: dock_id = 0_int32                    !< DockId: the node it is docked in, or will be.
+   integer(int32)  :: dock_order = -1_int32                !< DockOrder: its tab's order, saved (-1: none).
+   integer(int32)  :: dock_node = 0_int32                  !< DockNode (handle of `ctx%dock%nodes`, 0: none).
+   integer(int32)  :: dock_node_as_host = 0_int32          !< DockNodeAsHost: the node it hosts (0: none).
+   logical         :: dock_is_active = .false.             !< DockIsActive: docked, in a node shown with a host.
+   logical         :: dock_node_is_visible = .false.       !< DockNodeIsVisible.
+   logical         :: dock_tab_is_visible = .false.        !< DockTabIsVisible: its tab selected, its contents shown.
+   logical         :: dock_tab_want_close = .false.        !< DockTabWantClose.
+   integer(int32)  :: set_dock_allow = 0_int32             !< SetWindowDockAllowFlags (ImGuiCond).
+   integer(int32)  :: dock_style(9) = 0_int32              !< DockStyle.Colors: the tab colours kept at Begin (`ImU32`).
+   integer(int32)  :: dock_tab_item_status_flags = 0_int32 !< DC.DockTabItemStatusFlags.
+   real(c_float)   :: dock_tab_item_rect(4) = 0.0_c_float  !< DC.DockTabItemRect.
+   integer(int32)  :: hit_test_hole_size(2) = 0_int32      !< HitTestHoleSize (`ImVec2ih`, 0: no hole).
+   integer(int32)  :: hit_test_hole_offset(2) = 0_int32    !< HitTestHoleOffset (`ImVec2ih`).
 endtype ui_window
 
 type :: ui_group_data
@@ -588,6 +620,9 @@ type :: ui_context
    integer(int32)  :: nw_window_flags_set = 0_int32        !< WindowFlagsSet.
    integer(int32)  :: nw_window_flags_clear = 0_int32      !< WindowFlagsClear.
    real(c_float)   :: nw_menu_bar_offset_min(2) = 0.0_c_float !< MenuBarOffsetMinVal.
+   integer(int32)  :: nw_dock_id = 0_int32                 !< DockId (P24).
+   logical         :: nw_pos_undock = .false.              !< PosUndock: a position set by the program undocks (P24).
+   integer(int32)  :: nw_dock_cond = 0_int32               !< DockCond (P24).
    ! groups
    type(ui_group_data), allocatable :: groups(:)           !< GroupStack.
    integer(int32)  :: n_groups = 0_int32                   !< Groups open.
@@ -659,6 +694,8 @@ type :: ui_context
    logical, allocatable :: settings_collapsed(:)           !< Settings: collapsed.
    logical, allocatable :: settings_is_child(:)            !< Settings: a child window.
    logical, allocatable :: settings_want_apply(:)          !< Settings: to apply to an existing window.
+   integer(int32), allocatable :: settings_dock_id(:)      !< Settings: DockId (P24, 0: none).
+   integer(int32), allocatable :: settings_dock_order(:)   !< Settings: DockOrder (P24, -1: none).
    integer(int32)  :: n_settings = 0_int32                 !< Settings entries.
    real(c_float)   :: settings_dirty_timer = 0.0_c_float   !< SettingsDirtyTimer [s].
    logical         :: want_save_ini = .false.              !< io.WantSaveIniSettings.
@@ -853,6 +890,21 @@ type :: ui_context
    integer(int32)  :: last_item_shortcut = 0_int32         !< LastItemData.Shortcut.
    procedure(ui_item_shortcut_fn), pointer, nopass :: item_shortcut_hook => null() !< ItemHandleShortcut (figure_ui_nav's,
                                                            !< set by its `SetNextItemShortcut`).
+   ! tab bars (P24: figure_ui_tabbar, figure_ui_tabbar_data)
+   type(ui_tab_bar), allocatable :: tab_bars(:)            !< Tab bars (`g.TabBars` and the dock nodes'), by handle.
+   integer(int32)  :: n_tab_bars = 0_int32                 !< Handles used (some may be free: `in_use` false).
+   integer(int32), allocatable :: tab_bar_stack(:)         !< CurrentTabBarStack: the tab bars begun (handles).
+   integer(int32)  :: n_tab_bar_stack = 0_int32            !< Tab bars begun.
+   integer(int32)  :: current_tab_bar = 0_int32            !< CurrentTabBar (handle, 0: none).
+   ! docking (P24: figure_ui_dock, figure_ui_dock_data)
+   logical         :: config_docking_enable = .false.      !< io.ConfigFlags & ImGuiConfigFlags_DockingEnable (FIGURE turns
+                                                           !< it on: `app%set_docking`; off here so that the steps before
+                                                           !< P24 run as they were verified).
+   logical         :: config_docking_with_shift = .false.  !< io.ConfigDockingWithShift.
+   type(ui_dock_context) :: dock                           !< DockContext: the nodes, the requests.
+   logical         :: dock_close_request = .false.         !< BeginDocked asked to close the window begun (`*p_open`).
+   procedure(ui_dock_hook_fn), pointer, nopass :: dock_hook => null() !< The docking's part of Begin, End, NewFrame and
+                                                           !< EndFrame (figure_ui_dock's, set by `ui_dock_enable`).
 endtype ui_context
 
 abstract interface
@@ -884,6 +936,15 @@ abstract interface
    type(ui_context), intent(inout) :: ctx !< Context.
    integer(int32),   intent(in)    :: id  !< The item's ID.
    endsubroutine ui_item_shortcut_fn
+
+   subroutine ui_dock_hook_fn(ctx, what, w)
+   !< The docking's part of Begin, End and the frame (figure_ui_dock's: `UI_DOCK_EV_*`).
+   import :: ui_context, int32
+   implicit none
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   integer(int32),   intent(in)    :: what !< `UI_DOCK_EV_*`.
+   integer(int32),   intent(in)    :: w    !< Window (0 for the frame's events).
+   endsubroutine ui_dock_hook_fn
 endinterface
 
 contains
@@ -1218,10 +1279,12 @@ contains
       win%set_pos_allow = ior(win%set_pos_allow, flags)
       win%set_size_allow = ior(win%set_size_allow, flags)
       win%set_collapsed_allow = ior(win%set_collapsed_allow, flags)
+      win%set_dock_allow = ior(win%set_dock_allow, flags) ! P24
    else
       win%set_pos_allow = iand(win%set_pos_allow, not(flags))
       win%set_size_allow = iand(win%set_size_allow, not(flags))
       win%set_collapsed_allow = iand(win%set_collapsed_allow, not(flags))
+      win%set_dock_allow = iand(win%set_dock_allow, not(flags)) ! P24
    endif
    endsubroutine ui_set_window_condition_allow_flags
 
@@ -1330,6 +1393,13 @@ contains
    to%nav_is_scroll_pushable_x = from%nav_is_scroll_pushable_x
    to%nav_hide_highlight_one_frame = from%nav_hide_highlight_one_frame
    to%begin_count_previous_frame = from%begin_count_previous_frame
+   to%tab_id = from%tab_id ; to%dock_id = from%dock_id ; to%dock_order = from%dock_order ! P24
+   to%dock_node = from%dock_node ; to%dock_node_as_host = from%dock_node_as_host ; to%dock_is_active = from%dock_is_active
+   to%dock_node_is_visible = from%dock_node_is_visible ; to%dock_tab_is_visible = from%dock_tab_is_visible
+   to%dock_tab_want_close = from%dock_tab_want_close ; to%set_dock_allow = from%set_dock_allow
+   to%dock_style = from%dock_style ; to%dock_tab_item_status_flags = from%dock_tab_item_status_flags
+   to%dock_tab_item_rect = from%dock_tab_item_rect ; to%hit_test_hole_size = from%hit_test_hole_size
+   to%hit_test_hole_offset = from%hit_test_hole_offset
    endsubroutine move_window
 
    subroutine ui_init_window(win, name)
@@ -1341,6 +1411,8 @@ contains
    win%id = ui_hash_str(name, 0_int32)
    call ids_reset(win%ids, win%id)
    win%move_id = ids_get_str(win%ids, '#MOVE')
+   win%tab_id = ids_get_str(win%ids, '#TAB') ! P24
+   win%dock_order = -1_int32
    win%scroll_target = FLT_MAX
    win%scroll_target_center_ratio = 0.5_c_float
    win%auto_fit_frames_x = -1_int32
@@ -2408,6 +2480,8 @@ contains
    integer(int32)                         :: f     !< Flags.
    integer(int32)                         :: win   !< Window focused.
    integer(int32)                         :: front !< Its root.
+   integer(int32)                         :: display_front !< Its root in the dock tree (P24).
+   logical                                :: host_active !< The active ID is its dock node's host's (P24).
    integer(int32)                         :: blocking !< The modal blocking it.
 
    f = 0_int32
@@ -2447,16 +2521,23 @@ contains
       call ui_close_popups_over_window(ctx, win, .false.)
    endif
    front = 0_int32
-   if (win > 0_int32) front = ctx%windows(win)%root
+   display_front = 0_int32
+   host_active = .false. ! the active ID is the dock node's host's (its tabs, P24)
+   if (win > 0_int32) then
+      front = ctx%windows(win)%root
+      display_front = root_dock_tree(ctx, win) ! RootWindowDockTree: a docked window's dock space (P24)
+      if (ctx%active_id_window > 0_int32 .and. ctx%windows(win)%dock_node > 0_int32) &
+         host_active = ctx%dock%nodes(ctx%windows(win)%dock_node)%host_window == ctx%active_id_window
+   endif
    if (ctx%active_id /= 0_int32 .and. ctx%active_id_window > 0_int32) then
-      if (ctx%windows(ctx%active_id_window)%root /= front .and. .not. ctx%active_id_no_clear_on_focus_loss) &
-         call ui_clear_active_id(ctx)
+      if (ctx%windows(ctx%active_id_window)%root /= front .and. .not. ctx%active_id_no_clear_on_focus_loss .and. &
+          .not. host_active) call ui_clear_active_id(ctx)
    endif
    if (win == 0_int32) return
    ctx%windows(win)%last_frame_just_focused = ctx%frame_count
    call ui_bring_window_to_focus_front(ctx, front)
-   if (iand(ior(ior(ctx%windows(win)%flags, ctx%windows(front)%flags), ctx%windows(front)%flags), &
-            ImGuiWindowFlags_NoBringToFrontOnFocus) == 0_int32) call ui_bring_window_to_display_front(ctx, front)
+   if (iand(ior(ior(ctx%windows(win)%flags, ctx%windows(front)%flags), ctx%windows(display_front)%flags), &
+            ImGuiWindowFlags_NoBringToFrontOnFocus) == 0_int32) call ui_bring_window_to_display_front(ctx, display_front)
    endsubroutine ui_focus_window
 
    recursive subroutine ui_focus_top_most_window_under_one(ctx, under, ignore, flags)
@@ -2507,7 +2588,11 @@ contains
    ctx%windows(w)%root_title_bar = w
    ctx%windows(w)%root_nav = w
    if (parent > 0_int32 .and. iand(flags, ImGuiWindowFlags_ChildWindow) /= 0_int32 .and. &
-       iand(flags, ImGuiWindowFlags_Tooltip) == 0_int32) ctx%windows(w)%root = ctx%windows(parent)%root
+       iand(flags, ImGuiWindowFlags_Tooltip) == 0_int32) then ! a docked window is its own root (P24)
+      if (.not. ctx%windows(w)%dock_is_active .and. &
+          iand(ctx%windows(parent)%flags, ImGuiWindowFlags_DockNodeHost) == 0_int32) &
+         ctx%windows(w)%root = ctx%windows(parent)%root
+   endif
    if (parent > 0_int32 .and. iand(flags, ImGuiWindowFlags_Popup) /= 0_int32) &
       ctx%windows(w)%root_popup_tree = ctx%windows(parent)%root_popup_tree
    if (parent > 0_int32 .and. iand(flags, ImGuiWindowFlags_Modal) == 0_int32 .and. &

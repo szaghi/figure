@@ -96,6 +96,10 @@ use figure_cimgui_enums, only : ImGuiWindowFlags_NoBackground, ImGuiCol_WindowBg
 use figure_cimgui_core_enums, only : ImGuiButtonFlags_FlattenChildren, ImGuiButtonFlags_NoNavFocus, &
                                      ImGuiItemFlags_NoFocus, ImGuiItemFlags_Default_
 use figure_ui_atlas, only : atlas_new_frame
+use figure_ui_drawlist, only : ui_dl_channels_split, ui_dl_channels_set_current ! P24: a dock node's host
+use figure_ui_drawlist, only : ui_dl_add_triangle_filled ! P24: a hidden tab bar's triangle
+use figure_ui_dock_data, only : UI_DNF_HIDDEN_TAB_BAR, UI_DNF_NO_TAB_BAR ! P24
+use figure_cimgui_enums, only : ImGuiCol_ButtonActive, ImGuiCol_ButtonHovered, ImGuiCol_Button ! P24
 use figure_ui_drawlist, only : ui_dl_reset, ui_dl_set_pixel_density, ui_dl_push_texture, ui_dl_push_clip_rect,       &
                                ui_dl_pop_clip_rect, ui_dl_add_rect_filled, ui_dl_add_rect, ui_dl_add_line,          &
                                ui_dl_add_line_h, ui_dl_path_line_to, ui_dl_path_arc_to, ui_dl_path_arc_to_fast,     &
@@ -138,6 +142,7 @@ public :: ui_begin_viewport_side_bar, ui_begin_main_menu_bar, ui_end_main_menu_b
 public :: ui_begin_tooltip, ui_begin_item_tooltip, ui_begin_tooltip_ex, ui_begin_tooltip_hidden, ui_end_tooltip
 public :: ui_set_tooltip, ui_set_item_tooltip, ui_is_window_in_begin_stack, ui_set_window_hidden_and_skip_items
 public :: ui_menu_columns_update, ui_menu_columns_decl, set_next_window_child_flags
+public :: ui_find_window_settings, ui_create_window_settings, ui_render_window_outer_borders ! P24 (figure_ui_dock)
 public :: UI_TOOLTIP_OVERRIDE_PREVIOUS
 
 real(c_float), parameter :: RESIZE_FEEDBACK_TIMER = 0.04_c_float !< WINDOWS_RESIZE_FROM_EDGES_FEEDBACK_TIMER.
@@ -303,6 +308,7 @@ contains
    if (ctx%io%mouse_delta(1) /= 0.0_c_float .or. ctx%io%mouse_delta(2) /= 0.0_c_float) &
       ctx%nav_highlight_item_under_nav = .false.
    if (any(ctx%io%mouse_clicked)) ctx%nav_highlight_item_under_nav = .false.
+   if (associated(ctx%dock_hook)) call ctx%dock_hook(ctx, UI_DOCK_EV_NEW_FRAME_UNDOCK, 0_int32) ! P24
    ! windows
    do i = 1_int32, ctx%n_windows
       ctx%windows(i)%was_active = ctx%windows(i)%active
@@ -332,6 +338,7 @@ contains
    ctx%item_flags_stack(1) = ImGuiItemFlags_Default_
    ctx%current_item_flags = ImGuiItemFlags_Default_
    ctx%n_groups = 0_int32
+   if (associated(ctx%dock_hook)) call ctx%dock_hook(ctx, UI_DOCK_EV_NEW_FRAME_DOCK, 0_int32) ! P24
    ctx%within_frame_scope_with_implicit_window = .true.
    call ui_set_next_window_size(ctx, 400.0_c_float, 400.0_c_float, ImGuiCond_FirstUseEver)
    visible = ui_begin(ctx, 'Debug##Default')
@@ -374,6 +381,7 @@ contains
    endif
    call ui_end(ctx)
    call ui_nav_end_frame(ctx) ! P23: Ctrl+Tab's window list, the menus' wrapping
+   if (associated(ctx%dock_hook)) call ctx%dock_hook(ctx, UI_DOCK_EV_END_FRAME, 0_int32) ! P24: the nodes' backgrounds
    ! drag and drop (P22): the payload elapsed when delivered or when its source stopped; a source's tooltip missing
    if (ctx%drag_drop_active) then
       elapsed = ctx%drag_drop_source_frame_count + 1_int32 < ctx%frame_count
@@ -503,6 +511,14 @@ contains
          in = rect_contains_pad(ctx%windows(w)%outer_rect_clipped, x, y, pz(1), pz(2))
       endif
       if (.not. in) cycle
+      if (ctx%windows(w)%hit_test_hole_size(1) /= 0_int32) then ! a dock space's passthru central node (P24)
+         if (x >= ctx%windows(w)%pos(1) + real(ctx%windows(w)%hit_test_hole_offset(1), c_float) .and. &
+             y >= ctx%windows(w)%pos(2) + real(ctx%windows(w)%hit_test_hole_offset(2), c_float) .and. &
+             x < ctx%windows(w)%pos(1) + real(ctx%windows(w)%hit_test_hole_offset(1), c_float) + &
+                 real(ctx%windows(w)%hit_test_hole_size(1), c_float) .and. &
+             y < ctx%windows(w)%pos(2) + real(ctx%windows(w)%hit_test_hole_offset(2), c_float) + &
+                 real(ctx%windows(w)%hit_test_hole_size(2), c_float)) cycle
+      endif
       if (hovered == 0_int32) hovered = w
       if (under_moving == 0_int32) then
          if (ctx%moving_window == 0_int32) then
@@ -586,7 +602,7 @@ contains
          hr = ctx%windows(hw)%root
          call ui_start_mouse_moving_window(ctx, hw)
          if (iand(ctx%windows(hw)%bg_click_flags, BG_CLICK_MOVE) == 0_int32) then
-            if (iand(ctx%windows(hr)%flags, ImGuiWindowFlags_NoTitleBar) == 0_int32) then
+            if (iand(ctx%windows(hr)%flags, ImGuiWindowFlags_NoTitleBar) == 0_int32 .or. ctx%windows(hr)%dock_is_active) then
                tb = ui_title_bar_rect(ctx%windows(hr))
                if (.not. rect_contains(tb, ctx%io%mouse_clicked_pos(1, 0), ctx%io%mouse_clicked_pos(2, 0))) &
                   ctx%moving_window = 0_int32
@@ -787,6 +803,7 @@ contains
 
    ctx%nw_has = ior(ctx%nw_has, UI_NWD_HAS_POS)
    ctx%nw_pos = [x, y]
+   ctx%nw_pos_undock = .true. ! a docked window moved by the program undocks (P24)
    ctx%nw_pivot = 0.0_c_float
    if (present(pivot_x)) ctx%nw_pivot(1) = pivot_x
    if (present(pivot_y)) ctx%nw_pivot(2) = pivot_y
@@ -2112,6 +2129,7 @@ contains
    win%set_pos_allow = ior(ImGuiCond_Always, CONDS_ONCE)
    win%set_size_allow = win%set_pos_allow
    win%set_collapsed_allow = win%set_pos_allow
+   win%set_dock_allow = win%set_pos_allow ! P24
    endassociate
    call apply_window_settings(ctx, w, s)
    if (iand(flags, ImGuiWindowFlags_NoBringToFrontOnFocus) /= 0_int32) then
@@ -2141,6 +2159,8 @@ contains
          win%auto_fit_frames_y = 0_int32
       endif
       win%collapsed = ctx%settings_collapsed(s)
+      win%dock_id = ctx%settings_dock_id(s) ! P24
+      win%dock_order = ctx%settings_dock_order(s)
       call ui_set_window_condition_allow_flags(win, ImGuiCond_FirstUseEver, .false.)
    endif
    win%cursor_start_pos = win%pos
@@ -2228,6 +2248,10 @@ contains
    integer(int32)  :: pr              !< Level of the popup begun (1-based).
    logical         :: after_hidden    !< Appearing after a frame hidden to measure its size.
    type(ui_popup_data) :: pd          !< The popup begun.
+   logical         :: was_appearing   !< Appearing last frame (P24).
+   logical         :: dock_node_was_visible !< Its dock node was shown last frame (P24).
+   logical         :: dock_tab_was_visible  !< Its tab was selected last frame (P24).
+   logical         :: docked          !< DockIsActive (P24).
 
    fl = 0_int32
    if (present(flags)) fl = flags
@@ -2247,6 +2271,7 @@ contains
       if (ctx%windows(w)%popup_id /= ctx%open_popups(pr)%popup_id .or. ctx%open_popups(pr)%window /= w) &
          just_activated = .true.
    endif
+   was_appearing = ctx%windows(w)%appearing
    if (first_begin) then
       call ui_update_window_in_focus_order_list(ctx, w, just_created, fl)
       associate(win => ctx%windows(w))
@@ -2265,8 +2290,36 @@ contains
    else
       fl = ctx%windows(w)%flags
    endif
+   ! docking (P24, figure_ui_dock): the next window's dock node; the window docked (BeginDocked: its flags, its node's
+   ! position and size as the next window's)
+   ctx%dock_close_request = .false.
+   if (iand(ctx%nw_has, UI_NWD_HAS_DOCK) /= 0_int32 .and. associated(ctx%dock_hook)) &
+      call ctx%dock_hook(ctx, UI_DOCK_EV_SET_WINDOW_DOCK, w)
+   if (first_begin) then
+      dock_node_was_visible = ctx%windows(w)%dock_node_is_visible
+      dock_tab_was_visible = ctx%windows(w)%dock_tab_is_visible
+      ctx%windows(w)%dock_is_active = .false.
+      ctx%windows(w)%dock_node_is_visible = .false.
+      ctx%windows(w)%dock_tab_is_visible = .false.
+      if ((ctx%windows(w)%dock_id /= 0_int32 .or. ctx%windows(w)%dock_node /= 0_int32) .and. associated(ctx%dock_hook)) then
+         call ctx%dock_hook(ctx, UI_DOCK_EV_BEGIN_DOCKED, w)
+         fl = ctx%windows(w)%flags
+         if (ctx%windows(w)%dock_is_active) ctx%nw_has = iand(ctx%nw_has, not(UI_NWD_HAS_SIZE_CONSTRAINT))
+         if (ctx%windows(w)%dock_tab_is_visible .and. .not. dock_tab_was_visible .and. dock_node_was_visible .and. &
+             .not. ctx%windows(w)%appearing .and. .not. was_appearing) then
+            ctx%windows(w)%appearing = .true.
+            call ui_set_window_condition_allow_flags(ctx%windows(w), ImGuiCond_Appearing, .true.)
+         endif
+      endif
+      if (ctx%dock_close_request .and. present(p_open)) p_open = .false.
+   endif
+   docked = ctx%windows(w)%dock_is_active
    parent_in_stack = 0_int32
    if (ctx%n_stack > 0_int32) parent_in_stack = ctx%stack(ctx%n_stack)
+   if (docked) then
+      if (ctx%dock%nodes(ctx%windows(w)%dock_node)%host_window > 0_int32) &
+         parent_in_stack = ctx%dock%nodes(ctx%windows(w)%dock_node)%host_window
+   endif
    if (first_begin) then
       parent = 0_int32
       if (iand(fl, ior(ior(ImGuiWindowFlags_ChildWindow, ImGuiWindowFlags_Popup), ImGuiWindowFlags_Tooltip)) /= 0_int32) &
@@ -2362,6 +2415,10 @@ contains
       call ids_reset(win%ids, win%id)
       win%n_clip = 0_int32
       call ui_dl_reset(win%draw_list, ctx%draw_shared)
+      if (iand(fl, ImGuiWindowFlags_DockNodeHost) /= 0_int32) then ! backgrounds on channel 0, drawn later (P24)
+         call ui_dl_channels_split(win%draw_list, 2_int32)
+         call ui_dl_channels_set_current(win%draw_list, 1_int32)
+      endif
       win%dl_window = w
       win%current_table = 0_int32 ! DC.CurrentTableIdx (P21)
       if (just_activated .and. .not. just_created .and. win%name /= name) win%name = name
@@ -2391,7 +2448,7 @@ contains
       ctx%current_window = w
       fl = ctx%windows(w)%flags
       associate(win => ctx%windows(w), st => ctx%style)
-      if (is_child) then
+      if (is_child .and. .not. docked) then
          win%window_border_size = st%child_border_size
       elseif (iand(fl, ior(ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip)) /= 0_int32 .and. &
               iand(fl, ImGuiWindowFlags_Modal) == 0_int32) then
@@ -2400,7 +2457,7 @@ contains
          win%window_border_size = st%window_border_size
       endif
       win%window_padding = st%window_padding
-      if (is_child .and. iand(fl, ImGuiWindowFlags_Popup) == 0_int32 .and. &
+      if (is_child .and. .not. docked .and. iand(fl, ImGuiWindowFlags_Popup) == 0_int32 .and. &
           iand(win%child_flags, ImGuiChildFlags_AlwaysUseWindowPadding) == 0_int32 .and. &
           win%window_border_size == 0.0_c_float) &
          win%window_padding = [0.0_c_float, merge(st%window_padding(2), 0.0_c_float, iand(fl, ImGuiWindowFlags_MenuBar) /= 0_int32)]
@@ -2418,7 +2475,8 @@ contains
       if (size_x_set .and. ctx%windows(w)%content_size_explicit(1) /= 0.0_c_float) cur_x = .true.
       if (size_y_set .and. ctx%windows(w)%content_size_explicit(2) /= 0.0_c_float) cur_y = .true.
       ! collapse by a double click on the title bar
-      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32 .and. iand(fl, ImGuiWindowFlags_NoCollapse) == 0_int32) then
+      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32 .and. iand(fl, ImGuiWindowFlags_NoCollapse) == 0_int32 .and. &
+          .not. docked) then
          tb = ui_title_bar_rect(ctx%windows(w))
          if (ctx%hovered_window == w .and. ctx%hovered_id == 0_int32 .and. ctx%hovered_id_previous_frame == 0_int32 .and. &
              ctx%active_id == 0_int32) then
@@ -2534,7 +2592,7 @@ contains
          endif
       endif
       win%pos = im_trunc(win%pos)
-      if (is_child) then
+      if (is_child .and. .not. docked) then
          win%window_rounding = ctx%style%child_rounding
       elseif (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32 .and. iand(fl, ImGuiWindowFlags_Modal) == 0_int32) then
          win%window_rounding = ctx%style%popup_rounding
@@ -2545,12 +2603,12 @@ contains
       if (just_activated .and. iand(fl, ImGuiWindowFlags_NoFocusOnAppearing) == 0_int32) then
          if (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32) then
             want_focus = .true.
-         elseif (.not. is_child .and. iand(fl, ImGuiWindowFlags_Tooltip) == 0_int32) then
+         elseif ((docked .or. .not. is_child) .and. iand(fl, ImGuiWindowFlags_Tooltip) == 0_int32) then
             want_focus = .true.
          endif
       endif
       endassociate
-      handle_borders = .true.
+      handle_borders = ctx%windows(w)%dock_node_as_host /= 0_int32 .or. .not. docked
       if (is_child) then
          if (ctx%windows(parent)%skip_items) handle_borders = .false.
       endif
@@ -2612,6 +2670,7 @@ contains
       endif
       tb = ui_title_bar_rect(win)
       win%outer_rect_clipped = ui_window_rect(win)
+      if (docked) win%outer_rect_clipped(2) = win%outer_rect_clipped(2) + win%title_bar_height
       call rect_clip_with(win%outer_rect_clipped, host)
       win%inner_rect(1) = win%pos(1) + win%deco_outer_x1
       win%inner_rect(2) = win%pos(2) + win%deco_outer_y1
@@ -2658,10 +2717,15 @@ contains
       highlight = want_focus
       hw = ctx%nav_window ! the window to highlight: Ctrl+Tab's target, else the focused one (P23)
       if (ctx%nav_windowing_target > 0_int32) hw = ctx%nav_windowing_target
-      if (hw > 0_int32) highlight = highlight .or. ctx%windows(w)%root_title_bar == ctx%windows(hw)%root_title_bar
+      if (hw > 0_int32) then
+         highlight = highlight .or. ctx%windows(w)%root_title_bar == ctx%windows(hw)%root_title_bar
+         if (ctx%windows(w)%dock_node /= 0_int32) & ! P24
+            highlight = highlight .or. ctx%windows(w)%dock_node == ctx%windows(hw)%dock_node
+      endif
       grip_draw = im_trunc(im_max(ctx%font_size * 1.10_c_float, &
                                   ctx%windows(w)%window_rounding + 1.0_c_float + ctx%font_size * 0.2_c_float))
-      call render_window_decorations(ctx, w, tb, highlight, handle_borders, grip_count, grip_col, grip_draw)
+      if (.not. docked .or. ctx%windows(w)%dock_tab_is_visible) & ! a docked window's tab not selected: not drawn (P24)
+         call render_window_decorations(ctx, w, tb, highlight, handle_borders, grip_count, grip_col, grip_draw)
       ctx%windows(w)%dl_window = w
       ! rects affected by scrolling, the layout's state
       associate(win => ctx%windows(w), st => ctx%style)
@@ -2726,7 +2790,7 @@ contains
       win%layout_type = UI_LAYOUT_VERTICAL
       win%parent_layout_type = UI_LAYOUT_VERTICAL
       if (parent > 0_int32) win%parent_layout_type = ctx%windows(parent)%layout_type
-      if (is_child) then
+      if (is_child .and. .not. docked) then
          resizable = win%size(1) > 0.0_c_float .and. &
                      iand(win%child_flags, ior(ImGuiChildFlags_AutoResizeX, ImGuiChildFlags_AlwaysAutoResize)) == 0_int32
       else
@@ -2753,9 +2817,12 @@ contains
       if (want_focus) call ui_focus_window(ctx, w, UI_FOCUS_UNLESS_BELOW_MODAL)
       if (want_focus .and. w == ctx%nav_window) call ui_nav_init_window(ctx, w, .false.)
       ! title bar: the collapse and close buttons
-      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32) &
+      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32 .and. .not. docked) &
          call title_bar_contents(ctx, w, tb(1) + ctx%windows(w)%window_border_size, tb(2), &
                                  tb(3) - ctx%windows(w)%window_border_size, tb(4), name, p_open)
+      ctx%windows(w)%hit_test_hole_size = 0_int32 ! P24
+      ! docking (P24): the window moved is a drag and drop source, a window a target
+      if (ctx%config_docking_enable .and. associated(ctx%dock_hook)) call ctx%dock_hook(ctx, UI_DOCK_EV_SOURCE_TARGET, w)
       associate(win => ctx%windows(w))
       if (is_child) then
          win%bg_click_flags = ctx%windows(parent)%bg_click_flags
@@ -2776,12 +2843,21 @@ contains
                                  ctx%windows(w)%window_item_status_flags, tb)
    endif
    associate(win => ctx%windows(w))
-   call push_clip(win, win%inner_clip_rect(1), win%inner_clip_rect(2), win%inner_clip_rect(3), win%inner_clip_rect(4), .true.)
+   if (iand(win%flags, ImGuiWindowFlags_DockNodeHost) == 0_int32) & ! P24
+      call push_clip(win, win%inner_clip_rect(1), win%inner_clip_rect(2), win%inner_clip_rect(3), win%inner_clip_rect(4), &
+                     .true.)
    win%write_accessed = .false.
    win%begin_count = win%begin_count + 1_int32
    endassociate
    if (first_begin) then
       associate(win => ctx%windows(w))
+      if (win%dock_is_active .and. .not. win%dock_tab_is_visible) then ! P24: selected next frame, or hidden
+         if (win%last_frame_just_focused == ctx%frame_count) then
+            win%hidden_frames_cannot_skip = 1_int32
+         else
+            win%hidden_frames_can_skip = 1_int32
+         endif
+      endif
       if (iand(fl, ImGuiWindowFlags_ChildWindow) /= 0_int32 .and. iand(fl, ImGuiWindowFlags_ChildMenu) == 0_int32) then
          if (win%outer_rect_clipped(1) >= win%outer_rect_clipped(3) .or. &
              win%outer_rect_clipped(2) >= win%outer_rect_clipped(4)) then
@@ -2843,6 +2919,9 @@ contains
    integer(int32)     :: fl            !< Window flags.
    integer(int32)     :: lw            !< Window drawn into.
    integer(int32)     :: n             !< Grip.
+   logical            :: docked        !< DockIsActive (P24).
+   integer(int32)     :: host          !< Its dock node's host window (P24).
+   real(c_float)      :: bg(4)         !< A docked window's background rect (P24).
 
    fl = ctx%windows(w)%flags
    lw = ctx%windows(w)%dl_window
@@ -2862,11 +2941,12 @@ contains
       ctx%style%frame_border_size = backup
    else
       wr = ui_window_rect(ctx%windows(w))
+      docked = ctx%windows(w)%dock_is_active
       ! background
       if (iand(fl, ImGuiWindowFlags_NoBackground) == 0_int32) then
          if (iand(fl, ior(ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_Popup)) /= 0_int32) then
             col = ui_color_u32(ctx, ImGuiCol_PopupBg)
-         elseif (iand(fl, ImGuiWindowFlags_ChildWindow) /= 0_int32) then
+         elseif (iand(fl, ImGuiWindowFlags_ChildWindow) /= 0_int32 .and. .not. docked) then
             col = ui_color_u32(ctx, ImGuiCol_ChildBg)
          else
             col = ui_color_u32(ctx, ImGuiCol_WindowBg)
@@ -2876,14 +2956,27 @@ contains
             col = ior(iand(col, int(z'00FFFFFF', c_int32_t)), &
                       to_u32(ishft(int(int(im_saturate(alpha) * 255.0_c_float + 0.5_c_float, int32), int64), 24)))
          endif
+         ! a docked window's background goes into its host's list, behind the decorations (P24)
+         if (docked) ctx%dock%nodes(ctx%windows(w)%dock_node)%last_bg_color = col
+         if (iand(fl, ImGuiWindowFlags_DockNodeHost) /= 0_int32) col = 0_c_int32_t
          if (iand(int(col, int64), 4278190080_int64) /= 0_int64) then
-            rf = merge(ImDrawFlags_RoundAll, ImDrawFlags_RoundBottom, iand(fl, ImGuiWindowFlags_NoTitleBar) /= 0_int32)
-            call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, wr(1), wr(2) + ctx%windows(w)%title_bar_height, &
-                                       wr(3), wr(4), col, rounding, rf)
+            if (docked) then
+               host = ctx%dock%nodes(ctx%windows(w)%dock_node)%host_window
+               bg = [wr(1), wr(2) + ctx%windows(w)%title_bar_height, wr(3), wr(4)]
+               rf = ui_calc_rounding_flags_for_rect_in_rect(bg, ui_window_rect(ctx%windows(host)), 0.0_c_float)
+               call ui_dl_channels_set_current(ctx%windows(host)%draw_list, 0_int32)
+               call ui_dl_add_rect_filled(ctx%windows(host)%draw_list, bg(1), bg(2), bg(3), bg(4), col, rounding, rf)
+               call ui_dl_channels_set_current(ctx%windows(host)%draw_list, 1_int32)
+            else
+               rf = merge(ImDrawFlags_RoundAll, ImDrawFlags_RoundBottom, iand(fl, ImGuiWindowFlags_NoTitleBar) /= 0_int32)
+               call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, wr(1), wr(2) + ctx%windows(w)%title_bar_height, &
+                                          wr(3), wr(4), col, rounding, rf)
+            endif
          endif
       endif
+      if (docked) ctx%dock%nodes(ctx%windows(w)%dock_node)%is_bg_drawn_this_frame = .true.
       ! title bar
-      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32) then
+      if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32 .and. .not. docked) then
          col = ui_color_u32(ctx, merge(ImGuiCol_TitleBgActive, ImGuiCol_TitleBg, highlight))
          call ui_dl_add_rect_filled(ctx%windows(lw)%draw_list, tb(1), tb(2), tb(3), tb(4), col, rounding, ImDrawFlags_RoundTop)
       endif
@@ -2901,6 +2994,8 @@ contains
                                   ctx%style%frame_border_size, ImDrawFlags_StrokeCenterBiased)
          endif
       endif
+      ! a docked window's hidden tab bar: the triangle that shows it again; dragged, it pulls the window out (P24)
+      if (docked) call unhide_triangle(ctx, w)
       ! scrollbars
       if (ctx%windows(w)%scrollbar_x) call scrollbar(ctx, w, 1_int32)
       if (ctx%windows(w)%scrollbar_y) call scrollbar(ctx, w, 2_int32)
@@ -2936,6 +3031,46 @@ contains
    ctx%windows(w)%nav_layer_current = UI_LAYER_MAIN
    endsubroutine render_window_decorations
 
+   subroutine unhide_triangle(ctx, w)
+   !< `RenderWindowDecorations`' "Unhide tab bar": a docked window whose node's tab bar is hidden (not `NoTabBar`) has
+   !< a small triangle at the node's corner; clicked, the tab bar shows again; dragged, the window is pulled out
+   !< (figure_ui_dock's `StartMouseMovingWindowOrNode`, through `ctx%dock_hook`).
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   integer(int32),   intent(in)    :: w    !< Window (docked, the current one).
+   integer(int32)                  :: n    !< Its node.
+   integer(int32)                  :: id   !< The triangle's ID.
+   integer(int32)                  :: lw   !< Window drawn into.
+   integer(c_int32_t)              :: col  !< Colour.
+   real(c_float)                   :: sz_draw, sz_hit, p(2), r(4) !< Geometry.
+   logical                         :: hovered, held, pressed !< Button state.
+
+   n = ctx%windows(w)%dock_node
+   if (n == 0_int32) return
+   if (iand(ctx%dock%nodes(n)%merged_flags, UI_DNF_HIDDEN_TAB_BAR) == 0_int32 .or. &
+       iand(ctx%dock%nodes(n)%merged_flags, UI_DNF_NO_TAB_BAR) /= 0_int32) return
+   sz_draw = im_trunc(ctx%font_size * 0.70_c_float)
+   sz_hit = im_trunc(ctx%font_size * 0.55_c_float)
+   p = ctx%dock%nodes(n)%pos
+   r = [p(1), p(2), p(1) + sz_hit, p(2) + sz_hit]
+   id = ui_window_get_id(ctx%windows(w), '#UNHIDE')
+   call ui_keep_alive_id(ctx, id)
+   pressed = ui_button_behavior(ctx, r, id, hovered, held, ImGuiButtonFlags_FlattenChildren)
+   if (pressed) then
+      ctx%dock%nodes(n)%want_hidden_tab_bar_toggle = .true.
+   elseif (held .and. ui_is_mouse_dragging(ctx, 0_int32) .and. associated(ctx%dock_hook)) then
+      call ctx%dock_hook(ctx, UI_DOCK_EV_UNHIDE_DRAG, w)
+   endif
+   if ((held .and. hovered) .or. (ctx%dock%nodes(n)%is_focused .and. .not. hovered)) then
+      col = ui_color_u32(ctx, ImGuiCol_ButtonActive)
+   elseif (hovered) then
+      col = ui_color_u32(ctx, ImGuiCol_ButtonHovered)
+   else
+      col = ui_color_u32(ctx, ImGuiCol_Button)
+   endif
+   lw = ctx%windows(w)%dl_window
+   call ui_dl_add_triangle_filled(ctx%windows(lw)%draw_list, p(1), p(2), p(1) + sz_draw, p(2), p(1), p(2) + sz_draw, col)
+   endsubroutine unhide_triangle
+
    subroutine render_window_outer_borders(ctx, w)
    !< `RenderWindowOuterBorders(window)`: the border (or a resizable child's resizable sides), the border hovered or
    !< held for resizing (thicker, highlighted), the line under the title bar.
@@ -2970,7 +3105,8 @@ contains
       endif
       call outer_single_border(ctx, w, n, col_r, im_max(2.0_c_float, ctx%windows(w)%window_border_size))
    endif
-   if (ctx%style%frame_border_size > 0.0_c_float .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoTitleBar) == 0_int32) then
+   if (ctx%style%frame_border_size > 0.0_c_float .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoTitleBar) == 0_int32 &
+       .and. .not. ctx%windows(w)%dock_is_active) then
       y = ctx%windows(w)%pos(2) + ctx%windows(w)%title_bar_height - 1.0_c_float
       call ui_dl_add_line_h(ctx%windows(lw)%draw_list, ctx%windows(w)%pos(1) + bs, ctx%windows(w)%pos(1) + &
                             ctx%windows(w)%size(1) - bs, y, col, ctx%style%frame_border_size, ImDrawFlags_StrokeCenterBiased)
@@ -3225,7 +3361,7 @@ contains
    if (ctx%n_stack <= 1_int32 .and. ctx%within_frame_scope_with_implicit_window) return ! End() called too many times
    if (ctx%n_stack <= 0_int32) return
    w = ctx%current_window
-   call pop_clip(ctx%windows(w))
+   if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_DockNodeHost) == 0_int32) call pop_clip(ctx%windows(w)) ! P24
    if (allocated(ctx%stack_reenable)) then ! EndDisabledOverrideReenable (P22)
       if (ctx%stack_reenable(ctx%n_stack) >= 0.0_c_float .and. ctx%windows(w)%root == w) then
          ctx%disabled_stack_size = ctx%disabled_stack_size - 1_int32
@@ -3234,6 +3370,8 @@ contains
          ctx%style%alpha = ctx%stack_reenable(ctx%n_stack)
       endif
    endif
+   if (ctx%windows(w)%dock_node /= 0_int32 .and. ctx%windows(w)%dock_tab_is_visible .and. associated(ctx%dock_hook)) &
+      call ctx%dock_hook(ctx, UI_DOCK_EV_END, w) ! P24: its contents size to its host
    ctx%last_item_id = ctx%stack_item(1, ctx%n_stack)
    ctx%last_item_flags = ctx%stack_item(2, ctx%n_stack)
    ctx%last_item_status = ctx%stack_item(3, ctx%n_stack)
@@ -3675,6 +3813,16 @@ contains
       allocate(ctx%settings_collapsed(SETTINGS_FIRST), ctx%settings_is_child(SETTINGS_FIRST))
       allocate(ctx%settings_want_apply(SETTINGS_FIRST))
    endif
+   if (.not. allocated(ctx%settings_dock_id)) then ! P24
+      allocate(ctx%settings_dock_id(size(ctx%settings_id)), ctx%settings_dock_order(size(ctx%settings_id)))
+   elseif (size(ctx%settings_dock_id) < size(ctx%settings_id)) then
+      allocate(gi(size(ctx%settings_id)))
+      gi(1:ctx%n_settings) = ctx%settings_dock_id(1:ctx%n_settings)
+      call move_alloc(gi, ctx%settings_dock_id)
+      allocate(gi(size(ctx%settings_id)))
+      gi(1:ctx%n_settings) = ctx%settings_dock_order(1:ctx%n_settings)
+      call move_alloc(gi, ctx%settings_dock_order)
+   endif
    if (ctx%n_settings >= size(ctx%settings_id, kind=int32)) then
       cap = 2_int32 * size(ctx%settings_id, kind=int32)
       allocate(character(len=NAME_LEN) :: gn(cap))
@@ -3698,6 +3846,12 @@ contains
       allocate(gl(cap))
       gl(1:ctx%n_settings) = ctx%settings_want_apply(1:ctx%n_settings)
       call move_alloc(gl, ctx%settings_want_apply)
+      allocate(gi(cap)) ! P24
+      gi(1:ctx%n_settings) = ctx%settings_dock_id(1:ctx%n_settings)
+      call move_alloc(gi, ctx%settings_dock_id)
+      allocate(gi(cap))
+      gi(1:ctx%n_settings) = ctx%settings_dock_order(1:ctx%n_settings)
+      call move_alloc(gi, ctx%settings_dock_order)
    endif
    ctx%n_settings = ctx%n_settings + 1_int32
    s = ctx%n_settings
@@ -3710,7 +3864,35 @@ contains
    ctx%settings_collapsed(s) = .false.
    ctx%settings_is_child(s) = .false.
    ctx%settings_want_apply(s) = .false.
+   ctx%settings_dock_id(s) = 0_int32 ! P24
+   ctx%settings_dock_order(s) = -1_int32
    endfunction new_settings
+
+   pure function ui_find_window_settings(ctx, id) result(s)
+   !< `FindWindowSettingsByID(id)` (0: none; P24, figure_ui_dock).
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: id  !< Window ID.
+   integer(int32)               :: s   !< Entry.
+
+   s = find_settings(ctx, id)
+   endfunction ui_find_window_settings
+
+   function ui_create_window_settings(ctx, name) result(s)
+   !< `CreateNewWindowSettings(name)` (P24, figure_ui_dock: `DockBuilderDockWindow` of a window not created yet).
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   character(len=*), intent(in)    :: name !< Window name.
+   integer(int32)                  :: s    !< Entry.
+
+   s = new_settings(ctx, name)
+   endfunction ui_create_window_settings
+
+   subroutine ui_render_window_outer_borders(ctx, w)
+   !< `RenderWindowOuterBorders(window)` (P24, figure_ui_dock: a dock node's host window).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: w   !< Window.
+
+   call render_window_outer_borders(ctx, w)
+   endsubroutine ui_render_window_outer_borders
 
    pure function short_trunc(v) result(i)
    !< `(short)v`: a float truncated to a 16-bit integer (wrapped as two's complement; beyond the 32-bit range, clamped
@@ -3756,6 +3938,8 @@ contains
       endif
       ctx%settings_collapsed(s) = ctx%windows(w)%collapsed
       ctx%settings_is_child(s) = ctx%windows(w)%root /= w
+      ctx%settings_dock_id(s) = ctx%windows(w)%dock_id ! P24
+      ctx%settings_dock_order(s) = ctx%windows(w)%dock_order
    enddo
    endsubroutine ui_settings_gather
 
@@ -3775,6 +3959,8 @@ contains
    ctx%settings_collapsed(s) = .false.
    ctx%settings_is_child(s) = .false.
    ctx%settings_want_apply(s) = .true.
+   ctx%settings_dock_id(s) = 0_int32 ! P24
+   ctx%settings_dock_order(s) = -1_int32
    endfunction ui_settings_open
 
    subroutine ui_settings_apply_all(ctx)
@@ -3820,6 +4006,15 @@ contains
             text = text // trim(line) // new_line('a')
          endif
          text = text // 'Collapsed=' // merge('1', '0', ctx%settings_collapsed(s)) // new_line('a')
+         if (ctx%settings_dock_id(s) /= 0_int32) then ! P24
+            if (ctx%settings_dock_order(s) == -1_int32) then
+               write(line, '(A,Z8.8)') 'DockId=0x', iand(int(ctx%settings_dock_id(s), int64), 4294967295_int64)
+            else
+               write(line, '(A,Z8.8,A,I0)') 'DockId=0x', iand(int(ctx%settings_dock_id(s), int64), 4294967295_int64), ',', &
+                                          ctx%settings_dock_order(s)
+            endif
+            text = text // trim(line) // new_line('a')
+         endif
       endif
       text = text // new_line('a')
    enddo

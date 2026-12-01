@@ -53,6 +53,15 @@ module figure_ui_settings
 !<   1), `sort_order` (-1: none) and `sort_direction` (`ImGuiSortDirection`). Read, an entry is created or recycled as
 !<   Dear ImGui's `TableSettingsHandler_ReadOpen` does and every table reloads its settings at its next Begin
 !<   (`ApplyAll`); a key with a count of values other than `columns` is ignored.
+!< - `[dock.XXXXXXXX]`, one per dock node (P24, K2's tiling tree: figure_ui_dock's `ui_dock_settings_*`), the trees'
+!<   roots in the order of their IDs, each tree depth first (a parent before its children): the node's ID as above;
+!<   `parent`, its parent's ID (8 hexadecimal digits, `00000000` for a root); `axis`, a split node's axis (0 x, 1 y, -1 a
+!<   leaf); `flags`, its saved `ImGuiDockNodeFlags` (`DockSpace`, `CentralNode`, `NoTabBar`, `HiddenTabBar`, ...);
+!<   `selected`, a leaf's selected tab (a window's `TabId`, 8 hexadecimal digits); `pos`, `size`, `size_ref` as the
+!<   windows' (two values each, to the bit). A window section docked has `dock_id` (its node's ID, 8 hexadecimal
+!<   digits) and `dock_order` (its tab's order, -1: none). Read, the nodes are rebuilt (the windows that exist undocked
+!<   and docked again where their `dock_id`s name: Dear ImGui's `DockSettingsHandler_ApplyAll`); a node whose parent
+!<   was not read before it is a root.
 !< - Kept: every other section and every other key of a window section (FiNeR's values: trimmed, without inline
 !<   comments) are kept in the context (`ctx%settings_extra`) and written back with the next save, after the windows'
 !<   entries, so that sections of later versions or of the application survive a save; each read replaces them.
@@ -71,6 +80,9 @@ use finer, only : file_ini
 use figure_ui_context, only : ui_context
 use figure_ui_window, only : ui_settings_gather, ui_settings_open, ui_settings_apply_all
 use figure_ui_table_core, only : ui_table_settings_create, ui_table_settings_apply_all
+use figure_ui_dock_data, only : ui_dock_node_settings
+use figure_ui_dock, only : ui_dock_settings_count, ui_dock_settings_get, ui_dock_settings_clear, ui_dock_settings_add, &
+                           ui_dock_settings_apply
 
 implicit none
 private
@@ -86,6 +98,7 @@ character(len=*), parameter :: SEC_FIGURE = 'figure'          !< The format's se
 character(len=*), parameter :: KEY_FORMAT = 'format'          !< The format's key.
 character(len=*), parameter :: SEC_WINDOW = 'window.'         !< A window entry's section prefix.
 character(len=*), parameter :: SEC_TABLE = 'table.'           !< A table entry's section prefix (P21).
+character(len=*), parameter :: SEC_DOCK = 'dock.'             !< A dock node's section prefix (P24).
 character(len=*), parameter :: HEX = '0123456789ABCDEF'       !< Hexadecimal digits.
 
 contains
@@ -214,8 +227,15 @@ contains
       call fini%add(section_name=sec, option_name='size', val=v2)
       call fini%add(section_name=sec, option_name='collapsed', val=ctx%settings_collapsed(s))
       if (ctx%settings_is_child(s)) call fini%add(section_name=sec, option_name='child', val=.true.)
+      if (ctx%settings_dock_id(s) /= 0_int32) then ! P24
+         value = window_section(ctx%settings_dock_id(s))
+         value = value(len(SEC_WINDOW) + 1:)
+         call fini%add(section_name=sec, option_name='dock_id', val=value)
+         call fini%add(section_name=sec, option_name='dock_order', val=ctx%settings_dock_order(s))
+      endif
    enddo
    call build_tables(ctx, fini)
+   call build_docks(ctx, fini)
    if (.not. allocated(ctx%settings_extra)) return
    if (len(ctx%settings_extra) == 0) return
    call extra%load(source=ctx%settings_extra, error=err)
@@ -275,6 +295,7 @@ contains
    if (err /= 0_int32 .or. fmt /= UI_SETTINGS_FORMAT) return
    stat = 0_int32
    extra = ''
+   call ui_dock_settings_clear(ctx) ! P24: DockSettingsHandler_ClearAll
    do k = 1_int32, fini%sections_number()
       sec = fini%section(k)
       if (fini%index(section_name=sec) /= k) cycle ! a repeated section: read as its first occurrence
@@ -285,6 +306,8 @@ contains
          enddo
       elseif (table_id(sec, id)) then
          call read_table(ctx, fini, sec, id, kept)
+      elseif (dock_id(sec, id)) then
+         call read_dock(ctx, fini, sec, id, kept)
       elseif (window_id(sec, id)) then
          name = ''
          call fini%get_string(section_name=sec, option_name='name', val=name, error=err)
@@ -309,9 +332,18 @@ contains
          flag = .false.
          call fini%get(section_name=sec, option_name='child', val=flag, error=err)
          if (err == 0_int32) ctx%settings_is_child(s) = flag
+         name = ''
+         call fini%get_string(section_name=sec, option_name='dock_id', val=name, error=err) ! P24
+         if (err == 0_int32) then
+            if (window_id(SEC_WINDOW // trim(name), id)) ctx%settings_dock_id(s) = id
+         endif
+         fmt = -1_int32
+         call fini%get(section_name=sec, option_name='dock_order', val=fmt, error=err)
+         if (err == 0_int32) ctx%settings_dock_order(s) = fmt
          do while (fini%loop(section_name=sec, option_pairs=pairs))
             key = trim(pairs(1))
-            if (key == 'name' .or. key == 'pos' .or. key == 'size' .or. key == 'collapsed' .or. key == 'child') cycle
+            if (key == 'name' .or. key == 'pos' .or. key == 'size' .or. key == 'collapsed' .or. key == 'child' .or. &
+                key == 'dock_id' .or. key == 'dock_order') cycle
             kept = kept // key // ' = ' // trim(pairs(2)) // new_line('a')
          enddo
       else
@@ -329,7 +361,105 @@ contains
    ctx%settings_extra = extra
    call ui_settings_apply_all(ctx)
    call ui_table_settings_apply_all(ctx)
+   call ui_dock_settings_apply(ctx) ! P24: DockSettingsHandler_ApplyAll
    endsubroutine read_ini
+
+   subroutine build_docks(ctx, fini)
+   !< The dock nodes' sections (P24): the trees' roots in the order of their IDs, each tree depth first.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   type(file_ini),   intent(inout) :: fini  !< The INI.
+   type(ui_dock_node_settings)     :: rec   !< A node.
+   character(len=:), allocatable   :: sec   !< Section name.
+   character(len=:), allocatable   :: value !< A value.
+   real(c_float)                   :: v2(2) !< A pair of values.
+   integer(int32)                  :: k     !< Node.
+
+   do k = 1_int32, ui_dock_settings_count(ctx)
+      rec = ui_dock_settings_get(ctx, k)
+      value = window_section(rec%id)
+      sec = SEC_DOCK // value(len(SEC_WINDOW) + 1:)
+      value = window_section(rec%parent_id)
+      value = value(len(SEC_WINDOW) + 1:)
+      call fini%add(section_name=sec, option_name='parent', val=value)
+      call fini%add(section_name=sec, option_name='axis', val=rec%split_axis)
+      call fini%add(section_name=sec, option_name='flags', val=rec%flags)
+      value = window_section(rec%selected_tab_id)
+      value = value(len(SEC_WINDOW) + 1:)
+      call fini%add(section_name=sec, option_name='selected', val=value)
+      v2 = rec%pos
+      call fini%add(section_name=sec, option_name='pos', val=v2)
+      v2 = rec%size
+      call fini%add(section_name=sec, option_name='size', val=v2)
+      v2 = rec%size_ref
+      call fini%add(section_name=sec, option_name='size_ref', val=v2)
+   enddo
+   endsubroutine build_docks
+
+   subroutine read_dock(ctx, fini, sec, id, kept)
+   !< A dock node's section read (P24: `DockSettingsHandler_ReadLine`), its other keys kept.
+   type(ui_context),              intent(inout) :: ctx      !< Context.
+   type(file_ini),                intent(inout) :: fini     !< The INI loaded.
+   character(len=*),              intent(in)    :: sec      !< Section name.
+   integer(int32),                intent(in)    :: id       !< Node ID.
+   character(len=:), allocatable, intent(inout) :: kept     !< Kept keys of the section.
+   type(ui_dock_node_settings)                  :: rec      !< The node.
+   character(len=:), allocatable                :: pairs(:) !< A key and its value.
+   character(len=:), allocatable                :: value    !< A value.
+   character(len=:), allocatable                :: key      !< A key.
+   real(c_float)                                :: v2(2)    !< A pair of values.
+   integer(int32)                               :: i        !< A value.
+   integer(int32)                               :: err      !< FiNeR's status.
+
+   rec%id = id
+   value = ''
+   call fini%get_string(section_name=sec, option_name='parent', val=value, error=err)
+   if (err == 0_int32) then
+      if (window_id(SEC_WINDOW // trim(value), i)) rec%parent_id = i
+   endif
+   value = ''
+   call fini%get_string(section_name=sec, option_name='selected', val=value, error=err)
+   if (err == 0_int32) then
+      if (window_id(SEC_WINDOW // trim(value), i)) rec%selected_tab_id = i
+   endif
+   i = -1_int32
+   call fini%get(section_name=sec, option_name='axis', val=i, error=err)
+   if (err == 0_int32) rec%split_axis = i
+   i = 0_int32
+   call fini%get(section_name=sec, option_name='flags', val=i, error=err)
+   if (err == 0_int32) rec%flags = i
+   if (fini%count_values(section_name=sec, option_name='pos') == 2_int32) then
+      call fini%get(section_name=sec, option_name='pos', val=v2, error=err)
+      if (err == 0_int32) rec%pos = v2
+   endif
+   if (fini%count_values(section_name=sec, option_name='size') == 2_int32) then
+      call fini%get(section_name=sec, option_name='size', val=v2, error=err)
+      if (err == 0_int32) rec%size = v2
+   endif
+   if (fini%count_values(section_name=sec, option_name='size_ref') == 2_int32) then
+      call fini%get(section_name=sec, option_name='size_ref', val=v2, error=err)
+      if (err == 0_int32) rec%size_ref = v2
+   endif
+   call ui_dock_settings_add(ctx, rec)
+   do while (fini%loop(section_name=sec, option_pairs=pairs))
+      key = trim(pairs(1))
+      if (key == 'parent' .or. key == 'axis' .or. key == 'flags' .or. key == 'selected' .or. key == 'pos' .or. &
+          key == 'size' .or. key == 'size_ref') cycle
+      kept = kept // key // ' = ' // trim(pairs(2)) // new_line('a')
+   enddo
+   endsubroutine read_dock
+
+   function dock_id(sec, id) result(is_dock)
+   !< Whether a section is a dock node's (`dock.` and 8 hexadecimal digits), and its ID (P24).
+   character(len=*), intent(in)  :: sec     !< Section name.
+   integer(int32),   intent(out) :: id      !< Node ID (0 if not).
+   logical                       :: is_dock !< A dock node's section.
+
+   id = 0_int32
+   is_dock = .false.
+   if (len(sec) /= len(SEC_DOCK) + 8) return
+   if (sec(1:len(SEC_DOCK)) /= SEC_DOCK) return
+   is_dock = window_id(SEC_WINDOW // sec(len(SEC_DOCK) + 1:), id)
+   endfunction dock_id
 
    subroutine build_tables(ctx, fini)
    !< The tables' entries (not discarded) as `[table.XXXXXXXX]` sections.
