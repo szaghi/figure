@@ -18,7 +18,8 @@ module figure_ui_window
 !< `RenderWindowOuterBorders`: the border, the border being resized, the line under the title bar;
 !< `RenderWindowTitleBarContents`: the collapse button's arrow, the close button's cross, their hovered and held
 !< backgrounds, the title aligned and clipped); a child window's decorations go into its parent's list when the
-!< previous child does not overlap it, as Dear ImGui's. The keyboard's window list and the docking are not drawn.
+!< previous child does not overlap it, as Dear ImGui's. The docking is not drawn; the keyboard navigation of a frame
+!< (`NavUpdate`, `NavEndFrame`, Ctrl+Tab's window list) is figure_ui_nav_update's, a submodule of this module (P23).
 !<
 !< - The frame: `ui_new_frame(ctx, dt, want_text_input)` (the input's frame step, the font atlas' frame and the lists'
 !<   shared data, hovered and active IDs' bookkeeping, the hovered window, the window being moved, the wheel, the
@@ -40,9 +41,16 @@ module figure_ui_window
 !<   stack, appearing when its popup ID changes (recycled windows), hidden a frame while its size is measured (an
 !<   auto-resized one's sizes reset), latched where it opened, then placed by `FindBestWindowPosForPopup`
 !<   (`ui_find_best_window_pos_for_popup_ex`: the `ImGuiPopupPositionPolicy` `Default`, `ComboBox`, `Tooltip`, within
-!<   `ui_get_popup_allowed_extent_rect`; a child menu beside its parent, not in a menu bar: P22); a click outside the
+!<   `ui_get_popup_allowed_extent_rect`; a child menu beside its parent or below its parent's menu bar, a tooltip off
+!<   the mouse); a click outside the
 !<   open popups closes them, a right click those over the hovered window; `ui_calc_window_next_auto_fit_size`
 !<   (`CalcWindowNextAutoFitSize`) for the combos.
+!< - Tooltips (P22): `ui_begin_tooltip`, `ui_begin_item_tooltip`, `ui_begin_tooltip_ex` (`##Tooltip_%02d`, a drag and
+!<   drop's `##Tooltip_DragDrop_%02d`; `UI_TOOLTIP_OVERRIDE_PREVIOUS` hides the tooltip begun before), `ui_set_tooltip`,
+!<   `ui_set_item_tooltip`, `ui_begin_tooltip_hidden`, `ui_end_tooltip`; a tooltip begun in a disabled block re-enables
+!<   its items (`BeginDisabledOverrideReenable`); the frame's hover delays, the dim's ratio behind a modal, the drag and
+!<   drop's per-frame state, the elapsing of its payload and the `...` preview of a source no longer submitted; the
+!<   menus' columns (`ImGuiMenuColumns`: `ui_menu_columns_update`, `ui_menu_columns_decl`) and depth.
 !< - Settings (K8): the windows' positions, sizes and collapsed states kept in memory as Dear ImGui's `[Window]`
 !<   entries, applied to a window when it is created (`ApplyWindowSettings`) and to the windows that exist when
 !<   entries are read (`ui_settings_apply_all`), and written to / read from text in Dear ImGui's ini format
@@ -99,15 +107,25 @@ use figure_ui_context
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : ids_get_int, ids_get_str, ids_pop, ids_push_str, ids_reset
 use figure_ui_io, only : io_end_frame, io_mouse_pos_valid, io_new_frame, IO_MOUSE_BUTTONS
-use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_align_text_to_frame_padding, ui_get_frame_height
+use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_align_text_to_frame_padding, ui_get_frame_height, &
+                             ui_text_item, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT
+use figure_ui_table_core, only : ui_table_settings_write, ui_table_settings_read_open, ui_table_settings_read_line, &
+                                 ui_table_settings_apply_all
 use figure_ui_stack, only : ui_error_recovery_store_begin, ui_error_recovery_store_state, ui_error_recovery_window_state, &
                             UI_SS_WINDOWS
 use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiPopupFlags_AnyPopupLevel
+use figure_cimgui_enums, only : ImGuiCol_ModalWindowDimBg, ImGuiDragDropFlags_PayloadAutoExpire,                  &
+                                ImGuiDragDropFlags_SourceNoPreviewTooltip, ImGuiHoveredFlags_ForTooltip,           &
+                                ImGuiItemFlags_Disabled
+use figure_ui_render, only : ui_color_convert_u32
+use figure_ui_keys, only : ui_shortcut
+use figure_cimgui_enums, only : ImGuiKey_Escape, ImGuiInputFlags_RouteGlobal
 
 implicit none
 private
 public :: ui_new_frame, ui_end_frame
 public :: ui_begin, ui_end, ui_begin_child, ui_begin_child_id, ui_end_child
+public :: ui_begin_child_ex
 public :: ui_set_next_window_pos, ui_set_next_window_size, ui_set_next_window_size_constraints
 public :: ui_set_next_window_content_size, ui_set_next_window_collapsed, ui_set_next_window_focus
 public :: ui_set_next_window_bg_alpha, ui_set_next_window_scroll
@@ -117,6 +135,10 @@ public :: ui_settings_save, ui_settings_load, ui_settings_gather, ui_settings_op
 public :: ui_find_best_window_pos_for_popup_ex, ui_get_popup_allowed_extent_rect, ui_calc_window_next_auto_fit_size
 public :: UI_POPUP_POLICY_DEFAULT, UI_POPUP_POLICY_COMBO_BOX, UI_POPUP_POLICY_TOOLTIP
 public :: ui_begin_viewport_side_bar, ui_begin_main_menu_bar, ui_end_main_menu_bar, ui_begin_menu_bar, ui_end_menu_bar
+public :: ui_begin_tooltip, ui_begin_item_tooltip, ui_begin_tooltip_ex, ui_begin_tooltip_hidden, ui_end_tooltip
+public :: ui_set_tooltip, ui_set_item_tooltip, ui_is_window_in_begin_stack, ui_set_window_hidden_and_skip_items
+public :: ui_menu_columns_update, ui_menu_columns_decl, set_next_window_child_flags
+public :: UI_TOOLTIP_OVERRIDE_PREVIOUS
 
 real(c_float), parameter :: RESIZE_FEEDBACK_TIMER = 0.04_c_float !< WINDOWS_RESIZE_FROM_EDGES_FEEDBACK_TIMER.
 real(c_float), parameter :: WHEEL_LOCK_TIMER = 0.70_c_float      !< WINDOWS_MOUSE_WHEEL_SCROLL_LOCK_TIMER.
@@ -129,6 +151,23 @@ integer(int32), parameter :: NAME_LEN = 256_int32               !< Longest setti
 integer(int32), parameter :: UI_POPUP_POLICY_DEFAULT = 0_int32   !< ImGuiPopupPositionPolicy_Default.
 integer(int32), parameter :: UI_POPUP_POLICY_COMBO_BOX = 1_int32 !< ImGuiPopupPositionPolicy_ComboBox.
 integer(int32), parameter :: UI_POPUP_POLICY_TOOLTIP = 2_int32   !< ImGuiPopupPositionPolicy_Tooltip.
+integer(int32), parameter :: UI_TOOLTIP_OVERRIDE_PREVIOUS = 2_int32 !< ImGuiTooltipFlags_OverridePrevious.
+real(c_float),  parameter :: TOOLTIP_OFFSET_MOUSE(2) = [16.0_c_float, 10.0_c_float] !< TOOLTIP_DEFAULT_OFFSET_MOUSE.
+real(c_float),  parameter :: TOOLTIP_OFFSET_TOUCH(2) = [0.0_c_float, -20.0_c_float] !< TOOLTIP_DEFAULT_OFFSET_TOUCH.
+real(c_float),  parameter :: TOOLTIP_PIVOT_TOUCH(2) = [0.5_c_float, 1.0_c_float]    !< TOOLTIP_DEFAULT_PIVOT_TOUCH.
+integer(int32), parameter :: MOUSE_SOURCE_TOUCH = 1_int32        !< ImGuiMouseSource_TouchScreen.
+
+interface
+   module subroutine ui_nav_update(ctx)
+   !< `NavUpdate()`, called by `NewFrame` (figure_ui_nav, a submodule of this module: P23's keyboard navigation).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   endsubroutine ui_nav_update
+
+   module subroutine ui_nav_end_frame(ctx)
+   !< `NavEndFrame()`, called by `EndFrame` (figure_ui_nav: Ctrl+Tab's window list, the wrapping moves).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   endsubroutine ui_nav_end_frame
+endinterface
 
 contains
    ! frame
@@ -141,6 +180,8 @@ contains
    integer(int32)                         :: i               !< Counter.
    logical                                :: stationary      !< The mouse did not move.
    logical                                :: visible         !< Begin's result.
+   logical                                :: dim             !< The dim fades in.
+   integer(int32)                         :: dd_owner        !< Owner of the drag and drop's Escape.
 
    call ui_grow_windows(ctx)
    if (.not. allocated(ctx%item_flags_stack)) allocate(ctx%item_flags_stack(16))
@@ -159,18 +200,27 @@ contains
       endif
    endif
    ctx%frame_count = ctx%frame_count + 1_int32
+   ctx%tooltip_override_count = 0_int32
    ctx%windows_active_count = 0_int32
+   ctx%n_menus_id_submitted = 0_int32
    ! UpdateViewportsNewFrame: the main viewport's work area locked to the side bars of the last frame
    ctx%work_inset_min = ctx%build_work_inset_min
    ctx%work_inset_max = ctx%build_work_inset_max
    ctx%build_work_inset_min = 0.0_c_float
    ctx%build_work_inset_max = 0.0_c_float
    call ui_viewport_update_work_rect(ctx)
-   call io_new_frame(ctx%io, dt, want_text_input)
+   if (present(want_text_input)) then
+      call io_new_frame(ctx%io, dt, want_text_input)
+   else ! the context's own: a text field asked for text last frame (P20)
+      call io_new_frame(ctx%io, dt, ctx%want_text_input_next_frame == 1_int32)
+   endif
    ! the font atlas' frame, the lists' shared data (UpdateTexturesNewFrame, SetupDrawListSharedData)
    if (ctx%font > 0_int32) call atlas_new_frame(ctx%atlas)
    call ui_setup_draw_shared(ctx)
    ctx%within_frame_scope = .true.
+   ! drag and drop: the source's ID kept alive
+   if (ctx%drag_drop_active .and. ctx%dd_payload_source_id == ctx%active_id) &
+      call ui_keep_alive_id(ctx, ctx%dd_payload_source_id)
    ! hovered ID
    if (ctx%hovered_id_previous_frame == 0_int32) ctx%hovered_id_timer = 0.0_c_float
    if (ctx%hovered_id_previous_frame == 0_int32 .or. (ctx%hovered_id /= 0_int32 .and. ctx%active_id == ctx%hovered_id)) &
@@ -193,21 +243,54 @@ contains
    ctx%active_id_has_been_edited_this_frame = .false.
    ctx%active_id_is_just_activated = .false.
    if (ctx%active_id == 0_int32) ctx%active_id_using_all_keys = .false.
+   call ui_input_text_new_frame(ctx) ! text input (P20): before the deactivated item is forgotten
    if (ctx%deactivated_elapse_frame < ctx%frame_count) ctx%deactivated_id = 0_int32
    ctx%deactivated_is_alive = .false.
+   ! hover delays (P22): the item and the window the mouse rested on, the delay's timer (a short gap kept)
+   if (ctx%hover_item_delay_id /= 0_int32 .and. ctx%mouse_stationary_timer >= ctx%style%hover_stationary_delay) then
+      ctx%hover_item_unlocked_stationary_id = ctx%hover_item_delay_id
+   elseif (ctx%hover_item_delay_id == 0_int32) then
+      ctx%hover_item_unlocked_stationary_id = 0_int32
+   endif
+   if (ctx%hovered_window /= 0_int32 .and. ctx%mouse_stationary_timer >= ctx%style%hover_stationary_delay) then
+      ctx%hover_window_unlocked_stationary_id = ctx%windows(ctx%hovered_window)%id
+   elseif (ctx%hovered_window == 0_int32) then
+      ctx%hover_window_unlocked_stationary_id = 0_int32
+   endif
+   ctx%hover_item_delay_id_previous_frame = ctx%hover_item_delay_id
+   if (ctx%hover_item_delay_id /= 0_int32) then
+      ctx%hover_item_delay_timer = ctx%hover_item_delay_timer + dt
+      ctx%hover_item_delay_clear_timer = 0.0_c_float
+      ctx%hover_item_delay_id = 0_int32
+   elseif (ctx%hover_item_delay_timer > 0.0_c_float) then
+      ctx%hover_item_delay_clear_timer = ctx%hover_item_delay_clear_timer + dt
+      if (ctx%hover_item_delay_clear_timer >= im_max(0.25_c_float, dt * 2.0_c_float)) then
+         ctx%hover_item_delay_timer = 0.0_c_float
+         ctx%hover_item_delay_clear_timer = 0.0_c_float
+      endif
+   endif
    ! keyboard: the owners
    call ui_update_key_owners(ctx)
-   ! navigation: the init request's result, the last child focused
-   call ui_nav_init_request_apply_result(ctx)
-   if (ctx%nav_window > 0_int32) call nav_save_last_child(ctx, ctx%nav_window)
-   if (ctx%nav_window > 0_int32) then
-      if (ctx%windows(ctx%nav_window)%nav_last_child /= 0_int32 .and. ctx%nav_layer == UI_LAYER_MAIN) &
-         ctx%windows(ctx%nav_window)%nav_last_child = 0_int32
+   ! drag and drop (P22): the targets' acceptance of last frame kept, Escape cancelling it (P23)
+   ctx%drag_drop_accept_id_prev = ctx%drag_drop_accept_id_curr
+   ctx%drag_drop_accept_id_curr = 0_int32
+   ctx%drag_drop_accept_flags_prev = ctx%drag_drop_accept_flags_curr
+   ctx%drag_drop_accept_flags_curr = 0_int32
+   ctx%drag_drop_accept_id_curr_rect_surface = FLT_MAX
+   ctx%drag_drop_within_source = .false.
+   ctx%drag_drop_within_target = .false.
+   ctx%drag_drop_hold_just_pressed_id = 0_int32
+   if (ctx%drag_drop_active) then
+      dd_owner = ctx%active_id
+      if (dd_owner == 0_int32) dd_owner = ui_hash_str('##DragDropCancelHandler', 0_int32)
+      if (ui_shortcut(ctx, int(ImGuiKey_Escape, int32), int(ImGuiInputFlags_RouteGlobal, int32), dd_owner)) then
+         call ui_clear_active_id(ctx)
+         call ui_clear_drag_drop(ctx)
+      endif
    endif
-   if (.not. ctx%config_nav_enabled) then
-      ctx%nav_cursor_visible = .false.
-      ctx%nav_highlight_item_under_nav = .false.
-   endif
+   ctx%tooltip_previous_window = 0_int32
+   ! keyboard navigation (P23: figure_ui_nav's NavUpdate)
+   call ui_nav_update(ctx)
    ! mouse
    if (io_mouse_pos_valid(ctx%io%mouse_pos(1), ctx%io%mouse_pos(2))) ctx%mouse_last_valid_pos = ctx%io%mouse_pos
    stationary = ctx%io%mouse_delta(1) * ctx%io%mouse_delta(1) + ctx%io%mouse_delta(2) * ctx%io%mouse_delta(2) <= &
@@ -225,11 +308,18 @@ contains
       ctx%windows(i)%was_active = ctx%windows(i)%active
       ctx%windows(i)%active = .false.
       ctx%windows(i)%write_accessed = .false.
+      ctx%windows(i)%begin_count_previous_frame = ctx%windows(i)%begin_count ! P23
       ctx%windows(i)%begin_count = 0_int32
    enddo
    call update_hovered_window(ctx)
    call update_mouse_moving_window_new_frame(ctx)
-   ctx%dim_bg_ratio = im_max(ctx%dim_bg_ratio - dt * 10.0_c_float, 0.0_c_float)
+   dim = ui_get_top_most_popup_modal(ctx) /= 0_int32 ! the dim behind a modal or Ctrl+Tab's target fades in, else out
+   if (ctx%nav_windowing_target /= 0_int32) dim = dim .or. ctx%nav_windowing_highlight_alpha > 0.0_c_float
+   if (dim) then
+      ctx%dim_bg_ratio = im_min(ctx%dim_bg_ratio + dt * 6.0_c_float, 1.0_c_float)
+   else
+      ctx%dim_bg_ratio = im_max(ctx%dim_bg_ratio - dt * 10.0_c_float, 0.0_c_float)
+   endif
    ctx%mouse_cursor = ImGuiMouseCursor_Arrow
    call update_mouse_wheel(ctx)
    if (ctx%nav_window > 0_int32) then
@@ -254,6 +344,7 @@ contains
    integer(int32)                  :: i   !< Counter.
    integer(int32)                  :: n   !< Windows sorted.
    integer(int32)                  :: w   !< Window.
+   logical                         :: elapsed !< The drag and drop's payload elapsed.
 
    if (ctx%frame_count_ended == ctx%frame_count) return
    ! error recovery (ErrorRecoveryTryToRecoverState): the windows left open ended, then the fallback window's stacks
@@ -270,6 +361,7 @@ contains
       if (ctx%n_stack == ctx%stack_sizes_in_new_frame(UI_SS_WINDOWS)) &
          call ui_error_recovery_window_state(ctx, ctx%stack_sizes_in_new_frame)
    endif
+   call ui_input_text_end_frame(ctx) ! text input (P20): the IME data, the text input wanted next frame
    ctx%within_frame_scope_with_implicit_window = .false.
    w = ctx%current_window
    if (w > 0_int32) then
@@ -281,6 +373,22 @@ contains
       endif
    endif
    call ui_end(ctx)
+   call ui_nav_end_frame(ctx) ! P23: Ctrl+Tab's window list, the menus' wrapping
+   ! drag and drop (P22): the payload elapsed when delivered or when its source stopped; a source's tooltip missing
+   if (ctx%drag_drop_active) then
+      elapsed = ctx%drag_drop_source_frame_count + 1_int32 < ctx%frame_count
+      if (elapsed) elapsed = iand(ctx%drag_drop_source_flags, ImGuiDragDropFlags_PayloadAutoExpire) /= 0_int32 .or. &
+                             ctx%drag_drop_mouse_button == -1_int32
+      if (.not. elapsed .and. ctx%drag_drop_source_frame_count + 1_int32 < ctx%frame_count) &
+         elapsed = .not. ctx%io%mouse_down(ctx%drag_drop_mouse_button)
+      if (ctx%dd_payload_delivery .or. elapsed) call ui_clear_drag_drop(ctx)
+   endif
+   if (ctx%drag_drop_active .and. ctx%drag_drop_source_frame_count + 1_int32 < ctx%frame_count .and. &
+       iand(ctx%drag_drop_source_flags, ImGuiDragDropFlags_SourceNoPreviewTooltip) == 0_int32) then
+      ctx%drag_drop_within_source = .true.
+      call ui_set_tooltip(ctx, '...')
+      ctx%drag_drop_within_source = .false.
+   endif
    ctx%within_frame_scope = .false.
    ctx%frame_count_ended = ctx%frame_count
    call update_mouse_moving_window_end_frame(ctx)
@@ -1494,14 +1602,16 @@ contains
    endfunction ui_find_best_window_pos_for_popup_ex
 
    function find_best_window_pos_for_popup(ctx, w) result(pos)
-   !< `FindBestWindowPosForPopup(window)`: a child menu beside its parent menu (not in a menu bar: P22), a popup near
-   !< where it opened (the tooltips' placement is P22's).
+   !< `FindBestWindowPosForPopup(window)`: a child menu beside its parent menu (below its parent's menu bar), a popup
+   !< near where it opened, a tooltip off the mouse (the keyboard's cursor: below the focused item).
    type(ui_context), intent(inout) :: ctx        !< Context.
    integer(int32),   intent(in)    :: w          !< Popup window.
    real(c_float)                   :: pos(2)     !< Position.
    real(c_float)                   :: r_outer(4) !< Rect allowed.
    real(c_float)                   :: r_avoid(4) !< Rect avoided.
    real(c_float)                   :: overlap    !< Overlap with the parent menu.
+   real(c_float)                   :: ref(2)     !< Reference position.
+   real(c_float)                   :: sc         !< Mouse cursor scale.
    integer(int32)                  :: p          !< Parent.
 
    r_outer = ui_get_popup_allowed_extent_rect(ctx)
@@ -1509,17 +1619,283 @@ contains
    if (iand(win%flags, ImGuiWindowFlags_ChildMenu) /= 0_int32) then
       p = win%parent
       overlap = ctx%style%item_inner_spacing(1)
-      r_avoid = [ctx%windows(p)%pos(1) + overlap, -FLT_MAX, &
-                 ctx%windows(p)%pos(1) + ctx%windows(p)%size(1) - overlap - ctx%windows(p)%scrollbar_sizes(1), FLT_MAX]
+      if (ctx%windows(p)%menu_bar_appending) then
+         r_avoid = [-FLT_MAX, ctx%windows(p)%clip_rect(2), FLT_MAX, ctx%windows(p)%clip_rect(4)]
+      else
+         r_avoid = [ctx%windows(p)%pos(1) + overlap, -FLT_MAX, &
+                    ctx%windows(p)%pos(1) + ctx%windows(p)%size(1) - overlap - ctx%windows(p)%scrollbar_sizes(1), FLT_MAX]
+      endif
       pos = ui_find_best_window_pos_for_popup_ex(win%pos, win%size, win%auto_pos_last_direction, r_outer, r_avoid, &
                                                   UI_POPUP_POLICY_DEFAULT)
-   else
+   elseif (iand(win%flags, ImGuiWindowFlags_Popup) /= 0_int32) then
       r_avoid = [win%pos(1), win%pos(2), win%pos(1), win%pos(2)]
       pos = ui_find_best_window_pos_for_popup_ex(win%pos, win%size, win%auto_pos_last_direction, r_outer, r_avoid, &
                                                   UI_POPUP_POLICY_DEFAULT)
+   else ! a tooltip
+      sc = ctx%style%mouse_cursor_scale
+      ref = tooltip_ref_pos(ctx)
+      if (ctx%io%mouse_source == MOUSE_SOURCE_TOUCH .and. tooltip_ref_from_mouse(ctx)) then
+         pos = ref + TOOLTIP_OFFSET_TOUCH * sc - TOOLTIP_PIVOT_TOUCH * win%size
+         if (pos(1) >= r_outer(1) .and. pos(2) >= r_outer(2) .and. pos(1) + win%size(1) <= r_outer(3) .and. &
+             pos(2) + win%size(2) <= r_outer(4)) return
+      endif
+      pos = ref + TOOLTIP_OFFSET_MOUSE * sc
+      if (ctx%nav_cursor_visible .and. ctx%nav_highlight_item_under_nav) then ! io.ConfigNavMoveSetMousePos: false
+         r_avoid = [ref(1) - 16.0_c_float, ref(2) - 8.0_c_float, ref(1) + 16.0_c_float, ref(2) + 8.0_c_float]
+      else
+         r_avoid = [ref(1) - 16.0_c_float, ref(2) - 8.0_c_float, ref(1) + 24.0_c_float * sc, ref(2) + 24.0_c_float * sc]
+      endif
+      pos = ui_find_best_window_pos_for_popup_ex(pos, win%size, win%auto_pos_last_direction, r_outer, r_avoid, &
+                                                  UI_POPUP_POLICY_TOOLTIP)
    endif
    endassociate
    endfunction find_best_window_pos_for_popup
+
+   pure function tooltip_ref_from_mouse(ctx) result(yes)
+   !< `NavCalcPreferredRefPosSource(ImGuiWindowFlags_Tooltip) == ImGuiInputSource_Mouse`.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< The mouse is the reference.
+
+   yes = .not. ctx%nav_cursor_visible .or. .not. ctx%nav_highlight_item_under_nav .or. ctx%nav_window == 0_int32
+   endfunction tooltip_ref_from_mouse
+
+   function tooltip_ref_pos(ctx) result(p)
+   !< `NavCalcPreferredRefPos(ImGuiWindowFlags_Tooltip)`: the mouse (+ 1 in x), or below the focused item's left.
+   type(ui_context), intent(in) :: ctx  !< Context.
+   real(c_float)                :: p(2) !< Position.
+   real(c_float)                :: r(4) !< Reference rect.
+   real(c_float)                :: ns(2) !< Next scroll.
+   integer(int32)               :: w    !< Focused window.
+
+   if (tooltip_ref_from_mouse(ctx)) then
+      if (io_mouse_pos_valid(ctx%io%mouse_pos(1), ctx%io%mouse_pos(2))) then
+         p = ctx%io%mouse_pos
+      else
+         p = ctx%mouse_last_valid_pos
+      endif
+      p(1) = p(1) + 1.0_c_float
+      return
+   endif
+   w = ctx%nav_window
+   associate(win => ctx%windows(w))
+   r = win%nav_rect_rel(:, ctx%nav_layer)
+   r = [r(1) + win%cursor_start_pos(1), r(2) + win%cursor_start_pos(2), r(3) + win%cursor_start_pos(1), &
+        r(4) + win%cursor_start_pos(2)]
+   if (win%last_frame_active /= ctx%frame_count .and. (win%scroll_target(1) /= FLT_MAX .or. &
+                                                       win%scroll_target(2) /= FLT_MAX)) then
+      ns = ui_calc_next_scroll(win)
+      r = r + [win%scroll(1) - ns(1), win%scroll(2) - ns(2), win%scroll(1) - ns(1), win%scroll(2) - ns(2)]
+   endif
+   endassociate
+   p(1) = r(1) + im_min(ctx%style%frame_padding(1) * 4.0_c_float, r(3) - r(1))
+   p(2) = r(4) - im_min(ctx%style%frame_padding(2), r(4) - r(2))
+   p(1) = im_clamp(p(1), 0.0_c_float, ctx%display_size(1))
+   p(2) = im_clamp(p(2), 0.0_c_float, ctx%display_size(2))
+   p = im_trunc(p)
+   endfunction tooltip_ref_pos
+
+   ! tooltips (P22)
+
+   function ui_begin_tooltip(ctx) result(shown)
+   !< `BeginTooltip()`: a tooltip window begun at the mouse; `ui_end_tooltip` follows (always true).
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   logical                         :: shown !< Begun.
+
+   shown = ui_begin_tooltip_ex(ctx, 0_int32, 0_int32)
+   endfunction ui_begin_tooltip
+
+   function ui_begin_item_tooltip(ctx) result(shown)
+   !< `BeginItemTooltip()`: a tooltip begun when the last item is hovered for a tooltip (`IsItemHovered(ForTooltip)`:
+   !< the style's stationary and short delays); `ui_end_tooltip` only when true.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   logical                         :: shown !< Begun.
+
+   shown = .false.
+   if (.not. ui_is_item_hovered(ctx, ImGuiHoveredFlags_ForTooltip)) return
+   shown = ui_begin_tooltip_ex(ctx, 0_int32, 0_int32)
+   endfunction ui_begin_item_tooltip
+
+   function ui_begin_tooltip_ex(ctx, tooltip_flags, extra_window_flags) result(shown)
+   !< `BeginTooltipEx(tooltip_flags, extra_window_flags)`: the window `##Tooltip_%02d` (a drag and drop's:
+   !< `##Tooltip_DragDrop_%02d`, placed off the mouse, its background at 60% of the popups'); `UI_TOOLTIP_OVERRIDE_PREVIOUS`
+   !< hides the tooltip begun before this frame and begins the next one (always true).
+   type(ui_context), intent(inout) :: ctx                !< Context.
+   integer(int32),   intent(in)    :: tooltip_flags      !< ImGuiTooltipFlags.
+   integer(int32),   intent(in)    :: extra_window_flags !< ImGuiWindowFlags.
+   logical                         :: shown              !< Begun.
+   integer(int32)                  :: tf                 !< Tooltip flags.
+   integer(int32)                  :: pw                 !< The previous tooltip.
+   integer(int32)                  :: fl                 !< Window flags.
+   real(c_float)                   :: p(2)               !< Position.
+   logical                         :: dd                 !< A drag and drop's tooltip.
+   logical                         :: vis                !< Begin's result.
+   character(len=40)               :: name               !< Window name.
+
+   tf = tooltip_flags
+   dd = ctx%drag_drop_within_source .or. ctx%drag_drop_within_target
+   if (dd) then
+      if (iand(ctx%nw_has, UI_NWD_HAS_POS) == 0_int32) then
+         if (ctx%io%mouse_source == MOUSE_SOURCE_TOUCH) then
+            p = ctx%io%mouse_pos + TOOLTIP_OFFSET_TOUCH * ctx%style%mouse_cursor_scale
+            call ui_set_next_window_pos(ctx, p(1), p(2), 0_int32, TOOLTIP_PIVOT_TOUCH(1), TOOLTIP_PIVOT_TOUCH(2))
+         else
+            p = ctx%io%mouse_pos + TOOLTIP_OFFSET_MOUSE * ctx%style%mouse_cursor_scale
+            call ui_set_next_window_pos(ctx, p(1), p(2), 0_int32)
+         endif
+      endif
+      call ui_set_next_window_bg_alpha(ctx, ctx%style%colors(4, ImGuiCol_PopupBg) * 0.60_c_float)
+      tf = ior(tf, UI_TOOLTIP_OVERRIDE_PREVIOUS)
+   endif
+   pw = ctx%tooltip_previous_window
+   if (iand(tf, UI_TOOLTIP_OVERRIDE_PREVIOUS) /= 0_int32 .and. pw > 0_int32) then
+      if (ctx%windows(pw)%active .and. .not. ui_is_window_in_begin_stack(ctx, pw)) then
+         call ui_set_window_hidden_and_skip_items(ctx, pw)
+         ctx%tooltip_override_count = ctx%tooltip_override_count + 1_int32
+      endif
+   endif
+   if (dd) then
+      name = '##Tooltip_DragDrop_' // two_digits(ctx%tooltip_override_count)
+   else
+      name = '##Tooltip_' // two_digits(ctx%tooltip_override_count)
+   endif
+   fl = ior(ior(ior(ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_NoInputs), ior(ImGuiWindowFlags_NoTitleBar, &
+            ImGuiWindowFlags_NoMove)), ior(ior(ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoSavedSettings), &
+            ior(ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoDocking)))
+   vis = ui_begin(ctx, trim(name), ior(fl, extra_window_flags))
+   shown = .true.
+   endfunction ui_begin_tooltip_ex
+
+   function ui_begin_tooltip_hidden(ctx) result(shown)
+   !< `BeginTooltipHidden()`: the tooltip window `##Tooltip_Hidden`, hidden this frame (a drag and drop source's preview
+   !< when the target asked for none); `ui_end_tooltip` follows.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   logical                         :: shown !< Begin's result.
+   integer(int32)                  :: fl    !< Window flags.
+
+   fl = ior(ior(ior(ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_NoInputs), ior(ImGuiWindowFlags_NoTitleBar, &
+            ImGuiWindowFlags_NoMove)), ior(ior(ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoSavedSettings), &
+            ImGuiWindowFlags_AlwaysAutoResize))
+   shown = ui_begin(ctx, '##Tooltip_Hidden', fl)
+   call ui_set_window_hidden_and_skip_items(ctx, ctx%current_window)
+   endfunction ui_begin_tooltip_hidden
+
+   subroutine ui_end_tooltip(ctx)
+   !< `EndTooltip()`.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   call ui_end(ctx)
+   endsubroutine ui_end_tooltip
+
+   subroutine ui_set_tooltip(ctx, text)
+   !< `SetTooltip("%s", text)`: a tooltip of a text, replacing the one begun before this frame.
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   character(len=*), intent(in)    :: text !< Text.
+
+   if (.not. ui_begin_tooltip_ex(ctx, UI_TOOLTIP_OVERRIDE_PREVIOUS, 0_int32)) return
+   call ui_text_item(ctx, text, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT)
+   call ui_end_tooltip(ctx)
+   endsubroutine ui_set_tooltip
+
+   subroutine ui_set_item_tooltip(ctx, text)
+   !< `SetItemTooltip("%s", text)`: `ui_set_tooltip` when the last item is hovered for a tooltip.
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   character(len=*), intent(in)    :: text !< Text.
+
+   if (ui_is_item_hovered(ctx, ImGuiHoveredFlags_ForTooltip)) call ui_set_tooltip(ctx, text)
+   endsubroutine ui_set_item_tooltip
+
+   pure function ui_is_window_in_begin_stack(ctx, w) result(yes)
+   !< `IsWindowInBeginStack(window)`.
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: w   !< Window.
+   logical                      :: yes !< In the Begin stack.
+   integer(int32)               :: n   !< Level.
+
+   yes = .false.
+   do n = ctx%n_stack, 1_int32, -1_int32
+      if (ctx%stack(n) == w) then
+         yes = .true.
+         return
+      endif
+   enddo
+   endfunction ui_is_window_in_begin_stack
+
+   subroutine ui_set_window_hidden_and_skip_items(ctx, w)
+   !< `SetWindowHiddenAndSkipItemsForCurrentFrame(window)`.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: w   !< Window.
+
+   ctx%windows(w)%hidden = .true.
+   ctx%windows(w)%skip_items = .true.
+   ctx%windows(w)%hidden_frames_can_skip = 1_int32
+   endsubroutine ui_set_window_hidden_and_skip_items
+
+   pure function two_digits(n) result(s)
+   !< `%02d`.
+   integer(int32), intent(in) :: n !< Value (>= 0).
+   character(len=:), allocatable :: s !< Text.
+   character(len=12)          :: b !< Buffer.
+
+   if (n < 100_int32) then
+      write(b, '(I2.2)') n
+   else
+      write(b, '(I0)') n
+   endif
+   s = trim(b)
+   endfunction two_digits
+
+   ! menus' columns (P22: figure_ui_menu)
+
+   subroutine menu_columns_calc_next_total_width(win, update_offsets)
+   !< `ImGuiMenuColumns::CalcNextTotalWidth(update_offsets)`.
+   type(ui_window), intent(inout) :: win            !< Window.
+   logical,         intent(in)    :: update_offsets !< Update the columns' offsets.
+   integer(int32)                 :: offset         !< Offset (`ImU16`).
+   integer(int32)                 :: i              !< Column.
+   logical                        :: want_spacing   !< A column before is used.
+
+   offset = 0_int32
+   want_spacing = .false.
+   do i = 0_int32, 3_int32
+      if (want_spacing .and. win%menu_widths(i) > 0_int32) offset = iand(offset + win%menu_spacing, 65535_int32)
+      want_spacing = want_spacing .or. win%menu_widths(i) > 0_int32
+      if (update_offsets .and. i > 0_int32) win%menu_offsets(i) = offset
+      offset = iand(offset + win%menu_widths(i), 65535_int32)
+   enddo
+   win%menu_next_total_width = offset
+   endsubroutine menu_columns_calc_next_total_width
+
+   subroutine ui_menu_columns_update(win, spacing, reappearing)
+   !< `ImGuiMenuColumns::Update(spacing, window_reappearing)`: the offsets of last frame's widths, the widths reset.
+   type(ui_window), intent(inout) :: win         !< Window.
+   real(c_float),   intent(in)    :: spacing     !< Spacing [pixels].
+   logical,         intent(in)    :: reappearing !< The window reappears.
+
+   if (reappearing) win%menu_widths = 0_int32
+   win%menu_spacing = iand(int(spacing, int32), 65535_int32)
+   call menu_columns_calc_next_total_width(win, .true.)
+   win%menu_widths = 0_int32
+   win%menu_total_width = win%menu_next_total_width
+   win%menu_next_total_width = 0_int32
+   endsubroutine ui_menu_columns_update
+
+   function ui_menu_columns_decl(win, w_icon, w_label, w_shortcut, w_mark) result(min_w)
+   !< `ImGuiMenuColumns::DeclColumns(w_icon, w_label, w_shortcut, w_mark)`: the columns' widths grown, the width a menu
+   !< item needs.
+   type(ui_window), intent(inout) :: win        !< Window.
+   real(c_float),   intent(in)    :: w_icon     !< Icon's width.
+   real(c_float),   intent(in)    :: w_label    !< Label's width.
+   real(c_float),   intent(in)    :: w_shortcut !< Shortcut's width.
+   real(c_float),   intent(in)    :: w_mark     !< Mark's width.
+   real(c_float)                  :: min_w      !< Width.
+
+   win%menu_widths(0) = max(win%menu_widths(0), iand(int(w_icon, int32), 65535_int32))
+   win%menu_widths(1) = max(win%menu_widths(1), iand(int(w_label, int32), 65535_int32))
+   win%menu_widths(2) = max(win%menu_widths(2), iand(int(w_shortcut, int32), 65535_int32))
+   win%menu_widths(3) = max(win%menu_widths(3), iand(int(w_mark, int32), 65535_int32))
+   call menu_columns_calc_next_total_width(win, .false.)
+   min_w = real(max(win%menu_total_width, win%menu_next_total_width), c_float)
+   endfunction ui_menu_columns_decl
 
    function ui_calc_window_next_auto_fit_size(ctx, w) result(s)
    !< `CalcWindowNextAutoFitSize(window)`: the size a window would fit to with last frame's contents, after the next
@@ -1846,6 +2222,7 @@ contains
    logical         :: in_parent       !< Decorations drawn into the parent's list.
    logical         :: overlap         !< The previous child overlaps.
    logical         :: highlight       !< Title bar highlighted.
+   integer(int32)  :: hw              !< Window whose title bar is highlighted (P23).
    real(real64)    :: hx              !< Cursor start x in double.
    real(real64)    :: hy              !< Cursor start y in double.
    integer(int32)  :: pr              !< Level of the popup begun (1-based).
@@ -1905,6 +2282,7 @@ contains
    ctx%stack_item(:, ctx%n_stack) = [ctx%last_item_id, ctx%last_item_flags, ctx%last_item_status]
    ctx%stack_item_rect(:, ctx%n_stack) = ctx%last_item_rect
    call ui_error_recovery_store_begin(ctx) ! StackSizesInBegin (figure_ui_stack)
+   if (iand(fl, ImGuiWindowFlags_ChildMenu) /= 0_int32) ctx%begin_menu_depth = ctx%begin_menu_depth + 1_int32
    if (first_begin) then
       call ui_update_window_parent_and_root_links(ctx, w, fl, parent)
       ctx%windows(w)%parent_in_begin_stack = parent_in_stack
@@ -1964,6 +2342,16 @@ contains
       call ui_set_window_collapsed(ctx, w, ctx%nw_collapsed, ctx%nw_collapsed_cond)
    if (iand(ctx%nw_has, UI_NWD_HAS_FOCUS) /= 0_int32) call ui_focus_window(ctx, w)
    if (ctx%windows(w)%appearing) call ui_set_window_condition_allow_flags(ctx%windows(w), ImGuiCond_Appearing, .false.)
+   ! a tooltip (a root window) begun in a disabled block re-enables its items (BeginDisabledOverrideReenable, P22)
+   call reenable_room(ctx)
+   ctx%stack_reenable(ctx%n_stack) = -1.0_c_float
+   if (iand(fl, ImGuiWindowFlags_Tooltip) /= 0_int32 .and. iand(ctx%current_item_flags, ImGuiItemFlags_Disabled) /= 0_int32 &
+       .and. ctx%windows(w)%root == w) then
+      ctx%stack_reenable(ctx%n_stack) = ctx%style%alpha
+      ctx%style%alpha = ctx%disabled_alpha_backup
+      call ui_push_item_flag(ctx, ImGuiItemFlags_Disabled, .false.)
+      ctx%disabled_stack_size = ctx%disabled_stack_size + 1_int32
+   endif
    ctx%current_window = 0_int32
    if (first_begin) then
       is_child = iand(fl, ImGuiWindowFlags_ChildWindow) /= 0_int32
@@ -1975,6 +2363,7 @@ contains
       win%n_clip = 0_int32
       call ui_dl_reset(win%draw_list, ctx%draw_shared)
       win%dl_window = w
+      win%current_table = 0_int32 ! DC.CurrentTableIdx (P21)
       if (just_activated .and. .not. just_created .and. win%name /= name) win%name = name
       call calc_window_content_sizes(win, win%content_size, win%content_size_ideal)
       after_hidden = win%hidden_frames_cannot_skip > 0_int32
@@ -2125,6 +2514,8 @@ contains
          ctx%windows(w)%pos = find_best_window_pos_for_popup(ctx, w)
       elseif (iand(fl, ImGuiWindowFlags_Popup) /= 0_int32 .and. .not. pos_set .and. after_hidden) then
          ctx%windows(w)%pos = find_best_window_pos_for_popup(ctx, w)
+      elseif (iand(fl, ImGuiWindowFlags_Tooltip) /= 0_int32 .and. .not. pos_set .and. .not. is_child) then
+         ctx%windows(w)%pos = find_best_window_pos_for_popup(ctx, w) ! a tooltip follows the mouse
       endif
       vp = [0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2)]
       vis_pad(1) = im_max(ctx%style%display_window_padding(1), ctx%style%display_safe_area_padding(1))
@@ -2265,8 +2656,9 @@ contains
       endif
       if (in_parent) ctx%windows(w)%dl_window = ctx%windows(parent)%dl_window
       highlight = want_focus
-      if (ctx%nav_window > 0_int32) highlight = highlight .or. &
-         ctx%windows(w)%root_title_bar == ctx%windows(ctx%nav_window)%root_title_bar
+      hw = ctx%nav_window ! the window to highlight: Ctrl+Tab's target, else the focused one (P23)
+      if (ctx%nav_windowing_target > 0_int32) hw = ctx%nav_windowing_target
+      if (hw > 0_int32) highlight = highlight .or. ctx%windows(w)%root_title_bar == ctx%windows(hw)%root_title_bar
       grip_draw = im_trunc(im_max(ctx%font_size * 1.10_c_float, &
                                   ctx%windows(w)%window_rounding + 1.0_c_float + ctx%font_size * 0.2_c_float))
       call render_window_decorations(ctx, w, tb, highlight, handle_borders, grip_count, grip_col, grip_draw)
@@ -2327,6 +2719,8 @@ contains
       win%nav_layer_current = UI_LAYER_MAIN
       win%nav_layers_active_mask = win%nav_layers_active_mask_next
       win%nav_layers_active_mask_next = 0_int32
+      win%nav_is_scroll_pushable_x = .true. ! P23
+      win%nav_hide_highlight_one_frame = .false.
       win%nav_window_has_scroll_y = win%scroll_max(2) > 0.0_c_float
       win%n_child_windows = 0_int32
       win%layout_type = UI_LAYOUT_VERTICAL
@@ -2348,6 +2742,10 @@ contains
       win%text_wrap_pos = -1.0_c_float
       win%n_text_wrap_pos = 0_int32
       win%tree_depth = 0_int32
+      win%menu_bar_appending = .false.
+      call ui_menu_columns_update(win, st%item_spacing(1), just_activated)
+      if (iand(fl, ImGuiWindowFlags_Modal) /= 0_int32) &
+         win%modal_dim_bg_color = ui_color_convert_u32(st%colors(:, ImGuiCol_ModalWindowDimBg))
       if (win%auto_fit_frames_x > 0_int32) win%auto_fit_frames_x = win%auto_fit_frames_x - 1_int32
       if (win%auto_fit_frames_y > 0_int32) win%auto_fit_frames_y = win%auto_fit_frames_y - 1_int32
       endassociate
@@ -2365,6 +2763,7 @@ contains
          win%bg_click_flags = merge(0_int32, BG_CLICK_MOVE, ctx%config_windows_move_from_title_bar_only)
       endif
       endassociate
+      if (iand(fl, ImGuiWindowFlags_Tooltip) /= 0_int32) ctx%tooltip_previous_window = w
       hover_tb = ui_is_mouse_hovering_rect(ctx, tb(1), tb(2), tb(3), tb(4), .false.)
       ctx%windows(w)%window_item_status_flags = merge(UI_ISF_HOVERED_RECT, 0_int32, hover_tb)
       call ui_set_last_item_data(ctx, ctx%windows(w)%move_id, ctx%current_item_flags, &
@@ -2647,6 +3046,20 @@ contains
    endassociate
    endsubroutine push_child
 
+   subroutine reenable_room(ctx)
+   !< `stack_reenable` as large as the Begin stack.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   real(c_float), allocatable      :: g(:)  !< Grown.
+
+   if (.not. allocated(ctx%stack_reenable)) then
+      allocate(ctx%stack_reenable(size(ctx%stack)))
+   elseif (size(ctx%stack_reenable) < size(ctx%stack)) then
+      allocate(g(size(ctx%stack)))
+      g(1:size(ctx%stack_reenable)) = ctx%stack_reenable
+      call move_alloc(g, ctx%stack_reenable)
+   endif
+   endsubroutine reenable_room
+
    subroutine grow_stack(ctx)
    !< Make room in the Begin stack.
    type(ui_context), intent(inout) :: ctx      !< Context.
@@ -2813,11 +3226,20 @@ contains
    if (ctx%n_stack <= 0_int32) return
    w = ctx%current_window
    call pop_clip(ctx%windows(w))
+   if (allocated(ctx%stack_reenable)) then ! EndDisabledOverrideReenable (P22)
+      if (ctx%stack_reenable(ctx%n_stack) >= 0.0_c_float .and. ctx%windows(w)%root == w) then
+         ctx%disabled_stack_size = ctx%disabled_stack_size - 1_int32
+         if (ctx%n_item_flags > 1_int32) ctx%n_item_flags = ctx%n_item_flags - 1_int32
+         ctx%current_item_flags = ctx%item_flags_stack(ctx%n_item_flags)
+         ctx%style%alpha = ctx%stack_reenable(ctx%n_stack)
+      endif
+   endif
    ctx%last_item_id = ctx%stack_item(1, ctx%n_stack)
    ctx%last_item_flags = ctx%stack_item(2, ctx%n_stack)
    ctx%last_item_status = ctx%stack_item(3, ctx%n_stack)
    ctx%last_item_rect = ctx%stack_item_rect(:, ctx%n_stack)
    ctx%last_item_nav_rect = ctx%last_item_rect
+   if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_ChildMenu) /= 0_int32) ctx%begin_menu_depth = ctx%begin_menu_depth - 1_int32
    if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .and. ctx%n_begin_popups > 0_int32) &
       ctx%n_begin_popups = ctx%n_begin_popups - 1_int32
    ! error recovery: the stacks back to their sizes at the Begin (ErrorRecoveryTryToRecoverWindowState)
@@ -2967,9 +3389,39 @@ contains
    type(ui_context), intent(inout) :: ctx     !< Context.
    integer(int32)                  :: w       !< Window.
    real(c_float)                   :: restore(2) !< CursorMaxPos before the bar.
+   logical                         :: nav_captured !< A move of a child menu captured (P23).
+   integer(int32)                  :: ec      !< The focused menu's earliest child menu.
 
    w = ui_write_window(ctx)
    if (ctx%windows(w)%skip_items) return
+   ! P23: a Left or Right move without a result in one of the bar's menus moves among the bar's menus (next frame)
+   nav_captured = .false.
+   if (ui_nav_move_request_but_no_result_yet(ctx) .and. (ctx%nav_move_dir == ImGuiDir_Left .or. &
+                                                         ctx%nav_move_dir == ImGuiDir_Right)) then
+      if (iand(ctx%windows(ctx%nav_window)%flags, ImGuiWindowFlags_ChildMenu) /= 0_int32) then
+         nav_captured = .true.
+         ec = ctx%nav_window
+         do while (ctx%windows(ec)%parent > 0_int32)
+            if (iand(ctx%windows(ctx%windows(ec)%parent)%flags, ImGuiWindowFlags_ChildMenu) == 0_int32) exit
+            ec = ctx%windows(ec)%parent
+         enddo
+         if (ctx%windows(ec)%parent == w .and. ctx%windows(ec)%parent_layout_type == UI_LAYOUT_HORIZONTAL .and. &
+             iand(ctx%nav_move_flags, UI_NAV_MOVE_FORWARDED) == 0_int32) then
+            call ui_focus_window(ctx, w)
+            call ui_set_nav_id(ctx, ctx%windows(w)%nav_last_ids(UI_LAYER_MENU), UI_LAYER_MENU, 0_int32, &
+                               ctx%windows(w)%nav_rect_rel(:, UI_LAYER_MENU))
+            if (ctx%nav_cursor_visible) then ! hidden two frames: the intermediate focus not shown
+               ctx%nav_cursor_visible = .false.
+               ctx%nav_cursor_hide_frames = 2_int32
+            endif
+            ctx%nav_highlight_item_under_nav = .true.
+            ctx%nav_mouse_pos_dirty = .true.
+            call ui_nav_move_request_forward(ctx, ctx%nav_move_dir, ctx%nav_move_clip_dir, ctx%nav_move_flags, &
+                                             ctx%nav_move_scroll_flags)
+         endif
+      endif
+   endif
+   if (.not. nav_captured) call ui_nav_move_request_try_wrapping(ctx, w, UI_NAV_MOVE_WRAP_X)
    call ui_pop_clip_rect(ctx)
    call ui_pop_id(ctx)
    associate(win => ctx%windows(w))
@@ -3035,6 +3487,22 @@ contains
    r = 0_int32
    if (present(v)) r = v
    endfunction opt_i
+
+   function ui_begin_child_ex(ctx, name, has_name, id, size_x, size_y, child_flags, window_flags) result(visible)
+   !< `BeginChildEx(name, id, size_arg, child_flags, window_flags)`: a child window of a given name and ID (a table's
+   !< scrolling region, figure_ui_table).
+   type(ui_context), intent(inout) :: ctx          !< Context.
+   character(len=*), intent(in)    :: name         !< Name in the parent.
+   logical,          intent(in)    :: has_name     !< A name given (else the ID alone).
+   integer(int32),   intent(in)    :: id           !< Child ID.
+   real(c_float),    intent(in)    :: size_x       !< Width asked.
+   real(c_float),    intent(in)    :: size_y       !< Height asked.
+   integer(int32),   intent(in)    :: child_flags  !< ImGuiChildFlags.
+   integer(int32),   intent(in)    :: window_flags !< ImGuiWindowFlags.
+   logical                         :: visible      !< Items are to be submitted.
+
+   visible = begin_child_ex(ctx, name, has_name, id, size_x, size_y, child_flags, window_flags)
+   endfunction ui_begin_child_ex
 
    function begin_child_ex(ctx, name, has_name, id, size_x, size_y, child_flags_in, window_flags_in) result(visible)
    !< `BeginChildEx(name, id, size_arg, child_flags, window_flags)`.
@@ -3127,6 +3595,13 @@ contains
    ctx%windows(child)%child_id = id
    if (ctx%windows(child)%begin_count == 1_int32) ctx%windows(parent)%cursor_pos = ctx%windows(child)%pos
    if (ctx%active_id == ui_hash_str('##Child', id)) call ui_clear_active_id(ctx)
+   if (ctx%nav_activate_id == id .and. iand(ctx%windows(child)%child_flags, ImGuiChildFlags_NavFlattened) == 0_int32 .and. &
+       (ctx%windows(child)%nav_layers_active_mask /= 0_int32 .or. ctx%windows(child)%nav_window_has_scroll_y)) then
+      call ui_focus_window(ctx, child) ! the child entered by the keyboard (P23): its first item focused
+      call ui_nav_init_window(ctx, child, .false.)
+      call ui_set_active_id(ctx, ui_hash_str('##Child', id), child)
+      ctx%active_id_source = ctx%nav_input_source
+   endif
    endfunction begin_child_ex
 
    subroutine ui_end_child(ctx)
@@ -3151,6 +3626,10 @@ contains
       if ((ctx%windows(child)%nav_layers_active_mask /= 0_int32 .or. ctx%windows(child)%nav_window_has_scroll_y) .and. &
           .not. flattened) then
          vis = ui_item_add(ctx, bb, ctx%windows(child)%child_id)
+         call ui_render_nav_cursor(ctx, bb, ctx%windows(child)%child_id) ! P23
+         if (ctx%windows(child)%nav_layers_active_mask == 0_int32 .and. child == ctx%nav_window) & ! scroll only
+            call ui_render_nav_cursor(ctx, [bb(1) - 2.0_c_float, bb(2) - 2.0_c_float, bb(3) + 2.0_c_float, &
+                                            bb(4) + 2.0_c_float], ctx%nav_id, UI_NAV_CURSOR_COMPACT)
       else
          vis = ui_item_add(ctx, bb, ctx%windows(child)%child_id, ImGuiItemFlags_NoNav)
          if (flattened) ctx%windows(parent)%nav_layers_active_mask_next = &
@@ -3314,8 +3793,9 @@ contains
    endsubroutine ui_settings_apply_all
 
    subroutine ui_settings_save(ctx, text)
-   !< `SaveIniSettingsToMemory()`'s window part (`WindowSettingsHandler_WriteAll`): the windows' entries, gathered
-   !< from the windows without NoSavedSettings, as `[Window][name]` sections.
+   !< `SaveIniSettingsToMemory()` (`WindowSettingsHandler_WriteAll`, then `TableSettingsHandler_WriteAll`): the
+   !< windows' entries, gathered from the windows without NoSavedSettings, as `[Window][name]` sections, then the
+   !< tables' entries as `[Table]` sections (figure_ui_table_core, P21).
    type(ui_context),              intent(inout) :: ctx  !< Context.
    character(len=:), allocatable, intent(out)   :: text !< Ini text.
    character(len=64)                            :: line !< A line.
@@ -3343,19 +3823,24 @@ contains
       endif
       text = text // new_line('a')
    enddo
+   call ui_table_settings_write(ctx, text)
    endsubroutine ui_settings_save
 
    subroutine ui_settings_load(ctx, text)
-   !< `LoadIniSettingsFromMemory(text)`'s window part: read the `[Window]` sections (other sections skipped), apply
-   !< them to the windows that exist (`WindowSettingsHandler_ApplyAll`); new windows read them when created.
+   !< `LoadIniSettingsFromMemory(text)`: read the `[Window]` sections and the `[Table]` ones (P21, figure_ui_table_core;
+   !< other sections skipped), apply them to the windows that exist (`WindowSettingsHandler_ApplyAll`; new windows read
+   !< them when created) and to the tables (`TableSettingsHandler_ApplyAll`: they reload at their next Begin).
    type(ui_context), intent(inout) :: ctx   !< Context.
    character(len=*), intent(in)    :: text  !< Ini text.
    integer(int32)                  :: p     !< Line start.
    integer(int32)                  :: q     !< Line end.
    integer(int32)                  :: s     !< Entry (0: not a window section).
+   integer(int32)                  :: ts    !< Table entry (0: not a table section).
+   integer(int32)                  :: k     !< Closing bracket.
 
    p = 1_int32
    s = 0_int32
+   ts = 0_int32
    do while (p <= len(text, kind=int32))
       q = index(text(p:), new_line('a'), kind=int32)
       if (q == 0_int32) then
@@ -3363,10 +3848,24 @@ contains
       else
          q = p + q - 2_int32
       endif
-      if (q >= p) call settings_line(ctx, text(p:q), s)
+      if (q >= p) then
+         if (text(p:p) == '[') then
+            ts = 0_int32
+            if (q - p + 1_int32 > 8_int32) then
+               if (text(p:p + 7_int32) == '[Table][') then
+                  k = index(text(p:q), ']', back=.true., kind=int32)
+                  if (k > 9_int32) ts = ui_table_settings_read_open(ctx, text(p + 8_int32:p + k - 2_int32))
+               endif
+            endif
+         elseif (ts > 0_int32) then
+            call ui_table_settings_read_line(ctx, ts, text(p:q))
+         endif
+         call settings_line(ctx, text(p:q), s)
+      endif
       p = q + 2_int32
    enddo
    call ui_settings_apply_all(ctx)
+   call ui_table_settings_apply_all(ctx)
    endsubroutine ui_settings_load
 
    subroutine settings_line(ctx, line, s)

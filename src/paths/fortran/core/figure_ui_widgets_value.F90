@@ -39,18 +39,33 @@ module figure_ui_widgets_value
 !< without bounds (`ui_drag_scalar`'s optional `v_min`, `v_max` absent, Dear ImGui's `NULL`) is bounded by the data
 !< type's extremes, while the typed drags' bounds default to 0 as Dear ImGui's (no clamp unless `ClampZeroRange`).
 !<
-!< Not modelled: the text input that Ctrl+click on a slider or a drag, or a double click on a drag, opens in Dear
-!< ImGui (`TempInputScalar`, P20; not on a vertical slider nor with `NoInput`): here such a click takes the left button
-!< and keeps the value's bytes as Dear ImGui's does, then does nothing more (the widget is not activated, its value
-!< stays, it is drawn as usual: Dear ImGui's would draw the text field in its place);
-!< `io.ConfigDragClickToInputText` (false by default); the keyboard and gamepad paths (navigation activation and
-!< tweaks, the Escape key's cancel: P23); the log output (`LogSetNextTextDecoration`).
+!< The text input (P20, `TempInputText`, `TempInputScalar`): Ctrl+click on a slider or a drag, or a double click on a
+!< drag (not on a vertical slider, nor with `NoInput`), takes the left button, keeps the value's bytes and turns the
+!< widget into a text field over its frame (figure_ui_widgets_text's `InputTextEx` with `TempInput`: the widget's ID,
+!< no item of its own, the whole text selected, the context's `temp_input_id` set) holding the value printed with its
+!< format's conversion alone (`ImParseFormatTrimDecorations`; the data type's `%d`-like format without one) and blanks
+!< trimmed. The field stays while it is active (or its text was just deactivated: `TempInputIsActive`); its text is
+!< read back (`DataTypeApplyFromText`, figure_ui_scalar_format) when Enter validates it or it is deactivated (Escape
+!< reverts it: nothing changes), live only with the item flag `ImGuiItemFlags_LiveEditOnInputScalar`; a slider
+!< clamps the value read to its range with `ClampOnInput` (`AlwaysClamp`), a drag also when its bounds are in order
+!< (`TempInputIsClampEnabled`: equal ones at 0 need `ClampZeroRange`); the item is marked edited when the value's
+!< bits changed. A drag without bounds (`NULL` in Dear ImGui, the data type's extremes here) clamps a typed infinity
+!< to the largest finite value with `ClampOnInput`, where Dear ImGui's does not clamp.
+!<
+!< The keyboard's paths (P23): activated by the keyboard (`NavActivateId`: Space tweaks by the arrows, which the widget
+!< then owns; Enter, or Tab to a slider or a drag, opens its text input), released by the activation key again, Escape
+!< cancelling the edit (`ShortcutsForCancel`).
+!<
+!< Not modelled: `io.ConfigDragClickToInputText` (false by default); the gamepad; the log output
+!< (`LogSetNextTextDecoration`).
 use, intrinsic :: iso_c_binding, only : c_float, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered,     &
                                 ImGuiCol_FrameBgActive, ImGuiCol_SliderGrab, ImGuiCol_SliderGrabActive,             &
-                                ImGuiItemFlags_MixedValue, ImGuiKey_MouseLeft, ImGuiKey_MouseRight
-use figure_cimgui_core_enums, only : ImGuiItemFlags_ReadOnly, ImGuiItemFlags_Inputable
+                                ImGuiItemFlags_MixedValue, ImGuiKey_MouseLeft, ImGuiKey_MouseRight,                 &
+                                ImGuiItemFlags_AllowDuplicateId, ImGuiItemFlags_LiveEditOnInputText,                &
+                                ImGuiItemFlags_LiveEditOnInputScalar, ImGuiInputTextFlags_AutoSelectAll
+use figure_cimgui_core_enums, only : ImGuiItemFlags_ReadOnly, ImGuiItemFlags_Inputable, ImGuiItemFlags_NoMarkEdited
 use figure_ui_context
 use figure_ui_drawlist, only : ui_dl_add_rect_filled
 use figure_ui_io, only : io_mouse_pos_valid
@@ -59,9 +74,19 @@ use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_calc_item_width, u
 use figure_ui_render, only : ui_color_u32, ui_render_frame, ui_render_frame_border, ui_render_nav_cursor, &
                              ui_render_rect_filled_in_range_h, ui_render_text, ui_render_text_clipped
 use figure_ui_scalar, only : ui_drag_behavior, ui_drag_input, ui_drag_state, ui_slider_behavior, ui_slider_input, &
-                             ui_slider_state, UI_SLIDER_FLAGS_NO_INPUT, UI_SLIDER_FLAGS_READ_ONLY, UI_SLIDER_FLAGS_VERTICAL
+                             ui_slider_state, UI_SLIDER_FLAGS_NO_INPUT, UI_SLIDER_FLAGS_READ_ONLY, UI_SLIDER_FLAGS_VERTICAL, &
+                             UI_SLIDER_FLAGS_CLAMP_ON_INPUT, UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE
 use figure_ui_scalar_format, only : ui_data_type_format_string, UI_PRINT_FORMAT_S32, UI_PRINT_FORMAT_S64, &
-                                    UI_PRINT_FORMAT_FLOAT, UI_PRINT_FORMAT_DOUBLE
+                                    UI_PRINT_FORMAT_FLOAT, UI_PRINT_FORMAT_DOUBLE, UI_DATA_TYPE_S32, UI_DATA_TYPE_S64, &
+                                    UI_DATA_TYPE_FLOAT, UI_DATA_TYPE_DOUBLE, ui_parse_format_trim_decorations, &
+                                    ui_data_type_print_format, ui_data_type_format_bits, &
+                                    ui_data_type_apply_from_text_bits, ui_data_type_compare_bits, ui_data_type_clamp_bits
+use figure_ui_widgets_text, only : ui_input_text_ex, ui_input_text_state_active, UI_ITF_TEMP_INPUT, &
+                                   UI_ITF_LOCALIZE_DECIMAL_POINT
+use figure_ui_keys, only : ui_shortcut, ui_is_key_down_ex
+use figure_ui_nav, only : ui_get_nav_tweak_pressed_amount
+use figure_cimgui_enums, only : ImGuiKey_Escape, ImGuiMod_Ctrl, ImGuiMod_Shift, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, &
+                                ImGuiDir_Down
 
 implicit none
 private
@@ -124,10 +149,11 @@ endinterface ui_drag_scalar_n
 contains
    ! the widgets' common steps
 
-   subroutine item_begin(ctx, label, mode, flags, size, bits, nbytes, w, id, fb, ls, n, hovered, ok)
+   subroutine item_begin(ctx, label, mode, flags, size, bits, nbytes, w, id, fb, ls, n, hovered, ok, temp)
    !< The widget's start: its ID, label size, frame and item (`ItemSize`, `ItemAdd`), hover, and activation on a click
-   !< (a double click too on a drag): the left button owned, the value's bytes kept, the item active and focused (not
-   !< on Ctrl+click or a drag's double click, Dear ImGui's text input, P20).
+   !< (a double click too on a drag): the left button owned, the value's bytes kept, the item active and focused; or
+   !< its text input (`temp`: already active, `TempInputIsActive`, or opened by Ctrl+click or a drag's double click,
+   !< unless `NoInput` or a vertical slider).
    type(ui_context), intent(inout) :: ctx     !< Context.
    character(len=*), intent(in)    :: label   !< Label (shown up to `##`, hashed whole).
    integer(int32),   intent(in)    :: mode    !< `MODE_SLIDER`, `MODE_DRAG` or `MODE_VSLIDER`.
@@ -142,15 +168,18 @@ contains
    integer(int32),   intent(out)   :: n       !< Label shown.
    logical,          intent(out)   :: hovered !< Frame hovered.
    logical,          intent(out)   :: ok      !< The item is to be drawn.
+   logical,          intent(out)   :: temp    !< The widget is its text input this frame (`TempInputScalar`).
    real(c_float)                   :: iw      !< Item width.
    real(c_float)                   :: cp(2)   !< Cursor.
    real(c_float)                   :: tb(4)   !< Whole item.
    integer(int32)                  :: extra   !< Item flags added.
    logical                         :: clicked !< Clicked (left).
    logical                         :: dclick  !< Double-clicked (left, a drag).
-   logical                         :: temp_input !< The click opens Dear ImGui's text input (P20).
+   logical                         :: allowed !< The text input allowed.
+   logical                         :: nav     !< Activated by the keyboard (`NavActivateId`, P23).
 
    ok = .false.
+   temp = .false.
    hovered = .false.
    id = 0_int32
    n = 0_int32
@@ -181,25 +210,176 @@ contains
    endif
    ok = .true.
    hovered = ui_item_hoverable(ctx, fb, id, ctx%last_item_flags)
+   allowed = mode /= MODE_VSLIDER .and. iand(flags, UI_SLIDER_FLAGS_NO_INPUT) == 0_int32
+   if (allowed) temp = temp_input_is_active(ctx, id)
+   if (temp) return
    clicked = .false.
    if (hovered) clicked = ui_is_mouse_clicked(ctx, 0_int32, .false., id)
    dclick = .false.
    if (hovered .and. mode == MODE_DRAG) dclick = ctx%io%mouse_clicked_count(0) == 2_int32 .and. &
                                                  ui_test_key_owner(ctx, ui_key_slot(ImGuiKey_MouseLeft), id)
-   if (.not. (clicked .or. dclick)) return
-   call ui_set_key_owner(ctx, ui_key_slot(ImGuiKey_MouseLeft), id)
-   temp_input = mode /= MODE_VSLIDER .and. iand(flags, UI_SLIDER_FLAGS_NO_INPUT) == 0_int32 .and. &
-                ((clicked .and. ctx%io%key_ctrl) .or. dclick)
+   nav = ctx%nav_activate_id == id ! P23: activated by the keyboard (Enter: its text input)
+   if (.not. (clicked .or. dclick .or. nav)) return
+   if (clicked .or. dclick) call ui_set_key_owner(ctx, ui_key_slot(ImGuiKey_MouseLeft), id)
+   temp = allowed .and. ((clicked .and. ctx%io%key_ctrl) .or. dclick .or. &
+                         (nav .and. iand(ctx%nav_activate_flags, UI_ACTIVATE_PREFER_INPUT) /= 0_int32))
    if (nbytes == 4_int32) then
       ctx%active_id_value_on_activation = ior(iand(ctx%active_id_value_on_activation, HI32), bits)
    elseif (nbytes == 8_int32) then
       ctx%active_id_value_on_activation = bits
    endif
-   if (temp_input) return ! `TempInputScalar` (P20): not modelled, the click does nothing more
+   if (temp) return
    call ui_set_active_id(ctx, id, w)
    call ui_set_focus_id(ctx, id, w)
    call ui_focus_window(ctx, w)
+   if (mode == MODE_VSLIDER) then ! the arrows of its axis are the widget's (P23)
+      ctx%active_id_using_nav_dir_mask = ior(ctx%active_id_using_nav_dir_mask, &
+                                             ior(ishft(1_int32, ImGuiDir_Up), ishft(1_int32, ImGuiDir_Down)))
+   elseif (mode == MODE_DRAG) then
+      ctx%active_id_using_nav_dir_mask = ior(ishft(1_int32, ImGuiDir_Left), ishft(1_int32, ImGuiDir_Right))
+   else
+      ctx%active_id_using_nav_dir_mask = ior(ctx%active_id_using_nav_dir_mask, &
+                                             ior(ishft(1_int32, ImGuiDir_Left), ishft(1_int32, ImGuiDir_Right)))
+   endif
    endsubroutine item_begin
+
+   pure function temp_input_is_active(ctx, id) result(yes)
+   !< `TempInputIsActive(id)`: the widget is its text input (active as such, or its text just deactivated).
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: id  !< ID.
+   logical                      :: yes !< Active.
+
+   yes = (ctx%temp_input_id == id .and. ctx%active_id == id) .or. ctx%input_text_deactivated%id == id
+   endfunction temp_input_is_active
+
+   function temp_input_text(ctx, bb, id, label, buf, flags) result(changed)
+   !< `TempInputText(bb, id, label, buf, buf_size, flags)`: a text field over the widget's frame, the widget's item
+   !< (`InputTextEx` with `TempInput`: no item added), taking the active ID on its first frame.
+   type(ui_context), intent(inout) :: ctx     !< Context.
+   real(c_float),    intent(in)    :: bb(4)   !< The widget's frame.
+   integer(int32),   intent(in)    :: id      !< The widget's ID.
+   character(len=*), intent(in)    :: label   !< The widget's label.
+   character(len=*), intent(inout) :: buf     !< Text (a C buffer: to its first NUL).
+   integer(int32),   intent(in)    :: flags   !< `ImGuiInputTextFlags`.
+   logical                         :: changed !< The text was validated or applied.
+   real(c_float)                   :: back(2) !< Cursor kept.
+   integer(int32)                  :: w       !< Window.
+   logical                         :: is_active, is_deactivated !< Already the text input; its text just deactivated.
+
+   is_deactivated = ctx%input_text_deactivated%id == id
+   is_active = ctx%temp_input_id == id
+   if (.not. is_active .and. .not. is_deactivated) call ui_clear_active_id(ctx)
+   w = ctx%current_window
+   back = ctx%windows(w)%cursor_pos
+   ctx%windows(w)%cursor_pos = bb(1:2)
+   ctx%last_item_flags = ior(ctx%last_item_flags, ImGuiItemFlags_AllowDuplicateId)
+   changed = ui_input_text_ex(ctx, label, buf=buf, size_x=bb(3) - bb(1), size_y=bb(4) - bb(2), &
+                              flags=ior(ior(flags, UI_ITF_TEMP_INPUT), ImGuiInputTextFlags_AutoSelectAll))
+   call ui_keep_alive_id(ctx, id)
+   if (.not. is_active .and. .not. is_deactivated) ctx%temp_input_id = ctx%active_id
+   if (is_active .and. ctx%active_id /= id) ctx%temp_input_id = 0_int32
+   ctx%windows(w)%cursor_pos = back
+   endfunction temp_input_text
+
+   function temp_input_scalar(ctx, bb, id, label, data_type, bits, format, clamp, lo, hi) result(changed)
+   !< `TempInputScalar(bb, id, label, data_type, p_data, format, p_clamp_min, p_clamp_max)`: the value printed with its
+   !< format's conversion (`%d`-like without one) into a 32-byte text, edited in place; on Enter or deactivation read
+   !< back (`DataTypeApplyFromText`, the operators of Dear ImGui's not being read), clamped when asked (the bounds
+   !< swapped if reversed); the item marked edited when the value's bits changed.
+   type(ui_context), intent(inout) :: ctx       !< Context.
+   real(c_float),    intent(in)    :: bb(4)     !< The widget's frame.
+   integer(int32),   intent(in)    :: id        !< The widget's ID.
+   character(len=*), intent(in)    :: label     !< The widget's label.
+   integer(int32),   intent(in)    :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64),   intent(inout) :: bits      !< The value's bits.
+   character(len=*), intent(in)    :: format    !< The widget's format.
+   logical,          intent(in)    :: clamp     !< Clamped to the bounds.
+   integer(int64),   intent(in)    :: lo, hi    !< Bounds' bits.
+   logical                         :: changed   !< The value changed.
+   character(len=31)               :: data      !< `data_buf[32]`, its NUL apart.
+   character(len=32)               :: buf       !< The field's text, NUL-terminated.
+   character(len=4)                :: dflt      !< The data type's format.
+   integer(int64)                  :: backup    !< The value's bits before.
+   integer(int64)                  :: a, b      !< Bounds' bits (swapped if reversed).
+   integer(int32)                  :: first, last, n, i, j !< Format's conversion, text length, its trimmed ends.
+   logical                         :: edited    !< `DataTypeApplyFromText`'s result (unused, as Dear ImGui's).
+
+   changed = .false.
+   call ui_parse_format_trim_decorations(format, 32_int32, first, last)
+   if (last < first) then
+      dflt = ui_data_type_print_format(data_type)
+      call ui_data_type_format_bits(data, n, data_type, bits, trim(dflt))
+   else
+      call ui_data_type_format_bits(data, n, data_type, bits, format(first:last))
+   endif
+   i = 1_int32 ! ImStrTrimBlanks
+   do while (i <= n)
+      if (data(i:i) /= ' ' .and. data(i:i) /= achar(9)) exit
+      i = i + 1_int32
+   enddo
+   j = n
+   do while (j >= i)
+      if (data(j:j) /= ' ' .and. data(j:j) /= achar(9)) exit
+      j = j - 1_int32
+   enddo
+   buf = repeat(achar(0), len(buf))
+   if (j >= i) buf(1:j - i + 1_int32) = data(i:j)
+   ctx%last_item_flags = ior(ctx%last_item_flags, ImGuiItemFlags_NoMarkEdited)
+   if (iand(ctx%last_item_flags, ImGuiItemFlags_LiveEditOnInputScalar) /= 0_int32) then
+      ctx%last_item_flags = ior(ctx%last_item_flags, ImGuiItemFlags_LiveEditOnInputText)
+   else
+      ctx%last_item_flags = iand(ctx%last_item_flags, not(ImGuiItemFlags_LiveEditOnInputText))
+   endif
+   if (.not. temp_input_text(ctx, bb, id, label, buf, &
+                             ior(ImGuiInputTextFlags_AutoSelectAll, UI_ITF_LOCALIZE_DECIMAL_POINT))) return
+   backup = bits
+   if (last < first) then
+      call ui_data_type_apply_from_text_bits(buf, data_type, bits, trim(dflt), edited)
+   else
+      call ui_data_type_apply_from_text_bits(buf, data_type, bits, format(first:last), edited)
+   endif
+   if (clamp) then
+      a = lo
+      b = hi
+      if (ui_data_type_compare_bits(data_type, a, b) > 0_int32) then
+         a = hi
+         b = lo
+      endif
+      call ui_data_type_clamp_bits(data_type, bits, a, b, .true., .true.)
+   endif
+   ctx%last_item_flags = iand(ctx%last_item_flags, not(ImGuiItemFlags_NoMarkEdited))
+   changed = bits /= backup
+   if (is_mixed(ctx)) then
+      if (ui_input_text_state_active(ctx, ctx%last_item_id)) then
+         if (iand(ctx%last_item_flags, ImGuiItemFlags_LiveEditOnInputScalar) /= 0_int32) then
+            changed = changed .or. ctx%input_text_state%edited_this_frame .or. ctx%input_text_state%validated_this_frame
+         else
+            changed = changed .or. ctx%input_text_state%validated_this_frame
+         endif
+      endif
+   endif
+   if (changed) call ui_mark_item_edited(ctx, id)
+   endfunction temp_input_scalar
+
+   pure function drag_clamp_enabled(flags, data_type, lo, hi) result(yes)
+   !< `TempInputIsClampEnabled(flags, data_type, p_min, p_max)` of a drag with both bounds: `ClampOnInput` and the
+   !< bounds in order, or equal and not zero (zero too with `ClampZeroRange`).
+   integer(int32), intent(in) :: flags     !< Slider flags.
+   integer(int32), intent(in) :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64), intent(in) :: lo, hi    !< Bounds' bits.
+   logical                    :: yes       !< Clamped.
+   integer(int32)             :: dir       !< Their order.
+
+   yes = .false.
+   if (iand(flags, UI_SLIDER_FLAGS_CLAMP_ON_INPUT) == 0_int32) return
+   dir = ui_data_type_compare_bits(data_type, lo, hi)
+   if (dir < 0_int32) then
+      yes = .true.
+   elseif (dir == 0_int32) then
+      yes = ui_data_type_compare_bits(data_type, lo, 0_int64) /= 0_int32
+      if (.not. yes) yes = iand(flags, UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE) /= 0_int32
+   endif
+   endfunction drag_clamp_enabled
 
    subroutine draw_frame(ctx, mode, id, fb, hovered, marker)
    !< The frame: the navigation cursor, the fill in the frame colour of the state; a vertical slider's with its border,
@@ -250,20 +430,35 @@ contains
    c = int(u, c_int32_t)
    endfunction color_alpha
 
-   function behavior_cancel(ctx, id) result(cancel)
-   !< `SliderBehavior`'s and `DragBehavior`'s start on the active item: released with the left button up; a right
-   !< button released over it (`ShortcutsForCancel`'s mouse part: the button then owned) cancels the edit.
-   type(ui_context), intent(inout) :: ctx    !< Context.
-   integer(int32),   intent(in)    :: id     !< ID.
-   logical                         :: cancel !< Cancel: the value's bytes back, the item released.
+   function behavior_cancel(ctx, id, slider) result(cancel)
+   !< `SliderBehavior`'s and `DragBehavior`'s start on the active item: released with the left button up, or by the
+   !< activation key pressed again when active by the keyboard (P23); Escape or a right button released over it
+   !< (`ShortcutsForCancel`: the button then owned) cancels the edit.
+   type(ui_context), intent(inout) :: ctx      !< Context.
+   integer(int32),   intent(in)    :: id       !< ID.
+   logical,          intent(in)    :: slider   !< A slider (its keyboard steps reset on activation).
+   logical                         :: cancel   !< Cancel: the value's bytes back, the item released.
+   logical                         :: keyboard !< Active by the keyboard.
+   logical                         :: esc      !< Escape pressed through the item's route.
 
    cancel = .false.
    if (ctx%active_id /= id) return
-   if (ctx%active_id_source == UI_SOURCE_MOUSE .and. .not. ctx%io%mouse_down(0)) call ui_clear_active_id(ctx)
+   keyboard = ctx%active_id_source == UI_INPUT_SOURCE_KEYBOARD .or. ctx%active_id_source == UI_INPUT_SOURCE_GAMEPAD
+   if (ctx%active_id_source == UI_SOURCE_MOUSE .and. .not. ctx%io%mouse_down(0)) then
+      call ui_clear_active_id(ctx)
+   elseif (keyboard) then ! P23: a slider's keyboard steps reset on activation; the activation key again releases it
+      if (slider .and. ctx%active_id_is_just_activated) then
+         ctx%slider_current_accum = 0.0_c_float
+         ctx%slider_current_accum_dirty = .false.
+      endif
+      if (ctx%nav_activate_pressed_id == id .and. .not. ctx%active_id_is_just_activated) call ui_clear_active_id(ctx)
+   endif
+   esc = ui_shortcut(ctx, int(ImGuiKey_Escape, int32), 0_int32, id) ! ShortcutsForCancel: Escape (P23), the right button
    if (ui_is_mouse_released(ctx, 1_int32, id)) then
       call ui_set_key_owner(ctx, ui_key_slot(ImGuiKey_MouseRight), id)
       cancel = ctx%active_id == id
    endif
+   if (esc) cancel = ctx%active_id == id
    endfunction behavior_cancel
 
    function slider_input(ctx, id) result(input)
@@ -277,6 +472,9 @@ contains
    input%mouse_pos = ctx%io%mouse_pos
    input%grab_min_size = ctx%style%grab_min_size
    input%log_slider_deadzone = ctx%style%log_slider_deadzone
+   input%keyboard = ctx%active_id == id .and. (ctx%active_id_source == UI_INPUT_SOURCE_KEYBOARD .or. & ! P23
+                                               ctx%active_id_source == UI_INPUT_SOURCE_GAMEPAD)
+   if (input%keyboard) call nav_tweak(ctx, input%nav_amount, input%tweak_slow, input%tweak_fast)
    endfunction slider_input
 
    function drag_input(ctx) result(input)
@@ -292,7 +490,23 @@ contains
    input%key_shift = ctx%io%key_shift
    input%just_activated = ctx%active_id_is_just_activated
    input%speed_default_ratio = ctx%drag_speed_default_ratio
+   input%keyboard = ctx%active_id_source == UI_INPUT_SOURCE_KEYBOARD .or. ctx%active_id_source == UI_INPUT_SOURCE_GAMEPAD
+   if (input%keyboard) call nav_tweak(ctx, input%nav_amount, input%tweak_slow, input%tweak_fast) ! P23
    endfunction drag_input
+
+   subroutine nav_tweak(ctx, amount, slow, fast)
+   !< The keyboard's tweak of an active slider or drag (P23): the arrows' presses on both axes
+   !< (`GetNavTweakPressedAmount`), the slow and fast keys (`ImGuiKey_NavKeyboardTweakSlow`: Ctrl, `_Fast`: Shift).
+   type(ui_context), intent(in)  :: ctx       !< Context.
+   real(c_float),    intent(out) :: amount(2) !< Presses on x and on y.
+   logical,          intent(out) :: slow      !< Slower.
+   logical,          intent(out) :: fast      !< Faster.
+
+   amount(1) = ui_get_nav_tweak_pressed_amount(ctx, 0_int32)
+   amount(2) = ui_get_nav_tweak_pressed_amount(ctx, 1_int32)
+   slow = ui_is_key_down_ex(ctx, int(ImGuiMod_Ctrl, int32))
+   fast = ui_is_key_down_ex(ctx, int(ImGuiMod_Shift, int32))
+   endsubroutine nav_tweak
 
    pure function read_only(ctx, flags) result(f)
    !< The slider flags with `ReadOnly` added for an `ImGuiItemFlags_ReadOnly` item.
@@ -455,6 +669,38 @@ contains
    i = int(u, int32)
    endfunction low_int32
 
+   pure subroutine set_bits_i32(b, v)
+   !< An `S32` from its bits.
+   integer(int64), intent(in)  :: b !< Bits.
+   integer(int32), intent(out) :: v !< Value.
+
+   v = low_int32(b)
+   endsubroutine set_bits_i32
+
+   pure subroutine set_bits_i64(b, v)
+   !< An `S64` from its bits.
+   integer(int64), intent(in)  :: b !< Bits.
+   integer(int64), intent(out) :: v !< Value.
+
+   v = b
+   endsubroutine set_bits_i64
+
+   pure subroutine set_bits_r32(b, v)
+   !< A `Float` from its bits.
+   integer(int64), intent(in)  :: b !< Bits.
+   real(real32),   intent(out) :: v !< Value.
+
+   v = transfer(low_int32(b), 0.0_real32)
+   endsubroutine set_bits_r32
+
+   pure subroutine set_bits_r64(b, v)
+   !< A `Double` from its bits.
+   integer(int64), intent(in)  :: b !< Bits.
+   real(real64),   intent(out) :: v !< Value.
+
+   v = transfer(b, 0.0_real64)
+   endsubroutine set_bits_r64
+
    subroutine cancel_i32(ctx, v, changed)
    !< The edit cancelled: the value's bytes on activation back (`memcpy`), changed if they differ, the item released.
    type(ui_context), intent(inout) :: ctx     !< Context.
@@ -520,23 +766,36 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: grab(4)  !< Grab.
    integer(int32)                    :: w, id, n, nb, f, nbytes !< Window, ID, label shown, text length, flags, bytes kept.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    nbytes = 4_int32
    if (mode == MODE_VSLIDER) nbytes = 0_int32
-   call item_begin(ctx, label, mode, flags, size, value_bits_i32(v), nbytes, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, mode, flags, size, value_bits_i32(v), nbytes, w, id, fb, ls, n, hovered, ok, temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped by `ClampOnInput` alone
+      bits = value_bits_i32(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_S32, bits, format, &
+                                  iand(flags, UI_SLIDER_FLAGS_CLAMP_ON_INPUT) /= 0_int32, value_bits_i32(v_min), &
+                                  value_bits_i32(v_max))
+      call set_bits_i32(bits, v)
+      return
+   endif
    call draw_frame(ctx, mode, id, fb, hovered, marker)
    f = read_only(ctx, flags)
    if (mode == MODE_VSLIDER) f = ior(f, UI_SLIDER_FLAGS_VERTICAL)
    grab = 0.0_c_float
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .true.)) then
       call cancel_i32(ctx, v, changed)
    else
       state%grab_click_offset = ctx%slider_grab_click_offset
+      state%accum = ctx%slider_current_accum ! P23
+      state%accum_dirty = ctx%slider_current_accum_dirty
       call ui_slider_behavior(fb, v, v_min, v_max, format, f, slider_input(ctx, id), state, grab, changed)
       ctx%slider_grab_click_offset = state%grab_click_offset
+      ctx%slider_current_accum = state%accum ! P23
+      ctx%slider_current_accum_dirty = state%accum_dirty
    endif
    if (is_mixed(ctx)) then
       call ui_data_type_format_string(buf, nb, v, MIXED_VALUE_LABEL)
@@ -564,15 +823,25 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: size(2)  !< (Unused.)
    integer(int32)                    :: w, id, n, nb, f !< Window, ID, label shown, text length, flags.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    size = 0.0_c_float
-   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_i32(v), 4_int32, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_i32(v), 4_int32, w, id, fb, ls, n, hovered, ok, &
+                   temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped as `TempInputIsClampEnabled` says
+      bits = value_bits_i32(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_S32, bits, format, &
+                                  drag_clamp_enabled(flags, UI_DATA_TYPE_S32, value_bits_i32(v_min), value_bits_i32(v_max)), &
+                                  value_bits_i32(v_min), value_bits_i32(v_max))
+      call set_bits_i32(bits, v)
+      return
+   endif
    call draw_frame(ctx, MODE_DRAG, id, fb, hovered, marker)
    f = read_only(ctx, flags)
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .false.)) then
       call cancel_i32(ctx, v, changed)
    elseif (ctx%active_id == id .and. iand(f, UI_SLIDER_FLAGS_READ_ONLY) == 0_int32) then
       state%accum = ctx%drag_current_accum
@@ -759,23 +1028,36 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: grab(4)  !< Grab.
    integer(int32)                    :: w, id, n, nb, f, nbytes !< Window, ID, label shown, text length, flags, bytes kept.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    nbytes = 8_int32
    if (mode == MODE_VSLIDER) nbytes = 0_int32
-   call item_begin(ctx, label, mode, flags, size, value_bits_i64(v), nbytes, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, mode, flags, size, value_bits_i64(v), nbytes, w, id, fb, ls, n, hovered, ok, temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped by `ClampOnInput` alone
+      bits = value_bits_i64(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_S64, bits, format, &
+                                  iand(flags, UI_SLIDER_FLAGS_CLAMP_ON_INPUT) /= 0_int32, value_bits_i64(v_min), &
+                                  value_bits_i64(v_max))
+      call set_bits_i64(bits, v)
+      return
+   endif
    call draw_frame(ctx, mode, id, fb, hovered, marker)
    f = read_only(ctx, flags)
    if (mode == MODE_VSLIDER) f = ior(f, UI_SLIDER_FLAGS_VERTICAL)
    grab = 0.0_c_float
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .true.)) then
       call cancel_i64(ctx, v, changed)
    else
       state%grab_click_offset = ctx%slider_grab_click_offset
+      state%accum = ctx%slider_current_accum ! P23
+      state%accum_dirty = ctx%slider_current_accum_dirty
       call ui_slider_behavior(fb, v, v_min, v_max, format, f, slider_input(ctx, id), state, grab, changed)
       ctx%slider_grab_click_offset = state%grab_click_offset
+      ctx%slider_current_accum = state%accum ! P23
+      ctx%slider_current_accum_dirty = state%accum_dirty
    endif
    if (is_mixed(ctx)) then
       call ui_data_type_format_string(buf, nb, v, MIXED_VALUE_LABEL)
@@ -803,15 +1085,25 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: size(2)  !< (Unused.)
    integer(int32)                    :: w, id, n, nb, f !< Window, ID, label shown, text length, flags.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    size = 0.0_c_float
-   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_i64(v), 8_int32, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_i64(v), 8_int32, w, id, fb, ls, n, hovered, ok, &
+                   temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped as `TempInputIsClampEnabled` says
+      bits = value_bits_i64(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_S64, bits, format, &
+                                  drag_clamp_enabled(flags, UI_DATA_TYPE_S64, value_bits_i64(v_min), value_bits_i64(v_max)), &
+                                  value_bits_i64(v_min), value_bits_i64(v_max))
+      call set_bits_i64(bits, v)
+      return
+   endif
    call draw_frame(ctx, MODE_DRAG, id, fb, hovered, marker)
    f = read_only(ctx, flags)
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .false.)) then
       call cancel_i64(ctx, v, changed)
    elseif (ctx%active_id == id .and. iand(f, UI_SLIDER_FLAGS_READ_ONLY) == 0_int32) then
       state%accum = ctx%drag_current_accum
@@ -998,23 +1290,36 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: grab(4)  !< Grab.
    integer(int32)                    :: w, id, n, nb, f, nbytes !< Window, ID, label shown, text length, flags, bytes kept.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    nbytes = 4_int32
    if (mode == MODE_VSLIDER) nbytes = 0_int32
-   call item_begin(ctx, label, mode, flags, size, value_bits_r32(v), nbytes, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, mode, flags, size, value_bits_r32(v), nbytes, w, id, fb, ls, n, hovered, ok, temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped by `ClampOnInput` alone
+      bits = value_bits_r32(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_FLOAT, bits, format, &
+                                  iand(flags, UI_SLIDER_FLAGS_CLAMP_ON_INPUT) /= 0_int32, value_bits_r32(v_min), &
+                                  value_bits_r32(v_max))
+      call set_bits_r32(bits, v)
+      return
+   endif
    call draw_frame(ctx, mode, id, fb, hovered, marker)
    f = read_only(ctx, flags)
    if (mode == MODE_VSLIDER) f = ior(f, UI_SLIDER_FLAGS_VERTICAL)
    grab = 0.0_c_float
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .true.)) then
       call cancel_r32(ctx, v, changed)
    else
       state%grab_click_offset = ctx%slider_grab_click_offset
+      state%accum = ctx%slider_current_accum ! P23
+      state%accum_dirty = ctx%slider_current_accum_dirty
       call ui_slider_behavior(fb, v, v_min, v_max, format, f, slider_input(ctx, id), state, grab, changed)
       ctx%slider_grab_click_offset = state%grab_click_offset
+      ctx%slider_current_accum = state%accum ! P23
+      ctx%slider_current_accum_dirty = state%accum_dirty
    endif
    if (is_mixed(ctx)) then
       call ui_data_type_format_string(buf, nb, v, MIXED_VALUE_LABEL)
@@ -1042,15 +1347,25 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: size(2)  !< (Unused.)
    integer(int32)                    :: w, id, n, nb, f !< Window, ID, label shown, text length, flags.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    size = 0.0_c_float
-   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_r32(v), 4_int32, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_r32(v), 4_int32, w, id, fb, ls, n, hovered, ok, &
+                   temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped as `TempInputIsClampEnabled` says
+      bits = value_bits_r32(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_FLOAT, bits, format, &
+                                  drag_clamp_enabled(flags, UI_DATA_TYPE_FLOAT, value_bits_r32(v_min), value_bits_r32(v_max)), &
+                                  value_bits_r32(v_min), value_bits_r32(v_max))
+      call set_bits_r32(bits, v)
+      return
+   endif
    call draw_frame(ctx, MODE_DRAG, id, fb, hovered, marker)
    f = read_only(ctx, flags)
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .false.)) then
       call cancel_r32(ctx, v, changed)
    elseif (ctx%active_id == id .and. iand(f, UI_SLIDER_FLAGS_READ_ONLY) == 0_int32) then
       state%accum = ctx%drag_current_accum
@@ -1237,23 +1552,36 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: grab(4)  !< Grab.
    integer(int32)                    :: w, id, n, nb, f, nbytes !< Window, ID, label shown, text length, flags, bytes kept.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    nbytes = 8_int32
    if (mode == MODE_VSLIDER) nbytes = 0_int32
-   call item_begin(ctx, label, mode, flags, size, value_bits_r64(v), nbytes, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, mode, flags, size, value_bits_r64(v), nbytes, w, id, fb, ls, n, hovered, ok, temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped by `ClampOnInput` alone
+      bits = value_bits_r64(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_DOUBLE, bits, format, &
+                                  iand(flags, UI_SLIDER_FLAGS_CLAMP_ON_INPUT) /= 0_int32, value_bits_r64(v_min), &
+                                  value_bits_r64(v_max))
+      call set_bits_r64(bits, v)
+      return
+   endif
    call draw_frame(ctx, mode, id, fb, hovered, marker)
    f = read_only(ctx, flags)
    if (mode == MODE_VSLIDER) f = ior(f, UI_SLIDER_FLAGS_VERTICAL)
    grab = 0.0_c_float
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .true.)) then
       call cancel_r64(ctx, v, changed)
    else
       state%grab_click_offset = ctx%slider_grab_click_offset
+      state%accum = ctx%slider_current_accum ! P23
+      state%accum_dirty = ctx%slider_current_accum_dirty
       call ui_slider_behavior(fb, v, v_min, v_max, format, f, slider_input(ctx, id), state, grab, changed)
       ctx%slider_grab_click_offset = state%grab_click_offset
+      ctx%slider_current_accum = state%accum ! P23
+      ctx%slider_current_accum_dirty = state%accum_dirty
    endif
    if (is_mixed(ctx)) then
       call ui_data_type_format_string(buf, nb, v, MIXED_VALUE_LABEL)
@@ -1281,15 +1609,25 @@ contains
    real(c_float)                     :: ls(2)    !< Label size.
    real(c_float)                     :: size(2)  !< (Unused.)
    integer(int32)                    :: w, id, n, nb, f !< Window, ID, label shown, text length, flags.
-   logical                           :: hovered, ok !< Hovered, drawn.
+   logical                           :: hovered, ok, temp !< Hovered, drawn, the text input.
+   integer(int64)                    :: bits     !< The value's bits (the text input).
 
    changed = .false.
    size = 0.0_c_float
-   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_r64(v), 8_int32, w, id, fb, ls, n, hovered, ok)
+   call item_begin(ctx, label, MODE_DRAG, flags, size, value_bits_r64(v), 8_int32, w, id, fb, ls, n, hovered, ok, &
+                   temp)
    if (.not. ok) return
+   if (temp) then ! the text input, clamped as `TempInputIsClampEnabled` says
+      bits = value_bits_r64(v)
+      changed = temp_input_scalar(ctx, fb, id, label, UI_DATA_TYPE_DOUBLE, bits, format, &
+                                  drag_clamp_enabled(flags, UI_DATA_TYPE_DOUBLE, value_bits_r64(v_min), value_bits_r64(v_max)), &
+                                  value_bits_r64(v_min), value_bits_r64(v_max))
+      call set_bits_r64(bits, v)
+      return
+   endif
    call draw_frame(ctx, MODE_DRAG, id, fb, hovered, marker)
    f = read_only(ctx, flags)
-   if (behavior_cancel(ctx, id)) then
+   if (behavior_cancel(ctx, id, .false.)) then
       call cancel_r64(ctx, v, changed)
    elseif (ctx%active_id == id .and. iand(f, UI_SLIDER_FLAGS_READ_ONLY) == 0_int32) then
       state%accum = ctx%drag_current_accum

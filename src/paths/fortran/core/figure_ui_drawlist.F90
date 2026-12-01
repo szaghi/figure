@@ -5,8 +5,11 @@ module figure_ui_drawlist
 !< szaghi/figure#15 P17, Implementation B of the core. A `ui_draw_list` is what Dear ImGui 1.93's `ImDrawList` is to a
 !< window: its vertices and indices, its draw commands (clip rectangle, texture, vertex offset, index offset, count),
 !< the stacks of clip rectangles, textures and draw flags, the path being built and the channels (`ChannelsSplit`,
-!< `ChannelsSetCurrent`, `ChannelsMerge`: what tables and plots draw out of order). It builds on figure_drawlist's
-!< `draw_list` (src/lib, shared with the plot path): its vertices (`draw_vert`, `ImDrawVert`'s layout), its indices
+!< `ChannelsSetCurrent`, `ChannelsMerge`: what tables and plots draw out of order; a `ui_draw_splitter` is an
+!< `ImDrawListSplitter` of its own, `ui_splitter_split`, `ui_splitter_set_current`, `ui_splitter_merge`,
+!< `ui_splitter_reorder`: a table's, swapping its channels with the list's current ones, so that tables nest).
+!< It builds on figure_drawlist's `draw_list` (src/lib, shared with the plot path): its vertices (`draw_vert`,
+!< `ImDrawVert`'s layout), its indices
 !< (0-based in their batch), its batches (a batch is a run of vertices whose 16-bit indices count from one
 !< `VtxOffset`: a new batch is Dear ImGui's `PrimReserve` past 65535 vertices with `ImDrawFlags_UseVtxOffset`, which
 !< FIGURE always sets as its renderers declare `ImGuiBackendFlags_RendererHasVtxOffset`) and its bit-exact primitives
@@ -57,6 +60,8 @@ public :: ui_dl_push_clip_rect, ui_dl_push_clip_rect_fullscreen, ui_dl_pop_clip_
 public :: ui_dl_push_texture, ui_dl_pop_texture, ui_dl_set_texture, ui_dl_add_draw_cmd, ui_dl_pop_unused_draw_cmd
 public :: ui_dl_vtx_current, ui_dl_calc_circle_auto_segment_count
 public :: ui_dl_channels_split, ui_dl_channels_set_current, ui_dl_channels_merge
+public :: ui_draw_splitter, ui_splitter_clear, ui_splitter_split, ui_splitter_set_current, ui_splitter_merge
+public :: ui_splitter_reorder
 public :: ui_dl_path_clear, ui_dl_path_line_to, ui_dl_path_line_to_merge_duplicate, ui_dl_path_arc_to
 public :: ui_dl_path_arc_to_fast, ui_dl_path_elliptical_arc_to, ui_dl_path_bezier_cubic_curve_to
 public :: ui_dl_path_bezier_quadratic_curve_to, ui_dl_path_rect, ui_dl_path_fill_convex, ui_dl_path_fill_concave
@@ -152,6 +157,16 @@ type :: ui_draw_list
    integer(int32),       allocatable :: iwk(:)                 !< Work: the ear clipping's nodes and lists.
    integer(c_int16_t),   allocatable :: idx16(:)               !< The indices handed to a renderer (16 bits).
 endtype ui_draw_list
+
+type :: ui_draw_splitter
+   !< An `ImDrawListSplitter` of its own (a table's `DrawSplitter`), apart from the list's built-in channels: its
+   !< channels swap their commands and indices with the list's current ones (`l%ch(l%cur)%cmd`, `l%dl%idx`), so that
+   !< splitters nest (a table in a table's cell) as Dear ImGui's do.
+   type(ui_channel), allocatable :: ch(:)          !< `_Channels` (ch(1) is channel 0).
+   integer(int32)                :: nch = 1_int32  !< `_Count`.
+   integer(int32)                :: cur = 1_int32  !< `_Current` + 1.
+   type(ui_channel), allocatable :: tmp(:)         !< Channels being reordered (`DrawChannelsTempMergeBuffer`).
+endtype ui_draw_splitter
 
 interface
    pure function c_cosf(x) result(r) bind(C, name='cosf')
@@ -564,6 +579,175 @@ contains
    endassociate
    l%nch = 1_int32
    endsubroutine ui_dl_channels_merge
+
+   ! a splitter of its own (ImDrawListSplitter)
+
+   subroutine ui_splitter_clear(sp)
+   !< `ImDrawListSplitter::Clear`: back to one channel, the storage kept.
+   type(ui_draw_splitter), intent(inout) :: sp !< Splitter.
+
+   sp%cur = 1_int32
+   sp%nch = 1_int32
+   endsubroutine ui_splitter_clear
+
+   subroutine ui_splitter_split(sp, count)
+   !< `ImDrawListSplitter::Split(draw_list, count)`: `count` channels, channel 0 current (the list's commands and
+   !< indices as they are: the list is not touched until a channel is set), the others emptied.
+   type(ui_draw_splitter), intent(inout) :: sp      !< Splitter.
+   integer(int32),         intent(in)    :: count   !< Channels.
+   type(ui_channel), allocatable         :: more(:) !< Grown channels.
+   integer(int32)                        :: i       !< Channel.
+
+   if (.not. allocated(sp%ch)) allocate(sp%ch(max(count, 4_int32)))
+   if (size(sp%ch, kind=int32) < count) then
+      allocate(more(max(count, 2_int32 * size(sp%ch, kind=int32))))
+      do i = 1_int32, size(sp%ch, kind=int32)
+         call move_channel(sp%ch(i), more(i))
+      enddo
+      call move_alloc(more, sp%ch)
+   endif
+   sp%nch = count
+   sp%cur = 1_int32
+   do i = 1_int32, count
+      sp%ch(i)%cmd%n = 0_int32
+      sp%ch(i)%nidx = 0_int32
+   enddo
+   endsubroutine ui_splitter_split
+
+   subroutine ui_splitter_set_current(sp, l, channel)
+   !< `ImDrawListSplitter::SetCurrentChannel(draw_list, idx)`: the list's commands and indices swapped into the
+   !< current channel, channel `channel` (0-based)'s into the list; a new command when the header differs.
+   type(ui_draw_splitter), intent(inout) :: sp      !< Splitter.
+   type(ui_draw_list),     intent(inout) :: l       !< List.
+   integer(int32),         intent(in)    :: channel !< Channel, 0 to count - 1.
+   integer(int32)                        :: k       !< Its place.
+
+   k = channel + 1_int32
+   if (k < 1_int32 .or. k > sp%nch .or. k == sp%cur) return
+   call swap_list_channel(l, sp%ch(sp%cur))
+   sp%cur = k
+   call swap_list_channel(l, sp%ch(k))
+   associate(c => l%ch(l%cur)%cmd)
+      if (c%n == 0_int32) then
+         call ui_dl_add_draw_cmd(l)
+      elseif (c%count(c%n) == 0_int32) then
+         call header_copy(l, c, c%n)
+      elseif (.not. header_equal(l, c, c%n)) then
+         call ui_dl_add_draw_cmd(l)
+      endif
+   endassociate
+   endsubroutine ui_splitter_set_current
+
+   subroutine ui_splitter_merge(sp, l)
+   !< `ImDrawListSplitter::Merge(draw_list)`: the channels' commands and indices appended to the list's in order, a
+   !< channel's first command merged into the previous one when their headers match; one channel left.
+   type(ui_draw_splitter), intent(inout) :: sp         !< Splitter.
+   type(ui_draw_list),     intent(inout) :: l          !< List.
+   integer(int32)                        :: lc, lk     !< Last command: its channel (0: the list's), its place.
+   integer(int32)                        :: off        !< Index offset.
+   integer(int32)                        :: ncmd, nidx !< Commands, indices appended.
+   integer(int32)                        :: i, k, j    !< Channel, command, counter.
+   logical                               :: merged     !< The first command merged into the last one.
+
+   if (sp%nch <= 1_int32) return
+   call ui_splitter_set_current(sp, l, 0_int32)
+   call ui_dl_pop_unused_draw_cmd(l)
+   lc = -1_int32
+   lk = 0_int32
+   off = 0_int32
+   associate(c0 => l%ch(l%cur)%cmd)
+      if (c0%n > 0_int32) then
+         lc = 0_int32
+         lk = c0%n
+         off = c0%idx_offset(lk) + c0%count(lk)
+      endif
+   endassociate
+   ncmd = 0_int32
+   nidx = 0_int32
+   do i = 2_int32, sp%nch
+      associate(c => sp%ch(i)%cmd)
+         if (c%n > 0_int32) then
+            if (c%count(c%n) == 0_int32) c%n = c%n - 1_int32
+         endif
+         if (c%n > 0_int32 .and. lc >= 0_int32) then
+            if (lc == 0_int32) then
+               merged = cmds_equal(l%ch(l%cur)%cmd, lk, c, 1_int32)
+               if (merged) l%ch(l%cur)%cmd%count(lk) = l%ch(l%cur)%cmd%count(lk) + c%count(1)
+            else
+               merged = cmds_equal(sp%ch(lc)%cmd, lk, c, 1_int32)
+               if (merged) sp%ch(lc)%cmd%count(lk) = sp%ch(lc)%cmd%count(lk) + c%count(1)
+            endif
+            if (merged) then
+               off = off + c%count(1)
+               do k = 1_int32, c%n - 1_int32 ! the first command erased
+                  call cmd_move(c, k + 1_int32, c, k)
+               enddo
+               c%n = c%n - 1_int32
+            endif
+         endif
+         if (c%n > 0_int32) then
+            lc = i
+            lk = c%n
+         endif
+         ncmd = ncmd + c%n
+         nidx = nidx + sp%ch(i)%nidx
+         do k = 1_int32, c%n
+            c%idx_offset(k) = off
+            off = off + c%count(k)
+         enddo
+      endassociate
+   enddo
+   associate(c0 => l%ch(l%cur)%cmd)
+      call cmd_room(c0, c0%n + ncmd)
+      do i = 2_int32, sp%nch
+         do k = 1_int32, sp%ch(i)%cmd%n
+            c0%n = c0%n + 1_int32
+            call cmd_move(sp%ch(i)%cmd, k, c0, c0%n)
+         enddo
+      enddo
+   endassociate
+   if (l%dl%idx_cap < l%dl%nidx + nidx) call grow_idx(l, l%dl%nidx + nidx)
+   do i = 2_int32, sp%nch
+      do j = 1_int32, sp%ch(i)%nidx
+         l%dl%idx(l%dl%nidx + j) = sp%ch(i)%idx(j)
+      enddo
+      l%dl%nidx = l%dl%nidx + sp%ch(i)%nidx
+   enddo
+   associate(c0 => l%ch(l%cur)%cmd)
+      if (c0%n == 0_int32) call ui_dl_add_draw_cmd(l)
+      if (c0%count(c0%n) == 0_int32) then
+         call header_copy(l, c0, c0%n)
+      elseif (.not. header_equal(l, c0, c0%n)) then
+         call ui_dl_add_draw_cmd(l)
+      endif
+   endassociate
+   sp%nch = 1_int32
+   endsubroutine ui_splitter_merge
+
+   subroutine ui_splitter_reorder(sp, first, order)
+   !< The channels from place `first` on put in the order `order` (places, 1-based: `order(j)` goes to place
+   !< `first + j - 1`), as `TableMergeDrawChannels`' copies through `DrawChannelsTempMergeBuffer`; the channels must
+   !< not be current (channel 0 is).
+   type(ui_draw_splitter), intent(inout) :: sp       !< Splitter.
+   integer(int32),         intent(in)    :: first    !< First place reordered.
+   integer(int32),         intent(in)    :: order(:) !< Places, in their new order.
+   type(ui_channel), allocatable         :: more(:)  !< Grown buffer.
+   integer(int32)                        :: j, n     !< Counter, channels.
+
+   n = size(order, kind=int32)
+   if (.not. allocated(sp%tmp)) allocate(sp%tmp(max(n, 4_int32)))
+   if (size(sp%tmp, kind=int32) < n) then
+      deallocate(sp%tmp)
+      allocate(more(max(n, 2_int32 * n)))
+      call move_alloc(more, sp%tmp)
+   endif
+   do j = 1_int32, n
+      call swap_channels(sp%ch(order(j)), sp%tmp(j))
+   enddo
+   do j = 1_int32, n
+      call swap_channels(sp%tmp(j), sp%ch(first + j - 1_int32))
+   enddo
+   endsubroutine ui_splitter_reorder
 
    ! the path
 
@@ -1809,6 +1993,62 @@ contains
    b%nidx = a%nidx
    b%idx_cap = a%idx_cap
    endsubroutine move_channel
+
+   subroutine swap_channels(a, b)
+   !< Two channels' storage swapped (commands, indices).
+   type(ui_channel), intent(inout) :: a, b !< Channels.
+   type(ui_channel)                :: t    !< Swap.
+
+   call move_channel(a, t)
+   call move_channel(b, a)
+   call move_channel(t, b)
+   endsubroutine swap_channels
+
+   subroutine swap_list_channel(l, c)
+   !< The list's current commands and indices (`l%ch(l%cur)%cmd`, `l%dl%idx`) swapped with channel c's.
+   type(ui_draw_list), intent(inout) :: l !< List.
+   type(ui_channel),   intent(inout) :: c !< Channel.
+   type(ui_channel)                  :: t !< Swap.
+   integer(c_int), allocatable       :: ti(:) !< Indices swap.
+   integer(int32)                    :: tn, tc !< Counts swap.
+
+   call move_cmd_buffer(l%ch(l%cur)%cmd, t%cmd)
+   call move_cmd_buffer(c%cmd, l%ch(l%cur)%cmd)
+   call move_cmd_buffer(t%cmd, c%cmd)
+   if (allocated(l%dl%idx)) call move_alloc(l%dl%idx, ti)
+   tn = l%dl%nidx
+   tc = l%dl%idx_cap
+   if (allocated(c%idx)) call move_alloc(c%idx, l%dl%idx)
+   l%dl%nidx = c%nidx
+   l%dl%idx_cap = c%idx_cap
+   if (.not. allocated(l%dl%idx)) l%dl%idx_cap = 0_int32
+   if (allocated(ti)) call move_alloc(ti, c%idx)
+   c%nidx = tn
+   c%idx_cap = tc
+   if (.not. allocated(c%idx)) c%idx_cap = 0_int32
+   endsubroutine swap_list_channel
+
+   subroutine move_cmd_buffer(a, b)
+   !< Command buffer a's storage moved into b (b's freed).
+   type(ui_cmd_buffer), intent(inout) :: a !< From.
+   type(ui_cmd_buffer), intent(inout) :: b !< To.
+
+   if (allocated(b%clip)) deallocate(b%clip, b%tex_data, b%tex_id, b%vtx_offset, b%idx_offset, b%count)
+   b%n = a%n
+   b%cap = a%cap
+   if (allocated(a%clip)) then
+      call move_alloc(a%clip, b%clip)
+      call move_alloc(a%tex_data, b%tex_data)
+      call move_alloc(a%tex_id, b%tex_id)
+      call move_alloc(a%vtx_offset, b%vtx_offset)
+      call move_alloc(a%idx_offset, b%idx_offset)
+      call move_alloc(a%count, b%count)
+   else
+      b%cap = 0_int32
+   endif
+   a%n = 0_int32
+   a%cap = 0_int32
+   endsubroutine move_cmd_buffer
 
    subroutine grow_idx(l, need)
    !< Room for `need` indices in the list's (the current channel's) index array, the indices kept.

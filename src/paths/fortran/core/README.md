@@ -53,3 +53,79 @@ Widgets (P19), and the base of P22:
 - `figure_ui_widgets_figure`: text links, the splitter (`SplitterBehavior`), and FIGURE's own widgets of the native
   layer (`fig_splitter`, `fig_tool_button`, `fig_drag_range`, `fig_list_box`, `fig_canvas`) behind the public `ig_*` names;
   the aligned groups of `ig_align_begin`, `ig_align_end`, `ig_align_next` (`fig_align_*`, P18).
+
+Text input (P20):
+- `figure_ui_textedit`: the editing state machine (stb_textedit's behaviour, as Dear ImGui's copy changed it): the edit
+  buffer (bytes, positions as byte offsets), cursor and selection, moves by code point, word (Dear ImGui's word
+  boundaries on UTF-8 code points), line (wrapped lines too), page and text, insertion and deletion, stb's undo and redo
+  stacks with their limits (99 records, 999 bytes), the deactivated field's text kept a frame, the lines' index.
+- `figure_ui_keys`: the keyboard queries (`IsKeyPressed` with repeat, `IsKeyDown`, `IsKeyReleased` with an owner), the
+  keys' owners (`SetKeyOwner`, `TestKeyOwner`), the shortcuts and their routes (`Shortcut`, `SetShortcutRouting`); the
+  owners and routes live in the context (`ctx%keys`, figure_ui_io's `io_key_routing`, updated by `NewFrame`).
+- `figure_ui_widgets_text`: `InputText`, `InputTextWithHint`, `InputTextMultiline` (`InputTextEx`) over a fixed C buffer
+  or a resizable text, the flags and callbacks FIGURE uses, the password font, the clipboard through the context's
+  platform functions, the text input and IME position asked of the platform (figure_ui_sdl3's clipboard and IME).
+- `figure_ui_widgets_number`: `InputScalar`, `InputScalarN` and the typed forms (`InputInt`/`2`/`3`/`4`,
+  `InputFloat`/`2`/`3`/`4`, `InputDouble`) of `S32`, `S64`, `Float`, `Double` values over `InputText`, the step
+  buttons (the fast step with Ctrl); `figure_ui_scalar_format`'s data type helpers over a value's bits (Dear ImGui's
+  `void*`: `DataTypeApplyOp`, `DataTypeCompare`, `DataTypeClamp`); `figure_ui_widgets_value`'s text input of the
+  sliders and drags (`TempInputText`, `TempInputScalar`: Ctrl+click, a drag's double click); `figure_ui_widgets_color`'s
+  hexadecimal row (`#RRGGBB(AA)`, read back as `%02X`).
+
+Tables and the list clipper (P21):
+- `figure_ui_table_data`: the tables' types (`ImGuiTable`, its columns, instances, the data between Begin and End with
+  the table's draw splitter, the saved settings), held by the context by integer handle; each window keeps the table it
+  is in (`DC.CurrentTableIdx`, `ui_current_table`).
+- `figure_ui_table_core`: rows and cells (`TableBeginRow`, `TableEndRow` with the rows' and cells' backgrounds and
+  borders, `TableBeginCell`, `TableEndCell`, `TableSetBgColor`), the draw channels (a selectable spanning the columns
+  draws into the background channel) and the `[Table]` entries of Dear ImGui's ini text, below the clipper, the
+  selectables and the windows' settings.
+- `figure_ui_table`: `BeginTable`/`EndTable`, the columns' setup and layout (the four sizing policies, with FIGURE's
+  patch for #11, ocornut/imgui#8718), resizing and auto-fit by the borders, reordering by the headers, sorting (multi,
+  tristate), hidden columns, frozen rows and columns of scrolling tables, the headers, the tables' saved settings.
+  `figure_ui_clipper` ends a table's row and walks its frozen rows; `figure_ui_settings` writes and reads the tables'
+  entries in FIGURE's INI (`[table.XXXXXXXX]`); `figure_ui_drawlist`'s `ui_draw_splitter` is a splitter of its own
+  (nested tables).
+
+Multi-selection (P21):
+- `figure_ui_multiselect_data`: the types (`ImGuiMultiSelectTempData` with its `ImGuiMultiSelectIO` and requests,
+  `ImGuiMultiSelectState`, `ImGuiBoxSelectState`), held by the context with the focus scopes it pushes and the focused
+  scope's route (`PushFocusScope`, `SetNavFocusScope`, `IsInNavFocusRoute`, figure_ui_context).
+- `figure_ui_multiselect_item`: the items' side (`SetNextItemSelectionUserData`, `MultiSelectItemHeader`,
+  `MultiSelectItemFooter`: clicks, Ctrl and Shift clicks, right clicks, the box's toggles), run by figure_ui_widgets_basic's
+  selectables and tree nodes (a tree node spanning a table's columns too).
+- `figure_ui_multiselect`: `BeginMultiSelect`, `EndMultiSelect`, the box-selection (`BeginBoxSelect`, `EndBoxSelect`:
+  drawn, scrolling its window; figure_ui_clipper submits its rows), the requests applied to one flag per item and
+  FIGURE's glue of `native/figure_select.cpp` (`ui_fig_multi_select_begin`, `_end`, `_item`).
+
+Popups, menus, tooltips, modals, drag and drop (P22):
+- `figure_ui_popup`: besides the popups, the modals (`BeginPopupModal`: centred, a title bar and its close button, the
+  windows below blocked through figure_ui_context's `FindBlockingModal`, the display dimmed behind by figure_ui_render)
+  and the menus' popups (`BeginPopupMenuEx`).
+- `figure_ui_menu`: menus in menu bars and in popups, sub-menus opened by hovering (the hover-intent triangle), menu
+  items with their shortcut's text, check mark and enabled state, laid out in the window's menu columns.
+- `figure_ui_window`: the tooltips (`BeginTooltip(Ex)`, `BeginItemTooltip`, `SetTooltip`, `SetItemTooltip`: windows
+  of the `Tooltip` flag following the mouse, drawn after the other windows) and the frame's hover delays
+  (`IsItemHovered`'s `ForTooltip`, `Delay*`, `Stationary` flags are figure_ui_context's).
+- `figure_ui_dragdrop`: drag and drop sources, payloads, targets and their highlight; colour buttons are sources and
+  colour edits targets (figure_ui_widgets_basic, figure_ui_widgets_color).
+
+Keyboard navigation and focus (P23):
+- `figure_ui_nav_update` (a submodule of `figure_ui_window`): `NavUpdate`, called by `NewFrame` (the init and move
+  requests' results applied and scrolled into view, Tab and Shift+Tab, the arrows with their repeat, PageUp, PageDown,
+  Home, End, Space and Enter activating, Escape closing the active item, the menu layer, a child window or the top
+  popup, Ctrl+Tab's window list with its dim and highlight, Alt toggling the menu layer) and `NavEndFrame`, called by
+  `EndFrame` (the list's window, the wrapping of a move that found nothing); figure_ui_render draws Ctrl+Tab's target
+  over the other windows with the dim behind it.
+- `figure_ui_context`: the requests and their scoring in `ItemAdd` (`NavProcessItem`, `NavScoreItem`, the tabbing's
+  counting), `ButtonBehavior`'s keyboard activation, the focus API (`SetKeyboardFocusHere`, `FocusItem`,
+  `ActivateItemByID`; `SetItemDefaultFocus` is figure_ui_popup's).
+- `figure_ui_nav`: the item shortcuts (`SetNextItemShortcut`, `ItemHandleShortcut`), the sliders' and drags' arrow
+  tweaks (`GetNavTweakPressedAmount`), FIGURE's glue of figure_menu's keyboard shortcuts (`ui_fig_shortcut`,
+  `ui_fig_set_next_item_shortcut`: `fig_shortcut`, `fig_set_next_item_shortcut` of `native/figure_native.cpp`).
+- The widgets' keyboard paths: the tree nodes (Right opens, Left closes, an activation toggles), the selectables
+  (`SelectOnNav`), the sliders and drags (Space activates and tweaks by the arrows, Ctrl slower, Shift faster; Enter
+  their text input; Escape cancels: figure_ui_scalar, figure_ui_widgets_value), the text fields (activated by Tab or
+  Enter, the whole text selected), the menus (Down opens a menu bar's menu, Right a sub-menu, Left and Right move along
+  the bar, the bar wraps in x, the popups loop in y), the child windows (Enter enters, Escape leaves), the tables (no
+  horizontal push in a cell).

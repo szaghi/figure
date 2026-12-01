@@ -31,14 +31,41 @@ module figure_ui_context
 !< window (`NavRectRel`, relative to the cursor start) and the navigation init's result rect, as the list clipper and
 !< `SetItemDefaultFocus` need them (figure_ui_popup, figure_ui_clipper).
 !<
+!< P22 adds the modals' blocking (`FindBlockingModal` in `FocusWindow` with `UnlessBelowModal`, the window brought right
+!< below the modal; `BringWindowToDisplayBehind`, `GetTopMostAndVisiblePopupModal`), `IsItemHovered`'s delays (the
+!< `ForTooltip`, `DelayShort`, `DelayNormal`, `Stationary`, `NoSharedDelay` flags, timed by `ctx%hover_item_delay_*`;
+!< `GetIDFromPos`, `GetIDFromRectangle`), the tooltips' and menus' state, the drag and drop's state and payload
+!< (`ctx%drag_drop_*`, `ctx%dd_payload_*`, `ClearDragDrop`) and its effects on items (`ItemHoverable`: a source is not
+!< hovered; `ButtonBehavior`: no release press while dragging, `PressedOnDragDropHold` after 0.70 s,
+!< `AcceptDrawAsHovered`), the last item's display and clip rects.
+!<
 !< P18's leftovers keep their state here too: the style and font stacks (`color_stack_*`, `var_stack_*`,
 !< `font_stack_*`, figure_ui_stack's), the stacks' sizes at each `Begin` and after `NewFrame` for the error recovery
 !< (`stack_sizes_in_begin`, `stack_sizes_in_new_frame`, `config_error_recovery`, `error_count`), and FIGURE's open
 !< aligned groups (`align_stack`, figure_ui_widgets_figure's `ui_fig_align_*`).
 !<
-!< Not modelled (Dear ImGui's paths that FIGURE's use of P17-P18 does not reach): docking, multi-viewports, modals,
-!< tooltips and menus (P22), tables and columns (P21), keyboard and gamepad navigation moves (P23: the navigation's
-!< focused ID follows the mouse paths only), drag and drop, the hover delays, the debug tools.
+!< P21 adds the tables' state (figure_ui_table_data's types: `tables`, `tables_temp`, `table_settings`), each window's
+!< current table (`current_table`, `DC.CurrentTableIdx`; `ui_current_table` is `g.CurrentTable`) and the content
+!< region of a table's cell (`GetContentRegionAvail` from the window's work rect inside a table).
+!< P21's multi-selection adds its state (figure_ui_multiselect_data's types: `ms_temp`, `ms_states`, `box_select`, the
+!< next item's selection data) and the focus scopes it needs: the scopes pushed inside a window beyond the window's own
+!< (`PushFocusScope`, `PopFocusScope`; `ui_current_focus_scope` is `g.CurrentFocusScopeId`), the focused scope and its
+!< route (`SetNavFocusScope`, called wherever the focused ID is set, and `IsInNavFocusRoute`), the navigation init's
+!< result scope and item flags (an item of a multi-selection the init moves to is auto-selected, `NavJustMovedTo*`).
+!<
+!< P23 adds the keyboard navigation's requests and their scoring (figure_ui_nav_update's `NavUpdate` creates them each
+!< frame): the focused ID's helpers (`SetNavID`, `SetFocusID` complete, `SetNavCursorVisible(AfterMove)`,
+!< `NavClearPreferredPosForAxis`, `NavHighlightActivated`, `NavRestoreLayer`, `NavRestoreLastChildNavWindow`), the move
+!< requests (`NavMoveRequestSubmit`, `ResolveWithLastItem`, `ResolveWithPastTreeNode`, `Cancel`, `Forward`,
+!< `TryWrapping`, `ButNoResultYet`), `ItemAdd`'s `NavProcessItem` (the init request, the directional scoring
+!< `NavScoreItem` with its results local, other and visible, the tabbing's counting
+!< `NavProcessItemForTabbingRequest`), `ButtonBehavior`'s keyboard activation (`NavActivateId`, held while
+!< `NavActivateDownId`, the highlight of an item activated from afar), the item shortcut's hook of `ItemAdd`
+!< (figure_ui_nav's `ItemHandleShortcut`), the focus API (`FocusItem`, `ActivateItemByID`, `SetKeyboardFocusHere`),
+!< `IsActiveIdUsingNavDir` and Ctrl+Tab's state (`nav_windowing_*`).
+!<
+!< Not modelled (Dear ImGui's paths that FIGURE's use does not reach): docking, multi-viewports, the legacy columns,
+!< the gamepad navigation, the debug tools.
 !<
 !< Text is measured with the context's font (`ui_calc_text_size`, `CalcTextSize`): the atlas `ctx%atlas`
 !< (figure_ui_atlas) and its font `ctx%font` at `ctx%font_size`, set by figure_ui_render's `ui_set_font`; without a
@@ -49,7 +76,7 @@ module figure_ui_context
 !< glyphs, moves the lists to the new texture (`ui_atlas_retarget`, `ImFontAtlasUpdateDrawListsTextures`: the commands
 !< written before keep the old one, kept by the atlas to the next frame) and refreshes the shared texture coordinates.
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_long_long, c_null_ptr, c_ptr
-use, intrinsic :: iso_fortran_env, only : int32, int64, real64
+use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoMove, ImGuiWindowFlags_ChildWindow,      &
                                 ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_Modal,                 &
                                 ImGuiWindowFlags_ChildMenu, ImGuiWindowFlags_NoBringToFrontOnFocus,                       &
@@ -62,7 +89,12 @@ use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_No
                                 ImGuiItemFlags_Disabled, ImGuiItemFlags_ButtonRepeat, ImGuiButtonFlags_MouseButtonLeft,   &
                                 ImGuiButtonFlags_MouseButtonMask_, ImGuiButtonFlags_AllowOverlap, ImGuiCond_Always,       &
                                 ImGuiCond_Once, ImGuiCond_FirstUseEver, ImGuiCond_Appearing, ImGuiKey_MouseLeft,         &
-                                ImGuiKey_MouseWheelX, ImGuiKey_MouseWheelY, ImGuiMouseCursor_Arrow
+                                ImGuiKey_MouseWheelX, ImGuiKey_MouseWheelY, ImGuiMouseCursor_Arrow,                     &
+                                ImGuiHoveredFlags_ForTooltip, ImGuiHoveredFlags_Stationary, ImGuiHoveredFlags_DelayNone,  &
+                                ImGuiHoveredFlags_DelayShort, ImGuiHoveredFlags_DelayNormal,                              &
+                                ImGuiHoveredFlags_NoSharedDelay, ImGuiHoveredFlags_NoNavOverride,                         &
+                                ImGuiDragDropFlags_SourceNoHoldToOpenOthers, ImGuiDragDropFlags_AcceptDrawAsHovered,      &
+                                ImGuiDragDropFlags_SourceNoDisableHover
 use figure_cimgui_core_enums, only : ImGuiButtonFlags_PressedOnClick, ImGuiButtonFlags_PressedOnClickRelease,           &
                                      ImGuiButtonFlags_PressedOnClickReleaseAnywhere, ImGuiButtonFlags_PressedOnRelease,  &
                                      ImGuiButtonFlags_PressedOnDoubleClick, ImGuiButtonFlags_PressedOnMask_,             &
@@ -72,16 +104,24 @@ use figure_cimgui_core_enums, only : ImGuiButtonFlags_PressedOnClick, ImGuiButto
                                      ImGuiButtonFlags_NoTestKeyOwner, ImGuiButtonFlags_NoFocus,                          &
                                      ImGuiItemFlags_NoWindowHoverableCheck, ImGuiItemFlags_AllowOverlap,                 &
                                      ImGuiItemFlags_NoNavDisableMouseHover, ImGuiItemFlags_NoFocus, ImGuiItemFlags_Default_, &
-                                     ImGuiItemFlags_NoMarkEdited
-use figure_ui_hash, only : ui_hash_str
+                                     ImGuiItemFlags_NoMarkEdited, ImGuiButtonFlags_PressedOnDragDropHold
+use figure_ui_hash, only : ui_hash_bytes, ui_hash_str
 use figure_ui_idstack, only : id_stack, ids_get_int, ids_get_str, ids_pop, ids_push_int, ids_push_str, ids_reset, ids_top
-use figure_ui_io, only : io_key_index, io_mouse_pos_valid, io_state, IO_MOUSE_BUTTONS
+use figure_ui_io, only : io_key_index, io_mouse_pos_valid, io_state, IO_MOUSE_BUTTONS, io_key_routing, io_keys_new_frame
+use figure_ui_textedit, only : ui_text_state, ui_text_deactivated, ui_text_index, te_deactivate_hook
 use figure_ui_style, only : ui_style
 use figure_ui_atlas, only : font_atlas, ATLAS_NO_BAKED_LINES
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_dl_set_texture, ui_dl_add_draw_cmd, UI_TEX_LINES
 use figure_ui_font, only : text_size_font => text_size
 use figure_ui_storage, only : ui_storage, storage_move
+use figure_ui_table_data, only : ui_table, ui_table_temp, ui_table_settings
+use figure_ui_multiselect_data, only : ui_ms_temp, ui_ms_state, ui_box_select, UI_SEL_INVALID
+use figure_cimgui_core_enums, only : ImGuiItemFlags_HasSelectionUserData
 use figure_cimgui_enums, only : ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyPopupLevel, ImGuiWindowFlags_MenuBar
+use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiDir_Down, ImGuiKey_Space, &
+                                ImGuiKey_Enter, ImGuiKey_Tab, ImGuiMod_Ctrl, ImGuiMod_Shift, ImGuiItemFlags_NoTabStop, &
+                                ImGuiWindowFlags_NoNavFocus
+use figure_cimgui_core_enums, only : ImGuiButtonFlags_NoHoveredOnFocus, ImGuiItemFlags_Inputable
 
 implicit none
 private
@@ -104,6 +144,7 @@ public :: ui_find_window_by_id, ui_find_window_by_name, ui_window_rect, ui_title
 public :: ui_viewport_update_work_rect, ui_viewport_work_rect, ui_viewport_build_work_rect
 public :: ui_current_window, ui_write_window, ui_get_id, ui_get_id_int, ui_push_id, ui_push_id_int, ui_pop_id
 public :: ui_window_get_id, ui_window_get_id_int, ui_mark_ini_dirty, ui_set_window_condition_allow_flags
+public :: ui_window_get_id_from_pos, ui_window_get_id_from_rect
 public :: ui_grow_windows, ui_init_window
 ! active, hovered, key owners, mouse
 public :: ui_set_active_id, ui_clear_active_id, ui_set_hovered_id, ui_keep_alive_id, ui_get_hovered_id, ui_get_active_id
@@ -130,6 +171,31 @@ public :: ui_is_item_edited, ui_is_item_focused, ui_is_item_visible
 ! popups (the stacks and closing them: focusing a window closes the popups over it)
 public :: ui_is_popup_open_id, ui_get_top_most_popup_modal, ui_close_popups_over_window, ui_close_popup_to_level
 public :: ui_close_current_popup, ui_window_rect_abs_to_rel, ui_push_popup_data
+! text input (P20: figure_ui_widgets_text, figure_ui_keys)
+public :: ui_get_clipboard_fn, ui_set_clipboard_fn, ui_input_text_new_frame, ui_input_text_end_frame
+! tables (P21, figure_ui_table)
+public :: ui_current_table
+public :: ui_get_top_most_and_visible_popup_modal, ui_find_blocking_modal, ui_bring_window_to_display_behind
+! drag and drop (P22: the state; figure_ui_dragdrop's the calls)
+public :: ui_clear_drag_drop, root_dock_tree
+! focus scopes (P21: the multi-selections' scopes; figure_ui_multiselect)
+public :: ui_current_focus_scope, ui_window_nav_root_focus_scope, ui_push_focus_scope, ui_pop_focus_scope
+public :: ui_set_nav_focus_scope, ui_is_in_nav_focus_route
+! keyboard navigation (P23: the requests and their scoring; figure_ui_nav's update of the frame)
+public :: ui_nav_item, ui_item_shortcut_fn, UI_INPUT_SOURCE_KEYBOARD, UI_INPUT_SOURCE_GAMEPAD, UI_NID_HAS_SHORTCUT
+public :: UI_NAV_MOVE_LOOP_X, UI_NAV_MOVE_LOOP_Y, UI_NAV_MOVE_WRAP_X, UI_NAV_MOVE_WRAP_Y, UI_NAV_MOVE_WRAP_MASK
+public :: UI_NAV_MOVE_ALLOW_CURRENT_NAV_ID, UI_NAV_MOVE_ALSO_SCORE_VISIBLE_SET, UI_NAV_MOVE_SCROLL_TO_EDGE_Y
+public :: UI_NAV_MOVE_FORWARDED, UI_NAV_MOVE_FOCUS_API, UI_NAV_MOVE_IS_TABBING, UI_NAV_MOVE_IS_PAGE_MOVE
+public :: UI_NAV_MOVE_ACTIVATE, UI_NAV_MOVE_NO_SELECT, UI_NAV_MOVE_NO_SET_NAV_CURSOR_VISIBLE, UI_NAV_MOVE_NO_CLEAR_ACTIVE_ID
+public :: UI_ACTIVATE_PREFER_INPUT, UI_ACTIVATE_PREFER_TWEAK, UI_ACTIVATE_TRY_TO_PRESERVE_STATE, UI_ACTIVATE_FROM_TABBING
+public :: UI_ACTIVATE_FROM_SHORTCUT, UI_ACTIVATE_FROM_FOCUS_API, NAV_ACTIVATE_HIGHLIGHT_TIMER
+public :: ui_window_rect_rel_to_abs, ui_nav_update_any_request_flag, ui_set_nav_id, ui_nav_clear_preferred_pos_for_axis
+public :: ui_set_nav_cursor_visible, ui_set_nav_cursor_visible_after_move, ui_nav_highlight_activated
+public :: ui_nav_move_request_submit, ui_nav_move_request_resolve_with_last_item, ui_nav_move_request_cancel
+public :: ui_nav_move_request_resolve_with_past_tree_node, ui_nav_move_request_forward, ui_nav_move_request_try_wrapping
+public :: ui_nav_move_request_but_no_result_yet, ui_nav_restore_last_child_nav_window, ui_nav_restore_layer
+public :: ui_nav_apply_item_to_init_result, ui_nav_item_clear, ui_focus_item, ui_activate_item_by_id
+public :: ui_set_keyboard_focus_here, ui_is_active_id_using_nav_dir, ui_is_window_nav_focusable
 
 real(c_float),  parameter :: FLT_MAX = huge(1.0_c_float) !< FLT_MAX.
 integer(int32), parameter :: UI_OWNER_ANY = 0_int32      !< ImGuiKeyOwner_Any.
@@ -172,6 +238,50 @@ integer(int32), parameter :: UI_SLOTS = 7_int32                    !< Keys with 
 integer(int32), parameter :: UI_SLOT_WHEEL_X = 6_int32             !< Owner slot of ImGuiKey_MouseWheelX.
 integer(int32), parameter :: UI_SLOT_WHEEL_Y = 7_int32             !< Owner slot of ImGuiKey_MouseWheelY.
 integer(int32), parameter :: WINDOWS_FIRST = 16_int32              !< Windows of the first allocation.
+real(c_float),  parameter :: DRAGDROP_HOLD_TO_OPEN_TIMER = 0.70_c_float !< DRAGDROP_HOLD_TO_OPEN_TIMER [s].
+! keyboard navigation (P23)
+integer(int32), parameter :: UI_INPUT_SOURCE_KEYBOARD = 2_int32             !< ImGuiInputSource_Keyboard.
+integer(int32), parameter :: UI_INPUT_SOURCE_GAMEPAD = 3_int32              !< ImGuiInputSource_Gamepad.
+integer(int32), parameter :: UI_NID_HAS_SHORTCUT = 4_int32            !< ImGuiNextItemDataFlags_HasShortcut.
+integer(int32), parameter :: UI_NAV_MOVE_LOOP_X = 1_int32             !< ImGuiNavMoveFlags_LoopX.
+integer(int32), parameter :: UI_NAV_MOVE_LOOP_Y = 2_int32             !< ImGuiNavMoveFlags_LoopY.
+integer(int32), parameter :: UI_NAV_MOVE_WRAP_X = 4_int32             !< ImGuiNavMoveFlags_WrapX.
+integer(int32), parameter :: UI_NAV_MOVE_WRAP_Y = 8_int32             !< ImGuiNavMoveFlags_WrapY.
+integer(int32), parameter :: UI_NAV_MOVE_WRAP_MASK = 15_int32         !< ImGuiNavMoveFlags_WrapMask_.
+integer(int32), parameter :: UI_NAV_MOVE_ALLOW_CURRENT_NAV_ID = 16_int32 !< ImGuiNavMoveFlags_AllowCurrentNavId.
+integer(int32), parameter :: UI_NAV_MOVE_ALSO_SCORE_VISIBLE_SET = 32_int32 !< ImGuiNavMoveFlags_AlsoScoreVisibleSet.
+integer(int32), parameter :: UI_NAV_MOVE_SCROLL_TO_EDGE_Y = 64_int32  !< ImGuiNavMoveFlags_ScrollToEdgeY.
+integer(int32), parameter :: UI_NAV_MOVE_FORWARDED = 128_int32        !< ImGuiNavMoveFlags_Forwarded.
+integer(int32), parameter :: UI_NAV_MOVE_FOCUS_API = 512_int32        !< ImGuiNavMoveFlags_FocusApi.
+integer(int32), parameter :: UI_NAV_MOVE_IS_TABBING = 1024_int32      !< ImGuiNavMoveFlags_IsTabbing.
+integer(int32), parameter :: UI_NAV_MOVE_IS_PAGE_MOVE = 2048_int32    !< ImGuiNavMoveFlags_IsPageMove.
+integer(int32), parameter :: UI_NAV_MOVE_ACTIVATE = 4096_int32        !< ImGuiNavMoveFlags_Activate.
+integer(int32), parameter :: UI_NAV_MOVE_NO_SELECT = 8192_int32       !< ImGuiNavMoveFlags_NoSelect.
+integer(int32), parameter :: UI_NAV_MOVE_NO_SET_NAV_CURSOR_VISIBLE = 16384_int32 !< ImGuiNavMoveFlags_NoSetNavCursorVisible.
+integer(int32), parameter :: UI_NAV_MOVE_NO_CLEAR_ACTIVE_ID = 32768_int32 !< ImGuiNavMoveFlags_NoClearActiveId.
+integer(int32), parameter :: UI_ACTIVATE_PREFER_INPUT = 1_int32       !< ImGuiActivateFlags_PreferInput.
+integer(int32), parameter :: UI_ACTIVATE_PREFER_TWEAK = 2_int32       !< ImGuiActivateFlags_PreferTweak.
+integer(int32), parameter :: UI_ACTIVATE_TRY_TO_PRESERVE_STATE = 4_int32 !< ImGuiActivateFlags_TryToPreserveState.
+integer(int32), parameter :: UI_ACTIVATE_FROM_TABBING = 8_int32       !< ImGuiActivateFlags_FromTabbing.
+integer(int32), parameter :: UI_ACTIVATE_FROM_SHORTCUT = 16_int32     !< ImGuiActivateFlags_FromShortcut.
+integer(int32), parameter :: UI_ACTIVATE_FROM_FOCUS_API = 32_int32    !< ImGuiActivateFlags_FromFocusApi.
+real(c_float),  parameter :: NAV_ACTIVATE_HIGHLIGHT_TIMER = 0.10_c_float !< NAV_ACTIVATE_HIGHLIGHT_TIMER [s].
+integer(int32), parameter :: SCROLL_EDGE_X = 1_int32                  !< ImGuiScrollFlags_KeepVisibleEdgeX.
+integer(int32), parameter :: SCROLL_EDGE_Y = 2_int32                  !< ImGuiScrollFlags_KeepVisibleEdgeY.
+integer(int32), parameter :: SCROLL_CENTER_Y = 32_int32               !< ImGuiScrollFlags_AlwaysCenterY.
+
+type :: ui_nav_item
+   !< A navigation request's result (Dear ImGui's `ImGuiNavItemData`).
+   integer(int32) :: window = 0_int32                  !< Window (0: none).
+   integer(int32) :: id = 0_int32                      !< ID (0: none).
+   integer(int32) :: focus_scope_id = 0_int32          !< FocusScopeId.
+   real(c_float)  :: rect_rel(4) = 0.0_c_float         !< RectRel: the item's navigation rect, relative to the window.
+   integer(int32) :: item_flags = 0_int32              !< ItemFlags.
+   real(c_float)  :: dist_box = huge(1.0_c_float)      !< DistBox.
+   real(c_float)  :: dist_center = huge(1.0_c_float)   !< DistCenter.
+   real(c_float)  :: dist_axial = huge(1.0_c_float)    !< DistAxial.
+   integer(int64) :: selection_user_data = -1_int64    !< SelectionUserData (ImGuiSelectionUserData_Invalid).
+endtype ui_nav_item
 
 abstract interface
    function ui_calc_text_size_fn(text, wrap_width) result(text_size)
@@ -320,11 +430,26 @@ type :: ui_window
    integer(int32)  :: n_text_wrap_pos = 0_int32            !< Wrap positions stacked.
    integer(int32)  :: tree_depth = 0_int32                 !< DC.TreeDepth: tree nodes pushed.
    type(ui_storage) :: state_storage                       !< StateStorage: tree nodes' open states, by ID.
+   integer(int32)  :: current_table = 0_int32              !< DC.CurrentTableIdx: the table it is in (handle, 0: none;
+                                                           !< P21, figure_ui_table).
    ! popups (P19, P22: figure_ui_popup)
    integer(int32)  :: popup_id = 0_int32                   !< PopupId: the popup it was last begun as.
    integer(int32)  :: auto_pos_last_direction = -1_int32   !< AutoPosLastDirection (`ImGuiDir`, -1: none).
    real(c_float)   :: nav_rect_rel(4, 0:1) = 0.0_c_float   !< NavRectRel: the focused item's rect per navigation layer,
                                                            !< relative to `cursor_start_pos`.
+   ! keyboard navigation (P23)
+   real(c_float)   :: nav_preferred_scoring_pos_rel(2, 0:1) = huge(1.0_c_float) !< NavPreferredScoringPosRel per layer
+                                                           !< (FLT_MAX: none), relative to `cursor_start_pos`.
+   logical         :: nav_is_scroll_pushable_x = .true.    !< DC.NavIsScrollPushableX: not in a table's cell.
+   logical         :: nav_hide_highlight_one_frame = .false. !< DC.NavHideHighlightOneFrame.
+   integer(int32)  :: begin_count_previous_frame = 0_int32 !< BeginCountPreviousFrame (P23: `EndMenu`).
+   ! menus and modals (P22: figure_ui_menu, figure_ui_popup)
+   integer(int32)  :: menu_widths(0:3) = 0_int32           !< DC.MenuColumns.Widths: icon, label, shortcut, mark.
+   integer(int32)  :: menu_offsets(0:3) = 0_int32          !< DC.MenuColumns.OffsetIcon, OffsetLabel, ... OffsetMark.
+   integer(int32)  :: menu_spacing = 0_int32               !< DC.MenuColumns.Spacing.
+   integer(int32)  :: menu_total_width = 0_int32           !< DC.MenuColumns.TotalWidth.
+   integer(int32)  :: menu_next_total_width = 0_int32      !< DC.MenuColumns.NextTotalWidth.
+   integer(int32)  :: modal_dim_bg_color = 0_int32         !< DC.ModalDimBgColor (`ImU32`).
    ! drawing
    type(ui_draw_list) :: draw_list                         !< Its draw list (`DrawListInst`).
    integer(int32)  :: dl_window = 0_int32                  !< Window whose list it draws into (`DrawList`: its own,
@@ -385,6 +510,8 @@ type :: ui_context
    integer(int32), allocatable :: stack(:)                 !< Begin stack (`g.CurrentWindowStack`), windows.
    integer(int32), allocatable :: stack_item(:,:)          !< Begin stack: parent's last item (ID, item, status flags).
    real(c_float),  allocatable :: stack_item_rect(:,:)     !< Begin stack: parent's last item rect.
+   real(c_float),  allocatable :: stack_reenable(:)        !< Begin stack: a tooltip's re-enabling of a disabled block
+                                                           !< (`DisabledOverrideReenableAlphaBackup`; < 0: none).
    integer(int32)  :: n_stack = 0_int32                    !< Begin stack's depth.
    integer(int32)  :: current_window = 0_int32             !< Current window.
    integer(int32)  :: hovered_window = 0_int32             !< Window under the mouse.
@@ -430,6 +557,8 @@ type :: ui_context
    integer(int32)  :: last_item_status = 0_int32           !< LastItemData.StatusFlags.
    real(c_float)   :: last_item_rect(4) = 0.0_c_float      !< LastItemData.Rect.
    real(c_float)   :: last_item_nav_rect(4) = 0.0_c_float  !< LastItemData.NavRect.
+   real(c_float)   :: last_item_display_rect(4) = 0.0_c_float !< LastItemData.DisplayRect (with `UI_ISF_HAS_DISPLAY_RECT`).
+   real(c_float)   :: last_item_clip_rect(4) = 0.0_c_float !< LastItemData.ClipRect (with `UI_ISF_HAS_CLIP_RECT`).
    integer(int32)  :: next_item_has = 0_int32              !< NextItemData.HasFlags.
    real(c_float)   :: next_item_width = 0.0_c_float        !< NextItemData.Width.
    integer(int32)  :: next_item_flags_set = 0_int32        !< NextItemData.ItemFlagsSet.
@@ -482,6 +611,31 @@ type :: ui_context
    logical         :: nav_highlight_item_under_nav = .false. !< NavHighlightItemUnderNav.
    integer(int32)  :: nav_just_moved_to_id = 0_int32       !< NavJustMovedToId: the item the init just focused.
    integer(int32)  :: nav_input_source = 2_int32           !< NavInputSource (ImGuiInputSource_Keyboard at start).
+   ! focus scopes and multi-selection (P21: figure_ui_multiselect_data's types, figure_ui_multiselect_item's and
+   ! figure_ui_multiselect's calls)
+   integer(int32), allocatable :: focus_scope_ids(:)       !< FocusScopeStack beyond each window's own scope (`Begin`'s,
+                                                           !< `ui_window_nav_root_focus_scope`): the IDs pushed.
+   integer(int32), allocatable :: focus_scope_windows(:)   !< ... the windows they were pushed in (`WindowID`).
+   integer(int32)  :: n_focus_scopes = 0_int32             !< Focus scopes pushed.
+   integer(int32)  :: nav_focus_scope_id = 0_int32         !< NavFocusScopeId.
+   integer(int32)  :: nav_focus_route(16) = 0_int32        !< NavFocusRoute: the focus scopes, innermost first.
+   integer(int32)  :: n_nav_focus_route = 0_int32          !< Its entries.
+   integer(int32)  :: nav_init_result_focus_scope_id = 0_int32 !< NavInitResult.FocusScopeId.
+   integer(int32)  :: nav_init_result_item_flags = 0_int32 !< NavInitResult.ItemFlags.
+   integer(int32)  :: nav_just_moved_to_focus_scope_id = 0_int32 !< NavJustMovedToFocusScopeId.
+   integer(int32)  :: nav_just_moved_from_focus_scope_id = 0_int32 !< NavJustMovedFromFocusScopeId.
+   integer(int32)  :: nav_just_moved_to_key_mods = 0_int32 !< NavJustMovedToKeyMods.
+   logical         :: nav_just_moved_to_is_tabbing = .false. !< NavJustMovedToIsTabbing.
+   logical         :: nav_just_moved_to_has_selection_data = .false. !< NavJustMovedToHasSelectionData.
+   type(ui_ms_temp), allocatable :: ms_temp(:)             !< MultiSelectTempData: the scopes open, by nesting level.
+   integer(int32)  :: ms_stacked = 0_int32                 !< MultiSelectTempDataStacked (`CurrentMultiSelect`: the
+                                                           !< last; 0: none).
+   type(ui_ms_state), allocatable :: ms_states(:)          !< MultiSelectStorage: the scopes' persistent states.
+   integer(int32)  :: n_ms_states = 0_int32                !< States.
+   type(ui_box_select) :: box_select                       !< BoxSelectState.
+   integer(int64)  :: next_item_selection_user_data = UI_SEL_INVALID !< NextItemData.SelectionUserData (ItemAdd does
+                                                           !< not clear it).
+   integer(int32)  :: next_item_focus_scope_id = 0_int32   !< NextItemData.FocusScopeId.
    ! wheel
    real(c_float)   :: wheeling_ref_mouse_pos(2) = 0.0_c_float !< WheelingWindowRefMousePos.
    real(c_float)   :: wheeling_release_timer = 0.0_c_float !< WheelingWindowReleaseTimer [s].
@@ -534,6 +688,8 @@ type :: ui_context
    logical         :: drag_current_accum_dirty = .false.   !< DragCurrentAccumDirty.
    real(c_float)   :: drag_speed_default_ratio = 1.0_c_float / 100.0_c_float !< DragSpeedDefaultRatio.
    real(c_float)   :: slider_grab_click_offset = 0.0_c_float !< SliderGrabClickOffset [pixels].
+   real(c_float)   :: slider_current_accum = 0.0_c_float   !< SliderCurrentAccum: the keyboard's steps not applied (P23).
+   logical         :: slider_current_accum_dirty = .false. !< SliderCurrentAccumDirty (P23).
    integer(int64)  :: active_id_value_on_activation = 0_int64 !< ActiveIdValueOnActivation's bytes (up to 8).
    ! popups (P19, P22: figure_ui_popup)
    type(ui_popup_data), allocatable :: open_popups(:)      !< OpenPopupStack: the popups open, by level.
@@ -542,6 +698,69 @@ type :: ui_context
    integer(int32)  :: n_begin_popups = 0_int32             !< Popups begun.
    integer(int32)  :: begin_combo_depth = 0_int32          !< BeginComboDepth.
    real(c_float)   :: nav_init_result_rect(4) = 0.0_c_float !< NavInitResult.RectRel.
+   ! hover delays, tooltips, menus (P22: figure_ui_window, figure_ui_menu)
+   integer(int32)  :: hover_item_delay_id = 0_int32        !< HoverItemDelayId: the item asking for a delay this frame.
+   integer(int32)  :: hover_item_delay_id_previous_frame = 0_int32 !< HoverItemDelayIdPreviousFrame.
+   real(c_float)   :: hover_item_delay_timer = 0.0_c_float !< HoverItemDelayTimer [s].
+   real(c_float)   :: hover_item_delay_clear_timer = 0.0_c_float !< HoverItemDelayClearTimer [s].
+   integer(int32)  :: hover_item_unlocked_stationary_id = 0_int32 !< HoverItemUnlockedStationaryId.
+   integer(int32)  :: hover_window_unlocked_stationary_id = 0_int32 !< HoverWindowUnlockedStationaryId.
+   integer(int32)  :: tooltip_override_count = 0_int32     !< TooltipOverrideCount: tooltips replaced this frame.
+   integer(int32)  :: tooltip_previous_window = 0_int32    !< TooltipPreviousWindow: the last tooltip begun (0: none).
+   integer(int32)  :: begin_menu_depth = 0_int32           !< BeginMenuDepth: child menus begun, nested.
+   integer(int32), allocatable :: menus_id_submitted(:)    !< MenusIdSubmittedThisFrame.
+   integer(int32)  :: n_menus_id_submitted = 0_int32       !< ... count.
+   ! drag and drop (P22: figure_ui_dragdrop; `ImGuiPayload` as `dd_payload_*`)
+   logical         :: drag_drop_active = .false.           !< DragDropActive.
+   logical         :: drag_drop_within_source = .false.    !< DragDropWithinSource.
+   logical         :: drag_drop_within_target = .false.    !< DragDropWithinTarget.
+   integer(int32)  :: drag_drop_source_flags = 0_int32     !< DragDropSourceFlags.
+   integer(int32)  :: drag_drop_source_frame_count = -1_int32 !< DragDropSourceFrameCount.
+   integer(int32)  :: drag_drop_mouse_button = -1_int32    !< DragDropMouseButton.
+   real(c_float)   :: drag_drop_target_rect(4) = 0.0_c_float !< DragDropTargetRect.
+   real(c_float)   :: drag_drop_target_clip_rect(4) = 0.0_c_float !< DragDropTargetClipRect.
+   integer(int32)  :: drag_drop_target_id = 0_int32        !< DragDropTargetId.
+   integer(int32)  :: drag_drop_accept_flags_curr = 0_int32 !< DragDropAcceptFlagsCurr.
+   integer(int32)  :: drag_drop_accept_flags_prev = 0_int32 !< DragDropAcceptFlagsPrev.
+   real(c_float)   :: drag_drop_accept_id_curr_rect_surface = 0.0_c_float !< DragDropAcceptIdCurrRectSurface.
+   integer(int32)  :: drag_drop_accept_id_curr = 0_int32   !< DragDropAcceptIdCurr.
+   integer(int32)  :: drag_drop_accept_id_prev = 0_int32   !< DragDropAcceptIdPrev.
+   integer(int32)  :: drag_drop_accept_frame_count = -1_int32 !< DragDropAcceptFrameCount.
+   integer(int32)  :: drag_drop_hold_just_pressed_id = 0_int32 !< DragDropHoldJustPressedId.
+   integer(int32)  :: dd_payload_source_id = 0_int32       !< DragDropPayload.SourceId.
+   integer(int32)  :: dd_payload_source_parent_id = 0_int32 !< DragDropPayload.SourceParentId.
+   integer(int32)  :: dd_payload_data_frame_count = -1_int32 !< DragDropPayload.DataFrameCount.
+   character(len=32) :: dd_payload_data_type = ''          !< DragDropPayload.DataType (at most 32 characters).
+   integer(int8), allocatable :: dd_payload_data(:)        !< DragDropPayload.Data: the bytes copied (grown by doubling).
+   integer(int32)  :: dd_payload_data_size = 0_int32       !< DragDropPayload.DataSize.
+   logical         :: dd_payload_preview = .false.         !< DragDropPayload.Preview.
+   logical         :: dd_payload_delivery = .false.        !< DragDropPayload.Delivery.
+   ! text input (P20: figure_ui_widgets_text, figure_ui_textedit, figure_ui_keys)
+   type(io_key_routing)      :: keys                       !< The keys' owners and the shortcuts' routes.
+   type(ui_text_state)       :: input_text_state           !< InputTextState: the active text field's state.
+   type(ui_text_deactivated) :: input_text_deactivated     !< InputTextDeactivatedState.
+   type(ui_text_index)       :: input_text_line_index      !< InputTextLineIndex: a multi-line field's lines.
+   integer(int32)  :: input_text_reactivate_id = 0_int32   !< InputTextReactivateId.
+   integer(int32)  :: temp_input_id = 0_int32              !< TempInputId: a slider's or drag's text input (P20).
+   logical         :: config_input_text_cursor_blink = .true. !< io.ConfigInputTextCursorBlink.
+   logical         :: config_input_text_enter_keep_active = .false. !< io.ConfigInputTextEnterKeepActive.
+   logical         :: config_mac_osx_behaviors = .false.   !< io.ConfigMacOSXBehaviors (macOS' word moves).
+   integer(int32)  :: locale_decimal_point = 46_int32      !< PlatformIO.Platform_LocaleDecimalPoint ('.').
+   logical         :: want_text_input = .false.            !< io.WantTextInput: a text field wants text this frame.
+   integer(int32)  :: want_text_input_next_frame = -1_int32 !< WantTextInputNextFrame (-1: not set).
+   logical         :: ime_want_visible = .false.           !< PlatformImeData.WantVisible.
+   logical         :: ime_want_text_input = .false.        !< PlatformImeData.WantTextInput.
+   real(c_float)   :: ime_input_pos(2) = 0.0_c_float       !< PlatformImeData.InputPos [pixels].
+   real(c_float)   :: ime_input_line_height = 0.0_c_float  !< PlatformImeData.InputLineHeight [pixels].
+   logical         :: ime_prev_want_visible = .false.      !< PlatformImeDataPrev.WantVisible.
+   logical         :: ime_prev_want_text_input = .false.   !< PlatformImeDataPrev.WantTextInput.
+   real(c_float)   :: ime_prev_input_pos(2) = -1.0_c_float !< PlatformImeDataPrev.InputPos (initially different).
+   real(c_float)   :: ime_prev_input_line_height = 0.0_c_float !< PlatformImeDataPrev.InputLineHeight.
+   logical         :: ime_changed = .false.                !< EndFrame found the IME data changed: the platform is to
+                                                           !< be told (`Platform_SetImeDataFn`, figure_ui_sdl3's
+                                                           !< `sdl3_set_ime_data`).
+   procedure(ui_get_clipboard_fn), pointer, nopass :: get_clipboard_text => null() !< Platform_GetClipboardTextFn.
+   procedure(ui_set_clipboard_fn), pointer, nopass :: set_clipboard_text => null() !< Platform_SetClipboardTextFn.
    ! colour widgets (P19, figure_ui_widgets_color)
    integer(int32)  :: config_color_edit_flags = 311427072_int32 !< io.ConfigColorEditFlags (`DefaultOptions_`).
    integer(int32)  :: color_edit_current_id = 0_int32      !< ColorEditCurrentID: the outermost colour widget's.
@@ -568,8 +787,88 @@ type :: ui_context
    ! FIGURE's aligned groups (figure_ui_widgets_figure's `ui_fig_align_*`)
    integer(int32), allocatable :: align_stack(:,:)         !< The open aligned groups: window, key, frame.
    integer(int32)  :: n_align = 0_int32                    !< Aligned groups open.
+   ! tables (P21, figure_ui_table, figure_ui_table_data)
+   type(ui_table), allocatable :: tables(:)                !< Tables (`g.Tables`), by handle.
+   integer(int32)  :: n_tables = 0_int32                   !< Tables created.
+   type(ui_table_temp), allocatable :: tables_temp(:)      !< TablesTempData: per level of nested tables.
+   integer(int32)  :: tables_temp_stacked = 0_int32        !< TablesTempDataStacked.
+   type(ui_table_settings), allocatable :: table_settings(:) !< SettingsTables: the `[Table]` entries, in order.
+   integer(int32)  :: n_table_settings = 0_int32           !< Entries.
+   real(c_float)   :: current_dpi_scale = 1.0_c_float      !< CurrentDpiScale (the main viewport's).
+   ! keyboard navigation (P23: figure_ui_nav's update of the frame, the requests scored by `ItemAdd`)
+   integer(int32)  :: nav_id_item_flags = 0_int32          !< NavIdItemFlags.
+   logical         :: nav_move_submitted = .false.         !< NavMoveSubmitted.
+   logical         :: nav_move_scoring_items = .false.     !< NavMoveScoringItems.
+   logical         :: nav_move_forward_to_next_frame = .false. !< NavMoveForwardToNextFrame.
+   integer(int32)  :: nav_move_flags = 0_int32             !< NavMoveFlags (`UI_NAV_MOVE_*`).
+   integer(int32)  :: nav_move_scroll_flags = 0_int32      !< NavMoveScrollFlags (`ImGuiScrollFlags`).
+   integer(int32)  :: nav_move_key_mods = 0_int32          !< NavMoveKeyMods.
+   integer(int32)  :: nav_move_dir = -1_int32              !< NavMoveDir (`ImGuiDir`, -1: none).
+   integer(int32)  :: nav_move_clip_dir = -1_int32         !< NavMoveClipDir.
+   real(c_float)   :: nav_scoring_rect(4) = 0.0_c_float    !< NavScoringRect.
+   real(c_float)   :: nav_scoring_no_clip_rect(4) = 0.0_c_float !< NavScoringNoClipRect.
+   integer(int32)  :: nav_tabbing_counter = 0_int32        !< NavTabbingCounter.
+   integer(int32)  :: nav_tabbing_dir = 0_int32            !< NavTabbingDir.
+   type(ui_nav_item) :: nav_move_result_local              !< NavMoveResultLocal.
+   type(ui_nav_item) :: nav_move_result_local_visible      !< NavMoveResultLocalVisible.
+   type(ui_nav_item) :: nav_move_result_other              !< NavMoveResultOther.
+   type(ui_nav_item) :: nav_tabbing_result_first           !< NavTabbingResultFirst.
+   integer(int64)  :: nav_init_result_selection_user_data = UI_SEL_INVALID !< NavInitResult.SelectionUserData.
+   integer(int64)  :: nav_last_valid_selection_user_data = UI_SEL_INVALID !< NavLastValidSelectionUserData.
+   integer(int32)  :: nav_activate_id = 0_int32            !< NavActivateId.
+   integer(int32)  :: nav_activate_down_id = 0_int32       !< NavActivateDownId.
+   integer(int32)  :: nav_activate_pressed_id = 0_int32    !< NavActivatePressedId.
+   integer(int32)  :: nav_activate_flags = 0_int32         !< NavActivateFlags (`UI_ACTIVATE_*`).
+   integer(int32)  :: nav_next_activate_id = 0_int32       !< NavNextActivateId.
+   integer(int32)  :: nav_next_activate_flags = 0_int32    !< NavNextActivateFlags.
+   integer(int32)  :: nav_highlight_activated_id = 0_int32 !< NavHighlightActivatedId.
+   real(c_float)   :: nav_highlight_activated_timer = 0.0_c_float !< NavHighlightActivatedTimer [s].
+   integer(int32)  :: nav_cursor_hide_frames = 0_int32     !< NavCursorHideFrames.
+   logical         :: nav_init_request_from_move = .false. !< NavInitRequestFromMove.
+   logical         :: nav_just_moved_to_is_init = .false.  !< NavJustMovedToIsInit.
+   logical         :: nav_mouse_pos_dirty = .false.        !< NavMousePosDirty.
+   integer(int32)  :: nav_open_context_menu_item_id = 0_int32 !< NavOpenContextMenuItemId.
+   integer(int32)  :: nav_open_context_menu_window_id = 0_int32 !< NavOpenContextMenuWindowId.
+   integer(int32)  :: nav_windowing_target = 0_int32       !< NavWindowingTarget (window, 0: none).
+   integer(int32)  :: nav_windowing_target_anim = 0_int32  !< NavWindowingTargetAnim.
+   integer(int32)  :: nav_windowing_list_window = 0_int32  !< NavWindowingListWindow.
+   real(c_float)   :: nav_windowing_timer = 0.0_c_float    !< NavWindowingTimer [s].
+   real(c_float)   :: nav_windowing_highlight_alpha = 0.0_c_float !< NavWindowingHighlightAlpha.
+   logical         :: nav_windowing_toggle_layer = .false. !< NavWindowingToggleLayer.
+   integer(int32)  :: nav_windowing_toggle_key = 0_int32   !< NavWindowingToggleKey.
+   integer(int32)  :: nav_windowing_input_source = 0_int32 !< NavWindowingInputSource.
+   real(c_float)   :: nav_windowing_accum_delta_pos(2) = 0.0_c_float !< NavWindowingAccumDeltaPos.
+   real(c_float)   :: nav_windowing_accum_delta_size(2) = 0.0_c_float !< NavWindowingAccumDeltaSize.
+   integer(int32)  :: active_id_using_nav_dir_mask = 0_int32 !< ActiveIdUsingNavDirMask (`1 << ImGuiDir`).
+   logical         :: io_nav_active = .false.              !< io.NavActive.
+   logical         :: io_nav_visible = .false.             !< io.NavVisible.
+   integer(int32)  :: config_nav_windowing_key_next = ior(ImGuiMod_Ctrl, ImGuiKey_Tab) !< ConfigNavWindowingKeyNext.
+   integer(int32)  :: config_nav_windowing_key_prev = ior(ior(ImGuiMod_Ctrl, ImGuiMod_Shift), ImGuiKey_Tab) !< ...KeyPrev.
+   logical         :: config_nav_enable_tabbing = .true.   !< ConfigNavEnableTabbing.
+   logical         :: config_nav_escape_clear_focus_item = .true. !< io.ConfigNavEscapeClearFocusItem.
+   logical         :: config_nav_escape_clear_focus_window = .false. !< io.ConfigNavEscapeClearFocusWindow.
+   logical         :: config_nav_cursor_visible_always = .false. !< io.ConfigNavCursorVisibleAlways.
+   integer(int32)  :: next_item_shortcut = 0_int32         !< NextItemData.Shortcut.
+   integer(int32)  :: next_item_shortcut_flags = 0_int32   !< NextItemData.ShortcutFlags.
+   integer(int32)  :: last_item_shortcut = 0_int32         !< LastItemData.Shortcut.
+   procedure(ui_item_shortcut_fn), pointer, nopass :: item_shortcut_hook => null() !< ItemHandleShortcut (figure_ui_nav's,
+                                                           !< set by its `SetNextItemShortcut`).
 endtype ui_context
 
+abstract interface
+   subroutine ui_get_clipboard_fn(text, has_text)
+   !< The platform's clipboard read (`Platform_GetClipboardTextFn`): its text (UTF-8), or none (not text, empty).
+   implicit none
+   character(len=:), allocatable, intent(out) :: text     !< Text.
+   logical,                       intent(out) :: has_text !< A text was read.
+   endsubroutine ui_get_clipboard_fn
+
+   subroutine ui_set_clipboard_fn(text)
+   !< The platform's clipboard written (`Platform_SetClipboardTextFn`).
+   implicit none
+   character(len=*), intent(in) :: text !< Text (UTF-8).
+   endsubroutine ui_set_clipboard_fn
+endinterface
 abstract interface
    subroutine ui_settings_hook_fn(ctx)
    !< The settings saved when the dirty timer runs out (`UpdateSettings` with `io.IniFilename` set).
@@ -577,6 +876,14 @@ abstract interface
    implicit none
    type(ui_context), intent(inout) :: ctx !< Context.
    endsubroutine ui_settings_hook_fn
+
+   subroutine ui_item_shortcut_fn(ctx, id)
+   !< An item's shortcut handled by `ItemAdd` (`ItemHandleShortcut`, figure_ui_nav's: set by `SetNextItemShortcut`).
+   import :: ui_context, int32
+   implicit none
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< The item's ID.
+   endsubroutine ui_item_shortcut_fn
 endinterface
 
 contains
@@ -1014,7 +1321,15 @@ contains
    to%tree_depth = from%tree_depth
    to%popup_id = from%popup_id ; to%auto_pos_last_direction = from%auto_pos_last_direction
    to%nav_rect_rel = from%nav_rect_rel
+   to%menu_widths = from%menu_widths ; to%menu_offsets = from%menu_offsets ; to%menu_spacing = from%menu_spacing
+   to%menu_total_width = from%menu_total_width ; to%menu_next_total_width = from%menu_next_total_width
+   to%modal_dim_bg_color = from%modal_dim_bg_color
    call storage_move(from%state_storage, to%state_storage)
+   to%current_table = from%current_table
+   to%nav_preferred_scoring_pos_rel = from%nav_preferred_scoring_pos_rel ! P23
+   to%nav_is_scroll_pushable_x = from%nav_is_scroll_pushable_x
+   to%nav_hide_highlight_one_frame = from%nav_hide_highlight_one_frame
+   to%begin_count_previous_frame = from%begin_count_previous_frame
    endsubroutine move_window
 
    subroutine ui_init_window(win, name)
@@ -1064,6 +1379,9 @@ contains
       endif
       ctx%deactivated_edited_before = ctx%active_id_has_been_edited_before
       ctx%deactivated_is_alive = ctx%active_id_is_alive == ctx%active_id
+      if (ctx%input_text_state%id == ctx%active_id) & ! InputTextDeactivateHook (P20)
+         call te_deactivate_hook(ctx%input_text_state, ctx%input_text_deactivated, ctx%active_id, ctx%active_id, &
+                                 ctx%frame_count)
       if (ctx%moving_window > 0_int32) then
          if (ctx%active_id == ctx%windows(ctx%moving_window)%move_id) call ui_stop_mouse_moving_window(ctx)
       endif
@@ -1089,8 +1407,9 @@ contains
    if (id /= 0_int32) then
       ctx%active_id_is_alive = id
       ctx%active_id_source = UI_SOURCE_MOUSE
-      if (ctx%nav_just_moved_to_id == id) ctx%active_id_source = ctx%nav_input_source
+      if (ctx%nav_activate_id == id .or. ctx%nav_just_moved_to_id == id) ctx%active_id_source = ctx%nav_input_source ! P23
    endif
+   ctx%active_id_using_nav_dir_mask = 0_int32 ! P23
    ctx%active_id_using_all_keys = .false.
    endsubroutine ui_set_active_id
 
@@ -1206,7 +1525,43 @@ contains
       ctx%lock_until_release(s) = ctx%lock_until_release(s) .and. down
       ctx%lock_this_frame(s) = ctx%lock_until_release(s)
    enddo
+   call io_keys_new_frame(ctx%keys, ctx%io) ! the other keys' owners and the shortcuts' routes (P20)
    endsubroutine ui_update_key_owners
+
+   ! text input's frame (P20)
+
+   subroutine ui_input_text_new_frame(ctx)
+   !< `NewFrame`'s text-input part: a slider's or drag's text input, the reactivation and the deactivated field's
+   !< text forgotten when stale,
+   !< `io.WantTextInput` from the last frame's request, the IME data kept as the previous and reset.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   if (ctx%temp_input_id /= 0_int32 .and. ctx%active_id /= ctx%temp_input_id) ctx%temp_input_id = 0_int32
+   if (ctx%input_text_reactivate_id /= 0_int32 .and. ctx%input_text_reactivate_id /= ctx%deactivated_id) &
+      ctx%input_text_reactivate_id = 0_int32
+   if (ctx%input_text_deactivated%elapse_frame < ctx%frame_count) ctx%input_text_deactivated%id = 0_int32
+   ctx%want_text_input = .false.
+   if (ctx%want_text_input_next_frame /= -1_int32) ctx%want_text_input = ctx%want_text_input_next_frame /= 0_int32
+   ctx%want_text_input_next_frame = -1_int32
+   ctx%ime_prev_want_visible = ctx%ime_want_visible
+   ctx%ime_prev_want_text_input = ctx%ime_want_text_input
+   ctx%ime_prev_input_pos = ctx%ime_input_pos
+   ctx%ime_prev_input_line_height = ctx%ime_input_line_height
+   ctx%ime_want_visible = .false.
+   ctx%ime_want_text_input = .false.
+   endsubroutine ui_input_text_new_frame
+
+   subroutine ui_input_text_end_frame(ctx)
+   !< `EndFrame`'s text-input part: the IME data compared with the previous (`ime_changed`: the platform is to be
+   !< told), the text input wanted next frame.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   ctx%ime_changed = (ctx%ime_want_visible .neqv. ctx%ime_prev_want_visible) .or. &
+                     (ctx%ime_want_text_input .neqv. ctx%ime_prev_want_text_input) .or. &
+                     any(ctx%ime_input_pos /= ctx%ime_prev_input_pos) .or. &
+                     ctx%ime_input_line_height /= ctx%ime_prev_input_line_height
+   ctx%want_text_input_next_frame = merge(1_int32, 0_int32, ctx%ime_want_text_input)
+   endsubroutine ui_input_text_end_frame
 
    ! mouse
 
@@ -1533,9 +1888,14 @@ contains
    type(ui_context), intent(inout) :: ctx !< Context.
    integer(int32),   intent(in)    :: w   !< Window (0: none).
 
-   ctx%nav_window = w
+   if (ctx%nav_window /= w) then
+      ctx%nav_window = w
+      ctx%nav_last_valid_selection_user_data = UI_SEL_INVALID
+   endif
    ctx%nav_init_request = .false.
-   ctx%nav_any_request = ctx%nav_init_request
+   ctx%nav_move_submitted = .false. ! P23
+   ctx%nav_move_scoring_items = .false.
+   call ui_nav_update_any_request_flag(ctx)
    endsubroutine ui_set_nav_window
 
    subroutine ui_set_focus_id(ctx, id, w)
@@ -1549,12 +1909,445 @@ contains
    layer = ctx%windows(w)%nav_layer_current
    ctx%nav_id = id
    ctx%nav_layer = layer
+   call ui_set_nav_focus_scope(ctx, ui_current_focus_scope(ctx)) ! P21
    ctx%windows(w)%nav_last_ids(layer) = id
    if (ctx%last_item_id == id) ctx%windows(w)%nav_rect_rel(:, layer) = ui_window_rect_abs_to_rel(ctx%windows(w), &
                                                                                                 ctx%last_item_nav_rect)
+   ctx%nav_id_item_flags = 0_int32 ! P23
+   if (ctx%last_item_id == id) ctx%nav_id_item_flags = ctx%last_item_flags
    if (id == ctx%active_id_is_alive) ctx%nav_id_is_alive = .true.
-   if (ctx%config_nav_cursor_visible_auto) ctx%nav_cursor_visible = .false.
+   if (ctx%active_id_source == UI_INPUT_SOURCE_KEYBOARD .or. ctx%active_id_source == UI_INPUT_SOURCE_GAMEPAD) then ! P23
+      ctx%nav_highlight_item_under_nav = .true.
+   elseif (ctx%config_nav_cursor_visible_auto) then
+      ctx%nav_cursor_visible = .false.
+   endif
+   call ui_nav_clear_preferred_pos_for_axis(ctx, 1_int32)
+   call ui_nav_clear_preferred_pos_for_axis(ctx, 2_int32)
    endsubroutine ui_set_focus_id
+
+   ! keyboard navigation (P23): the requests, the focused ID's helpers, the focus API
+
+   pure function ui_window_rect_rel_to_abs(win, r) result(a)
+   !< `WindowRectRelToAbs(window, r)`: a rect relative to the window's `cursor_start_pos`, absolute.
+   type(ui_window), intent(in) :: win  !< Window.
+   real(c_float),   intent(in) :: r(4) !< Rect, relative.
+   real(c_float)               :: a(4) !< Rect, absolute.
+
+   a = [r(1) + win%cursor_start_pos(1), r(2) + win%cursor_start_pos(2), r(3) + win%cursor_start_pos(1), &
+        r(4) + win%cursor_start_pos(2)]
+   endfunction ui_window_rect_rel_to_abs
+
+   subroutine ui_nav_update_any_request_flag(ctx)
+   !< `NavUpdateAnyRequestFlag()`: a move or init request wants the items scored.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   ctx%nav_any_request = ctx%nav_move_scoring_items .or. ctx%nav_init_request
+   endsubroutine ui_nav_update_any_request_flag
+
+   subroutine ui_nav_item_clear(res)
+   !< `ImGuiNavItemData::Clear()` (the rect kept).
+   type(ui_nav_item), intent(inout) :: res !< Result.
+
+   res%window = 0_int32
+   res%id = 0_int32
+   res%focus_scope_id = 0_int32
+   res%item_flags = 0_int32
+   res%selection_user_data = UI_SEL_INVALID
+   res%dist_box = FLT_MAX
+   res%dist_center = FLT_MAX
+   res%dist_axial = FLT_MAX
+   endsubroutine ui_nav_item_clear
+
+   subroutine ui_nav_clear_preferred_pos_for_axis(ctx, axis)
+   !< `NavClearPreferredPosForAxis(axis)`: the focused window's preferred scoring position forgotten on an axis.
+   type(ui_context), intent(inout) :: ctx  !< Context.
+   integer(int32),   intent(in)    :: axis !< Axis (1: x, 2: y).
+
+   if (ctx%nav_window == 0_int32) return
+   ctx%windows(ctx%windows(ctx%nav_window)%root_nav)%nav_preferred_scoring_pos_rel(axis, ctx%nav_layer) = FLT_MAX
+   endsubroutine ui_nav_clear_preferred_pos_for_axis
+
+   subroutine ui_set_nav_id(ctx, id, layer, focus_scope_id, rect_rel)
+   !< `SetNavID(id, nav_layer, focus_scope_id, rect_rel)`: the focused ID in the focused window.
+   type(ui_context), intent(inout) :: ctx            !< Context.
+   integer(int32),   intent(in)    :: id             !< ID.
+   integer(int32),   intent(in)    :: layer          !< Navigation layer.
+   integer(int32),   intent(in)    :: focus_scope_id !< Focus scope.
+   real(c_float),    intent(in)    :: rect_rel(4)    !< The item's rect, relative to the window.
+
+   ctx%nav_id = id
+   ctx%nav_layer = layer
+   call ui_set_nav_focus_scope(ctx, focus_scope_id)
+   ctx%windows(ctx%nav_window)%nav_last_ids(layer) = id
+   ctx%windows(ctx%nav_window)%nav_rect_rel(:, layer) = rect_rel
+   call ui_nav_clear_preferred_pos_for_axis(ctx, 1_int32)
+   call ui_nav_clear_preferred_pos_for_axis(ctx, 2_int32)
+   endsubroutine ui_set_nav_id
+
+   subroutine ui_set_nav_cursor_visible(ctx, visible)
+   !< `SetNavCursorVisible(visible)`.
+   type(ui_context), intent(inout) :: ctx     !< Context.
+   logical,          intent(in)    :: visible !< Visible.
+   logical                         :: v       !< Visible, after the window's flags.
+
+   v = visible
+   if (ctx%config_nav_cursor_visible_always) v = .true.
+   if (ctx%nav_window > 0_int32) then
+      if (iand(ctx%windows(ctx%nav_window)%flags, ImGuiWindowFlags_NoNavInputs) /= 0_int32) v = .false.
+   endif
+   ctx%nav_cursor_visible = v
+   endsubroutine ui_set_nav_cursor_visible
+
+   subroutine ui_set_nav_cursor_visible_after_move(ctx)
+   !< `SetNavCursorVisibleAfterMove()`: the cursor shown after a keyboard move (unless the window takes no navigation
+   !< input or the keyboard navigation is off), the item under it highlighted.
+   type(ui_context), intent(inout) :: ctx    !< Context.
+   logical                         :: no_nav !< The focused window takes no navigation input.
+
+   no_nav = .false.
+   if (ctx%nav_window > 0_int32) no_nav = iand(ctx%windows(ctx%nav_window)%flags, ImGuiWindowFlags_NoNavInputs) /= 0_int32
+   if (no_nav) then
+      ctx%nav_cursor_visible = .false.
+   elseif (ctx%nav_input_source == UI_INPUT_SOURCE_KEYBOARD .and. .not. ctx%config_nav_enabled) then
+      ctx%nav_cursor_visible = .false.
+   elseif (ctx%nav_input_source == UI_INPUT_SOURCE_GAMEPAD) then ! no gamepad navigation
+      ctx%nav_cursor_visible = .false.
+   elseif (ctx%config_nav_cursor_visible_auto) then
+      ctx%nav_cursor_visible = .true.
+   endif
+   ctx%nav_highlight_item_under_nav = .true.
+   ctx%nav_mouse_pos_dirty = .true.
+   endsubroutine ui_set_nav_cursor_visible_after_move
+
+   subroutine ui_nav_highlight_activated(ctx, id)
+   !< `NavHighlightActivated(id)`: an item activated from afar shown hovered a short while.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< Item ID.
+
+   ctx%nav_highlight_activated_id = id
+   ctx%nav_highlight_activated_timer = NAV_ACTIVATE_HIGHLIGHT_TIMER
+   endsubroutine ui_nav_highlight_activated
+
+   pure function ui_nav_move_request_but_no_result_yet(ctx) result(yes)
+   !< `NavMoveRequestButNoResultYet()`.
+   type(ui_context), intent(in) :: ctx !< Context.
+   logical                      :: yes !< A move request scoring with no result yet.
+
+   yes = ctx%nav_move_scoring_items .and. ctx%nav_move_result_local%id == 0_int32 .and. &
+         ctx%nav_move_result_other%id == 0_int32
+   endfunction ui_nav_move_request_but_no_result_yet
+
+   subroutine ui_nav_move_request_submit(ctx, move_dir, clip_dir, move_flags, scroll_flags)
+   !< `NavMoveRequestSubmit(move_dir, clip_dir, move_flags, scroll_flags)`: a move request scored by the items to come.
+   type(ui_context), intent(inout) :: ctx          !< Context.
+   integer(int32),   intent(in)    :: move_dir     !< Direction (`ImGuiDir`, -1: none, tabbing).
+   integer(int32),   intent(in)    :: clip_dir     !< Clipping direction.
+   integer(int32),   intent(in)    :: move_flags   !< `UI_NAV_MOVE_*` flags.
+   integer(int32),   intent(in)    :: scroll_flags !< `ImGuiScrollFlags`.
+   integer(int32)                  :: f            !< Flags.
+
+   f = move_flags
+   if (iand(f, UI_NAV_MOVE_IS_TABBING) /= 0_int32) f = ior(f, UI_NAV_MOVE_ALLOW_CURRENT_NAV_ID)
+   ctx%nav_move_submitted = .true.
+   ctx%nav_move_scoring_items = .true.
+   ctx%nav_move_dir = move_dir
+   ctx%nav_move_clip_dir = clip_dir
+   ctx%nav_move_flags = f
+   ctx%nav_move_scroll_flags = scroll_flags
+   ctx%nav_move_forward_to_next_frame = .false.
+   ctx%nav_move_key_mods = ctx%io%key_mods
+   if (iand(f, UI_NAV_MOVE_FOCUS_API) /= 0_int32) ctx%nav_move_key_mods = 0_int32
+   call ui_nav_item_clear(ctx%nav_move_result_local)
+   call ui_nav_item_clear(ctx%nav_move_result_local_visible)
+   call ui_nav_item_clear(ctx%nav_move_result_other)
+   ctx%nav_tabbing_counter = 0_int32
+   call ui_nav_item_clear(ctx%nav_tabbing_result_first)
+   call ui_nav_update_any_request_flag(ctx)
+   endsubroutine ui_nav_move_request_submit
+
+   subroutine ui_nav_move_request_resolve_with_last_item(ctx)
+   !< `NavMoveRequestResolveWithLastItem(&g.NavMoveResultLocal)`: the last item is the move's result.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   type(ui_nav_item)               :: res !< Result.
+
+   ctx%nav_move_scoring_items = .false.
+   res = ctx%nav_move_result_local
+   call nav_apply_item_to_result(ctx, res)
+   ctx%nav_move_result_local = res
+   call ui_nav_update_any_request_flag(ctx)
+   endsubroutine ui_nav_move_request_resolve_with_last_item
+
+   subroutine ui_nav_move_request_resolve_with_past_tree_node(ctx, id, item_flags, nav_rect)
+   !< `NavMoveRequestResolveWithPastTreeNode(&g.NavMoveResultLocal, tree_node_data)`: a tree node pushed before is the
+   !< result (`TreePop` with `NavLeftJumpsToParent`).
+   type(ui_context), intent(inout) :: ctx         !< Context.
+   integer(int32),   intent(in)    :: id          !< The tree node's ID.
+   integer(int32),   intent(in)    :: item_flags  !< Its item flags.
+   real(c_float),    intent(in)    :: nav_rect(4) !< Its navigation rect.
+   type(ui_nav_item)               :: res         !< Result.
+
+   ctx%nav_move_scoring_items = .false.
+   ctx%last_item_id = id
+   ctx%last_item_flags = iand(item_flags, not(int(ImGuiItemFlags_HasSelectionUserData, int32)))
+   ctx%last_item_nav_rect = nav_rect
+   res = ctx%nav_move_result_local
+   call nav_apply_item_to_result(ctx, res)
+   ctx%nav_move_result_local = res
+   call ui_nav_clear_preferred_pos_for_axis(ctx, 2_int32)
+   call ui_nav_update_any_request_flag(ctx)
+   endsubroutine ui_nav_move_request_resolve_with_past_tree_node
+
+   subroutine ui_nav_move_request_cancel(ctx)
+   !< `NavMoveRequestCancel()`.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   ctx%nav_move_submitted = .false.
+   ctx%nav_move_scoring_items = .false.
+   call ui_nav_update_any_request_flag(ctx)
+   endsubroutine ui_nav_move_request_cancel
+
+   subroutine ui_nav_move_request_forward(ctx, move_dir, clip_dir, move_flags, scroll_flags)
+   !< `NavMoveRequestForward(move_dir, clip_dir, move_flags, scroll_flags)`: the request cancelled and submitted again
+   !< next frame (modified).
+   type(ui_context), intent(inout) :: ctx          !< Context.
+   integer(int32),   intent(in)    :: move_dir     !< Direction.
+   integer(int32),   intent(in)    :: clip_dir     !< Clipping direction.
+   integer(int32),   intent(in)    :: move_flags   !< `UI_NAV_MOVE_*` flags.
+   integer(int32),   intent(in)    :: scroll_flags !< `ImGuiScrollFlags`.
+
+   call ui_nav_move_request_cancel(ctx)
+   ctx%nav_move_forward_to_next_frame = .true.
+   ctx%nav_move_dir = move_dir
+   ctx%nav_move_clip_dir = clip_dir
+   ctx%nav_move_flags = ior(move_flags, UI_NAV_MOVE_FORWARDED)
+   ctx%nav_move_scroll_flags = scroll_flags
+   endsubroutine ui_nav_move_request_forward
+
+   subroutine ui_nav_move_request_try_wrapping(ctx, w, wrap_flags)
+   !< `NavMoveRequestTryWrapping(window, wrap_flags)`: a move without a result in the window wraps (at the frame's end).
+   type(ui_context), intent(inout) :: ctx        !< Context.
+   integer(int32),   intent(in)    :: w          !< Window.
+   integer(int32),   intent(in)    :: wrap_flags !< `UI_NAV_MOVE_WRAP_X`, `_WRAP_Y`, `_LOOP_X`, `_LOOP_Y`.
+
+   if (ctx%nav_window == w .and. ctx%nav_move_scoring_items .and. ctx%nav_layer == ctx%windows(w)%nav_layer_current) &
+      ctx%nav_move_flags = ior(iand(ctx%nav_move_flags, not(UI_NAV_MOVE_WRAP_MASK)), wrap_flags)
+   endsubroutine ui_nav_move_request_try_wrapping
+
+   function ui_nav_restore_last_child_nav_window(ctx, w) result(r)
+   !< `NavRestoreLastChildNavWindow(window)`: the child last focused in a window, if still active, else the window.
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: w   !< Window.
+   integer(int32)               :: r   !< Window to focus.
+
+   r = w
+   if (ctx%windows(w)%nav_last_child > 0_int32) then
+      if (ctx%windows(ctx%windows(w)%nav_last_child)%was_active) r = ctx%windows(w)%nav_last_child
+   endif
+   endfunction ui_nav_restore_last_child_nav_window
+
+   subroutine ui_nav_restore_layer(ctx, layer)
+   !< `NavRestoreLayer(layer)`: back to a layer's last focused item (the main layer's child last focused), else its init.
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   integer(int32),   intent(in)    :: layer !< Navigation layer.
+   integer(int32)                  :: w     !< Focused window.
+
+   if (layer == UI_LAYER_MAIN) then
+      ctx%nav_window = ui_nav_restore_last_child_nav_window(ctx, ctx%nav_window)
+      ctx%nav_last_valid_selection_user_data = UI_SEL_INVALID
+   endif
+   w = ctx%nav_window
+   if (ctx%windows(w)%nav_last_ids(layer) /= 0_int32) then
+      call ui_set_nav_id(ctx, ctx%windows(w)%nav_last_ids(layer), layer, 0_int32, ctx%windows(w)%nav_rect_rel(:, layer))
+   else
+      ctx%nav_layer = layer
+      call ui_nav_init_window(ctx, w, .true.)
+   endif
+   endsubroutine ui_nav_restore_layer
+
+   pure function ui_is_window_nav_focusable(ctx, w) result(yes)
+   !< `IsWindowNavFocusable(window)`: a root window active last frame, without `NoNavFocus` (Ctrl+Tab's list).
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: w   !< Window.
+   logical                      :: yes !< Focusable by Ctrl+Tab.
+
+   yes = ctx%windows(w)%was_active .and. ctx%windows(w)%root == w .and. &
+         iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoNavFocus) == 0_int32
+   endfunction ui_is_window_nav_focusable
+
+   pure function ui_is_active_id_using_nav_dir(ctx, dir) result(yes)
+   !< `IsActiveIdUsingNavDir(dir)`: the active item reads that arrow key itself.
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: dir !< Direction (`ImGuiDir`).
+   logical                      :: yes !< Used.
+
+   yes = iand(ctx%active_id_using_nav_dir_mask, ishft(1_int32, dir)) /= 0_int32
+   endfunction ui_is_active_id_using_nav_dir
+
+   subroutine ui_focus_item(ctx)
+   !< `FocusItem()`: the last item focused (the cursor moved to it, scrolled into view, its window focused).
+   type(ui_context), intent(inout) :: ctx    !< Context.
+   integer(int32)                  :: w      !< Window.
+   integer(int32)                  :: scroll !< Scroll flags.
+
+   w = ctx%current_window
+   if (ctx%drag_drop_active .or. ctx%moving_window /= 0_int32) return
+   scroll = ior(SCROLL_EDGE_X, SCROLL_EDGE_Y)
+   if (ctx%windows(w)%appearing) scroll = ior(SCROLL_EDGE_X, SCROLL_CENTER_Y)
+   call ui_set_nav_window(ctx, w)
+   call ui_nav_move_request_submit(ctx, int(ImGuiDir_None, int32), int(ImGuiDir_Up, int32), &
+                                   ior(ior(UI_NAV_MOVE_IS_TABBING, UI_NAV_MOVE_FOCUS_API), &
+                                       ior(UI_NAV_MOVE_NO_SET_NAV_CURSOR_VISIBLE, UI_NAV_MOVE_NO_SELECT)), scroll)
+   call ui_nav_move_request_resolve_with_last_item(ctx)
+   endsubroutine ui_focus_item
+
+   subroutine ui_activate_item_by_id(ctx, id)
+   !< `ActivateItemByID(id)`: an item activated next frame, as if pressed.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< Item ID.
+
+   ctx%nav_next_activate_id = id
+   ctx%nav_next_activate_flags = 0_int32
+   endsubroutine ui_activate_item_by_id
+
+   subroutine ui_set_keyboard_focus_here(ctx, offset)
+   !< `SetKeyboardFocusHere(offset)`: the next item (`offset` items after it, -1: the last item) focused and activated
+   !< next frame (a text field takes the keyboard).
+   type(ui_context), intent(inout)        :: ctx    !< Context.
+   integer(int32),   intent(in), optional :: offset !< Offset (default 0; >= -1).
+   integer(int32)                         :: off    !< Offset.
+   integer(int32)                         :: w      !< Window.
+   integer(int32)                         :: scroll !< Scroll flags.
+
+   off = 0_int32
+   if (present(offset)) off = offset
+   w = ctx%current_window
+   if (ctx%drag_drop_active .or. ctx%moving_window /= 0_int32) return
+   call ui_set_nav_window(ctx, w)
+   scroll = ior(SCROLL_EDGE_X, SCROLL_EDGE_Y)
+   if (ctx%windows(w)%appearing) scroll = ior(SCROLL_EDGE_X, SCROLL_CENTER_Y)
+   call ui_nav_move_request_submit(ctx, int(ImGuiDir_None, int32), merge(int(ImGuiDir_Up, int32), &
+                                   int(ImGuiDir_Down, int32), off < 0_int32), &
+                                   ior(ior(UI_NAV_MOVE_IS_TABBING, UI_NAV_MOVE_ACTIVATE), &
+                                       ior(UI_NAV_MOVE_FOCUS_API, UI_NAV_MOVE_NO_SET_NAV_CURSOR_VISIBLE)), scroll)
+   if (off == -1_int32) then
+      call ui_nav_move_request_resolve_with_last_item(ctx)
+   else
+      ctx%nav_tabbing_dir = 1_int32
+      ctx%nav_tabbing_counter = off + 1_int32
+   endif
+   endsubroutine ui_set_keyboard_focus_here
+
+   ! focus scopes (P21)
+
+   function ui_window_nav_root_focus_scope(ctx, w) result(id)
+   !< `window->NavRootFocusScopeId`: the focus scope `Begin` pushes, the window's ID (a navigation-flattened child's:
+   !< its parent's, as the scope current when it begins).
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: w   !< Window.
+   integer(int32)               :: id  !< Focus scope.
+   integer(int32)               :: v   !< Window walked.
+
+   id = 0_int32
+   v = w
+   do while (v > 0_int32)
+      if (iand(ctx%windows(v)%child_flags, ImGuiChildFlags_NavFlattened) == 0_int32 .or. ctx%windows(v)%parent == 0_int32) &
+         exit
+      v = ctx%windows(v)%parent
+   enddo
+   if (v > 0_int32) id = ctx%windows(v)%id
+   endfunction ui_window_nav_root_focus_scope
+
+   function ui_current_focus_scope(ctx) result(id)
+   !< `g.CurrentFocusScopeId`: the last scope pushed in the current window (a multi-selection's), else the window's own.
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32)               :: id  !< Focus scope.
+
+   id = 0_int32
+   if (ctx%current_window == 0_int32) return
+   if (ctx%n_focus_scopes > 0_int32) then
+      if (ctx%focus_scope_windows(ctx%n_focus_scopes) == ctx%current_window) then
+         id = ctx%focus_scope_ids(ctx%n_focus_scopes)
+         return
+      endif
+   endif
+   id = ui_window_nav_root_focus_scope(ctx, ctx%current_window)
+   endfunction ui_current_focus_scope
+
+   subroutine ui_push_focus_scope(ctx, id)
+   !< `PushFocusScope(id)` in the current window.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< Focus scope.
+   integer(int32), allocatable     :: t(:) !< Grown stack.
+
+   if (.not. allocated(ctx%focus_scope_ids)) allocate(ctx%focus_scope_ids(8), ctx%focus_scope_windows(8))
+   if (ctx%n_focus_scopes >= size(ctx%focus_scope_ids, kind=int32)) then
+      allocate(t(2_int32 * size(ctx%focus_scope_ids, kind=int32)))
+      t(1:ctx%n_focus_scopes) = ctx%focus_scope_ids(1:ctx%n_focus_scopes)
+      call move_alloc(t, ctx%focus_scope_ids)
+      allocate(t(size(ctx%focus_scope_ids, kind=int32)))
+      t(1:ctx%n_focus_scopes) = ctx%focus_scope_windows(1:ctx%n_focus_scopes)
+      call move_alloc(t, ctx%focus_scope_windows)
+   endif
+   ctx%n_focus_scopes = ctx%n_focus_scopes + 1_int32
+   ctx%focus_scope_ids(ctx%n_focus_scopes) = id
+   ctx%focus_scope_windows(ctx%n_focus_scopes) = ctx%current_window
+   endsubroutine ui_push_focus_scope
+
+   subroutine ui_pop_focus_scope(ctx)
+   !< `PopFocusScope()`.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   if (ctx%n_focus_scopes > 0_int32) ctx%n_focus_scopes = ctx%n_focus_scopes - 1_int32
+   endsubroutine ui_pop_focus_scope
+
+   subroutine ui_set_nav_focus_scope(ctx, id)
+   !< `SetNavFocusScope(focus_scope_id)`: the focused scope and its route (the scopes of the current window from the
+   !< innermost when it is the current one, else the focused window's own), then the parents' scopes.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< Focus scope (0: none).
+   integer(int32)                  :: k   !< Counter.
+   integer(int32)                  :: v   !< Window walked.
+
+   ctx%nav_focus_scope_id = id
+   ctx%n_nav_focus_route = 0_int32
+   if (id == 0_int32 .or. ctx%nav_window == 0_int32) return
+   if (id == ui_current_focus_scope(ctx)) then
+      do k = ctx%n_focus_scopes, 1_int32, -1_int32
+         if (ctx%focus_scope_windows(k) /= ctx%current_window) exit
+         call route_push(ctx%focus_scope_ids(k))
+      enddo
+      call route_push(ui_window_nav_root_focus_scope(ctx, ctx%current_window))
+   elseif (id == ui_window_nav_root_focus_scope(ctx, ctx%nav_window)) then
+      call route_push(id)
+   else
+      return
+   endif
+   v = ctx%nav_window
+   do while (v > 0_int32) ! ParentWindowForFocusRoute: the parent in the stack of a window that is not a root
+      if (ctx%windows(v)%root == v) exit
+      v = ctx%windows(v)%parent
+      if (v > 0_int32) call route_push(ui_window_nav_root_focus_scope(ctx, v))
+   enddo
+   contains
+      subroutine route_push(s)
+      !< A scope appended to the route (beyond its capacity dropped).
+      integer(int32), intent(in) :: s !< Scope.
+
+      if (ctx%n_nav_focus_route >= size(ctx%nav_focus_route, kind=int32)) return
+      ctx%n_nav_focus_route = ctx%n_nav_focus_route + 1_int32
+      ctx%nav_focus_route(ctx%n_nav_focus_route) = s
+      endsubroutine route_push
+   endsubroutine ui_set_nav_focus_scope
+
+   pure function ui_is_in_nav_focus_route(ctx, id) result(yes)
+   !< `IsInNavFocusRoute(focus_scope_id)`.
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32),   intent(in) :: id  !< Focus scope.
+   logical                      :: yes !< In the route.
+
+   yes = ctx%nav_focus_scope_id == id
+   if (.not. yes) yes = any(ctx%nav_focus_route(1:ctx%n_nav_focus_route) == id)
+   endfunction ui_is_in_nav_focus_route
 
    subroutine ui_nav_init_window(ctx, w, force_reinit)
    !< `NavInitWindow(window, force_reinit)`: request the first item of a focused window as the focused ID.
@@ -1565,37 +2358,46 @@ contains
 
    if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoNavInputs) /= 0_int32) then
       ctx%nav_id = 0_int32
+      call ui_set_nav_focus_scope(ctx, ui_window_nav_root_focus_scope(ctx, w)) ! P21
       return
    endif
    init = w == ctx%windows(w)%root .or. iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .or. &
           ctx%windows(w)%nav_last_ids(0) == 0_int32 .or. force_reinit
    if (init) then
-      ctx%nav_id = 0_int32
-      ctx%windows(ctx%nav_window)%nav_last_ids(ctx%nav_layer) = 0_int32
-      ctx%windows(ctx%nav_window)%nav_rect_rel(:, ctx%nav_layer) = 0.0_c_float
+      call ui_set_nav_id(ctx, 0_int32, ctx%nav_layer, ui_window_nav_root_focus_scope(ctx, w), [0.0_c_float, 0.0_c_float, &
+                         0.0_c_float, 0.0_c_float])
       ctx%nav_init_request = .true.
+      ctx%nav_init_request_from_move = .false. ! P23
       ctx%nav_init_result_id = 0_int32
-      ctx%nav_any_request = .true.
+      call ui_nav_update_any_request_flag(ctx)
    else
       ctx%nav_id = ctx%windows(w)%nav_last_ids(0)
+      call ui_set_nav_focus_scope(ctx, ui_window_nav_root_focus_scope(ctx, w)) ! P21
    endif
    endsubroutine ui_nav_init_window
 
    subroutine ui_nav_init_request_apply_result(ctx)
-   !< `NavUpdate`'s init step: the item found becomes the focused ID (and the item just moved to); the request ends.
+   !< `NavInitRequestApplyResult()`: the item the init request found becomes the focused ID (and the item just moved to;
+   !< figure_ui_nav's `NavUpdate` calls it with a result, then ends the request).
    type(ui_context), intent(inout) :: ctx !< Context.
 
-   ctx%nav_just_moved_to_id = 0_int32
-   if (ctx%nav_init_result_id /= 0_int32 .and. ctx%nav_window > 0_int32) then
-      if (ctx%nav_id /= ctx%nav_init_result_id) ctx%nav_just_moved_to_id = ctx%nav_init_result_id
-      ctx%nav_id = ctx%nav_init_result_id
-      ctx%windows(ctx%nav_window)%nav_last_ids(ctx%nav_layer) = ctx%nav_init_result_id
-      ctx%windows(ctx%nav_window)%nav_rect_rel(:, ctx%nav_layer) = ctx%nav_init_result_rect
+   if (ctx%nav_window == 0_int32) return
+   if (ctx%nav_id /= ctx%nav_init_result_id) then
+      ctx%nav_just_moved_from_focus_scope_id = ctx%nav_focus_scope_id ! P21
+      ctx%nav_just_moved_to_id = ctx%nav_init_result_id
+      ctx%nav_just_moved_to_focus_scope_id = ctx%nav_init_result_focus_scope_id
+      ctx%nav_just_moved_to_key_mods = 0_int32
+      ctx%nav_just_moved_to_is_tabbing = .false.
+      ctx%nav_just_moved_to_is_init = .true. ! P23
+      ctx%nav_just_moved_to_has_selection_data = iand(ctx%nav_init_result_item_flags, &
+                                                      ImGuiItemFlags_HasSelectionUserData) /= 0_int32
    endif
-   ctx%nav_init_request = .false.
-   ctx%nav_init_result_id = 0_int32
-   ctx%nav_any_request = .false.
-   ctx%nav_id_is_alive = .false.
+   call ui_set_nav_id(ctx, ctx%nav_init_result_id, ctx%nav_layer, ctx%nav_init_result_focus_scope_id, &
+                      ctx%nav_init_result_rect)
+   ctx%nav_id_is_alive = .true.
+   if (ctx%nav_init_result_selection_user_data /= UI_SEL_INVALID) &
+      ctx%nav_last_valid_selection_user_data = ctx%nav_init_result_selection_user_data
+   if (ctx%nav_init_request_from_move) call ui_set_nav_cursor_visible_after_move(ctx)
    endsubroutine ui_nav_init_request_apply_result
 
    recursive subroutine ui_focus_window(ctx, w, flags)
@@ -1606,11 +2408,24 @@ contains
    integer(int32)                         :: f     !< Flags.
    integer(int32)                         :: win   !< Window focused.
    integer(int32)                         :: front !< Its root.
+   integer(int32)                         :: blocking !< The modal blocking it.
 
    f = 0_int32
    if (present(flags)) f = flags
    win = w
-   ! modals: none (FindBlockingModal finds none: `BeginPopupModal` is P22's)
+   ! a window below a modal is not focused (brought right under the modal); the popups over the top-most modal closed
+   if (iand(f, UI_FOCUS_UNLESS_BELOW_MODAL) /= 0_int32 .and. ctx%nav_window /= win) then
+      blocking = ui_find_blocking_modal(ctx, win)
+      if (blocking > 0_int32) then
+         if (win > 0_int32) then
+            if (win == ctx%windows(win)%root .and. &
+                iand(ctx%windows(win)%flags, ImGuiWindowFlags_NoBringToFrontOnFocus) == 0_int32) &
+               call ui_bring_window_to_display_behind(ctx, win, blocking)
+         endif
+         call ui_close_popups_over_window(ctx, ui_get_top_most_popup_modal(ctx), .false.)
+         return
+      endif
+   endif
    if (iand(f, UI_FOCUS_RESTORE_CHILD) /= 0_int32 .and. win > 0_int32) then
       if (ctx%windows(win)%nav_last_child > 0_int32) then
          if (ctx%windows(ctx%windows(win)%nav_last_child)%was_active) win = ctx%windows(win)%nav_last_child
@@ -1618,10 +2433,17 @@ contains
    endif
    if (ctx%nav_window /= win) then
       call ui_set_nav_window(ctx, win)
+      if (win > 0_int32 .and. ctx%nav_highlight_item_under_nav) ctx%nav_mouse_pos_dirty = .true. ! P23
       ctx%nav_id = 0_int32
       if (win > 0_int32) ctx%nav_id = ctx%windows(win)%nav_last_ids(0)
       ctx%nav_layer = UI_LAYER_MAIN
+      if (win > 0_int32) then ! P21
+         call ui_set_nav_focus_scope(ctx, ui_window_nav_root_focus_scope(ctx, win))
+      else
+         call ui_set_nav_focus_scope(ctx, 0_int32)
+      endif
       ctx%nav_id_is_alive = .false.
+      ctx%nav_last_valid_selection_user_data = UI_SEL_INVALID ! P23
       call ui_close_popups_over_window(ctx, win, .false.)
    endif
    front = 0_int32
@@ -1834,6 +2656,8 @@ contains
             endif
          endif
       endif
+      if (iand(ctx%next_item_has, UI_NID_HAS_SHORTCUT) /= 0_int32 .and. associated(ctx%item_shortcut_hook)) &
+         call ctx%item_shortcut_hook(ctx, id) ! ItemHandleShortcut (P23)
    endif
    ctx%next_item_has = 0_int32
    ctx%next_item_flags_set = 0_int32
@@ -1841,7 +2665,8 @@ contains
    visible = .false.
    if (.not. is_visible) then
       if (id == 0_int32) return
-      if (id /= ctx%active_id .and. id /= ctx%active_id_previous_frame .and. id /= ctx%nav_id) return
+      if (id /= ctx%active_id .and. id /= ctx%active_id_previous_frame .and. id /= ctx%nav_id .and. &
+          id /= ctx%nav_activate_id) return
    endif
    if (id /= 0_int32 .and. ctx%deactivated_id == id) ctx%deactivated_elapse_frame = ctx%frame_count
    if (is_visible) ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_VISIBLE)
@@ -1851,37 +2676,282 @@ contains
    endfunction ui_item_add
 
    subroutine nav_process_item(ctx)
-   !< `NavProcessItem()`, the parts mouse use reaches: the init request (first item of a newly focused window) and
-   !< the focused ID's liveness.
+   !< `NavProcessItem()`: the last item for the init request (the first item of a newly focused window), for the move
+   !< request (scored for a direction, or counted for tabbing), and the focused ID's liveness, layer and rect.
    type(ui_context), intent(inout) :: ctx       !< Context.
    integer(int32)                  :: w         !< Window.
    integer(int32)                  :: id        !< Item ID.
    integer(int32)                  :: fl        !< Item flags.
    logical                         :: candidate !< A default-focus candidate.
+   real(c_float)                   :: nav_bb(4) !< The item's navigation rect (clipped in x in a table's cell).
+   real(c_float)                   :: r(4)      !< The window's inner rect.
+   type(ui_nav_item)               :: res       !< A result scored.
 
    w = ctx%current_window
    id = ctx%last_item_id
    fl = ctx%last_item_flags
+   nav_bb = ctx%last_item_nav_rect
+   if (.not. ctx%windows(w)%nav_is_scroll_pushable_x) then
+      nav_bb(1) = im_clamp(nav_bb(1), ctx%windows(w)%clip_rect(1), ctx%windows(w)%clip_rect(3))
+      nav_bb(3) = im_clamp(nav_bb(3), ctx%windows(w)%clip_rect(1), ctx%windows(w)%clip_rect(3))
+   endif
    if (ctx%nav_init_request .and. ctx%nav_layer == ctx%windows(w)%nav_layer_current .and. &
        iand(fl, ImGuiItemFlags_Disabled) == 0_int32) then
       candidate = iand(fl, ImGuiItemFlags_NoNavDefaultFocus) == 0_int32
-      if (candidate .or. ctx%nav_init_result_id == 0_int32) then ! NavApplyItemToResult
-         ctx%nav_init_result_id = id
-         ctx%nav_init_result_rect = ui_window_rect_abs_to_rel(ctx%windows(w), ctx%last_item_nav_rect)
-      endif
+      if (candidate .or. ctx%nav_init_result_id == 0_int32) call ui_nav_apply_item_to_init_result(ctx)
       if (candidate) then
          ctx%nav_init_request = .false.
-         ctx%nav_any_request = .false.
+         call ui_nav_update_any_request_flag(ctx)
+      endif
+   endif
+   if (ctx%nav_move_scoring_items .and. iand(fl, ImGuiItemFlags_Disabled) == 0_int32) then
+      if (iand(ctx%nav_move_flags, UI_NAV_MOVE_FOCUS_API) /= 0_int32 .or. &
+          iand(ctx%windows(w)%flags, ImGuiWindowFlags_NoNavInputs) == 0_int32) then
+         if (iand(ctx%nav_move_flags, UI_NAV_MOVE_IS_TABBING) /= 0_int32) then
+            call nav_process_item_for_tabbing_request(ctx, id, fl, ctx%nav_move_flags)
+         elseif (ctx%nav_id /= id .or. iand(ctx%nav_move_flags, UI_NAV_MOVE_ALLOW_CURRENT_NAV_ID) /= 0_int32) then
+            if (w == ctx%nav_window) then
+               res = ctx%nav_move_result_local
+               if (nav_score_item(ctx, res, nav_bb)) call nav_apply_item_to_result(ctx, res)
+               ctx%nav_move_result_local = res
+            else
+               res = ctx%nav_move_result_other
+               if (nav_score_item(ctx, res, nav_bb)) call nav_apply_item_to_result(ctx, res)
+               ctx%nav_move_result_other = res
+            endif
+            if (iand(ctx%nav_move_flags, UI_NAV_MOVE_ALSO_SCORE_VISIBLE_SET) /= 0_int32) then ! PageUp/PageDown
+               r = ctx%windows(w)%inner_rect
+               if (rect_overlaps(r, nav_bb)) then
+                  if (im_clamp(nav_bb(4), r(2), r(4)) - im_clamp(nav_bb(2), r(2), r(4)) >= &
+                      (nav_bb(4) - nav_bb(2)) * 0.70_c_float) then
+                     res = ctx%nav_move_result_local_visible
+                     if (nav_score_item(ctx, res, nav_bb)) call nav_apply_item_to_result(ctx, res)
+                     ctx%nav_move_result_local_visible = res
+                  endif
+               endif
+            endif
+         endif
       endif
    endif
    if (ctx%nav_id == id) then
       if (ctx%nav_window /= w) call ui_set_nav_window(ctx, w)
       ctx%nav_layer = ctx%windows(w)%nav_layer_current
+      call ui_set_nav_focus_scope(ctx, ui_current_focus_scope(ctx)) ! P21
       ctx%nav_id_is_alive = .true.
-      ctx%windows(w)%nav_rect_rel(:, ctx%windows(w)%nav_layer_current) = &
-         ui_window_rect_abs_to_rel(ctx%windows(w), ctx%last_item_nav_rect)
+      ctx%nav_id_item_flags = fl
+      if (iand(fl, ImGuiItemFlags_HasSelectionUserData) /= 0_int32) &
+         ctx%nav_last_valid_selection_user_data = ctx%next_item_selection_user_data
+      ctx%windows(w)%nav_rect_rel(:, ctx%windows(w)%nav_layer_current) = ui_window_rect_abs_to_rel(ctx%windows(w), nav_bb)
    endif
    endsubroutine nav_process_item
+
+   function nav_score_item(ctx, res, nav_bb) result(new_best)
+   !< `NavScoreItem(result, nav_bb)`: the current item scored against the best candidate for the move's direction (from
+   !< `NavScoringRect`: the distance between the boxes, then between the centres; the axial link inside a menu bar).
+   type(ui_context),  intent(in)    :: ctx       !< Context.
+   type(ui_nav_item), intent(inout) :: res       !< Best candidate so far.
+   real(c_float),     intent(in)    :: nav_bb(4) !< The item's navigation rect.
+   logical                          :: new_best  !< The item is the new best.
+   integer(int32)                   :: w         !< Window.
+   integer(int32)                   :: quadrant  !< The item's quadrant from the current one (`ImGuiDir`).
+   integer(int32)                   :: dir       !< The move's direction.
+   real(c_float)                    :: cand(4)   !< The candidate's rect.
+   real(c_float)                    :: curr(4)   !< The scoring rect.
+   real(c_float)                    :: dbx, dby, dist_box !< Distances between the boxes.
+   real(c_float)                    :: dcx, dcy, dist_center !< Distances between the centres.
+   real(c_float)                    :: dax, day, dist_axial  !< Axial distances.
+
+   new_best = .false.
+   w = ctx%current_window
+   if (ctx%nav_layer /= ctx%windows(w)%nav_layer_current) return
+   cand = nav_bb
+   curr = ctx%nav_scoring_rect
+   if (ctx%windows(w)%parent == ctx%nav_window .and. ctx%nav_window > 0_int32) then ! entering a flattened child
+      if (.not. rect_overlaps(ctx%windows(w)%clip_rect, cand)) return
+      call rect_clip_with_full(cand, ctx%windows(w)%clip_rect)
+   endif
+   dbx = dist_interval(cand(1), cand(3), curr(1), curr(3))
+   dby = dist_interval(lerp(cand(2), cand(4), 0.2_c_float), lerp(cand(2), cand(4), 0.8_c_float), &
+                       lerp(curr(2), curr(4), 0.2_c_float), lerp(curr(2), curr(4), 0.8_c_float))
+   if (dby /= 0.0_c_float .and. dbx /= 0.0_c_float) then
+      if (dbx > 0.0_c_float) then
+         dbx = (dbx / 1000.0_c_float) + 1.0_c_float
+      else
+         dbx = (dbx / 1000.0_c_float) - 1.0_c_float
+      endif
+   endif
+   dist_box = abs(dbx) + abs(dby)
+   dcx = (cand(1) + cand(3)) - (curr(1) + curr(3))
+   dcy = (cand(2) + cand(4)) - (curr(2) + curr(4))
+   dist_center = abs(dcx) + abs(dcy)
+   dax = 0.0_c_float
+   day = 0.0_c_float
+   dist_axial = 0.0_c_float
+   if (dbx /= 0.0_c_float .or. dby /= 0.0_c_float) then
+      dax = dbx
+      day = dby
+      dist_axial = dist_box
+      quadrant = quadrant_from_delta(dbx, dby)
+   elseif (dcx /= 0.0_c_float .or. dcy /= 0.0_c_float) then
+      dax = dcx
+      day = dcy
+      dist_axial = dist_center
+      quadrant = quadrant_from_delta(dcx, dcy)
+   elseif (iand(int(ctx%last_item_id, int64), 4294967295_int64) < iand(int(ctx%nav_id, int64), 4294967295_int64)) then
+      quadrant = ImGuiDir_Left ! the IDs compared unsigned
+   else
+      quadrant = ImGuiDir_Right
+   endif
+   dir = ctx%nav_move_dir
+   if (quadrant == dir) then
+      if (dist_box < res%dist_box) then
+         res%dist_box = dist_box
+         res%dist_center = dist_center
+         new_best = .true.
+         return
+      endif
+      if (dist_box == res%dist_box) then
+         if (dist_center < res%dist_center) then
+            res%dist_center = dist_center
+            new_best = .true.
+         elseif (dist_center == res%dist_center) then
+            if (dir == ImGuiDir_Up .or. dir == ImGuiDir_Down) then
+               if (dby < 0.0_c_float) new_best = .true.
+            elseif (dbx < 0.0_c_float) then
+               new_best = .true.
+            endif
+         endif
+      endif
+   endif
+   if (res%dist_box == FLT_MAX .and. dist_axial < res%dist_axial) then ! the axial link, in a menu bar only
+      if (ctx%nav_layer == UI_LAYER_MENU .and. iand(ctx%windows(ctx%nav_window)%flags, ImGuiWindowFlags_ChildMenu) == 0_int32) then
+         if ((dir == ImGuiDir_Left .and. dax < 0.0_c_float) .or. (dir == ImGuiDir_Right .and. dax > 0.0_c_float) .or. &
+             (dir == ImGuiDir_Up .and. day < 0.0_c_float) .or. (dir == ImGuiDir_Down .and. day > 0.0_c_float)) then
+            res%dist_axial = dist_axial
+            new_best = .true.
+         endif
+      endif
+   endif
+   contains
+      pure function dist_interval(cand_min, cand_max, curr_min, curr_max) result(d)
+      !< `NavScoreItemDistInterval`: the gap between two intervals (0 when they overlap).
+      real(c_float), intent(in) :: cand_min, cand_max !< Candidate's interval.
+      real(c_float), intent(in) :: curr_min, curr_max !< Current interval.
+      real(c_float)             :: d                  !< Gap (signed).
+
+      d = 0.0_c_float
+      if (cand_max < curr_min) then
+         d = cand_max - curr_min
+      elseif (curr_max < cand_min) then
+         d = cand_min - curr_max
+      endif
+      endfunction dist_interval
+
+      pure function lerp(a, b, t) result(v)
+      !< `ImLerp(a, b, t)`.
+      real(c_float), intent(in) :: a, b, t !< Ends, ratio.
+      real(c_float)             :: v       !< Value.
+
+      v = a + (b - a) * t
+      endfunction lerp
+
+      pure function quadrant_from_delta(dx, dy) result(q)
+      !< `ImGetDirQuadrantFromDelta(dx, dy)`.
+      real(c_float), intent(in) :: dx, dy !< Delta.
+      integer(int32)            :: q      !< Direction.
+
+      if (abs(dx) > abs(dy)) then
+         q = merge(ImGuiDir_Right, ImGuiDir_Left, dx > 0.0_c_float)
+      else
+         q = merge(ImGuiDir_Down, ImGuiDir_Up, dy > 0.0_c_float)
+      endif
+      endfunction quadrant_from_delta
+   endfunction nav_score_item
+
+   subroutine nav_apply_item_to_result(ctx, res)
+   !< `NavApplyItemToResult(result)`: the last item as a result.
+   type(ui_context),  intent(in)    :: ctx !< Context.
+   type(ui_nav_item), intent(inout) :: res !< Result.
+
+   res%window = ctx%current_window
+   res%id = ctx%last_item_id
+   res%focus_scope_id = ui_current_focus_scope(ctx)
+   res%item_flags = ctx%last_item_flags
+   res%rect_rel = ui_window_rect_abs_to_rel(ctx%windows(ctx%current_window), ctx%last_item_nav_rect)
+   if (iand(res%item_flags, ImGuiItemFlags_HasSelectionUserData) /= 0_int32) &
+      res%selection_user_data = ctx%next_item_selection_user_data
+   endsubroutine nav_apply_item_to_result
+
+   subroutine ui_nav_apply_item_to_init_result(ctx)
+   !< `NavApplyItemToResult(&g.NavInitResult)`: the last item as the init request's result.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   type(ui_nav_item)               :: res !< Result.
+
+   call nav_apply_item_to_result(ctx, res)
+   ctx%nav_init_result_id = res%id
+   ctx%nav_init_result_rect = res%rect_rel
+   ctx%nav_init_result_focus_scope_id = res%focus_scope_id ! P21
+   ctx%nav_init_result_item_flags = res%item_flags
+   if (res%selection_user_data /= UI_SEL_INVALID) ctx%nav_init_result_selection_user_data = res%selection_user_data
+   endsubroutine ui_nav_apply_item_to_init_result
+
+   subroutine nav_process_item_for_tabbing_request(ctx, id, item_flags, move_flags)
+   !< `NavProcessItemForTabbingRequest(id, item_flags, move_flags)`: an item counted for a tabbing (or focus API)
+   !< request: forward, the item after the focused one (the first when wrapping); backward, the last one before it.
+   type(ui_context), intent(inout) :: ctx        !< Context.
+   integer(int32),   intent(in)    :: id         !< Item ID.
+   integer(int32),   intent(in)    :: item_flags !< Its flags.
+   integer(int32),   intent(in)    :: move_flags !< The request's flags.
+   logical                         :: can_stop   !< The item can be tabbed to.
+   logical                         :: elapsed    !< The forward counter elapsed on it.
+   type(ui_nav_item)               :: res        !< A result.
+
+   if (iand(move_flags, UI_NAV_MOVE_FOCUS_API) == 0_int32) then
+      if (ctx%nav_layer /= ctx%windows(ctx%current_window)%nav_layer_current) return
+      if (ctx%nav_focus_scope_id /= ui_current_focus_scope(ctx)) return
+   endif
+   if (iand(move_flags, UI_NAV_MOVE_FOCUS_API) /= 0_int32) then
+      can_stop = .true.
+   else
+      can_stop = iand(item_flags, ImGuiItemFlags_NoTabStop) == 0_int32 .and. &
+                 (ctx%config_nav_enabled .or. iand(item_flags, ImGuiItemFlags_Inputable) /= 0_int32)
+   endif
+   if (ctx%nav_tabbing_dir == 1_int32) then
+      if (can_stop .and. ctx%nav_tabbing_result_first%id == 0_int32) then
+         res = ctx%nav_tabbing_result_first
+         call nav_apply_item_to_result(ctx, res)
+         ctx%nav_tabbing_result_first = res
+      endif
+      elapsed = .false.
+      if (can_stop .and. ctx%nav_tabbing_counter > 0_int32) then
+         ctx%nav_tabbing_counter = ctx%nav_tabbing_counter - 1_int32
+         elapsed = ctx%nav_tabbing_counter == 0_int32
+      endif
+      if (elapsed) then
+         call ui_nav_move_request_resolve_with_last_item(ctx)
+      elseif (ctx%nav_id == id) then
+         ctx%nav_tabbing_counter = 1_int32
+      endif
+   elseif (ctx%nav_tabbing_dir == -1_int32) then
+      if (ctx%nav_id == id) then
+         if (ctx%nav_move_result_local%id /= 0_int32) then
+            ctx%nav_move_scoring_items = .false.
+            call ui_nav_update_any_request_flag(ctx)
+         endif
+      elseif (can_stop) then
+         res = ctx%nav_move_result_local
+         call nav_apply_item_to_result(ctx, res)
+         ctx%nav_move_result_local = res
+      endif
+   elseif (ctx%nav_tabbing_dir == 0_int32) then
+      if (can_stop .and. ctx%nav_id == id) call ui_nav_move_request_resolve_with_last_item(ctx)
+      if (can_stop .and. ctx%nav_tabbing_result_first%id == 0_int32) then
+         res = ctx%nav_tabbing_result_first
+         call nav_apply_item_to_result(ctx, res)
+         ctx%nav_tabbing_result_first = res
+      endif
+   endif
+   endsubroutine nav_process_item_for_tabbing_request
 
    function ui_is_window_content_hoverable(ctx, w, flags) result(yes)
    !< `IsWindowContentHoverable(window, flags)`: not blocked by a focused popup or modal (none in P18).
@@ -1930,6 +3000,8 @@ contains
       endif
    endif
    if (id /= 0_int32) then
+      if (ctx%drag_drop_active .and. ctx%dd_payload_source_id == id .and. &
+          iand(ctx%drag_drop_source_flags, ImGuiDragDropFlags_SourceNoDisableHover) == 0_int32) return
       call ui_set_hovered_id(ctx, id)
       if (iand(item_flags, ImGuiItemFlags_AllowOverlap) /= 0_int32) then
          ctx%hovered_id_allow_overlap = .true.
@@ -1946,46 +3018,121 @@ contains
    endfunction ui_item_hoverable
 
    function ui_is_item_hovered(ctx, flags) result(hovered)
-   !< `IsItemHovered(flags)` (no delays: ImGuiHoveredFlags_Delay*, Stationary and ForTooltip are P22's).
+   !< `IsItemHovered(flags)`: the last item hovered (under the keyboard's cursor: focused), with the hover delays
+   !< (`ForTooltip`: the style's `HoverFlagsForTooltipMouse` or `...Nav`; `DelayShort`, `DelayNormal`, `Stationary`,
+   !< `NoSharedDelay`) timed by the frame (`ctx%hover_item_delay_*`, updated by `NewFrame`).
    type(ui_context), intent(inout)        :: ctx     !< Context.
    integer(int32),   intent(in), optional :: flags   !< ImGuiHoveredFlags.
    logical                                :: hovered !< Hovered.
    integer(int32)                         :: f       !< Flags.
    integer(int32)                         :: w       !< Window.
    integer(int32)                         :: id      !< Last item ID.
+   integer(int32)                         :: delay_id !< The hover delay's ID.
+   real(c_float)                          :: delay   !< Delay asked [s].
    logical                                :: cancel  !< Hover cancelled by an active item.
 
    f = 0_int32
    if (present(flags)) f = flags
    w = ctx%current_window
    hovered = .false.
-   if (ctx%nav_highlight_item_under_nav .and. ctx%nav_cursor_visible) return ! keyboard focus: P23
-   if (iand(ctx%last_item_status, UI_ISF_HOVERED_RECT) == 0_int32) return
-   if (ctx%hovered_window /= w .and. iand(ctx%last_item_status, UI_ISF_HOVERED_WINDOW) == 0_int32) then
-      if (iand(f, ImGuiHoveredFlags_AllowWhenOverlappedByWindow) == 0_int32) return
-   endif
-   id = ctx%last_item_id
-   if (iand(f, ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) == 0_int32) then
-      if (ctx%active_id /= 0_int32 .and. ctx%active_id /= id .and. .not. ctx%active_id_allow_overlap .and. &
-          .not. ctx%active_id_from_shortcut) then
-         cancel = .true.
-         if (ctx%active_id == ctx%windows(w)%move_id .and. (id == 0_int32 .or. ctx%active_id_disabled_id == id)) &
-            cancel = .false.
-         if (cancel) return
+   if (ctx%nav_highlight_item_under_nav .and. ctx%nav_cursor_visible .and. &
+       iand(f, ImGuiHoveredFlags_NoNavOverride) == 0_int32) then
+      if (.not. ui_is_item_focused(ctx)) return
+      if (iand(ctx%last_item_flags, ImGuiItemFlags_Disabled) /= 0_int32 .and. &
+          iand(f, ImGuiHoveredFlags_AllowWhenDisabled) == 0_int32) return
+      if (iand(f, ImGuiHoveredFlags_ForTooltip) /= 0_int32) f = apply_hover_flags_for_tooltip(f, &
+                                                                   ctx%style%hover_flags_for_tooltip_nav)
+   else
+      if (iand(ctx%last_item_status, UI_ISF_HOVERED_RECT) == 0_int32) return
+      if (iand(f, ImGuiHoveredFlags_ForTooltip) /= 0_int32) f = apply_hover_flags_for_tooltip(f, &
+                                                                   ctx%style%hover_flags_for_tooltip_mouse)
+      if (ctx%hovered_window /= w .and. iand(ctx%last_item_status, UI_ISF_HOVERED_WINDOW) == 0_int32) then
+         if (iand(f, ImGuiHoveredFlags_AllowWhenOverlappedByWindow) == 0_int32) return
+      endif
+      id = ctx%last_item_id
+      if (iand(f, ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) == 0_int32) then
+         if (ctx%active_id /= 0_int32 .and. ctx%active_id /= id .and. .not. ctx%active_id_allow_overlap .and. &
+             .not. ctx%active_id_from_shortcut) then
+            cancel = .true.
+            if (ctx%active_id == ctx%windows(w)%move_id .and. (id == 0_int32 .or. ctx%active_id_disabled_id == id)) &
+               cancel = .false.
+            if (cancel) return
+         endif
+      endif
+      if (.not. ui_is_window_content_hoverable(ctx, w, f) .and. &
+          iand(ctx%last_item_flags, ImGuiItemFlags_NoWindowHoverableCheck) == 0_int32) return
+      if (iand(ctx%last_item_flags, ImGuiItemFlags_Disabled) /= 0_int32 .and. &
+          iand(f, ImGuiHoveredFlags_AllowWhenDisabled) == 0_int32) return
+      if (id == ctx%windows(w)%move_id .and. ctx%windows(w)%write_accessed) return
+      if (iand(ctx%last_item_flags, ImGuiItemFlags_AllowOverlap) /= 0_int32 .and. id /= 0_int32) then
+         if (iand(f, ImGuiHoveredFlags_AllowWhenOverlappedByItem) == 0_int32) then
+            if (ctx%hovered_id_previous_frame /= ctx%last_item_id) return
+         endif
       endif
    endif
-   if (.not. ui_is_window_content_hoverable(ctx, w, f) .and. &
-       iand(ctx%last_item_flags, ImGuiItemFlags_NoWindowHoverableCheck) == 0_int32) return
-   if (iand(ctx%last_item_flags, ImGuiItemFlags_Disabled) /= 0_int32 .and. &
-       iand(f, ImGuiHoveredFlags_AllowWhenDisabled) == 0_int32) return
-   if (id == ctx%windows(w)%move_id .and. ctx%windows(w)%write_accessed) return
-   if (iand(ctx%last_item_flags, ImGuiItemFlags_AllowOverlap) /= 0_int32 .and. id /= 0_int32) then
-      if (iand(f, ImGuiHoveredFlags_AllowWhenOverlappedByItem) == 0_int32) then
-         if (ctx%hovered_id_previous_frame /= ctx%last_item_id) return
+   ! the hover delay
+   delay = 0.0_c_float
+   if (iand(f, ImGuiHoveredFlags_DelayNormal) /= 0_int32) then
+      delay = ctx%style%hover_delay_normal
+   elseif (iand(f, ImGuiHoveredFlags_DelayShort) /= 0_int32) then
+      delay = ctx%style%hover_delay_short
+   endif
+   if (delay > 0.0_c_float .or. iand(f, ImGuiHoveredFlags_Stationary) /= 0_int32) then
+      if (ctx%last_item_id /= 0_int32) then
+         delay_id = ctx%last_item_id
+      else
+         delay_id = ui_window_get_id_from_pos(ctx%windows(w), ctx%last_item_rect(1:2))
       endif
+      if (iand(f, ImGuiHoveredFlags_NoSharedDelay) /= 0_int32 .and. ctx%hover_item_delay_id_previous_frame /= delay_id) &
+         ctx%hover_item_delay_timer = 0.0_c_float
+      ctx%hover_item_delay_id = delay_id
+      if (iand(f, ImGuiHoveredFlags_Stationary) /= 0_int32 .and. ctx%hover_item_unlocked_stationary_id /= delay_id) return
+      if (ctx%hover_item_delay_timer < delay) return
    endif
    hovered = .true.
    endfunction ui_is_item_hovered
+
+   pure function apply_hover_flags_for_tooltip(user_flags, shared_flags) result(f)
+   !< `ApplyHoverFlagsForTooltip(user_flags, shared_flags)`: the user's delay flags override the shared ones.
+   integer(int32), intent(in) :: user_flags   !< ImGuiHoveredFlags asked.
+   integer(int32), intent(in) :: shared_flags !< The style's.
+   integer(int32)             :: f            !< Flags.
+   integer(int32)             :: delays       !< DelayNone | DelayShort | DelayNormal.
+   integer(int32)             :: sh           !< Shared flags kept.
+
+   delays = ior(ior(ImGuiHoveredFlags_DelayNone, ImGuiHoveredFlags_DelayShort), ImGuiHoveredFlags_DelayNormal)
+   sh = shared_flags
+   if (iand(user_flags, delays) /= 0_int32) sh = iand(sh, not(delays))
+   f = ior(user_flags, sh)
+   endfunction apply_hover_flags_for_tooltip
+
+   pure function ui_window_get_id_from_pos(win, p_abs) result(id)
+   !< `ImGuiWindow::GetIDFromPos(p_abs)`: the hash of a position relative to `cursor_start_pos` (its two floats' bytes)
+   !< seeded by the ID stack's top.
+   type(ui_window), intent(in) :: win      !< Window.
+   real(c_float),   intent(in) :: p_abs(2) !< Position, absolute.
+   integer(int32)              :: id       !< ID.
+   real(c_float)               :: rel(2)   !< Position relative.
+   integer(int8)               :: b(8)     !< Its bytes.
+
+   rel = [p_abs(1) - win%cursor_start_pos(1), p_abs(2) - win%cursor_start_pos(2)]
+   b = transfer(rel, b)
+   id = ui_hash_bytes(b, ids_top(win%ids))
+   endfunction ui_window_get_id_from_pos
+
+   pure function ui_window_get_id_from_rect(win, r_abs) result(id)
+   !< `ImGuiWindow::GetIDFromRectangle(r_abs)`: the hash of a rect relative to `cursor_start_pos` (its four floats'
+   !< bytes) seeded by the ID stack's top.
+   type(ui_window), intent(in) :: win      !< Window.
+   real(c_float),   intent(in) :: r_abs(4) !< Rect, absolute.
+   integer(int32)              :: id       !< ID.
+   real(c_float)               :: rel(4)   !< Rect relative.
+   integer(int8)               :: b(16)    !< Its bytes.
+
+   rel = ui_window_rect_abs_to_rel(win, r_abs)
+   b = transfer(rel, b)
+   id = ui_hash_bytes(b, ids_top(win%ids))
+   endfunction ui_window_get_id_from_rect
 
    function ui_is_window_hovered(ctx, flags) result(hovered)
    !< `IsWindowHovered(flags)`.
@@ -2068,6 +3215,9 @@ contains
    logical                                :: release_anywhere !< Released anywhere.
    logical                                :: dbl_release !< Release of a double click.
    logical                                :: avail     !< Button available or owned.
+   logical                                :: by_code   !< Activated by the code (`NavActivateId`).
+   logical                                :: by_inputs !< Activated by the keys (pressed, or repeating).
+   real(c_float)                          :: t1        !< The activation keys' longest down duration [s].
 
    f = 0_int32
    if (present(flags)) f = flags
@@ -2095,6 +3245,24 @@ contains
       flatten = root_dock_tree(ctx, ctx%hovered_window) == root_dock_tree(ctx, w)
    if (flatten) ctx%hovered_window = w
    hovered = ui_item_hoverable(ctx, bb, id, item_flags)
+   ! drag and drop: an openable pressed by holding a payload over it, a target accepted drawn as hovered
+   if (ctx%drag_drop_active) then
+      if (iand(f, ImGuiButtonFlags_PressedOnDragDropHold) /= 0_int32 .and. &
+          iand(ctx%drag_drop_source_flags, ImGuiDragDropFlags_SourceNoHoldToOpenOthers) == 0_int32) then
+         if (ui_is_item_hovered(ctx, ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) then
+            hovered = .true.
+            call ui_set_hovered_id(ctx, id)
+            if (ctx%hovered_id_timer - ctx%io%delta_time <= DRAGDROP_HOLD_TO_OPEN_TIMER .and. &
+                ctx%hovered_id_timer >= DRAGDROP_HOLD_TO_OPEN_TIMER) then
+               pressed = .true.
+               ctx%drag_drop_hold_just_pressed_id = id
+               call ui_focus_window(ctx, w)
+            endif
+         endif
+      endif
+      if (ctx%drag_drop_accept_id_prev == id .and. &
+          iand(ctx%drag_drop_accept_flags_prev, ImGuiDragDropFlags_AcceptDrawAsHovered) /= 0_int32) hovered = .true.
+   endif
    if (flatten) ctx%hovered_window = backup_hovered
    owner = id
    if (iand(f, ImGuiButtonFlags_NoTestKeyOwner) /= 0_int32) owner = UI_OWNER_ANY
@@ -2155,6 +3323,30 @@ contains
       endif
       if (pressed .and. ctx%config_nav_cursor_visible_auto) ctx%nav_cursor_visible = .false.
    endif
+   ! keyboard navigation (P23): the focused item shown hovered, its activation pressing it (held while the key is)
+   if (iand(item_flags, ImGuiItemFlags_Disabled) == 0_int32) then
+      if (ctx%nav_id == id .and. ctx%nav_cursor_visible .and. ctx%nav_highlight_item_under_nav .and. &
+          iand(f, ImGuiButtonFlags_NoHoveredOnFocus) == 0_int32) hovered = .true.
+      if (ctx%nav_activate_down_id == id) then
+         by_code = ctx%nav_activate_id == id
+         by_inputs = ctx%nav_activate_pressed_id == id
+         if (.not. by_inputs .and. iand(item_flags, ImGuiItemFlags_ButtonRepeat) /= 0_int32) then
+            t1 = im_max(ctx%io%key_down_duration(io_key_index(int(ImGuiKey_Space, int32))), &
+                        ctx%io%key_down_duration(io_key_index(int(ImGuiKey_Enter, int32))))
+            t1 = im_max(t1, -1.0_c_float) ! ImGuiKey_NavGamepadActivate: no gamepad
+            by_inputs = ui_calc_typematic_repeat_amount(t1 - ctx%io%delta_time, t1, ctx%io%key_repeat_delay, &
+                                                        ctx%io%key_repeat_rate) > 0_int32
+         endif
+         if (by_code .or. by_inputs) then
+            pressed = .true.
+            call ui_set_active_id(ctx, id, w)
+            ctx%active_id_source = ctx%nav_input_source
+            if (iand(f, ImGuiButtonFlags_NoNavFocus) == 0_int32 .and. &
+                iand(ctx%nav_activate_flags, UI_ACTIVATE_FROM_SHORTCUT) == 0_int32) call ui_set_focus_id(ctx, id, w)
+            if (iand(ctx%nav_activate_flags, UI_ACTIVATE_FROM_SHORTCUT) /= 0_int32) ctx%active_id_from_shortcut = .true.
+         endif
+      endif
+   endif
    if (ctx%active_id == id) then
       if (ctx%active_id_source == UI_SOURCE_MOUSE) then
          if (ctx%active_id_is_just_activated) then
@@ -2169,7 +3361,7 @@ contains
          else
             release_in = hovered .and. iand(f, ImGuiButtonFlags_PressedOnClickRelease) /= 0_int32
             release_anywhere = iand(f, ImGuiButtonFlags_PressedOnClickReleaseAnywhere) /= 0_int32
-            if (release_in .or. release_anywhere) then
+            if ((release_in .or. release_anywhere) .and. .not. ctx%drag_drop_active) then
                dbl_release = iand(f, ImGuiButtonFlags_PressedOnDoubleClick) /= 0_int32 .and. &
                              ctx%io%mouse_released(mb) .and. ctx%io%mouse_clicked_last_count(mb) == 2_int32
                rep_once = iand(item_flags, ImGuiItemFlags_ButtonRepeat) /= 0_int32 .and. &
@@ -2181,11 +3373,16 @@ contains
          endif
          if (iand(f, ImGuiButtonFlags_NoNavFocus) == 0_int32 .and. ctx%config_nav_cursor_visible_auto) &
             ctx%nav_cursor_visible = .false.
-      else
-         call ui_clear_active_id(ctx)
+      elseif (ctx%active_id_source == UI_INPUT_SOURCE_KEYBOARD .or. ctx%active_id_source == UI_INPUT_SOURCE_GAMEPAD) then
+         if (ctx%nav_activate_down_id == id) then ! held until the activation key is released (P23)
+            held = .true.
+         else
+            call ui_clear_active_id(ctx)
+         endif
       endif
       if (pressed) ctx%active_id_has_been_pressed_before = .true.
    endif
+   if (ctx%nav_highlight_activated_id == id .and. iand(item_flags, ImGuiItemFlags_Disabled) == 0_int32) hovered = .true.
    endfunction ui_button_behavior
 
    subroutine focus_after_press(ctx, f, id, w)
@@ -2212,8 +3409,8 @@ contains
 
    clipped = .false.
    if (rect_overlaps(bb, ctx%windows(ctx%current_window)%clip_rect)) return
-   if (id == 0_int32 .or. (id /= ctx%active_id .and. id /= ctx%active_id_previous_frame .and. id /= ctx%nav_id)) &
-      clipped = .true.
+   if (id == 0_int32 .or. (id /= ctx%active_id .and. id /= ctx%active_id_previous_frame .and. id /= ctx%nav_id .and. &
+                           id /= ctx%nav_activate_id)) clipped = .true.
    endfunction ui_is_clipped_ex
 
    pure function ui_is_item_active(ctx) result(active)
@@ -2383,15 +3580,31 @@ contains
    endfunction ui_is_any_item_active
 
    pure function ui_get_content_region_avail(ctx) result(avail)
-   !< `GetContentRegionAvail()`: from the cursor to the content region's corner (no columns, no tables).
+   !< `GetContentRegionAvail()`: from the cursor to the content region's corner (in a table: the work rect's, the
+   !< cell's; no legacy columns).
    type(ui_context), intent(in) :: ctx      !< Context.
    real(c_float)                :: avail(2) !< Available width and height [pixels].
 
    associate(win => ctx%windows(ctx%current_window))
-   avail(1) = win%content_region_rect(3) - win%cursor_pos(1)
-   avail(2) = win%content_region_rect(4) - win%cursor_pos(2)
+   if (win%current_table > 0_int32) then
+      avail(1) = win%work_rect(3) - win%cursor_pos(1)
+      avail(2) = win%work_rect(4) - win%cursor_pos(2)
+   else
+      avail(1) = win%content_region_rect(3) - win%cursor_pos(1)
+      avail(2) = win%content_region_rect(4) - win%cursor_pos(2)
+   endif
    endassociate
    endfunction ui_get_content_region_avail
+
+   pure function ui_current_table(ctx) result(t)
+   !< `g.CurrentTable`: the table the current window is in (its `DC.CurrentTableIdx`, as `SetCurrentWindow` sets
+   !< it), 0: none.
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32)               :: t   !< Table (handle).
+
+   t = 0_int32
+   if (ctx%current_window > 0_int32) t = ctx%windows(ctx%current_window)%current_table
+   endfunction ui_current_table
 
    pure function ui_calc_item_size(ctx, size_x, size_y, default_w, default_h) result(s)
    !< `CalcItemSize(size, default_w, default_h)`: 0 the default, < 0 the available space plus it (at least 4).
@@ -2604,6 +3817,93 @@ contains
    w = 0_int32
    endfunction ui_get_top_most_popup_modal
 
+   pure function ui_get_top_most_and_visible_popup_modal(ctx) result(w)
+   !< `GetTopMostAndVisiblePopupModal()`: the top-most modal of the open popups active and visible (0: none).
+   type(ui_context), intent(in) :: ctx !< Context.
+   integer(int32)               :: w   !< Modal window.
+   integer(int32)               :: n   !< Level.
+
+   do n = ctx%n_open_popups, 1_int32, -1_int32
+      w = ctx%open_popups(n)%window
+      if (w <= 0_int32) cycle
+      if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_Modal) /= 0_int32 .and. ctx%windows(w)%active .and. &
+          .not. ctx%windows(w)%hidden) return
+   enddo
+   w = 0_int32
+   endfunction ui_get_top_most_and_visible_popup_modal
+
+   pure function ui_find_blocking_modal(ctx, win) result(modal)
+   !< `FindBlockingModal(window)`: the first open modal (active, or active last frame) the window is not within the
+   !< begin stack of, the one it must stay below (0: none; `win` 0: any open modal).
+   type(ui_context), intent(in) :: ctx   !< Context.
+   integer(int32),   intent(in) :: win   !< Window (0: none).
+   integer(int32)               :: modal !< Blocking modal.
+   integer(int32)               :: n     !< Level.
+   integer(int32)               :: pw    !< Popup's window.
+
+   modal = 0_int32
+   do n = 1_int32, ctx%n_open_popups
+      pw = ctx%open_popups(n)%window
+      if (pw <= 0_int32) cycle
+      if (iand(ctx%windows(pw)%flags, ImGuiWindowFlags_Modal) == 0_int32) cycle
+      if (.not. ctx%windows(pw)%active .and. .not. ctx%windows(pw)%was_active) cycle
+      if (win == 0_int32) then
+         modal = pw
+         return
+      endif
+      if (ui_is_window_within_begin_stack_of(ctx, win, pw)) cycle
+      modal = pw
+      return
+   enddo
+   endfunction ui_find_blocking_modal
+
+   subroutine ui_bring_window_to_display_behind(ctx, w, behind)
+   !< `BringWindowToDisplayBehind(window, behind_window)`: a root window moved right below another root in the display
+   !< order.
+   type(ui_context), intent(inout) :: ctx    !< Context.
+   integer(int32),   intent(in)    :: w      !< Window.
+   integer(int32),   intent(in)    :: behind !< Window to go behind.
+   integer(int32)                  :: pw, pb !< Their display indexes.
+   integer(int32)                  :: wr     !< Root of the window.
+   integer(int32)                  :: k      !< Counter.
+
+   wr = ctx%windows(w)%root
+   pw = ui_find_window_display_index(ctx, wr)
+   pb = ui_find_window_display_index(ctx, ctx%windows(behind)%root)
+   if (pw == 0_int32 .or. pb == 0_int32) return
+   if (pw < pb) then
+      do k = pw, pb - 2_int32
+         ctx%order(k) = ctx%order(k + 1_int32)
+      enddo
+      ctx%order(pb - 1_int32) = wr
+   else
+      do k = pw, pb + 1_int32, -1_int32
+         ctx%order(k) = ctx%order(k - 1_int32)
+      enddo
+      ctx%order(pb) = wr
+   endif
+   endsubroutine ui_bring_window_to_display_behind
+
+   subroutine ui_clear_drag_drop(ctx)
+   !< `ClearDragDrop()`: the drag and drop ended, its payload cleared.
+   type(ui_context), intent(inout) :: ctx !< Context.
+
+   ctx%drag_drop_active = .false.
+   ctx%dd_payload_source_id = 0_int32
+   ctx%dd_payload_source_parent_id = 0_int32
+   ctx%dd_payload_data_frame_count = -1_int32
+   ctx%dd_payload_data_type = ''
+   ctx%dd_payload_data_size = 0_int32
+   ctx%dd_payload_preview = .false.
+   ctx%dd_payload_delivery = .false.
+   ctx%drag_drop_accept_flags_curr = 0_int32
+   ctx%drag_drop_accept_id_curr = 0_int32
+   ctx%drag_drop_accept_id_prev = 0_int32
+   ctx%drag_drop_accept_id_curr_rect_surface = FLT_MAX
+   ctx%drag_drop_accept_frame_count = -1_int32
+   if (allocated(ctx%dd_payload_data)) ctx%dd_payload_data = 0_int8
+   endsubroutine ui_clear_drag_drop
+
    recursive subroutine ui_close_popups_over_window(ctx, ref_window, restore_focus)
    !< `ClosePopupsOverWindow(ref_window, restore_focus_to_window_under_popup)`: close the popups above the highest one
    !< `ref_window` is within the begin stack of (0: all of them).
@@ -2690,6 +3990,7 @@ contains
       idx = idx - 1_int32
    enddo
    call ui_close_popup_to_level(ctx, idx, .true.)
+   if (ctx%nav_window > 0_int32) ctx%windows(ctx%nav_window)%nav_hide_highlight_one_frame = .true. ! P23
    endsubroutine ui_close_current_popup
 
    subroutine ui_push_popup_data(stack, n, pd)

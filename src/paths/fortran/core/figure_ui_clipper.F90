@@ -17,11 +17,17 @@ module figure_ui_clipper
 !< The ranges are the first item (to measure the height), the items included, the focused item's (`NavId`, when it is
 !< the window's last focused one), the clip rect's; sorted and fused. The data are the clipper's own (Dear ImGui keeps
 !< them in a context stack for nesting: the same here as each clipper holds its own), up to `CLIPPER_RANGES` ranges.
-!< Not modelled: tables (frozen rows, the row counters), the keyboard navigation's move and tabbing requests (P23), the
-!< box selection (P21's multi-selection), logging.
+!< In a table (P21, figure_ui_table_core): the row in progress is ended at `Begin`, at each step and when the cursor
+!< seeks, the frozen rows are submitted one by one unclipped, the skip test is the table's host's, and a seek advances
+!< the table's row counters (`CurrentRow`, `RowBgColorCounter`) by the rows skipped and its row's bottom.
+!< A multi-selection's box-selection active in the window (P21, figure_ui_multiselect) widens the visible range by the
+!< item spacing and adds the region a scrolled box leaves outside the clip rect (`UnclipRect`).
+!< Not modelled: `ImGuiListClipperFlags` (`NoSetTableRowCounters`), the keyboard navigation's move and tabbing requests
+!< (P23), logging.
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_ui_context
+use figure_ui_table_core, only : ui_table_end_row
 
 implicit none
 private
@@ -56,11 +62,16 @@ contains
    subroutine ui_clipper_begin(clip, ctx, items_count, items_height)
    !< `ImGuiListClipper::Begin(items_count, items_height)`.
    type(ui_list_clipper), intent(inout)        :: clip         !< Clipper.
-   type(ui_context),      intent(in)           :: ctx          !< Context.
+   type(ui_context),      intent(inout)        :: ctx          !< Context.
    integer(int32),        intent(in)           :: items_count  !< Items.
    real(c_float),         intent(in), optional :: items_height !< Items' height (default -1: measured).
    real(real64)                                :: hy           !< The window's cursor start in double.
+   integer(int32)                              :: t            !< Table.
 
+   t = ui_current_table(ctx)
+   if (t > 0_int32) then
+      if (ctx%tables(t)%is_inside_row) call ui_table_end_row(ctx, t)
+   endif
    associate(win => ctx%windows(ctx%current_window))
    clip%start_pos_y = real(win%cursor_pos(2), real64)
    clip%items_height = -1.0_c_float
@@ -121,15 +132,29 @@ contains
    type(ui_context),      intent(inout) :: ctx    !< Context.
    integer(int32),        intent(in)    :: item_n !< Item (0-based).
    real(c_float)                        :: pos_y  !< Its position.
+   real(c_float)                        :: off_y  !< The seek's distance.
+   integer(int32)                       :: t      !< Table.
+   integer(int32)                       :: row_increase !< Rows skipped.
 
    pos_y = real(clip%start_pos_y + clip%start_seek_offset_y + real(item_n, real64) * real(clip%items_height, real64), &
                 c_float)
    associate(win => ctx%windows(ctx%current_window))
+   off_y = pos_y - win%cursor_pos(2)
    win%cursor_pos(2) = pos_y
    win%cursor_max_pos(2) = im_max(win%cursor_max_pos(2), pos_y - ctx%style%item_spacing(2))
    win%cursor_pos_prev_line(2) = win%cursor_pos(2) - clip%items_height
    win%prev_line_size(2) = clip%items_height - ctx%style%item_spacing(2)
    endassociate
+   t = ui_current_table(ctx)
+   if (t > 0_int32) then
+      if (ctx%tables(t)%is_inside_row) call ui_table_end_row(ctx, t)
+      row_increase = int((off_y / clip%items_height) + 0.5_c_float, int32)
+      if (row_increase > 0_int32) then
+         ctx%tables(t)%current_row = ctx%tables(t)%current_row + row_increase
+         ctx%tables(t)%row_bg_color_counter = ctx%tables(t)%row_bg_color_counter + row_increase
+      endif
+      ctx%tables(t)%row_pos_y2 = ctx%windows(ctx%current_window)%cursor_pos(2)
+   endif
    endsubroutine ui_clipper_seek
 
    function ui_clipper_step(clip, ctx) result(ret)
@@ -155,11 +180,32 @@ contains
    integer(int32)                       :: m1, m2  !< Item offsets of a range's positions.
    real(c_float)                        :: nav(4)  !< The focused item's rect.
    logical                              :: calc    !< Compute the ranges.
+   integer(int32)                       :: t       !< Table.
+   real(c_float)                        :: min_y, max_y, pad_y !< The visible range [pixels], the box's padding.
 
    ret = .false.
    if (.not. clip%active) return
    w = ctx%current_window
-   if (clip%items_count == 0_int32 .or. ctx%windows(w)%skip_items) return
+   t = ui_current_table(ctx)
+   if (t > 0_int32) then
+      if (ctx%tables(t)%is_inside_row) call ui_table_end_row(ctx, t)
+   endif
+   if (clip%items_count == 0_int32) return
+   if (t > 0_int32) then ! GetSkipItemForListClipping
+      if (ctx%tables(t)%host_skip_items) return
+   elseif (ctx%windows(w)%skip_items) then
+      return
+   endif
+   ! in a table's frozen rows: the items one by one, unclipped
+   if (clip%step_no == 0_int32 .and. t > 0_int32) then
+      if (.not. ctx%tables(t)%is_unfrozen_rows) then
+         clip%display_start = clip%items_frozen
+         clip%display_end = min(clip%items_frozen + 1_int32, clip%items_count)
+         if (clip%display_start < clip%display_end) clip%items_frozen = clip%items_frozen + 1_int32
+         ret = .true.
+         return
+      endif
+   endif
    calc = .false.
    ! step 0: the first item submitted to measure the height
    if (clip%step_no == 0_int32) then
@@ -200,7 +246,17 @@ contains
                 nav(4) + win%cursor_start_pos(2)]
          call push_range(clip, int(nav(2), int32), int(nav(4), int32), .true., 0_int32, 0_int32)
       endif
-      call push_range(clip, int(win%clip_rect(2), int32), int(win%clip_rect(4), int32), .true., 0_int32, 0_int32)
+      min_y = win%clip_rect(2)
+      max_y = win%clip_rect(4)
+      if (ctx%box_select%is_active .and. ctx%box_select%window == w) then ! P21: a box-selection's rows
+         pad_y = ctx%style%item_spacing(2)
+         min_y = min_y - pad_y
+         max_y = max_y + pad_y
+         if (ctx%box_select%unclip_mode) call push_range(clip, int(ctx%box_select%unclip_rect(2) - pad_y, int32), &
+                                                         int(ctx%box_select%unclip_rect(4) + pad_y, int32), .true., &
+                                                         0_int32, 0_int32)
+      endif
+      call push_range(clip, int(min_y, int32), int(max_y, int32), .true., 0_int32, 0_int32)
       do k = 1_int32, clip%n_ranges
          if (.not. clip%r_pos(k)) cycle
          m1 = int((real(clip%r_min(k), real64) - real(win%cursor_pos(2), real64) - real(clip%lossyness_offset, real64)) / &

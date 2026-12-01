@@ -44,6 +44,15 @@ module figure_ui_settings
 !<   entries read are applied to the windows that exist (`ApplyAll`); a window created later reads its entry at
 !<   creation (`ApplyWindowSettings`). A known key that does not read as its type (or `pos`, `size` without two values)
 !<   is ignored. Entries not in the text are left as they are.
+!< - `[table.XXXXXXXX]`, one per table entry (P21, figure_ui_table_core's `[Table]` entries): the table's ID as above;
+!<   `columns`, its columns' count; `saved`, the `ImGuiTableFlags` of what the entry saves (Dear ImGui's `SaveFlags`:
+!<   `Resizable` widths, `Reorderable` orders, `Hideable` visibility, `Sortable` sort keys); `ref_scale`, the font size
+!<   the widths were taken at (`RefScale`, 0: none); `last_used`, the session date (0: none); then one value per column,
+!<   in the columns' order: `id` (the label's ID, as a signed 32-bit integer), `width` (a fixed column's width or a
+!<   stretched one's weight, to the bit), `stretch` (1: a weight), `order` (display order), `visible` (-1: not saved, 0,
+!<   1), `sort_order` (-1: none) and `sort_direction` (`ImGuiSortDirection`). Read, an entry is created or recycled as
+!<   Dear ImGui's `TableSettingsHandler_ReadOpen` does and every table reloads its settings at its next Begin
+!<   (`ApplyAll`); a key with a count of values other than `columns` is ignored.
 !< - Kept: every other section and every other key of a window section (FiNeR's values: trimmed, without inline
 !<   comments) are kept in the context (`ctx%settings_extra`) and written back with the next save, after the windows'
 !<   entries, so that sections of later versions or of the application survive a save; each read replaces them.
@@ -61,6 +70,7 @@ use, intrinsic :: iso_fortran_env, only : int32, int64
 use finer, only : file_ini
 use figure_ui_context, only : ui_context
 use figure_ui_window, only : ui_settings_gather, ui_settings_open, ui_settings_apply_all
+use figure_ui_table_core, only : ui_table_settings_create, ui_table_settings_apply_all
 
 implicit none
 private
@@ -75,6 +85,7 @@ integer(int32), parameter :: UI_SETTINGS_ERR_WRITE = 3_int32  !< Status: the fil
 character(len=*), parameter :: SEC_FIGURE = 'figure'          !< The format's section.
 character(len=*), parameter :: KEY_FORMAT = 'format'          !< The format's key.
 character(len=*), parameter :: SEC_WINDOW = 'window.'         !< A window entry's section prefix.
+character(len=*), parameter :: SEC_TABLE = 'table.'           !< A table entry's section prefix (P21).
 character(len=*), parameter :: HEX = '0123456789ABCDEF'       !< Hexadecimal digits.
 
 contains
@@ -204,6 +215,7 @@ contains
       call fini%add(section_name=sec, option_name='collapsed', val=ctx%settings_collapsed(s))
       if (ctx%settings_is_child(s)) call fini%add(section_name=sec, option_name='child', val=.true.)
    enddo
+   call build_tables(ctx, fini)
    if (.not. allocated(ctx%settings_extra)) return
    if (len(ctx%settings_extra) == 0) return
    call extra%load(source=ctx%settings_extra, error=err)
@@ -271,6 +283,8 @@ contains
          do while (fini%loop(section_name=sec, option_pairs=pairs))
             if (trim(pairs(1)) /= KEY_FORMAT) kept = kept // trim(pairs(1)) // ' = ' // trim(pairs(2)) // new_line('a')
          enddo
+      elseif (table_id(sec, id)) then
+         call read_table(ctx, fini, sec, id, kept)
       elseif (window_id(sec, id)) then
          name = ''
          call fini%get_string(section_name=sec, option_name='name', val=name, error=err)
@@ -314,7 +328,126 @@ contains
    enddo
    ctx%settings_extra = extra
    call ui_settings_apply_all(ctx)
+   call ui_table_settings_apply_all(ctx)
    endsubroutine read_ini
+
+   subroutine build_tables(ctx, fini)
+   !< The tables' entries (not discarded) as `[table.XXXXXXXX]` sections.
+   type(ui_context), intent(in)    :: ctx  !< Context.
+   type(file_ini),   intent(inout) :: fini !< The INI.
+   character(len=:), allocatable   :: sec  !< Section name.
+   character(len=15)               :: wsec !< The window entry's section of the same ID.
+   integer(int32), allocatable     :: iv(:) !< A column's integers.
+   real(c_float), allocatable      :: rv(:) !< A column's reals.
+   integer(int32)                  :: s, n !< Entry, columns.
+
+   do s = 1_int32, ctx%n_table_settings
+      associate(st => ctx%table_settings(s))
+      if (st%id == 0_int32) cycle
+      n = st%columns_count
+      wsec = window_section(st%id)
+      sec = SEC_TABLE // wsec(len(SEC_WINDOW) + 1:)
+      call fini%add(section_name=sec, option_name='columns', val=n)
+      call fini%add(section_name=sec, option_name='saved', val=st%save_flags)
+      call fini%add(section_name=sec, option_name='ref_scale', val=st%ref_scale)
+      call fini%add(section_name=sec, option_name='last_used', val=st%last_used_date)
+      iv = st%col_id(0:n - 1_int32)
+      call fini%add(section_name=sec, option_name='id', val=iv)
+      rv = st%width_or_weight(0:n - 1_int32)
+      call fini%add(section_name=sec, option_name='width', val=rv)
+      iv = merge(1_int32, 0_int32, st%is_stretch(0:n - 1_int32))
+      call fini%add(section_name=sec, option_name='stretch', val=iv)
+      iv = st%display_order(0:n - 1_int32)
+      call fini%add(section_name=sec, option_name='order', val=iv)
+      iv = st%is_enabled(0:n - 1_int32)
+      call fini%add(section_name=sec, option_name='visible', val=iv)
+      iv = st%sort_order(0:n - 1_int32)
+      call fini%add(section_name=sec, option_name='sort_order', val=iv)
+      iv = st%sort_direction(0:n - 1_int32)
+      call fini%add(section_name=sec, option_name='sort_direction', val=iv)
+      endassociate
+   enddo
+   endsubroutine build_tables
+
+   subroutine read_table(ctx, fini, sec, id, kept)
+   !< A `[table.XXXXXXXX]` section read into its entry (created or recycled, `ReadOpen`); its unknown keys kept.
+   type(ui_context),              intent(inout) :: ctx      !< Context.
+   type(file_ini),                intent(inout) :: fini     !< The INI.
+   character(len=*),              intent(in)    :: sec      !< Section name.
+   integer(int32),                intent(in)    :: id       !< Table ID.
+   character(len=:), allocatable, intent(inout) :: kept     !< Kept keys, INI lines.
+   character(len=:), allocatable                :: pairs(:) !< A key and its value.
+   character(len=:), allocatable                :: key      !< A key.
+   integer(int32), allocatable                  :: iv(:)    !< A column's integers.
+   real(c_float), allocatable                   :: rv(:)    !< A column's reals.
+   real(c_float)                                :: f        !< A real.
+   integer(int32)                               :: n, s, v, err !< Columns, entry, an integer, FiNeR's status.
+
+   n = 0_int32
+   call fini%get(section_name=sec, option_name='columns', val=n, error=err)
+   if (err /= 0_int32 .or. n <= 0_int32 .or. n >= 512_int32) return
+   s = ui_table_settings_create(ctx, id, n)
+   allocate(iv(n), rv(n))
+   associate(st => ctx%table_settings(s))
+   call fini%get(section_name=sec, option_name='saved', val=v, error=err)
+   if (err == 0_int32) st%save_flags = v
+   call fini%get(section_name=sec, option_name='ref_scale', val=f, error=err)
+   if (err == 0_int32) st%ref_scale = f
+   call fini%get(section_name=sec, option_name='last_used', val=v, error=err)
+   if (err == 0_int32) st%last_used_date = v
+   if (fini%count_values(section_name=sec, option_name='id') == n) then
+      call fini%get(section_name=sec, option_name='id', val=iv, error=err)
+      if (err == 0_int32) st%col_id(0:n - 1_int32) = iv
+   endif
+   if (fini%count_values(section_name=sec, option_name='width') == n) then
+      call fini%get(section_name=sec, option_name='width', val=rv, error=err)
+      if (err == 0_int32) st%width_or_weight(0:n - 1_int32) = rv
+   endif
+   if (fini%count_values(section_name=sec, option_name='stretch') == n) then
+      call fini%get(section_name=sec, option_name='stretch', val=iv, error=err)
+      if (err == 0_int32) st%is_stretch(0:n - 1_int32) = iv /= 0_int32
+   endif
+   if (fini%count_values(section_name=sec, option_name='order') == n) then
+      call fini%get(section_name=sec, option_name='order', val=iv, error=err)
+      if (err == 0_int32) st%display_order(0:n - 1_int32) = iv
+   endif
+   if (fini%count_values(section_name=sec, option_name='visible') == n) then
+      call fini%get(section_name=sec, option_name='visible', val=iv, error=err)
+      if (err == 0_int32) st%is_enabled(0:n - 1_int32) = iv
+   endif
+   if (fini%count_values(section_name=sec, option_name='sort_order') == n) then
+      call fini%get(section_name=sec, option_name='sort_order', val=iv, error=err)
+      if (err == 0_int32) st%sort_order(0:n - 1_int32) = iv
+   endif
+   if (fini%count_values(section_name=sec, option_name='sort_direction') == n) then
+      call fini%get(section_name=sec, option_name='sort_direction', val=iv, error=err)
+      if (err == 0_int32) st%sort_direction(0:n - 1_int32) = iv
+   endif
+   do v = 0_int32, n - 1_int32
+      st%col_index(v) = v
+   enddo
+   endassociate
+   do while (fini%loop(section_name=sec, option_pairs=pairs))
+      key = trim(pairs(1))
+      if (key == 'columns' .or. key == 'saved' .or. key == 'ref_scale' .or. key == 'last_used' .or. key == 'id' .or. &
+          key == 'width' .or. key == 'stretch' .or. key == 'order' .or. key == 'visible' .or. key == 'sort_order' .or. &
+          key == 'sort_direction') cycle
+      kept = kept // key // ' = ' // trim(pairs(2)) // new_line('a')
+   enddo
+   endsubroutine read_table
+
+   function table_id(sec, id) result(is_table)
+   !< Whether a section is a table entry's (`table.` and 8 hexadecimal digits), and its ID.
+   character(len=*), intent(in)  :: sec      !< Section name.
+   integer(int32),   intent(out) :: id       !< Table ID (0 if not).
+   logical                       :: is_table !< A table entry's section.
+
+   id = 0_int32
+   is_table = .false.
+   if (len(sec) /= len(SEC_TABLE) + 8) return
+   if (sec(1:len(SEC_TABLE)) /= SEC_TABLE) return
+   is_table = window_id(SEC_WINDOW // sec(len(SEC_TABLE) + 1:), id)
+   endfunction table_id
 
    pure function window_section(id) result(sec)
    !< A window entry's section name: `window.` and its ID as 8 upper-case hexadecimal digits.

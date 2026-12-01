@@ -95,10 +95,11 @@ contains
    endif
    endfunction text_char_from_utf8
 
-   function text_size(at, f, size, max_width, wrap_width, text, remaining, flags) result(sz)
+   function text_size(at, f, size, max_width, wrap_width, text, remaining, flags, iend_display) result(sz)
    !< The text's size at a font size (`ImFont::CalcTextSizeA`, `ImFontCalcTextSizeEx`): the widest line and the lines'
    !< height; wrapped at `wrap_width` if positive; stopped before the character that reaches `max_width` (its byte given
-   !< in remaining, else the text's end + 1).
+   !< in remaining, else the text's end + 1). `iend_display` (`text_end_display`, P20's text input) stops the measure
+   !< after that byte while the wrapping and the decoding still see the whole text.
    type(font_atlas), intent(inout)         :: at         !< Atlas.
    integer(int32),   intent(in)            :: f          !< Font.
    real(c_float),    intent(in)            :: size       !< Font size [pixels].
@@ -107,8 +108,10 @@ contains
    character(len=*), intent(in)            :: text       !< Text (UTF-8).
    integer(int32),   intent(out), optional :: remaining  !< The first byte not measured.
    integer(c_int),   intent(in),  optional :: flags      !< `TEXT_*` flags (wrap and stop ones).
+   integer(int32),   intent(in),  optional :: iend_display !< The last byte measured (default: the text's last).
    real(c_float)                           :: sz(2)      !< Width, height [pixels].
    integer(int32)                          :: bk, s, te, eol, c, prev_s, fl !< Bake, positions, code point, flags.
+   integer(int32)                          :: ted        !< The byte after the last one measured.
    real(c_float)                           :: scale, line_w, cw !< Scale, line width, character width.
    logical                                 :: wrap       !< Wrapping.
 
@@ -121,8 +124,10 @@ contains
    wrap = wrap_width > 0.0_c_float
    eol = 0_int32
    te = len(text, kind=int32) + 1_int32
+   ted = te
+   if (present(iend_display)) ted = iend_display + 1_int32
    s = 1_int32
-   do while (s < te)
+   do while (s < ted)
       if (wrap) then
          if (eol == 0_int32) eol = text_wrap_position(at, f, size, text, s, te - 1_int32, wrap_width - line_w, flags)
          if (s >= eol) then

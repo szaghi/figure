@@ -24,6 +24,14 @@ module figure_ui_scalar_format
 !<   figure_ui_scalar_text), true when the value's bits changed; the empty text sets the optional `when_empty`
 !<   (`ParseEmptyRefVal`).
 !<
+!< - the data type as Dear ImGui's `void*` (P20: the numeric fields and the sliders' and drags' text input, written
+!<   once for the four data types): a value's bits in an `int64` (`ui_data_type_bits`, back by `ui_data_type_from_bits`;
+!<   an `S32`'s and a `Float`'s in the low 32 bits) and the data type's code, with `ui_data_type_format_bits`,
+!<   `ui_data_type_apply_from_text_bits` (the two above), `ui_data_type_apply_op_bits` (`DataTypeApplyOp`: `+` and `-`,
+!<   the integers saturated as `ImAddClampOverflow`, `ImSubClampOverflow`), `ui_data_type_compare_bits`
+!<   (`DataTypeCompare`: -1, 0, +1; a NaN compares equal to anything), `ui_data_type_clamp_bits` (`DataTypeClamp`),
+!<   `ui_data_type_print_format` (`GDataTypeInfo`'s `PrintFmt`).
+!<
 !< Formats are Fortran strings read up to their end or their first NUL. No allocation: fixed buffers throughout (a
 !< format's conversion is at most 64 characters, as Dear ImGui's 32-byte sanitizing buffers allow less).
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
@@ -37,6 +45,8 @@ public :: UI_PRINT_FORMAT_S32, UI_PRINT_FORMAT_S64, UI_PRINT_FORMAT_FLOAT, UI_PR
 public :: ui_parse_format_find_start, ui_parse_format_find_end, ui_parse_format_trim_decorations
 public :: ui_parse_format_sanitize_for_printing, ui_parse_format_sanitize_for_scanning, ui_parse_format_precision
 public :: ui_data_type_format_string, ui_round_scalar_with_format, ui_data_type_apply_from_text
+public :: ui_data_type_bits, ui_data_type_from_bits, ui_data_type_format_bits, ui_data_type_apply_from_text_bits
+public :: ui_data_type_apply_op_bits, ui_data_type_compare_bits, ui_data_type_clamp_bits, ui_data_type_print_format
 
 integer(int32),   parameter :: UI_DATA_TYPE_S32 = 4_int32    !< `ImGuiDataType_S32`.
 integer(int32),   parameter :: UI_DATA_TYPE_S64 = 6_int32    !< `ImGuiDataType_S64`.
@@ -47,6 +57,7 @@ character(len=*), parameter :: UI_PRINT_FORMAT_S64 = '%lld'    !< ... of an `S64
 character(len=*), parameter :: UI_PRINT_FORMAT_FLOAT = '%.3f'  !< ... of a `Float`.
 character(len=*), parameter :: UI_PRINT_FORMAT_DOUBLE = '%f'   !< ... of a `Double`.
 integer(int32),   parameter :: CONV_LEN = 64_int32           !< A sanitized conversion's room.
+integer(int64),   parameter :: LO32 = 4294967295_int64       !< The low 32 bits.
 integer(int32),   parameter :: VALUE_LEN = 63_int32          !< `RoundScalarWithFormatT`'s `v_str[64]`, its NUL apart.
 ! the argument a format reads
 integer(int32),   parameter :: ARG_I32 = 1_int32 !< An `S32`: C passes its 32 bits (`ImU32`).
@@ -768,4 +779,258 @@ contains
    call ui_scan_real64(text(i:m), v, ok)
    changed = ok .and. transfer(v, before) /= before
    endsubroutine apply_text_r64
+
+   ! the data type as Dear ImGui's `void*` (P20)
+
+   pure function ui_data_type_print_format(data_type) result(fmt)
+   !< `DataTypeGetInfo(data_type)->PrintFmt`: the data type's default format (`%d`, `%lld`, `%.3f`, `%f`), blank-padded.
+   integer(int32), intent(in) :: data_type !< `UI_DATA_TYPE_*`.
+   character(len=4)           :: fmt       !< Format (trimmed by the caller).
+
+   select case (data_type)
+   case (UI_DATA_TYPE_S64)
+      fmt = UI_PRINT_FORMAT_S64
+   case (UI_DATA_TYPE_FLOAT)
+      fmt = UI_PRINT_FORMAT_FLOAT
+   case (UI_DATA_TYPE_DOUBLE)
+      fmt = UI_PRINT_FORMAT_DOUBLE
+   case default
+      fmt = UI_PRINT_FORMAT_S32
+   endselect
+   endfunction ui_data_type_print_format
+
+   elemental function ui_data_type_bits(data_type, i32, i64, r32, r64) result(bits)
+   !< A value's bits: `S32` from `i32` (its low 32 bits), `S64` from `i64`, `Float` from `r32` (its low 32 bits),
+   !< `Double` from `r64`; the other arguments are not read.
+   integer(int32), intent(in) :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int32), intent(in) :: i32       !< An `S32`.
+   integer(int64), intent(in) :: i64       !< An `S64`.
+   real(real32),   intent(in) :: r32       !< A `Float`.
+   real(real64),   intent(in) :: r64       !< A `Double`.
+   integer(int64)             :: bits      !< Bits.
+
+   select case (data_type)
+   case (UI_DATA_TYPE_S64)
+      bits = i64
+   case (UI_DATA_TYPE_FLOAT)
+      bits = iand(int(transfer(r32, 0_int32), int64), LO32)
+   case (UI_DATA_TYPE_DOUBLE)
+      bits = transfer(r64, 0_int64)
+   case default
+      bits = iand(int(i32, int64), LO32)
+   endselect
+   endfunction ui_data_type_bits
+
+   pure subroutine ui_data_type_from_bits(data_type, bits, i32, i64, r32, r64)
+   !< The value of bits, in the argument of its data type (`ui_data_type_bits`' inverse; the others are untouched).
+   integer(int32), intent(in)    :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64), intent(in)    :: bits      !< Bits.
+   integer(int32), intent(inout) :: i32       !< An `S32`.
+   integer(int64), intent(inout) :: i64       !< An `S64`.
+   real(real32),   intent(inout) :: r32       !< A `Float`.
+   real(real64),   intent(inout) :: r64       !< A `Double`.
+
+   select case (data_type)
+   case (UI_DATA_TYPE_S64)
+      i64 = bits
+   case (UI_DATA_TYPE_FLOAT)
+      r32 = transfer(low32(bits), 0.0_real32)
+   case (UI_DATA_TYPE_DOUBLE)
+      r64 = transfer(bits, 0.0_real64)
+   case default
+      i32 = low32(bits)
+   endselect
+   endsubroutine ui_data_type_from_bits
+
+   pure function low32(bits) result(i)
+   !< The low 32 bits as an `int32`.
+   integer(int64), intent(in) :: bits !< Bits.
+   integer(int32)             :: i    !< Value.
+   integer(int64)             :: u    !< Unsigned low bits.
+
+   u = iand(bits, LO32)
+   if (u > 2147483647_int64) u = u - 4294967296_int64
+   i = int(u, int32)
+   endfunction low32
+
+   pure subroutine ui_data_type_format_bits(buf, n, data_type, bits, format)
+   !< `DataTypeFormatString(buf, len(buf) + 1, data_type, p_data, format)` of a value's bits.
+   character(len=*), intent(inout) :: buf       !< Buffer (C's `buf_size` is `len(buf) + 1`).
+   integer(int32),   intent(out)   :: n         !< Characters written.
+   integer(int32),   intent(in)    :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64),   intent(in)    :: bits      !< Bits.
+   character(len=*), intent(in)    :: format    !< printf format.
+
+   select case (data_type)
+   case (UI_DATA_TYPE_S64)
+      call format_string_i64(buf, n, bits, format)
+   case (UI_DATA_TYPE_FLOAT)
+      call format_string_r32(buf, n, transfer(low32(bits), 0.0_real32), format)
+   case (UI_DATA_TYPE_DOUBLE)
+      call format_string_r64(buf, n, transfer(bits, 0.0_real64), format)
+   case default
+      call format_string_i32(buf, n, low32(bits), format)
+   endselect
+   n = max(0_int32, min(n, len(buf, kind=int32)))
+   endsubroutine ui_data_type_format_bits
+
+   subroutine ui_data_type_apply_from_text_bits(text, data_type, bits, format, changed)
+   !< `DataTypeApplyFromText(buf, data_type, p_data, format, NULL)` of a value's bits; `changed` when they changed.
+   character(len=*), intent(in)    :: text      !< The user's text.
+   integer(int32),   intent(in)    :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64),   intent(inout) :: bits      !< Bits.
+   character(len=*), intent(in)    :: format    !< The widget's format.
+   logical,          intent(out)   :: changed   !< The value's bits changed.
+   integer(int32)                  :: i         !< An `S32`.
+   real(real32)                    :: f         !< A `Float`.
+   real(real64)                    :: d         !< A `Double`.
+
+   select case (data_type)
+   case (UI_DATA_TYPE_S64)
+      call apply_text_i64(text, bits, format, changed)
+   case (UI_DATA_TYPE_FLOAT)
+      f = transfer(low32(bits), 0.0_real32)
+      call apply_text_r32(text, f, format, changed)
+      bits = iand(int(transfer(f, 0_int32), int64), LO32)
+   case (UI_DATA_TYPE_DOUBLE)
+      d = transfer(bits, 0.0_real64)
+      call apply_text_r64(text, d, format, changed)
+      bits = transfer(d, 0_int64)
+   case default
+      i = low32(bits)
+      call apply_text_i32(text, i, format, changed)
+      bits = iand(int(i, int64), LO32)
+   endselect
+   endsubroutine ui_data_type_apply_from_text_bits
+
+   pure subroutine ui_data_type_apply_op_bits(data_type, op, bits, arg)
+   !< `DataTypeApplyOp(data_type, op, p_data, p_data, arg)`: `bits = bits op arg`, `op` `+` or `-`; the integers
+   !< saturated at their type's limits (`ImAddClampOverflow`, `ImSubClampOverflow`), the reals in their own precision.
+   integer(int32),   intent(in)    :: data_type !< `UI_DATA_TYPE_*`.
+   character(len=1), intent(in)    :: op        !< `+` or `-`.
+   integer(int64),   intent(inout) :: bits      !< Bits.
+   integer(int64),   intent(in)    :: arg       !< The operand's bits.
+   integer(int64)                  :: a, b      !< Integer operands.
+   integer(int64)                  :: mn, mx    !< The type's limits.
+   real(real32)                    :: fa, fb    !< `Float` operands.
+   real(real64)                    :: da, db    !< `Double` operands.
+
+   select case (data_type)
+   case (UI_DATA_TYPE_FLOAT)
+      fa = transfer(low32(bits), 0.0_real32)
+      fb = transfer(low32(arg), 0.0_real32)
+      if (op == '+') then
+         fa = fa + fb
+      else
+         fa = fa - fb
+      endif
+      bits = iand(int(transfer(fa, 0_int32), int64), LO32)
+   case (UI_DATA_TYPE_DOUBLE)
+      da = transfer(bits, 0.0_real64)
+      db = transfer(arg, 0.0_real64)
+      if (op == '+') then
+         da = da + db
+      else
+         da = da - db
+      endif
+      bits = transfer(da, 0_int64)
+   case default
+      if (data_type == UI_DATA_TYPE_S64) then
+         a = bits
+         b = arg
+         mn = -huge(0_int64) - 1_int64
+         mx = huge(0_int64)
+      else
+         a = int(low32(bits), int64)
+         b = int(low32(arg), int64)
+         mn = -2147483648_int64
+         mx = 2147483647_int64
+      endif
+      if (op == '+') then
+         if (b < 0_int64 .and. a < mn - b) then
+            a = mn
+         elseif (b > 0_int64 .and. a > mx - b) then
+            a = mx
+         else
+            a = a + b
+         endif
+      else
+         if (b > 0_int64 .and. a < mn + b) then
+            a = mn
+         elseif (b < 0_int64 .and. a > mx + b) then
+            a = mx
+         else
+            a = a - b
+         endif
+      endif
+      if (data_type == UI_DATA_TYPE_S64) then
+         bits = a
+      else
+         bits = iand(a, LO32)
+      endif
+   endselect
+   endsubroutine ui_data_type_apply_op_bits
+
+   pure function ui_data_type_compare_bits(data_type, a, b) result(c)
+   !< `DataTypeCompare(data_type, a, b)`: -1 when a < b, +1 when a > b, else 0 (a NaN compares equal to anything).
+   integer(int32), intent(in) :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64), intent(in) :: a, b      !< Bits.
+   integer(int32)             :: c         !< Order.
+   real(real32)               :: fa, fb    !< `Float`s.
+   real(real64)               :: da, db    !< `Double`s.
+   integer(int64)             :: ia, ib    !< Integers.
+
+   c = 0_int32
+   select case (data_type)
+   case (UI_DATA_TYPE_FLOAT)
+      fa = transfer(low32(a), 0.0_real32)
+      fb = transfer(low32(b), 0.0_real32)
+      if (fa < fb) then
+         c = -1_int32
+      elseif (fa > fb) then
+         c = 1_int32
+      endif
+   case (UI_DATA_TYPE_DOUBLE)
+      da = transfer(a, 0.0_real64)
+      db = transfer(b, 0.0_real64)
+      if (da < db) then
+         c = -1_int32
+      elseif (da > db) then
+         c = 1_int32
+      endif
+   case default
+      if (data_type == UI_DATA_TYPE_S64) then
+         ia = a
+         ib = b
+      else
+         ia = int(low32(a), int64)
+         ib = int(low32(b), int64)
+      endif
+      if (ia < ib) then
+         c = -1_int32
+      elseif (ia > ib) then
+         c = 1_int32
+      endif
+   endselect
+   endfunction ui_data_type_compare_bits
+
+   pure subroutine ui_data_type_clamp_bits(data_type, bits, lo, hi, has_lo, has_hi)
+   !< `DataTypeClamp(data_type, p_data, p_min, p_max)`: below `lo` set to it, else above `hi` set to it (each bound
+   !< optional, Dear ImGui's `NULL` when `has_*` is false; a NaN is never clamped).
+   integer(int32), intent(in)    :: data_type !< `UI_DATA_TYPE_*`.
+   integer(int64), intent(inout) :: bits      !< Bits.
+   integer(int64), intent(in)    :: lo, hi    !< Bounds' bits.
+   logical,        intent(in)    :: has_lo    !< `lo` given.
+   logical,        intent(in)    :: has_hi    !< `hi` given.
+
+   if (has_lo) then
+      if (ui_data_type_compare_bits(data_type, bits, lo) < 0_int32) then
+         bits = lo
+         return
+      endif
+   endif
+   if (has_hi) then
+      if (ui_data_type_compare_bits(data_type, bits, hi) > 0_int32) bits = hi
+   endif
+   endsubroutine ui_data_type_clamp_bits
 endmodule figure_ui_scalar_format

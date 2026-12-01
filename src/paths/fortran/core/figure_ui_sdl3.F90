@@ -29,19 +29,28 @@ module figure_ui_sdl3
 !<   `ImGui_ImplSDL3_UpdateMouseCursor`'s decision: the OS cursor hidden when the core draws it or wants none, else
 !<   shown, set when its shape changes (`sdl3_update_mouse_cursor` applies it through SDL);
 !< - `sdl3_init(bd, window_id, frequency, video_driver)` is `ImGui_ImplSDL3_Init`'s state, `sdl3_init_for_window`
-!<   the same read from an SDL window (and the system cursors created), `sdl3_shutdown` frees the cursors.
+!<   the same read from an SDL window (and the system cursors created), `sdl3_shutdown` frees the cursors;
+!< - the clipboard and the IME (P20): `sdl3_get_clipboard_text` and `sdl3_set_clipboard_text` are the backend's
+!<   clipboard functions (`SDL_GetClipboardText`, `SDL_SetClipboardText`), shaped as the core's platform functions
+!<   (`ctx%get_clipboard_text`, `ctx%set_clipboard_text`); `sdl3_set_ime_data` takes the core's IME data when its
+!<   `EndFrame` found it changed (`ctx%ime_changed`, the backend's `PlatformSetImeData`), `sdl3_update_ime` applies it
+!<   (`ImGui_ImplSDL3_UpdateIme`, called then and at each new frame: the text input stopped on a window that lost the
+!<   keyboard or when none is wanted, the input area set at the cursor, `SDL_StartTextInput`), its decisions taken by
+!<   `sdl3_ime_plan` without SDL. The backend handles no composition event (`SDL_EVENT_TEXT_EDITING`): neither does
+!<   this.
 !<
 !< The arithmetic is the backend's in `real(c_float)` (the move floored by figure_ui_io, the scale a `float` ratio,
 !< the time step through `double`): fed the same events and counter, the IO equals Dear ImGui's bit for bit. Not here,
 !< as off the single-viewport path or not IO: multi-viewports (window positions added to moves, hovered viewports,
 !< platform windows, the windows destroyed last frame), monitors and gamepads (their events only flag an update:
 !< `want_update_monitors`, `want_update_gamepads_list`, cleared by the new frame as the backend's updates clear them),
-!< the IME, the clipboard, `WantSetMousePos` (figure_ui_io has none), the native key data (unused by Dear ImGui 1.93).
-!< The performance counter is taken as signed 64-bit (SDL's is unsigned: equal below 2**63 ticks). SDL calls are only
-!< in `sdl3_init_for_window`, `sdl3_shutdown`, `sdl3_query_frame` and `sdl3_update_mouse_cursor`; the rest is plain
-!< Fortran. Nothing allocates per event or frame (the text buffer grows by doubling and is kept).
+!< `WantSetMousePos` (figure_ui_io has none), the native key data (unused by Dear ImGui 1.93). The performance counter
+!< is taken as signed 64-bit (SDL's is unsigned: equal below 2**63 ticks). SDL calls are only in
+!< `sdl3_init_for_window`, `sdl3_shutdown`, `sdl3_query_frame`, `sdl3_update_mouse_cursor`, the clipboard's functions
+!< and `sdl3_update_ime`; the rest is plain Fortran. Nothing allocates per event or frame (the text buffer grows by
+!< doubling and is kept; a clipboard read allocates its text).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_int, c_int8_t, &
-                                        c_int16_t, c_int32_t, c_int64_t, c_null_ptr, c_ptr, c_size_t
+                                        c_int16_t, c_int32_t, c_int64_t, c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiKey_None, ImGuiKey_Tab, ImGuiKey_LeftArrow, ImGuiKey_RightArrow, ImGuiKey_UpArrow, &
                                 ImGuiKey_DownArrow, ImGuiKey_PageUp, ImGuiKey_PageDown, ImGuiKey_Home, ImGuiKey_End,    &
@@ -69,6 +78,7 @@ public :: sdl3_mouse_button_event, sdl3_mouse_wheel_event, sdl3_backend, sdl3_fr
 public :: sdl3_init, sdl3_init_for_window, sdl3_shutdown, sdl3_process_event, sdl3_new_frame, sdl3_end_frame
 public :: sdl3_query_frame
 public :: sdl3_mouse_cursor, sdl3_update_mouse_cursor, sdl3_key_to_imgui
+public :: sdl3_get_clipboard_text, sdl3_set_clipboard_text, sdl3_set_ime_data, sdl3_ime_plan, sdl3_update_ime
 public :: SDL3_EVENT_MOUSE_MOTION, SDL3_EVENT_MOUSE_BUTTON_DOWN, SDL3_EVENT_MOUSE_BUTTON_UP, SDL3_EVENT_MOUSE_WHEEL
 public :: SDL3_EVENT_KEY_DOWN, SDL3_EVENT_KEY_UP, SDL3_EVENT_TEXT_EDITING, SDL3_EVENT_TEXT_INPUT
 public :: SDL3_EVENT_DISPLAY_ORIENTATION, SDL3_EVENT_DISPLAY_ADDED, SDL3_EVENT_DISPLAY_REMOVED, SDL3_EVENT_DISPLAY_MOVED
@@ -246,6 +256,13 @@ type :: sdl3_backend
                                                                 !< by `sdl3_init_for_window`.
    integer(int32) :: last_cursor = -1_int32                     !< Cursor last set (MouseLastCursor; -1 none).
    character(len=:), allocatable :: text                        !< UTF-8 text of the last text event (scratch).
+   ! the IME (P20: `ImeData`, `ImeWindow`, `ImeDirty`)
+   type(c_ptr)    :: ime_window = c_null_ptr                    !< The window text input was started on (ImeWindow).
+   logical        :: ime_dirty = .false.                        !< New IME data to apply (ImeDirty).
+   logical        :: ime_want_visible = .false.                 !< ImeData.WantVisible.
+   logical        :: ime_want_text_input = .false.              !< ImeData.WantTextInput.
+   real(c_float)  :: ime_input_pos(2) = 0.0_c_float             !< ImeData.InputPos [pixels].
+   real(c_float)  :: ime_input_line_height = 0.0_c_float        !< ImeData.InputLineHeight [pixels].
 endtype sdl3_backend
 
 type :: sdl3_frame_input
@@ -406,6 +423,69 @@ interface
    logical(c_bool) :: ok !< C `bool`.
    endfunction SDL_HideCursor
 
+   function SDL_HasClipboardText() result(yes) bind(C, name='SDL_HasClipboardText')
+   !< SDL_HasClipboardText, SDL_clipboard.h.
+   import :: c_bool
+   implicit none
+   logical(c_bool) :: yes !< C `bool`.
+   endfunction SDL_HasClipboardText
+
+   function SDL_GetClipboardText() result(text) bind(C, name='SDL_GetClipboardText')
+   !< SDL_GetClipboardText, SDL_clipboard.h (the caller frees the text with SDL_free).
+   import :: c_ptr
+   implicit none
+   type(c_ptr) :: text !< C `char*`.
+   endfunction SDL_GetClipboardText
+
+   function SDL_SetClipboardText(text) result(ok) bind(C, name='SDL_SetClipboardText')
+   !< SDL_SetClipboardText, SDL_clipboard.h.
+   import :: c_bool, c_char
+   implicit none
+   character(kind=c_char), intent(in) :: text(*) !< C `const char*`.
+   logical(c_bool)                    :: ok      !< C `bool`.
+   endfunction SDL_SetClipboardText
+
+   subroutine SDL_free(mem) bind(C, name='SDL_free')
+   !< SDL_free, SDL_stdinc.h.
+   import :: c_ptr
+   implicit none
+   type(c_ptr), value :: mem !< C `void*`.
+   endsubroutine SDL_free
+
+   function SDL_StartTextInput(window) result(ok) bind(C, name='SDL_StartTextInput')
+   !< SDL_StartTextInput, SDL_keyboard.h.
+   import :: c_bool, c_ptr
+   implicit none
+   type(c_ptr), value :: window !< C `SDL_Window*`.
+   logical(c_bool)    :: ok     !< C `bool`.
+   endfunction SDL_StartTextInput
+
+   function SDL_StopTextInput(window) result(ok) bind(C, name='SDL_StopTextInput')
+   !< SDL_StopTextInput, SDL_keyboard.h.
+   import :: c_bool, c_ptr
+   implicit none
+   type(c_ptr), value :: window !< C `SDL_Window*`.
+   logical(c_bool)    :: ok     !< C `bool`.
+   endfunction SDL_StopTextInput
+
+   function SDL_TextInputActive(window) result(on) bind(C, name='SDL_TextInputActive')
+   !< SDL_TextInputActive, SDL_keyboard.h.
+   import :: c_bool, c_ptr
+   implicit none
+   type(c_ptr), value :: window !< C `SDL_Window*`.
+   logical(c_bool)    :: on     !< C `bool`.
+   endfunction SDL_TextInputActive
+
+   function SDL_SetTextInputArea(window, rect, cursor) result(ok) bind(C, name='SDL_SetTextInputArea')
+   !< SDL_SetTextInputArea, SDL_keyboard.h.
+   import :: c_bool, c_int, c_ptr
+   implicit none
+   type(c_ptr),    value      :: window  !< C `SDL_Window*`.
+   integer(c_int), intent(in) :: rect(4) !< C `const SDL_Rect*` (x, y, w, h).
+   integer(c_int), value      :: cursor  !< C `int`.
+   logical(c_bool)            :: ok      !< C `bool`.
+   endfunction SDL_SetTextInputArea
+
    function c_strlen(s) result(n) bind(C, name='strlen')
    !< strlen, string.h.
    import :: c_ptr, c_size_t
@@ -416,6 +496,127 @@ interface
 endinterface
 
 contains
+   ! clipboard and IME (P20)
+
+   subroutine sdl3_get_clipboard_text(text, has_text)
+   !< `ImGui_ImplSDL3_GetClipboardText` (the core's `ui_get_clipboard_fn`): SDL's clipboard text, none when the
+   !< clipboard holds no text.
+   character(len=:), allocatable, intent(out) :: text     !< Text (UTF-8).
+   logical,                       intent(out) :: has_text !< A text was read.
+   character(kind=c_char), pointer            :: chars(:) !< SDL's text.
+   type(c_ptr)                                :: p        !< Its address.
+   integer(int32)                             :: n, k     !< Length, counter.
+
+   has_text = .false.
+   allocate(character(len=0) :: text)
+   if (.not. logical(SDL_HasClipboardText())) return
+   p = SDL_GetClipboardText()
+   if (.not. c_associated(p)) return
+   n = int(c_strlen(p), int32)
+   deallocate(text)
+   allocate(character(len=n) :: text)
+   if (n > 0_int32) then
+      call c_f_pointer(p, chars, [n])
+      do k = 1_int32, n
+         text(k:k) = chars(k)
+      enddo
+   endif
+   call SDL_free(p)
+   has_text = .true.
+   endsubroutine sdl3_get_clipboard_text
+
+   subroutine sdl3_set_clipboard_text(text)
+   !< `ImGui_ImplSDL3_SetClipboardText` (the core's `ui_set_clipboard_fn`): SDL's clipboard set.
+   character(len=*), intent(in) :: text !< Text (UTF-8).
+   logical(c_bool)              :: ok   !< SDL's result.
+
+   ok = SDL_SetClipboardText(text // c_null_char)
+   endsubroutine sdl3_set_clipboard_text
+
+   subroutine sdl3_set_ime_data(bd, want_visible, want_text_input, input_pos, input_line_height)
+   !< `ImGui_ImplSDL3_PlatformSetImeData`: the core's IME data kept (the context's `ime_*` when `ime_changed`), applied
+   !< by `sdl3_update_ime`.
+   type(sdl3_backend), intent(inout) :: bd                !< Backend.
+   logical,            intent(in)    :: want_visible      !< WantVisible.
+   logical,            intent(in)    :: want_text_input   !< WantTextInput.
+   real(c_float),      intent(in)    :: input_pos(2)      !< InputPos [pixels].
+   real(c_float),      intent(in)    :: input_line_height !< InputLineHeight [pixels].
+
+   bd%ime_want_visible = want_visible
+   bd%ime_want_text_input = want_text_input
+   bd%ime_input_pos = input_pos
+   bd%ime_input_line_height = input_line_height
+   bd%ime_dirty = .true.
+   endsubroutine sdl3_set_ime_data
+
+   subroutine sdl3_ime_plan(bd, window, text_input_active, stop, set_area, area, start)
+   !< `ImGui_ImplSDL3_UpdateIme`'s decisions for the keyboard's window: stop the text input started on another window
+   !< (or when none is wanted), set the input area at the cursor (the IME shown), start the text input; the backend's
+   !< `ime_window` and `ime_dirty` updated. `sdl3_update_ime` applies them through SDL.
+   type(sdl3_backend), intent(inout) :: bd                !< Backend.
+   type(c_ptr),        intent(in)    :: window            !< The window with the keyboard focus (SDL_GetKeyboardFocus).
+   logical,            intent(in)    :: text_input_active !< SDL_TextInputActive(window).
+   type(c_ptr),        intent(out)   :: stop              !< The window to stop the text input on (null: none).
+   logical,            intent(out)   :: set_area          !< Set the input area.
+   integer(c_int),     intent(out)   :: area(4)           !< The area (x, y, w, h) [pixels].
+   logical,            intent(out)   :: start             !< Start the text input.
+   logical                           :: wanted            !< Text input wanted.
+
+   stop = c_null_ptr
+   set_area = .false.
+   area = 0_c_int
+   start = .false.
+   wanted = bd%ime_want_visible .or. bd%ime_want_text_input
+   if ((.not. wanted .or. .not. same_window(bd%ime_window, window)) .and. c_associated(bd%ime_window)) then
+      stop = bd%ime_window
+      bd%ime_window = c_null_ptr
+   endif
+   if (.not. c_associated(window)) return
+   if (.not. bd%ime_dirty .and. same_window(bd%ime_window, window)) return
+   bd%ime_dirty = .false.
+   if (bd%ime_want_visible) then
+      area = [int(bd%ime_input_pos(1), c_int), int(bd%ime_input_pos(2), c_int), 1_c_int, &
+              int(bd%ime_input_line_height, c_int)]
+      set_area = .true.
+      bd%ime_window = window
+   endif
+   start = .not. text_input_active .and. wanted
+   endsubroutine sdl3_ime_plan
+
+   subroutine sdl3_update_ime(bd)
+   !< `ImGui_ImplSDL3_UpdateIme`: `sdl3_ime_plan` applied through SDL (called with new IME data and at each new frame,
+   !< as the backend does).
+   type(sdl3_backend), intent(inout) :: bd       !< Backend.
+   type(c_ptr)                       :: window   !< Keyboard's window.
+   type(c_ptr)                       :: stop     !< Window to stop.
+   logical                           :: set_area !< Set the area.
+   logical                           :: start    !< Start.
+   logical                           :: active   !< Text input active on the window.
+   integer(c_int)                    :: area(4)  !< Area.
+   logical(c_bool)                   :: ok       !< SDL's result.
+
+   window = SDL_GetKeyboardFocus()
+   active = .false.
+   if (c_associated(window)) active = logical(SDL_TextInputActive(window))
+   call sdl3_ime_plan(bd, window, active, stop, set_area, area, start)
+   if (c_associated(stop)) ok = SDL_StopTextInput(stop)
+   if (set_area) ok = SDL_SetTextInputArea(window, area, 0_c_int)
+   if (start) ok = SDL_StartTextInput(window)
+   endsubroutine sdl3_update_ime
+
+   pure function same_window(a, b) result(same)
+   !< Two window pointers equal (both null included).
+   type(c_ptr), intent(in) :: a    !< Window.
+   type(c_ptr), intent(in) :: b    !< Window.
+   logical                 :: same !< Equal.
+
+   if (.not. c_associated(a)) then
+      same = .not. c_associated(b)
+   else
+      same = c_associated(a, b)
+   endif
+   endfunction same_window
+
    ! setup
 
    subroutine sdl3_init(bd, window_id, frequency, video_driver)

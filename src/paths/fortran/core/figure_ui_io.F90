@@ -51,7 +51,8 @@ use figure_cimgui_enums, only : ImGuiKey_None, ImGuiKey_NamedKey_BEGIN, ImGuiKey
 
 implicit none
 private
-public :: io_state
+public :: io_state, io_key_routing
+public :: io_keys_new_frame, io_keys_route
 public :: io_add_mouse_pos, io_add_mouse_button, io_add_mouse_wheel, io_add_mouse_source, io_add_key, io_add_key_analog
 public :: io_add_char, io_add_chars_utf8, io_add_focus, io_clear_events, io_clear_input_keys, io_clear_input_mouse
 public :: io_new_frame, io_end_frame, io_key_index, io_mouse_pos_valid, io_utf8_decode
@@ -134,7 +135,124 @@ type :: io_state
    integer(int32)              :: next_mouse_source = IO_MOUSE_SOURCE_MOUSE !< The source of the next mouse events.
 endtype io_state
 
+type :: io_key_routing
+   !< The keys' owners and the shortcuts' routes (Dear ImGui's `g.KeysOwnerData` and `g.KeysRoutingTable`, P20): every
+   !< named key's owner (index `io_key_index(key)`; a context keeps the mouse keys' in its own slots), and the routing
+   !< table, one entry per key and modifiers asked for (`ImGuiKeyRoutingData`), a structure of arrays grown by
+   !< doubling, the entries no route asked for in a frame dropped at the next (`UpdateKeyRoutingTable`).
+   integer(int32) :: owner_curr(0:IO_KEYS - 1) = -1_int32     !< OwnerCurr (-1: ImGuiKeyOwner_NoOwner).
+   integer(int32) :: owner_next(0:IO_KEYS - 1) = -1_int32     !< OwnerNext.
+   logical        :: lock_this_frame(0:IO_KEYS - 1) = .false. !< LockThisFrame.
+   logical        :: lock_until_release(0:IO_KEYS - 1) = .false. !< LockUntilRelease.
+   integer(int32), allocatable :: rt_key(:)        !< An entry's key (a named key's index, `io_key_index`).
+   integer(int32), allocatable :: rt_mods(:)       !< Its modifiers (`ImGuiMod_*`).
+   integer(int32), allocatable :: rt_curr(:)       !< RoutingCurr: the owner routed this frame (-1: none).
+   integer(int32), allocatable :: rt_next(:)       !< RoutingNext: the best owner asking for the next frame.
+   integer(int32), allocatable :: rt_score_curr(:) !< RoutingCurrScore.
+   integer(int32), allocatable :: rt_score_next(:) !< RoutingNextScore.
+   integer(int32)              :: n_routes = 0_int32 !< Entries.
+   integer(int32)              :: last_mods = 0_int32 !< The modifiers of the previous frame (`KeyMods` before update).
+   real(real64)   :: last_mods_change_time = -1.0_real64           !< LastKeyModsChangeTime [s].
+   real(real64)   :: last_mods_change_from_none_time = -1.0_real64 !< LastKeyModsChangeFromNoneTime [s].
+   real(real64)   :: last_keyboard_key_press_time = -1.0_real64    !< LastKeyboardKeyPressTime [s].
+endtype io_key_routing
+
 contains
+   ! keys' owners and routes (P20)
+
+   subroutine io_keys_new_frame(k, io)
+   !< `UpdateKeyboardInputs`' owners and routes, after `io_new_frame`: the time of the modifiers' last change and of
+   !< the last keyboard key pressed; each key's next owner made current (released keys lose theirs), the locks kept
+   !< while the key is down; the routes asked for last frame made current, each one that matches the modifiers held
+   !< giving its key to its owner when the key has none (`UpdateKeyRoutingTable`), the entries no route asked for
+   !< dropped.
+   type(io_key_routing), intent(inout) :: k  !< Owners and routes.
+   type(io_state),       intent(in)    :: io !< IO, its frame begun.
+   integer(int32)                      :: i  !< Key's index, entry.
+   integer(int32)                      :: m  !< Entries kept.
+
+   if (k%last_mods /= io%key_mods) k%last_mods_change_time = io%time
+   if (k%last_mods /= io%key_mods .and. k%last_mods == 0_int32) k%last_mods_change_from_none_time = io%time
+   k%last_mods = io%key_mods
+   do i = 0_int32, IO_KEYS - 1_int32
+      if (io%key_down_duration(i) /= 0.0_c_float) cycle
+      if (i < int(ImGuiKey_GamepadStart, int32) - KEY0) then
+         k%last_keyboard_key_press_time = io%time
+      elseif (i >= int(ImGuiKey_ReservedForModCtrl, int32) - KEY0 .and. &
+              i <= int(ImGuiKey_ReservedForModSuper, int32) - KEY0) then
+         k%last_keyboard_key_press_time = io%time
+      endif
+   enddo
+   do i = 0_int32, IO_KEYS - 1_int32
+      k%owner_curr(i) = k%owner_next(i)
+      if (.not. io%key_down(i)) k%owner_next(i) = -1_int32
+      k%lock_until_release(i) = k%lock_until_release(i) .and. io%key_down(i)
+      k%lock_this_frame(i) = k%lock_until_release(i)
+   enddo
+   m = 0_int32
+   do i = 1_int32, k%n_routes
+      k%rt_score_curr(i) = k%rt_score_next(i)
+      k%rt_curr(i) = k%rt_next(i)
+      k%rt_next(i) = -1_int32
+      k%rt_score_next(i) = 0_int32
+      if (k%rt_curr(i) == -1_int32) cycle
+      if (k%rt_mods(i) == io%key_mods) then
+         if (k%owner_curr(k%rt_key(i)) == -1_int32) k%owner_curr(k%rt_key(i)) = k%rt_curr(i)
+      endif
+      m = m + 1_int32
+      k%rt_key(m) = k%rt_key(i)
+      k%rt_mods(m) = k%rt_mods(i)
+      k%rt_curr(m) = k%rt_curr(i)
+      k%rt_next(m) = k%rt_next(i)
+      k%rt_score_curr(m) = k%rt_score_curr(i)
+      k%rt_score_next(m) = k%rt_score_next(i)
+   enddo
+   k%n_routes = m
+   endsubroutine io_keys_new_frame
+
+   function io_keys_route(k, key_index, mods) result(e)
+   !< `GetShortcutRoutingData(key_chord)`: the routing entry of a key (its index) and modifiers, added if new.
+   type(io_key_routing), intent(inout) :: k         !< Owners and routes.
+   integer(int32),       intent(in)    :: key_index !< Key's index (`io_key_index`).
+   integer(int32),       intent(in)    :: mods      !< Modifiers (`ImGuiMod_*`).
+   integer(int32)                      :: e         !< Entry.
+   integer(int32)                      :: cap       !< Capacity.
+
+   do e = 1_int32, k%n_routes
+      if (k%rt_key(e) == key_index .and. k%rt_mods(e) == mods) return
+   enddo
+   if (.not. allocated(k%rt_key)) then
+      allocate(k%rt_key(16), k%rt_mods(16), k%rt_curr(16), k%rt_next(16), k%rt_score_curr(16), k%rt_score_next(16))
+   endif
+   cap = size(k%rt_key, kind=int32)
+   if (k%n_routes >= cap) then
+      call grow(k%rt_key)
+      call grow(k%rt_mods)
+      call grow(k%rt_curr)
+      call grow(k%rt_next)
+      call grow(k%rt_score_curr)
+      call grow(k%rt_score_next)
+   endif
+   k%n_routes = k%n_routes + 1_int32
+   e = k%n_routes
+   k%rt_key(e) = key_index
+   k%rt_mods(e) = mods
+   k%rt_curr(e) = -1_int32
+   k%rt_next(e) = -1_int32
+   k%rt_score_curr(e) = 0_int32
+   k%rt_score_next(e) = 0_int32
+   contains
+      subroutine grow(a)
+      !< An array's size doubled, its values kept.
+      integer(int32), allocatable, intent(inout) :: a(:) !< Array.
+      integer(int32), allocatable                :: g(:) !< Grown.
+
+      allocate(g(2_int32 * size(a, kind=int32)))
+      g(1:size(a, kind=int32)) = a
+      call move_alloc(g, a)
+      endsubroutine grow
+   endfunction io_keys_route
+
    ! events
 
    subroutine io_add_mouse_pos(io, x, y)

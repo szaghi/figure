@@ -32,14 +32,18 @@ module figure_ui_widgets_basic
 !<   disabled block); `ui_color_convert_hsv_to_rgb` (`ColorConvertHSVtoRGB`).
 !<
 !< `Bullet` is figure_ui_widgets'; the item flags, `BeginDisabled`/`EndDisabled` and the last item's queries are
-!< figure_ui_context's. Not modelled: keyboard and gamepad navigation (a tree node opened by the arrow keys,
-!< `NavLeftJumpsToParent`, `SelectOnNav`), multi-selection (P21), tables (`SpanAllColumns` in a table,
-!< `LabelSpanAllColumns`), the tree lines (`ImGuiTreeNodeFlags_DrawLines*`, `Style.TreeLinesFlags`: FIGURE's style
-!< draws none), drag and drop (a tree node opened by a payload held over it, a colour button as a drag source), the
+!< figure_ui_context's. P21: a selectable or a tree node given selection data inside a multi-selection
+!< (figure_ui_multiselect_item's header and footer: its requests, its shown state, its focus rectangle always drawn; a
+!< tree node then opens by its arrow or a double click only), a tree node spanning a table's columns
+!< (`ImGuiTreeNodeFlags_SpanAllColumns`: the row's width, drawn into the table's background channel as a selectable
+!< spanning them, figure_ui_table_core). Not modelled: keyboard and gamepad navigation (a tree node opened by the arrow
+!< keys, `NavLeftJumpsToParent`, `SelectOnNav`), `LabelSpanAllColumns`, the tree lines (`ImGuiTreeNodeFlags_DrawLines*`,
+!< `Style.TreeLinesFlags`: FIGURE's style draws none), drag and drop (a tree node opened by a payload held over it, a
+!< colour button as a drag source), the
 !< colour button's tooltip (P22), logging; a `Selectable` pressed in a popup closes it (`CloseCurrentPopup`). All act
 !< on the context's current window and return at once when it skips its items.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t, c_long_long, c_ptr
-use, intrinsic :: iso_fortran_env, only : int32, int64, real64
+use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use figure_cimgui_enums, only : ImGuiWindowFlags_Popup, ImGuiSelectableFlags_NoAutoClosePopups, ImGuiItemFlags_AutoClosePopups
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_Border, ImGuiCol_BorderShadow,        &
@@ -67,6 +71,12 @@ use figure_cimgui_core_enums, only : ImGuiButtonFlags_PressedOnClick, ImGuiButto
                                      ImGuiButtonFlags_NoHoldingActiveId, ImGuiButtonFlags_NoNavFocus,                  &
                                      ImGuiButtonFlags_NoSetKeyOwner, ImGuiItemFlags_AllowOverlap
 use figure_cimgui_enums, only : ImGuiButtonFlags_AllowOverlap
+use figure_cimgui_enums, only : ImGuiColorEditFlags_NoDragDrop, ImGuiColorEditFlags_NoTooltip, ImGuiColorEditFlags_InputRGB, &
+                                ImGuiColorEditFlags_InputMask_, ImGuiColorEditFlags_AlphaMask_, ImGuiCond_Once,         &
+                                ImGuiHoveredFlags_ForTooltip
+use figure_ui_dragdrop, only : ui_begin_drag_drop_source, ui_set_drag_drop_payload, ui_end_drag_drop_source
+use figure_ui_window, only : ui_begin_tooltip_ex, ui_end_tooltip, UI_TOOLTIP_OVERRIDE_PREVIOUS
+use figure_ui_widgets, only : ui_separator
 use figure_plot_format, only : plot_format, fmt_parse, fmt_real
 use figure_ui_context
 use figure_ui_drawlist, only : ui_dl_add_rect, ui_dl_add_rect_filled, ui_dl_add_line, ui_dl_add_circle, &
@@ -74,12 +84,17 @@ use figure_ui_drawlist, only : ui_dl_add_rect, ui_dl_add_rect_filled, ui_dl_add_
                                ui_dl_add_image_rounded
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_idstack, only : ids_push_override, ids_pop
-use figure_ui_layout, only : ui_get_frame_height, ui_calc_item_width, ui_indent, ui_unindent
+use figure_ui_layout, only : ui_get_frame_height, ui_calc_item_width, ui_indent, ui_unindent, ui_same_line, ui_text_item, &
+                             UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT
 use figure_ui_render, only : ui_color_u32, ui_color_vec_u32, ui_color_convert_u32, ui_render_frame, &
                              ui_render_frame_border, ui_render_nav_cursor, ui_render_text, ui_render_text_clipped, &
                              ui_render_check_mark, ui_render_arrow, ui_render_bullet, ui_render_rect_filled_in_range_h, &
-                             ui_render_color_rect_with_alpha_checkerboard, UI_NAV_CURSOR_COMPACT
+                             ui_render_color_rect_with_alpha_checkerboard, UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW
 use figure_ui_storage, only : storage_get_int, storage_set_int
+use figure_ui_table_core, only : ui_table_push_background_channel, ui_table_pop_background_channel
+use figure_ui_multiselect_item, only : ui_is_multi_select_item, ui_box_select_unclipped, ui_multi_select_item_header, &
+                                       ui_multi_select_item_footer
+use figure_cimgui_enums, only : ImGuiDir_Left, ImGuiSelectableFlags_SelectOnNav, ImGuiMod_Ctrl
 
 implicit none
 private
@@ -88,7 +103,7 @@ public :: ui_tree_node, ui_tree_node_ex, ui_tree_node_behavior, ui_tree_push, ui
 public :: ui_get_tree_node_to_label_spacing, ui_tree_node_get_open, ui_tree_node_set_open
 public :: ui_set_next_item_open, ui_set_next_item_storage_id
 public :: ui_collapsing_header, ui_collapsing_header_close, ui_close_button
-public :: ui_progress_bar, ui_image, ui_image_button, ui_color_button, ui_color_convert_hsv_to_rgb
+public :: ui_progress_bar, ui_image, ui_image_button, ui_color_button, ui_color_convert_hsv_to_rgb, ui_color_tooltip
 public :: UI_SELECTABLE_NO_HOLDING_ACTIVE_ID, UI_SELECTABLE_SELECT_ON_CLICK, UI_SELECTABLE_SELECT_ON_RELEASE
 public :: UI_SELECTABLE_SPAN_AVAIL_WIDTH, UI_SELECTABLE_SET_NAV_ID_ON_HOVER, UI_SELECTABLE_NO_PAD_WITH_HALF_SPACING
 public :: UI_SELECTABLE_NO_SET_KEY_OWNER, UI_TREE_NODE_NO_NAV_FOCUS, UI_TREE_NODE_CLIP_LABEL_FOR_TRAILING_BUTTON
@@ -376,6 +391,9 @@ contains
    logical                                :: hovered  !< Hovered.
    logical                                :: held     !< Held.
    logical                                :: hl       !< Highlighted.
+   logical                                :: ms_item  !< An item of a multi-selection (P21).
+   logical                                :: was_sel  !< Selected before the multi-selection's header and footer.
+   logical                                :: auto_sel !< Selected by the keyboard moving into it (P23).
 
    pressed = .false.
    w = ui_write_window(ctx)
@@ -430,10 +448,17 @@ contains
    else
       visible = ui_item_add(ctx, bb, id, extra)
    endif
-   if (.not. visible) return
+   ms_item = ui_is_multi_select_item(ctx) ! P21
+   if (.not. visible) then ! a multi-selection's item under a scrolled box-selection is processed though clipped
+      if (.not. ui_box_select_unclipped(ctx, bb)) return
+   endif
    dis_glob = iand(ctx%current_item_flags, ImGuiItemFlags_Disabled) /= 0_int32
    if (dis_item .and. .not. dis_glob) call ui_begin_disabled(ctx)
-   if (span_all) ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_HAS_CLIP_RECT)
+   if (span_all) then
+      if (ui_current_table(ctx) > 0_int32) call ui_table_push_background_channel(ctx) ! P21
+      ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_HAS_CLIP_RECT)
+      ctx%last_item_clip_rect = ctx%windows(w)%clip_rect
+   endif
    bf = 0_int32
    if (iand(f, UI_SELECTABLE_NO_HOLDING_ACTIVE_ID) /= 0_int32) bf = ior(bf, ImGuiButtonFlags_NoHoldingActiveId)
    if (iand(f, UI_SELECTABLE_NO_SET_KEY_OWNER) /= 0_int32) bf = ior(bf, ImGuiButtonFlags_NoSetKeyOwner)
@@ -443,20 +468,32 @@ contains
       bf = ior(bf, ior(ImGuiButtonFlags_PressedOnClickRelease, ImGuiButtonFlags_PressedOnDoubleClick))
    if (iand(f, ImGuiSelectableFlags_AllowOverlap) /= 0_int32 .or. &
        iand(ctx%last_item_flags, ImGuiItemFlags_AllowOverlap) /= 0_int32) bf = ior(bf, ImGuiButtonFlags_AllowOverlap)
+   was_sel = sel
+   auto_sel = .false.
+   if (ms_item) call ui_multi_select_item_header(ctx, id, sel, bf) ! P21
    pressed = ui_button_behavior(ctx, bb, id, hovered, held, bf)
+   if (ms_item) then
+      call ui_multi_select_item_footer(ctx, id, sel, pressed) ! P21
+   elseif (iand(f, ImGuiSelectableFlags_SelectOnNav) /= 0_int32 .and. ctx%nav_just_moved_to_id /= 0_int32 .and. & ! P23
+           ctx%nav_just_moved_to_focus_scope_id == ui_current_focus_scope(ctx) .and. .not. ctx%nav_just_moved_to_is_init) then
+      if (ctx%nav_just_moved_to_id == id .and. iand(ctx%nav_just_moved_to_key_mods, ImGuiMod_Ctrl) == 0_int32) then
+         sel = .true. ! auto-selected when moved into
+         pressed = .true.
+         auto_sel = .true.
+      endif
+   endif
    if (pressed .or. (hovered .and. iand(f, UI_SELECTABLE_SET_NAV_ID_ON_HOVER) /= 0_int32)) then
       if (.not. ctx%nav_highlight_item_under_nav .and. ctx%nav_window == w .and. &
-          ctx%nav_layer == ctx%windows(w)%nav_layer_current) then ! SetNavID
-         ctx%nav_id = id
-         ctx%nav_layer = ctx%windows(w)%nav_layer_current
-         ctx%windows(w)%nav_last_ids(ctx%nav_layer) = id
-         ctx%windows(w)%nav_rect_rel(:, ctx%nav_layer) = ui_window_rect_abs_to_rel(ctx%windows(w), bb)
+          ctx%nav_layer == ctx%windows(w)%nav_layer_current) then
+         call ui_set_nav_id(ctx, id, ctx%windows(w)%nav_layer_current, ui_current_focus_scope(ctx), & ! P21, P23
+                            ui_window_rect_abs_to_rel(ctx%windows(w), bb))
          if (ctx%config_nav_cursor_visible_auto) ctx%nav_cursor_visible = .false.
       endif
    endif
    if (pressed) call ui_mark_item_edited(ctx, id)
+   if (sel .neqv. was_sel) ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_TOGGLED_SELECTION) ! P21
    hl = hovered .or. iand(f, ImGuiSelectableFlags_Highlight) /= 0_int32
-   if (hl .or. sel) then
+   if (visible .and. (hl .or. sel)) then
       if (held .and. hl) then
          col = ui_color_u32(ctx, ImGuiCol_HeaderActive)
       elseif (hl) then
@@ -466,11 +503,19 @@ contains
       endif
       call ui_render_frame(ctx, bb(1), bb(2), bb(3), bb(4), col, .false., ctx%style%selectable_rounding)
    endif
-   if (ctx%nav_id == id) call ui_render_nav_cursor(ctx, bb, id, UI_NAV_CURSOR_COMPACT, ctx%style%selectable_rounding)
-   call ui_render_text_clipped(ctx, pos, [im_min(pos(1) + sz(1), ctx%windows(w)%work_rect(3)), pos(2) + sz(2)], &
-                               label(1:n), ls, ctx%style%selectable_text_align, bb)
+   if (visible .and. ctx%nav_id == id) then
+      if (ms_item) then ! a multi-selection's focused item: its rectangle always drawn
+         call ui_render_nav_cursor(ctx, bb, id, ior(UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW), &
+                                   ctx%style%selectable_rounding)
+      else
+         call ui_render_nav_cursor(ctx, bb, id, UI_NAV_CURSOR_COMPACT, ctx%style%selectable_rounding)
+      endif
+   endif
+   if (span_all .and. ui_current_table(ctx) > 0_int32) call ui_table_pop_background_channel(ctx) ! P21
+   if (visible) call ui_render_text_clipped(ctx, pos, [im_min(pos(1) + sz(1), ctx%windows(w)%work_rect(3)), &
+                                            pos(2) + sz(2)], label(1:n), ls, ctx%style%selectable_text_align, bb)
    ! a press closes the popup it is in (unless asked not to)
-   if (pressed .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .and. &
+   if (pressed .and. .not. auto_sel .and. iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .and. &
        iand(f, ImGuiSelectableFlags_NoAutoClosePopups) == 0_int32 .and. &
        iand(ctx%last_item_flags, ImGuiItemFlags_AutoClosePopups) /= 0_int32) call ui_close_current_popup(ctx)
    if (dis_item .and. .not. dis_glob) call ui_end_disabled(ctx)
@@ -624,6 +669,12 @@ contains
    logical                                :: held      !< Held.
    logical                                :: pressed   !< Pressed.
    logical                                :: toggled   !< Toggled.
+   logical                                :: span_all  !< Span the table's columns (P21).
+   logical                                :: ms_item   !< An item of a multi-selection (P21).
+   logical                                :: was_sel   !< Selected before the multi-selection's header and footer.
+   logical                                :: prs_copy  !< Pressed, not toggled: the footer's press.
+   real(c_float)                          :: clip_x(2) !< Clip rect's x kept.
+   integer(int32)                         :: ncf       !< Navigation cursor's flags.
 
    is_open = .false.
    w = ui_write_window(ctx)
@@ -653,14 +704,19 @@ contains
    tw = icon_w + ls(1)
    fh = ls(2) + pad(2) * 2.0_c_float
    cur = ctx%windows(w)%cursor_pos
+   span_all = iand(flags, ImGuiTreeNodeFlags_SpanAllColumns) /= 0_int32 .and. ui_current_table(ctx) > 0_int32
    associate(win => ctx%windows(w))
-   if (iand(flags, ImGuiTreeNodeFlags_SpanFullWidth) /= 0_int32) then
+   if (span_all) then
+      fb(1) = win%parent_work_rect(1)
+   elseif (iand(flags, ImGuiTreeNodeFlags_SpanFullWidth) /= 0_int32) then
       fb(1) = win%work_rect(1)
    else
       fb(1) = cur(1)
    endif
    fb(2) = cur(2) + (toy - pad(2))
-   if (iand(flags, ImGuiTreeNodeFlags_SpanLabelWidth) /= 0_int32) then
+   if (span_all) then
+      fb(3) = win%parent_work_rect(3)
+   elseif (iand(flags, ImGuiTreeNodeFlags_SpanLabelWidth) /= 0_int32) then
       fb(3) = cur(1) + tw + pad(1)
    else
       fb(3) = win%work_rect(3)
@@ -685,12 +741,27 @@ contains
    sid = id
    if (iand(ctx%next_item_has, UI_NID_HAS_STORAGE_ID) /= 0_int32) sid = ctx%next_item_storage_id
    is_open = tree_node_update_next_open(ctx, sid, flags)
-   visible = ui_item_add(ctx, ib, id)
+   if (span_all) then ! the clip rect widened to the row for ItemAdd
+      clip_x = [ctx%windows(w)%clip_rect(1), ctx%windows(w)%clip_rect(3)]
+      ctx%windows(w)%clip_rect(1) = ctx%windows(w)%parent_work_rect(1)
+      ctx%windows(w)%clip_rect(3) = ctx%windows(w)%parent_work_rect(3)
+      visible = ui_item_add(ctx, ib, id)
+      ctx%windows(w)%clip_rect(1) = clip_x(1)
+      ctx%windows(w)%clip_rect(3) = clip_x(2)
+   else
+      visible = ui_item_add(ctx, ib, id)
+   endif
    ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_HAS_DISPLAY_RECT)
+   ctx%last_item_display_rect = fb
    leaf = iand(flags, ImGuiTreeNodeFlags_Leaf) /= 0_int32
    if (.not. visible) then
       if (is_open .and. iand(flags, ImGuiTreeNodeFlags_NoTreePushOnOpen) == 0_int32) call ui_tree_push_override_id(ctx, id)
       return
+   endif
+   if (span_all) then ! P21: drawn in the table's background channel
+      call ui_table_push_background_channel(ctx)
+      ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_HAS_CLIP_RECT)
+      ctx%last_item_clip_rect = ctx%windows(w)%clip_rect
    endif
    bf = 0_int32
    if (iand(flags, ImGuiTreeNodeFlags_AllowOverlap) /= 0_int32 .or. &
@@ -699,6 +770,14 @@ contains
    ax1 = (tp(1) - tox) - ctx%style%touch_extra_padding(1)
    ax2 = (tp(1) - tox) + (ctx%font_size + pad(1) * 2.0_c_float) + ctx%style%touch_extra_padding(1)
    over_arrow = ctx%io%mouse_pos(1) >= ax1 .and. ctx%io%mouse_pos(1) < ax2
+   ms_item = ui_is_multi_select_item(ctx) ! P21: open and select kept apart, the arrow opens
+   if (ms_item) then
+      if (iand(flags, TREE_OPEN_ON_MASK) == 0_int32) then
+         flags = ior(flags, TREE_OPEN_ON_MASK)
+      else
+         flags = ior(flags, ImGuiTreeNodeFlags_OpenOnArrow)
+      endif
+   endif
    if (over_arrow) then
       bf = ior(bf, ImGuiButtonFlags_PressedOnClick)
    elseif (iand(flags, ImGuiTreeNodeFlags_OpenOnDoubleClick) /= 0_int32) then
@@ -708,16 +787,35 @@ contains
    endif
    if (iand(flags, UI_TREE_NODE_NO_NAV_FOCUS) /= 0_int32) bf = ior(bf, ImGuiButtonFlags_NoNavFocus)
    selected = iand(flags, ImGuiTreeNodeFlags_Selected) /= 0_int32
-   if (w /= ctx%hovered_window .or. .not. over_arrow) bf = ior(bf, ImGuiButtonFlags_NoKeyModsAllowed)
+   was_sel = selected
+   if (ms_item) then ! P21
+      call ui_multi_select_item_header(ctx, id, selected, bf)
+      if (over_arrow) bf = iand(ior(bf, ImGuiButtonFlags_PressedOnClick), not(ImGuiButtonFlags_PressedOnClickRelease))
+   elseif (w /= ctx%hovered_window .or. .not. over_arrow) then
+      bf = ior(bf, ImGuiButtonFlags_NoKeyModsAllowed)
+   endif
    pressed = ui_button_behavior(ctx, ib, id, hovered, held, bf)
    toggled = .false.
    if (.not. leaf) then
-      if (pressed) then ! no drag and drop: never the hold-to-open press
-         if (iand(flags, TREE_OPEN_ON_MASK) == 0_int32) toggled = .true.
+      if (pressed .and. ctx%drag_drop_hold_just_pressed_id /= id) then
+         if (iand(flags, TREE_OPEN_ON_MASK) == 0_int32 .or. (ctx%nav_activate_id == id .and. .not. ms_item)) &
+            toggled = .true.
          if (iand(flags, ImGuiTreeNodeFlags_OpenOnArrow) /= 0_int32) &
             toggled = toggled .or. (over_arrow .and. .not. ctx%nav_highlight_item_under_nav)
          if (iand(flags, ImGuiTreeNodeFlags_OpenOnDoubleClick) /= 0_int32 .and. ctx%io%mouse_clicked_count(0) == 2_int32) &
             toggled = .true.
+      elseif (pressed .and. ctx%drag_drop_hold_just_pressed_id == id) then ! a payload held over it: opened, never closed
+         if (.not. is_open) then
+            toggled = .true.
+         else
+            pressed = .false.
+         endif
+      endif
+      if (ctx%nav_id == id .and. ((ctx%nav_move_dir == ImGuiDir_Left .and. is_open) .or. & ! P23: Left closes,
+                                  (ctx%nav_move_dir == ImGuiDir_Right .and. .not. is_open))) then ! Right opens
+         toggled = .true.
+         call ui_nav_clear_preferred_pos_for_axis(ctx, 1_int32)
+         call ui_nav_move_request_cancel(ctx)
       endif
       if (toggled) then
          is_open = .not. is_open
@@ -725,6 +823,13 @@ contains
          ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_TOGGLED_OPEN)
       endif
    endif
+   if (ms_item) then ! P21: the footer's requests; a press focuses the node (SetNavID, its rect as Dear ImGui passes it)
+      prs_copy = pressed .and. .not. toggled
+      call ui_multi_select_item_footer(ctx, id, selected, prs_copy)
+      if (pressed .and. ctx%nav_window > 0_int32) &
+         call ui_set_nav_id(ctx, id, ctx%windows(w)%nav_layer_current, ui_current_focus_scope(ctx), ib) ! P23
+   endif
+   if (selected .neqv. was_sel) ctx%last_item_status = ior(ctx%last_item_status, UI_ISF_TOGGLED_SELECTION)
    ! render
    tc = ui_color_u32(ctx, ImGuiCol_Text)
    if (is_open) then
@@ -740,9 +845,12 @@ contains
    else
       bg = ui_color_u32(ctx, ImGuiCol_Header)
    endif
+   ncf = UI_NAV_CURSOR_COMPACT
+   if (ms_item) ncf = ior(ncf, UI_NAV_CURSOR_ALWAYS_DRAW)
    if (framed) then
       call ui_render_frame(ctx, fb(1), fb(2), fb(3), fb(4), bg, .true., ctx%style%frame_rounding)
-      call ui_render_nav_cursor(ctx, fb, id, UI_NAV_CURSOR_COMPACT)
+      call ui_render_nav_cursor(ctx, fb, id, ncf)
+      if (span_all) call ui_table_pop_background_channel(ctx)
       if (iand(flags, ImGuiTreeNodeFlags_Bullet) /= 0_int32) then
          call ui_render_bullet(ctx, tp(1) - tox * 0.60_c_float, tp(2) + ctx%font_size * 0.5_c_float, tc)
       elseif (.not. leaf) then
@@ -755,7 +863,8 @@ contains
       call ui_render_text_clipped(ctx, tp, fb(3:4), label(1:n), ls)
    else
       if (hovered .or. selected) call ui_render_frame(ctx, fb(1), fb(2), fb(3), fb(4), bg, .false., 0.0_c_float)
-      call ui_render_nav_cursor(ctx, fb, id, UI_NAV_CURSOR_COMPACT, 0.0_c_float)
+      call ui_render_nav_cursor(ctx, fb, id, ncf, 0.0_c_float)
+      if (span_all) call ui_table_pop_background_channel(ctx)
       if (iand(flags, ImGuiTreeNodeFlags_Bullet) /= 0_int32) then
          call ui_render_bullet(ctx, tp(1) - tox * 0.5_c_float, tp(2) + ctx%font_size * 0.5_c_float, tc)
       elseif (.not. leaf) then
@@ -1198,11 +1307,13 @@ contains
    endselect
    endsubroutine ui_color_convert_hsv_to_rgb
 
-   function ui_color_button(ctx, desc_id, col, flags, size_x, size_y) result(pressed)
+   recursive function ui_color_button(ctx, desc_id, col, flags, size_x, size_y) result(pressed)
    !< `ColorButton(desc_id, col, flags, size)`: a swatch of the colour (an alpha below 1 over a checkerboard, or half
-   !< of it opaque with `AlphaPreviewHalf`), its border; a button. Not dimmed by a disabled block.
+   !< of it opaque with `AlphaPreviewHalf`), its border; a button. Not dimmed by a disabled block. Dragged (unless
+   !< `NoDragDrop`) it is a drag and drop source of the payload `_COL4F` (`_COL3F` with `NoAlpha`), its preview the
+   !< swatch and `Color`; resting on it shows the colour's tooltip (`ColorTooltip`, unless `NoTooltip`).
    type(ui_context), intent(inout)        :: ctx     !< Context.
-   character(len=*), intent(in)           :: desc_id !< Identifier (and the tooltip's text: P22).
+   character(len=*), intent(in)           :: desc_id !< Identifier (and the tooltip's text, up to `##`).
    real(c_float),    intent(in)           :: col(4)  !< Colour, r, g, b, a (h, s, v, a with `InputHSV`).
    integer(int32),   intent(in), optional :: flags   !< `ImGuiColorEditFlags` (default 0).
    real(c_float),    intent(in), optional :: size_x  !< Width (default 0: the frame height).
@@ -1227,6 +1338,8 @@ contains
    logical                                :: dis     !< In a disabled block.
    logical                                :: hovered !< Hovered.
    logical                                :: held    !< Held.
+   logical                                :: dd      !< Payload accepted (unused).
+   integer(int8)                          :: bytes(16) !< The colour's bytes.
 
    pressed = .false.
    w = ui_write_window(ctx)
@@ -1306,5 +1419,138 @@ contains
                              1.0_c_float * real(int(ctx%style%main_scale, int32), c_float), 0_c_int)
       endif
    endif
+   ! drag and drop source (P22)
+   if (ctx%active_id == id .and. iand(f, ImGuiColorEditFlags_NoDragDrop) == 0_int32) then
+      if (ui_begin_drag_drop_source(ctx)) then
+         bytes = transfer(rgb, bytes)
+         if (iand(f, ImGuiColorEditFlags_NoAlpha) /= 0_int32) then
+            dd = ui_set_drag_drop_payload(ctx, '_COL3F', bytes(1:12), ImGuiCond_Once)
+         else
+            dd = ui_set_drag_drop_payload(ctx, '_COL4F', bytes(1:16), ImGuiCond_Once)
+         endif
+         call ui_push_item_flag(ctx, ImGuiItemFlags_MixedValue, .false.)
+         dd = ui_color_button(ctx, desc_id, col, f)
+         call ui_pop_item_flag(ctx)
+         call ui_same_line(ctx)
+         call ui_text_item(ctx, 'Color')
+         call ui_end_drag_drop_source(ctx)
+      endif
+   endif
+   ! tooltip (P22)
+   if (iand(f, ImGuiColorEditFlags_NoTooltip) == 0_int32 .and. hovered) then
+      if (ui_is_item_hovered(ctx, ImGuiHoveredFlags_ForTooltip)) &
+         call ui_color_tooltip(ctx, desc_id, col, &
+                               iand(f, ior(ImGuiColorEditFlags_InputMask_, ImGuiColorEditFlags_AlphaMask_)))
+   endif
    endfunction ui_color_button
+
+   recursive subroutine ui_color_tooltip(ctx, text, col, flags)
+   !< `ColorTooltip(text, col, flags)`: a tooltip (replacing the one before) of the text (up to `##`, then a separator),
+   !< a swatch three lines high and the colour's hexadecimal, byte and float values (or its HSV floats).
+   type(ui_context), intent(inout) :: ctx    !< Context.
+   character(len=*), intent(in)    :: text   !< Text.
+   real(c_float),    intent(in)    :: col(4) !< Colour (the alpha unused with `NoAlpha`).
+   integer(int32),   intent(in)    :: flags  !< `ImGuiColorEditFlags` (input and alpha ones).
+   real(c_float)                   :: sz     !< Swatch's side.
+   real(c_float)                   :: cf(4)  !< Colour shown.
+   integer(int32)                  :: c8(4)  !< Bytes.
+   integer(int32)                  :: n      !< Text shown.
+   logical                         :: pr     !< The swatch pressed (unused).
+   logical                         :: no_alpha !< `NoAlpha`.
+   character(len=160)              :: buf    !< Text.
+   integer(int32)                  :: nb     !< Its length.
+
+   if (.not. ui_begin_tooltip_ex(ctx, UI_TOOLTIP_OVERRIDE_PREVIOUS, 0_int32)) return
+   n = ui_find_rendered_text_end(text)
+   if (n > 0_int32) then
+      call ui_text_item(ctx, text(1:n))
+      call ui_separator(ctx)
+   endif
+   no_alpha = iand(flags, ImGuiColorEditFlags_NoAlpha) /= 0_int32
+   sz = ctx%font_size * 3.0_c_float + ctx%style%frame_padding(2) * 2.0_c_float
+   cf = col
+   if (no_alpha) cf(4) = 1.0_c_float
+   c8 = [int(im_saturate(col(1)) * 255.0_c_float + 0.5_c_float, int32), &
+         int(im_saturate(col(2)) * 255.0_c_float + 0.5_c_float, int32), &
+         int(im_saturate(col(3)) * 255.0_c_float + 0.5_c_float, int32), 255_int32]
+   if (.not. no_alpha) c8(4) = int(im_saturate(col(4)) * 255.0_c_float + 0.5_c_float, int32)
+   call ui_push_item_flag(ctx, ImGuiItemFlags_MixedValue, .false.)
+   pr = ui_color_button(ctx, '##preview', cf, &
+                        ior(iand(flags, ior(ImGuiColorEditFlags_InputMask_, ImGuiColorEditFlags_AlphaMask_)), &
+                            ImGuiColorEditFlags_NoTooltip), sz, sz)
+   call ui_pop_item_flag(ctx)
+   call ui_same_line(ctx)
+   buf = ''
+   nb = 0_int32
+   if (iand(flags, ImGuiColorEditFlags_InputRGB) /= 0_int32 .or. iand(flags, ImGuiColorEditFlags_InputMask_) == 0_int32) then
+      if (no_alpha) then
+         call put(buf, nb, '#' // hex2(c8(1)) // hex2(c8(2)) // hex2(c8(3)) // achar(10) // 'R: ' // itoa(c8(1)) // &
+                  ', G: ' // itoa(c8(2)) // ', B: ' // itoa(c8(3)) // achar(10) // '(')
+         call put_f3(buf, nb, col(1:3))
+         call put(buf, nb, ')')
+      else
+         call put(buf, nb, '#' // hex2(c8(1)) // hex2(c8(2)) // hex2(c8(3)) // hex2(c8(4)) // achar(10) // 'R:' // &
+                  itoa(c8(1)) // ', G:' // itoa(c8(2)) // ', B:' // itoa(c8(3)) // ', A:' // itoa(c8(4)) // achar(10) // '(')
+         call put_f3(buf, nb, col(1:4))
+         call put(buf, nb, ')')
+      endif
+   elseif (iand(flags, ImGuiColorEditFlags_InputHSV) /= 0_int32) then
+      call put(buf, nb, 'H: ')
+      call put_f3(buf, nb, col(1:1))
+      call put(buf, nb, ', S: ')
+      call put_f3(buf, nb, col(2:2))
+      call put(buf, nb, ', V: ')
+      call put_f3(buf, nb, col(3:3))
+      if (.not. no_alpha) then
+         call put(buf, nb, ', A: ')
+         call put_f3(buf, nb, col(4:4))
+      endif
+   endif
+   if (nb > 0_int32) call ui_text_item(ctx, buf(1:nb), UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT)
+   call ui_end_tooltip(ctx)
+   contains
+      pure function hex2(v) result(h)
+      !< `%02X`.
+      integer(int32), intent(in) :: v !< Byte.
+      character(len=2)           :: h !< Hexadecimal digits.
+      character(len=16), parameter :: D = '0123456789ABCDEF' !< Digits.
+
+      h = D(ishft(iand(v, 255_int32), -4) + 1:ishft(iand(v, 255_int32), -4) + 1) // D(iand(v, 15_int32) + 1:iand(v, 15_int32) + 1)
+      endfunction hex2
+
+      pure function itoa(v) result(t)
+      !< `%d`.
+      integer(int32), intent(in)    :: v !< Value.
+      character(len=:), allocatable :: t !< Text.
+      character(len=12)             :: b !< Buffer.
+
+      write(b, '(I0)') v
+      t = trim(b)
+      endfunction itoa
+
+      pure subroutine put(b, m, t)
+      !< Text appended.
+      character(len=*), intent(inout) :: b !< Buffer.
+      integer(int32),   intent(inout) :: m !< Its length.
+      character(len=*), intent(in)    :: t !< Text.
+
+      b(m + 1:m + len(t)) = t
+      m = m + len(t, kind=int32)
+      endsubroutine put
+
+      pure subroutine put_f3(b, m, v)
+      !< Floats as `%.3f`, separated by `, `.
+      character(len=*), intent(inout) :: b    !< Buffer.
+      integer(int32),   intent(inout) :: m    !< Its length.
+      real(c_float),    intent(in)    :: v(:) !< Values.
+      type(plot_format)               :: pf   !< Format.
+      integer(int32)                  :: k    !< Counter.
+
+      call fmt_parse('%.3f', pf)
+      do k = 1_int32, size(v, kind=int32)
+         if (k > 1_int32) call put(b, m, ', ')
+         call fmt_real(b, m, pf, real(v(k), real64))
+      enddo
+      endsubroutine put_f3
+   endsubroutine ui_color_tooltip
 endmodule figure_ui_widgets_basic

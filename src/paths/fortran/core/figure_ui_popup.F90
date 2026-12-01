@@ -26,8 +26,13 @@ module figure_ui_popup
 !< - `ui_set_item_default_focus` (`SetItemDefaultFocus`: the last item of an appearing window as the focus the window's
 !<   navigation starts from, scrolled into view), `ui_scroll_to_rect_ex` (`ScrollToRectEx`, the parents scrolled too).
 !<
-!< Not modelled: `BeginPopupModal` (the modal's dimmed background, its blocking of the windows below and their focus:
-!< P22), `BeginPopupMenuEx` and menus (P22), the keyboard's context menu requests and the navigation's wrapping (P23).
+!< - `ui_begin_popup_modal` (`BeginPopupModal(name, p_open, flags)`: centred on the display the first time, a title bar
+!<   with a close button when `p_open` is given; the windows below it blocked (figure_ui_context's `FindBlockingModal` in
+!<   `FocusWindow`, the hovered window cleared under it), the display dimmed behind it by figure_ui_render);
+!<   `ui_begin_popup_menu_ex` (`BeginPopupMenuEx`: a menu's window `label###Menu_%02d`, recycled by depth, for
+!<   figure_ui_menu).
+!<
+!< Not modelled: the keyboard's context menu requests and the navigation's wrapping (P23).
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImGuiWindowFlags_Popup, ImGuiWindowFlags_NoDocking, ImGuiWindowFlags_AlwaysAutoResize, &
@@ -36,16 +41,18 @@ use figure_cimgui_enums, only : ImGuiWindowFlags_Popup, ImGuiWindowFlags_NoDocki
                                 ImGuiPopupFlags_NoOpenOverExistingPopup, ImGuiPopupFlags_NoOpenOverItems,          &
                                 ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_MouseButtonShift_,                     &
                                 ImGuiPopupFlags_MouseButtonMask_, ImGuiPopupFlags_InvalidMask_,                    &
-                                ImGuiHoveredFlags_AllowWhenBlockedByPopup, ImGuiHoveredFlags_AnyWindow
+                                ImGuiHoveredFlags_AllowWhenBlockedByPopup, ImGuiHoveredFlags_AnyWindow,            &
+                                ImGuiWindowFlags_Modal, ImGuiWindowFlags_NoCollapse, ImGuiWindowFlags_ChildMenu,   &
+                                ImGuiChildFlags_AlwaysAutoResize, ImGuiCond_FirstUseEver
 use figure_ui_context
 use figure_ui_idstack, only : ids_top
 use figure_ui_io, only : io_mouse_pos_valid
-use figure_ui_window, only : ui_begin, ui_end, ui_calc_next_scroll
+use figure_ui_window, only : ui_begin, ui_end, ui_calc_next_scroll, ui_set_next_window_pos, set_next_window_child_flags
 
 implicit none
 private
 public :: ui_open_popup, ui_open_popup_id, ui_open_popup_ex, ui_open_popup_on_item_click
-public :: ui_begin_popup, ui_begin_popup_ex, ui_end_popup
+public :: ui_begin_popup, ui_begin_popup_ex, ui_end_popup, ui_begin_popup_modal, ui_begin_popup_menu_ex
 public :: ui_begin_popup_context_item, ui_begin_popup_context_window, ui_begin_popup_context_void
 public :: ui_is_popup_open, ui_get_mouse_pos_on_opening_current_popup, ui_popup_window_name
 public :: ui_set_item_default_focus, ui_scroll_to_rect_ex
@@ -204,8 +211,8 @@ contains
    endfunction mouse_button_from_popup_flags
 
    function is_popup_open_request_for_item(ctx, popup_flags, id) result(request)
-   !< `IsPopupOpenRequestForItem(popup_flags, id)`: the button released over the last item (the keyboard's context
-   !< menu request is P23's).
+   !< `IsPopupOpenRequestForItem(popup_flags, id)`: the button released over the last item, or the keyboard's context
+   !< menu request (P23: the Menu key, Shift+F10) on the focused item.
    type(ui_context), intent(inout) :: ctx         !< Context.
    integer(int32),   intent(in)    :: popup_flags !< `ImGuiPopupFlags`.
    integer(int32),   intent(in)    :: id          !< Item ID.
@@ -214,20 +221,29 @@ contains
    request = .false.
    if (ui_is_mouse_released(ctx, mouse_button_from_popup_flags(popup_flags), id)) &
       request = ui_is_item_hovered(ctx, ImGuiHoveredFlags_AllowWhenBlockedByPopup)
+   if (request) return
+   if (ctx%nav_open_context_menu_item_id == id) &
+      request = ui_is_item_focused(ctx) .or. id == ctx%windows(ctx%current_window)%move_id
    endfunction is_popup_open_request_for_item
 
    function is_popup_open_request_for_window(ctx, popup_flags) result(request)
    !< `IsPopupOpenRequestForWindow(popup_flags)`: the button released over the current window (not over an item with
-   !< `NoOpenOverItems`).
+   !< `NoOpenOverItems`), or the keyboard's context menu request in it (P23).
    type(ui_context), intent(inout) :: ctx         !< Context.
    integer(int32),   intent(in)    :: popup_flags !< `ImGuiPopupFlags`.
    logical                         :: request     !< Open the popup.
 
    request = .false.
-   if (.not. ui_is_mouse_released(ctx, mouse_button_from_popup_flags(popup_flags), UI_OWNER_NONE)) return
-   if (.not. ui_is_window_hovered(ctx, ImGuiHoveredFlags_AllowWhenBlockedByPopup)) return
-   request = iand(popup_flags, ImGuiPopupFlags_NoOpenOverItems) == 0_int32
-   if (.not. request) request = .not. ui_is_any_item_hovered(ctx)
+   if (ui_is_mouse_released(ctx, mouse_button_from_popup_flags(popup_flags), UI_OWNER_NONE)) then
+      if (ui_is_window_hovered(ctx, ImGuiHoveredFlags_AllowWhenBlockedByPopup)) then
+         request = iand(popup_flags, ImGuiPopupFlags_NoOpenOverItems) == 0_int32
+         if (.not. request) request = .not. ui_is_any_item_hovered(ctx)
+         if (request) return
+      endif
+   endif
+   if (ctx%nav_open_context_menu_window_id /= 0_int32 .and. ctx%windows(ctx%current_window)%id /= 0_int32 .and. &
+       ctx%nav_window > 0_int32) & ! P23: the keyboard's context menu request in the window (or a child of it)
+      request = ui_is_window_child_of(ctx, ctx%nav_window, ctx%current_window, .false.)
    endfunction is_popup_open_request_for_window
 
    function ui_open_popup_on_item_click(ctx, str_id, popup_flags) result(opened)
@@ -309,11 +325,81 @@ contains
    endfunction ui_begin_popup
 
    subroutine ui_end_popup(ctx)
-   !< `EndPopup()`: end the popup begun.
+   !< `EndPopup()`: end the popup begun (a move without a result in it loops in y, P23).
    type(ui_context), intent(inout) :: ctx !< Context.
 
+   if (ctx%nav_window == ctx%current_window) &
+      call ui_nav_move_request_try_wrapping(ctx, ctx%current_window, UI_NAV_MOVE_LOOP_Y)
    call ui_end(ctx)
    endsubroutine ui_end_popup
+
+   function ui_begin_popup_modal(ctx, name, flags, p_open) result(is_open)
+   !< `BeginPopupModal(name, p_open, flags)`: begin the modal of a name (its ID the current window's) if open, centred
+   !< on the display the first time unless a position is set, with the flags `Popup`, `Modal`, `NoCollapse`; `p_open`
+   !< is set false when the popup is not open, and its close button closes it; `ui_end_popup` only when true.
+   type(ui_context), intent(inout)           :: ctx     !< Context.
+   character(len=*), intent(in)              :: name    !< Name (title and identifier).
+   integer(int32),   intent(in),    optional :: flags   !< `ImGuiWindowFlags`.
+   logical,          intent(inout), optional :: p_open  !< Close button's flag.
+   logical                                   :: is_open !< Begun.
+   integer(int32)                            :: f       !< Flags.
+   integer(int32)                            :: id      !< Popup ID.
+   logical                                   :: closed  !< The close button was clicked.
+
+   is_open = .false.
+   id = ui_window_get_id(ctx%windows(ctx%current_window), name)
+   if (.not. ui_is_popup_open_id(ctx, id, 0_int32)) then
+      ctx%nw_has = 0_int32
+      if (present(p_open)) p_open = .false.
+      return
+   endif
+   if (iand(ctx%nw_has, UI_NWD_HAS_POS) == 0_int32) &
+      call ui_set_next_window_pos(ctx, ctx%display_size(1) * 0.5_c_float, ctx%display_size(2) * 0.5_c_float, &
+                                  ImGuiCond_FirstUseEver, 0.5_c_float, 0.5_c_float)
+   f = 0_int32
+   if (present(flags)) f = flags
+   f = ior(ior(f, ior(ImGuiWindowFlags_Popup, ImGuiWindowFlags_Modal)), ior(ImGuiWindowFlags_NoCollapse, &
+           ImGuiWindowFlags_NoDocking))
+   if (present(p_open)) then
+      is_open = ui_begin(ctx, name, f, p_open)
+      closed = .not. p_open
+   else
+      is_open = ui_begin(ctx, name, f)
+      closed = .false.
+   endif
+   if (.not. is_open .or. closed) then
+      call ui_end_popup(ctx)
+      if (is_open) call ui_close_popup_to_level(ctx, ctx%n_begin_popups, .true.)
+      is_open = .false.
+   endif
+   endfunction ui_begin_popup_modal
+
+   function ui_begin_popup_menu_ex(ctx, id, label, extra_window_flags) result(is_open)
+   !< `BeginPopupMenuEx(id, label, extra_window_flags)`: begin a menu's popup of an ID if open, its window
+   !< `label###Menu_%02d` (recycled by the menus' depth); `ui_end_popup` only when true.
+   type(ui_context), intent(inout) :: ctx                !< Context.
+   integer(int32),   intent(in)    :: id                 !< Popup ID.
+   character(len=*), intent(in)    :: label              !< Label.
+   integer(int32),   intent(in)    :: extra_window_flags !< `ImGuiWindowFlags` (with `ChildMenu`).
+   logical                         :: is_open            !< Begun.
+   character(len=12)               :: depth              !< The depth, `%02d`.
+
+   is_open = .false.
+   if (.not. ui_is_popup_open_id(ctx, id, 0_int32)) then
+      ctx%nw_has = 0_int32
+      return
+   endif
+   if (iand(extra_window_flags, ImGuiWindowFlags_ChildWindow) /= 0_int32 .and. &
+       iand(extra_window_flags, ImGuiWindowFlags_AlwaysAutoResize) /= 0_int32) &
+      call set_next_window_child_flags(ctx, ImGuiChildFlags_AlwaysAutoResize)
+   if (ctx%begin_menu_depth < 100_int32) then
+      write(depth, '(I2.2)') ctx%begin_menu_depth
+   else
+      write(depth, '(I0)') ctx%begin_menu_depth
+   endif
+   is_open = ui_begin(ctx, label // '###Menu_' // trim(depth), ior(extra_window_flags, ImGuiWindowFlags_Popup))
+   if (.not. is_open) call ui_end_popup(ctx)
+   endfunction ui_begin_popup_menu_ex
 
    ! context popups
 
@@ -435,9 +521,8 @@ contains
    if (ctx%nav_window /= ctx%windows(w)%root_nav .or. (.not. ctx%nav_init_request .and. ctx%nav_init_result_id == 0_int32) &
        .or. ctx%nav_layer /= ctx%windows(w)%nav_layer_current) return
    ctx%nav_init_request = .false.
-   ctx%nav_init_result_id = ctx%last_item_id ! NavApplyItemToResult
-   ctx%nav_init_result_rect = ui_window_rect_abs_to_rel(ctx%windows(w), ctx%last_item_nav_rect)
-   ctx%nav_any_request = ctx%nav_init_request
+   call ui_nav_apply_item_to_init_result(ctx) ! NavApplyItemToResult (P23: with its focus scope and flags)
+   call ui_nav_update_any_request_flag(ctx)
    associate(c => ctx%windows(w)%clip_rect, r => ctx%last_item_rect)
    if (r(1) >= c(1) .and. r(2) >= c(2) .and. r(3) <= c(3) .and. r(4) <= c(4)) return
    endassociate

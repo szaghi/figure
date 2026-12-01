@@ -24,12 +24,12 @@ module figure_test_ui_color_state
 !< its HSV row, the hue; the last edit's HSV row (`DragInt`, `H:%3d`, the letters), the saturation; a right click on a
 !< drag of P5 (the row's own options popup: the data type, `Copy as..`), closed by a click outside.
 !<
-!< The hexadecimal rows are B's gap (figure_ui_widgets_color: an `InputText`, laid out, not drawn). Each frame B reports
-!< where they are (`ui_color_gap`: the list, its vertex and index counts before the row, its rect); a list holding a
-!< gap is compared with Dear ImGui's vertices and indices of the row set apart (the indices after them shifted by its
-!< vertices, the command holding it longer by its indices) and the picture with the row's rect (1 pixel around)
-!< masked. The RGB and HSV rows are compared as everything else. The mouse never rests on a swatch long enough for
-!< Dear ImGui's tooltip (not modelled: P22) nor drags one (drag and drop, not modelled). The characters are loaded in
+!< The hexadecimal rows (P20: an `InputText` with `CharsUppercase`) are compared as everything else: P5's is clicked,
+!< its text selected (Ctrl+A) and typed over in lower case (`#ff8000c0`: each character applied as typed, the colour
+!< read back with `%02X`), a partial text (`12 34 zz`: the components not read 0, the alpha 255), signs (`-1+2`), Escape
+!< (the text reverted); a double click on P5's red drag types 128 (the drags' text input). The mouse never rests on
+!< a swatch long enough for Dear ImGui's tooltip (not modelled: P22) nor drags one (drag and drop, not modelled). The
+!< characters are loaded in
 !< an order (`GLYPHS`: a `~` before the `8`) that keeps the digits off the left border of Dear ImGui's atlas texture: a
 !< glyph packed at x = 0 has no padding column on its left there (B's has one), so the CPU renderer's bilinear sampling
 !< of its left edge differs (by up to 35 levels on 3 pixels of each `8` the drags show in the natural order), an atlas
@@ -59,14 +59,15 @@ use figure_cimgui_enums, only : ImGuiCond_FirstUseEver, ImGuiWindowFlags_NoDocki
                                 ImGuiColorEditFlags_AlphaBar, ImGuiColorEditFlags_Float, ImGuiColorEditFlags_PickerHueBar, &
                                 ImGuiColorEditFlags_PickerHueWheel, ImGuiColorEditFlags_PickerNoRotate,                 &
                                 ImGuiColorEditFlags_InputHSV, ImGuiColorEditFlags_DefaultOptions_,                      &
-                                ImGuiColorEditFlags_DisplayRGB, ImGuiColorEditFlags_DisplayHSV
+                                ImGuiColorEditFlags_DisplayRGB, ImGuiColorEditFlags_DisplayHSV, ImGuiMod_Ctrl,          &
+                                ImGuiKey_A, ImGuiKey_Enter, ImGuiKey_Escape
 use figure_render, only : render_frame, render_texture
 use figure_render_cpu, only : cpu_renderer
 use figure_render_imgui, only : render_frame_from_imgui
 use figure_ui_atlas, only : font_config, atlas_init, atlas_add_font, atlas_set_density, atlas_baked, atlas_rect, &
                             atlas_find_glyph
 use figure_ui_context
-use figure_ui_io, only : io_add_mouse_button, io_add_mouse_pos
+use figure_ui_io, only : io_add_mouse_button, io_add_mouse_pos, io_add_key, io_add_char
 use figure_ui_layout, only : ui_same_line, ui_set_next_item_width
 use figure_ui_popup, only : ui_is_popup_open
 use figure_ui_render, only : ui_render, ui_set_font, ui_texture_of
@@ -178,6 +179,23 @@ interface
    real(c_float), value :: wheel_y !< C `float`.
    endsubroutine ImGuiIO_AddMouseWheelEvent
 
+   subroutine ImGuiIO_AddKeyEvent(self, key, down) bind(C, name='ImGuiIO_AddKeyEvent')
+   !< ImGuiIO::AddKeyEvent, imgui.h.
+   import :: c_bool, c_int, c_ptr
+   implicit none
+   type(c_ptr),     value :: self !< C `ImGuiIO*`.
+   integer(c_int),  value :: key  !< C `ImGuiKey`.
+   logical(c_bool), value :: down !< C `bool`.
+   endsubroutine ImGuiIO_AddKeyEvent
+
+   subroutine ImGuiIO_AddInputCharacter(self, c) bind(C, name='ImGuiIO_AddInputCharacter')
+   !< ImGuiIO::AddInputCharacter, imgui.h.
+   import :: c_int, c_ptr
+   implicit none
+   type(c_ptr),    value :: self !< C `ImGuiIO*`.
+   integer(c_int), value :: c    !< C `unsigned int`.
+   endsubroutine ImGuiIO_AddInputCharacter
+
    function ImFont_GetFontBaked(self, size, density) result(res) bind(C, name='ImFont_GetFontBaked')
    !< `ImFont::GetFontBaked`.
    import :: c_float, c_ptr
@@ -209,7 +227,7 @@ endinterface
 
 integer(int32), parameter :: W = 800_int32           !< Display width [pixels].
 integer(int32), parameter :: H = 760_int32           !< Display height [pixels].
-integer(int32), parameter :: NF = 236_int32          !< Frames.
+integer(int32), parameter :: NF = 330_int32          !< Frames.
 integer(int32), parameter :: MAXREC = 64_int32       !< Item rects recorded.
 integer(int32), parameter :: MAXPAIR = 1024_int32    !< Texture rectangle pairs.
 integer(int32), parameter :: MAXLIST = 64_int32      !< Lists of a frame.
@@ -218,6 +236,7 @@ real(c_float),  parameter :: TOL = 1.0e-3_c_float    !< Texel tolerance of the m
 integer(int32), parameter :: PIX_THRESHOLD = 2_int32 !< A pixel differs when a channel differs by more.
 integer(int32), parameter :: OI_DISPLAY = 8_int32, OI_DT = 24_int32, OI_WANT_TEXT = 202_int32 !< ImGuiIO offsets.
 integer(int32), parameter :: OI_RESIZE_EDGES = 101_int32, OI_MOVE_TITLE = 102_int32, OI_BY_PAGE = 104_int32 !< ...
+integer(int32), parameter :: OI_MACOSX = 92_int32, OI_BLINK = 94_int32, OI_KEEP_ACTIVE = 95_int32 !< ...
 integer(int32), parameter :: IO_SIZE = 3080_int32    !< sizeof(ImGuiIO).
 integer(int32), parameter :: NQ = 10_int32           !< Item queries compared.
 integer(int32), parameter :: ANY_POPUP = ior(ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyPopupLevel) !< Any popup.
@@ -263,7 +282,6 @@ type(render_frame)         :: bframe            !< B's frame.
 type(render_frame)         :: dframe            !< Dear ImGui's frame.
 type(cpu_renderer)         :: cpu               !< The CPU renderer.
 type(im_texture_ref)       :: tref              !< A user texture's reference (none here).
-type(ui_color_gap)         :: gap               !< B's input rows this frame (the gap).
 integer(int32)             :: owners(MAXLIST)   !< B's lists' windows.
 type(c_ptr)                :: io_ptr            !< Dear ImGui's IO.
 integer(c_int8_t), pointer :: io_raw(:)         !< IO bytes.
@@ -282,10 +300,9 @@ integer(int64)             :: nglyphv = 0_int64 !< Vertices mapped through a gly
 integer(int64)             :: nuserv = 0_int64  !< Vertices of a user texture (none here).
 integer(int64)             :: npix_bad = 0_int64 !< Pixels over the threshold, all frames.
 integer(int64)             :: npix_diff = 0_int64 !< Pixels differing at all, all frames.
-integer(int64)             :: npix_masked = 0_int64 !< Pixels of the gap not compared, all frames.
-integer(int64)             :: ngap_lists = 0_int64 !< Lists compared with a gap set apart.
-integer(int64)             :: ngap_vtx = 0_int64 !< Dear ImGui's vertices set apart (its input rows).
-integer(int64)             :: ngap_idx = 0_int64 !< Dear ImGui's indices set apart.
+integer(int32)             :: nwant_text = 0_int32 !< Frames wanting text input.
+integer(int32)             :: nhex_changed = 0_int32 !< Frames P5 changed while its hexadecimal field was active.
+logical                    :: hex_changed = .false. !< P5 changed this frame.
 integer(int32)             :: max_pix = 0_int32 !< Largest channel difference.
 real(c_float)              :: max_tex = 0.0_c_float !< Largest texel difference.
 character(len=64)          :: rec_label(MAXREC) !< Items recorded: labels.
@@ -339,7 +356,9 @@ contains
       endif
       if (.not. app%next_frame()) error stop 'figure_test_ui_color: next_frame returned false headless'
       armed = .false.
-      call ui_new_frame(ctx, rd_f32(io_raw, OI_DT), rd_bool(io_raw, OI_WANT_TEXT))
+      call ui_new_frame(ctx, rd_f32(io_raw, OI_DT))
+      if (ctx%want_text_input .neqv. rd_bool(io_raw, OI_WANT_TEXT)) call fail('frame ' // itoa(f) // ': io.WantTextInput')
+      if (ctx%want_text_input) nwant_text = nwant_text + 1_int32
       frame_now = f
       call script(f)
    enddo
@@ -355,8 +374,8 @@ contains
       ', lists ', nlists, ', commands ', ncmds, ', vertices ', nvtx, ' (glyphs ', nglyphv, '), indices ', nidx
    write(output_unit, '(A,ES10.3,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_color: largest texel difference ', max_tex, &
       ', pixels differing ', npix_diff, ', over ', PIX_THRESHOLD, ': ', npix_bad, ', largest channel difference ', max_pix
-   write(output_unit, '(A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_color: the gap: lists ', ngap_lists, &
-      ', Dear ImGui''s vertices set apart ', ngap_vtx, ', indices ', ngap_idx, ', pixels masked ', npix_masked
+   write(output_unit, '(A,I0,A,I0)') 'figure_test_ui_color: frames wanting text ', nwant_text, &
+      ', P5 changed by its hexadecimal field ', nhex_changed
    write(output_unit, '(A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_color: items queried ', nitems, ', pressed ', npressed, &
       ', frames with a popup open ', nopen_frames, ', stored options changed ', ncfg_changes
    do s = 1_int32, NQ
@@ -372,7 +391,7 @@ contains
              transfer(col_b(3, 11), 0_int32) == 0_int32 .and. col_b(2, 11) > 0.0_c_float
    write(output_unit, '(A,L1)') 'figure_test_ui_color: the hue wrap cancelled (P11 not black) ', wrapped
    ok = nfail == 0_int32 .and. nframes >= NF - 2_int32 .and. npix_bad == 0_int64 .and. nglyphv > 0_int64 .and. &
-        ngap_lists > 0_int64 .and. ngap_vtx > 0_int64 .and. all(nchanged /= 0_int32) .and. nopen_frames > 20_int32 .and. &
+        nwant_text >= 40_int32 .and. nhex_changed >= 10_int32 .and. all(nchanged /= 0_int32) .and. nopen_frames > 20_int32 .and. &
         ncfg_changes >= 2_int32 .and. wrapped
    write(output_unit, '(A,I0)') 'figure_test_ui_color: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
@@ -436,6 +455,9 @@ contains
    ctx%config_windows_resize_from_edges = rd_bool(io_raw, OI_RESIZE_EDGES)
    ctx%config_windows_move_from_title_bar_only = rd_bool(io_raw, OI_MOVE_TITLE)
    ctx%config_scrollbar_scroll_by_page = rd_bool(io_raw, OI_BY_PAGE)
+   ctx%config_input_text_cursor_blink = rd_bool(io_raw, OI_BLINK)
+   ctx%config_input_text_enter_keep_active = rd_bool(io_raw, OI_KEEP_ACTIVE)
+   ctx%config_mac_osx_behaviors = rd_bool(io_raw, OI_MACOSX)
    ! fonts
    dfont = igGetFont()
    call c_f_pointer(dfont, fp)
@@ -497,13 +519,10 @@ contains
    endsubroutine hook
 
    subroutine compare_lists()
-   !< The two frames' lists: count, commands, indices, vertices; a list holding B's gap with Dear ImGui's input rows
-   !< set apart.
-   integer(int32)       :: l, c, j, jd, p, q, k, kd, gi !< List, command, vertex, its Dear ImGui's, pairs, index, gap.
-   integer(int32)       :: gv, gx, rv, ri, cgap  !< Gap's vertices and indices before, rows' vertices and indices, command.
-   integer(int32)       :: ib, expect            !< An index's value, expected.
-   real(c_float)        :: dt(2), bt(2), e       !< Texels, difference.
-   character(len=64)    :: who                   !< The list's window.
+   !< The two frames' lists: count, commands, indices, vertices.
+   integer(int32)       :: l, c, j, p, q, k    !< List, command, vertex, pairs, index.
+   real(c_float)        :: dt(2), bt(2), e     !< Texels, difference.
+   character(len=64)    :: who                 !< The list's window.
 
    if (dframe%nlists /= bframe%nlists) then
       call fail('frame ' // itoa(nframes) // ': lists (Dear, B) ' // itoa(dframe%nlists) // ' ' // itoa(bframe%nlists))
@@ -516,56 +535,18 @@ contains
       nlists = nlists + 1_int32
       who = 'frame ' // itoa(nframes) // ' ' // owner_name(owners(l))
       associate(a => dframe%lists(l), b => bframe%lists(l))
-      gv = -1_int32
-      gx = -1_int32
-      do gi = 1_int32, gap%n
-         if (gap%window(gi) == owners(l) .and. owners(l) > 0_int32) then
-            if (gv >= 0_int32) call fail(trim(who) // ': two gaps in one list')
-            gv = gap%vtx(gi)
-            gx = gap%idx(gi)
-         endif
-      enddo
-      rv = 0_int32
-      ri = 0_int32
-      if (gv >= 0_int32) then
-         rv = size(a%vtx, kind=int32) - size(b%vtx, kind=int32)
-         ri = size(a%idx, kind=int32) - size(b%idx, kind=int32)
-         ngap_lists = ngap_lists + 1_int64
-         ngap_vtx = ngap_vtx + int(rv, int64)
-         ngap_idx = ngap_idx + int(ri, int64)
-         if (rv < 0_int32 .or. ri < 0_int32) then
-            call fail(trim(who) // ': Dear ImGui''s list has fewer vertices or indices than B''s with a gap')
-            cycle
-         endif
-      endif
-      if (a%ncmd /= b%ncmd .or. (gv < 0_int32 .and. (size(a%vtx) /= size(b%vtx) .or. size(a%idx) /= size(b%idx)))) then
+      if (a%ncmd /= b%ncmd .or. size(a%vtx) /= size(b%vtx) .or. size(a%idx) /= size(b%idx)) then
          call fail(trim(who) // ': commands, vertices, indices (Dear, B) ' // itoa(a%ncmd) // ' ' // itoa(b%ncmd) // ' ' // &
                    itoa(size(a%vtx, kind=int32)) // ' ' // itoa(size(b%vtx, kind=int32)) // ' ' // &
-                   itoa(size(a%idx, kind=int32)) // ' ' // itoa(size(b%idx, kind=int32)) // ' gap ' // itoa(gv) // ' ' // &
-                   itoa(gx))
+                   itoa(size(a%idx, kind=int32)) // ' ' // itoa(size(b%idx, kind=int32)))
          call dump_cmds(a, b)
          cycle
       endif
-      ! the command holding the gap: the first one reaching its index
-      cgap = 0_int32
-      if (gv >= 0_int32) then
-         do c = 1_int32, b%ncmd
-            if (b%idx_offset(c) + b%count(c) >= gx) then
-               cgap = c
-               exit
-            endif
-         enddo
-      endif
       do c = 1_int32, a%ncmd
          ncmds = ncmds + 1_int32
-         k = 0_int32
-         if (cgap > 0_int32 .and. c > cgap) k = ri
-         j = 0_int32
-         if (c == cgap) j = ri
          if (any(a%clip(:, c) /= b%clip(:, c)) .or. a%vtx_offset(c) /= b%vtx_offset(c) .or. &
-             a%idx_offset(c) /= b%idx_offset(c) + k .or. a%count(c) /= b%count(c) + j) then
-            call fail(trim(who) // ': command ' // itoa(c) // ' (gap ' // itoa(gv) // ' ' // itoa(gx) // ' rows ' // &
-                      itoa(rv) // ' ' // itoa(ri) // ')')
+             a%idx_offset(c) /= b%idx_offset(c) .or. a%count(c) /= b%count(c)) then
+            call fail(trim(who) // ': command ' // itoa(c))
             call dump_cmds(a, b)
             exit
          endif
@@ -578,29 +559,20 @@ contains
       enddo
       do k = 1_int32, size(b%idx, kind=int32)
          nidx = nidx + 1_int64
-         kd = k
-         ib = iand(int(b%idx(k), int32), 65535_int32)
-         expect = ib
-         if (gv >= 0_int32 .and. k > gx) then
-            kd = k + ri
-            expect = ib + rv
-         endif
-         if (iand(int(a%idx(kd), int32), 65535_int32) /= expect) then
-            call fail(trim(who) // ': index ' // itoa(k) // ' (Dear ' // itoa(kd) // ')')
+         if (a%idx(k) /= b%idx(k)) then
+            call fail(trim(who) // ': index ' // itoa(k))
             exit
          endif
       enddo
       do j = 1_int32, size(b%vtx, kind=int32)
          nvtx = nvtx + 1_int64
-         jd = j
-         if (gv >= 0_int32 .and. j > gv) jd = j + rv
-         if (a%vtx(jd)%x /= b%vtx(j)%x .or. a%vtx(jd)%y /= b%vtx(j)%y .or. a%vtx(jd)%col /= b%vtx(j)%col) then
-            call fail(trim(who) // ': vertex ' // itoa(j) // ' ' // ftoa(a%vtx(jd)%x) // ' ' // ftoa(a%vtx(jd)%y) // ' ' // &
-                      ftoa(b%vtx(j)%x) // ' ' // ftoa(b%vtx(j)%y) // ' col ' // itoa(a%vtx(jd)%col) // ' ' // &
-                      itoa(b%vtx(j)%col) // ' (gap ' // itoa(gv) // ', rows ' // itoa(rv) // ')')
+         if (a%vtx(j)%x /= b%vtx(j)%x .or. a%vtx(j)%y /= b%vtx(j)%y .or. a%vtx(j)%col /= b%vtx(j)%col) then
+            call fail(trim(who) // ': vertex ' // itoa(j) // ' ' // ftoa(a%vtx(j)%x) // ' ' // ftoa(a%vtx(j)%y) // ' ' // &
+                      ftoa(b%vtx(j)%x) // ' ' // ftoa(b%vtx(j)%y) // ' col ' // itoa(a%vtx(j)%col) // ' ' // &
+                      itoa(b%vtx(j)%col))
             exit
          endif
-         dt = [a%vtx(jd)%u * dtw, a%vtx(jd)%v * dth]
+         dt = [a%vtx(j)%u * dtw, a%vtx(j)%v * dth]
          bt = [b%vtx(j)%u * real(ctx%atlas%tex_w, c_float), b%vtx(j)%v * real(ctx%atlas%tex_h, c_float)]
          q = 0_int32
          do p = 1_int32, npairs
@@ -628,13 +600,12 @@ contains
    endsubroutine compare_lists
 
    subroutine compare_pictures(width, height, clear)
-   !< Both frames drawn by the CPU renderer; the pixels compared, those of the gap's rects (1 pixel around) set apart.
+   !< Both frames drawn by the CPU renderer; the pixels compared.
    integer(int32), intent(in) :: width    !< Width [pixels].
    integer(int32), intent(in) :: height   !< Height [pixels].
    real(c_float),  intent(in) :: clear(3) !< Clear colour.
    integer(int8), allocatable, target :: rd(:), rb(:) !< Pictures.
-   integer(int32)             :: k, d, m, nbad, st, x, y, gi !< Counter, difference, largest, pixels over, status, pixel.
-   logical                    :: masked               !< In the gap.
+   integer(int32)             :: k, d, m, nbad, st, x, y !< Counter, difference, largest, pixels over, status, pixel.
    character(len=256)         :: dir                  !< Dump directory.
    character(len=:), allocatable :: path              !< Picture path.
    integer(int32)             :: dl                   !< Its length.
@@ -646,17 +617,6 @@ contains
    do k = 1_int32, width * height
       x = mod(k - 1_int32, width)
       y = (k - 1_int32) / width
-      masked = .false.
-      do gi = 1_int32, gap%n
-         if (real(x, c_float) >= real(floor(gap%rect(1, gi)), c_float) - 1.0_c_float .and. &
-             real(x, c_float) < real(ceiling(gap%rect(3, gi)), c_float) + 1.0_c_float .and. &
-             real(y, c_float) >= real(floor(gap%rect(2, gi)), c_float) - 1.0_c_float .and. &
-             real(y, c_float) < real(ceiling(gap%rect(4, gi)), c_float) + 1.0_c_float) masked = .true.
-      enddo
-      if (masked) then
-         npix_masked = npix_masked + 1_int64
-         cycle
-      endif
       m = 0_int32
       d = abs(iand(int(rd(3 * k - 2), int32), 255_int32) - iand(int(rb(3 * k - 2), int32), 255_int32))
       m = max(m, d)
@@ -779,6 +739,23 @@ contains
    endfunction owner_name
 
    ! events
+
+   subroutine e_key(key, down)
+   !< A key event to both.
+   integer(int32), intent(in) :: key  !< Key (`ImGuiKey_*`, `ImGuiMod_*`).
+   logical,        intent(in) :: down !< Pressed.
+
+   call ImGuiIO_AddKeyEvent(io_ptr, int(key, c_int), logical(down, c_bool))
+   call io_add_key(ctx%io, key, down)
+   endsubroutine e_key
+
+   subroutine e_char(c)
+   !< A character typed, to both.
+   character(len=1), intent(in) :: c !< Character (ASCII).
+
+   call ImGuiIO_AddInputCharacter(io_ptr, int(iachar(c), c_int))
+   call io_add_char(ctx%io, int(iachar(c), int32))
+   endsubroutine e_char
 
    subroutine e_btn(button, down)
    !< A button event (0 left, 1 right) to both.
@@ -1033,7 +1010,7 @@ contains
       call at_alpha(9_int32, 0.3_c_float)
    case (122)
       call at_alpha(9_int32, 0.7_c_float)
-   ! P5 (its input rows: the gap; a wheel since the options popup stored it): the wheel, the triangle
+   ! P5 (its three input rows; a wheel since the options popup stored it): the wheel, the triangle
    case (130)
       call at_wheel(5_int32, 30.0_c_float)
    case (132)
@@ -1109,13 +1086,49 @@ contains
       call at_row(5_int32, 0_int32, 1_int32, 0.0_c_float)
    case (228)
       call e_pos(600.0_c_float, 700.0_c_float)
+   ! P5's hexadecimal row (P20): clicked, its text selected and typed over (each character applied), a partial text,
+   ! signs, Escape; a double click on P5's red drag types 128; a click outside ends each
+   case (236)
+      call at_row(5_int32, 2_int32, 1_int32, 0.0_c_float)
+   case (240, 260, 280)
+      call e_key(int(ImGuiMod_Ctrl, int32), .true.)
+   case (241, 261, 281)
+      call e_key(int(ImGuiKey_A, int32), .true.)
+   case (242, 262, 282)
+      call e_key(int(ImGuiKey_A, int32), .false.)
+   case (243, 263, 283)
+      call e_key(int(ImGuiMod_Ctrl, int32), .false.)
+   case (244:252)
+      call e_char('#ff8000c0'(f - 243:f - 243))
+   case (264:271)
+      call e_char('12 34 zz'(f - 263:f - 263))
+   case (284:288)
+      call e_char('#-1+2'(f - 283:f - 283))
+   case (293)
+      call e_char('7')
+   case (295)
+      call e_key(int(ImGuiKey_Escape, int32), .true.)
+   case (296)
+      call e_key(int(ImGuiKey_Escape, int32), .false.)
+   case (298)
+      call e_pos(600.0_c_float, 700.0_c_float)
+   case (305)
+      call at_row(5_int32, 0_int32, 1_int32, 0.0_c_float)
+   case (310:312)
+      call e_char('128'(f - 309:f - 309))
+   case (314)
+      call e_key(int(ImGuiKey_Enter, int32), .true.)
+   case (315)
+      call e_key(int(ImGuiKey_Enter, int32), .false.)
+   case (318)
+      call e_pos(600.0_c_float, 700.0_c_float)
    endselect
    select case (f)
    case (5, 12, 19, 25, 32, 39, 44, 49, 54, 60, 65, 70, 75, 87, 91, 96, 101, 106, 111, 116, 121, 126, 131, 136, 146, 151, &
-         156, 161, 171, 177, 186, 193, 201, 208, 215, 229)
+         156, 161, 171, 177, 186, 193, 201, 208, 215, 229, 237, 299, 306, 308, 319)
       call e_btn(0_int32, .true.)
    case (9, 16, 22, 29, 36, 41, 46, 51, 57, 62, 66, 72, 77, 88, 93, 97, 103, 108, 112, 117, 123, 127, 133, 138, 147, 152, &
-         157, 162, 174, 180, 189, 197, 204, 211, 218, 230)
+         157, 162, 174, 180, 189, 197, 204, 211, 218, 230, 238, 300, 307, 309, 320)
       call e_btn(0_int32, .false.)
    case (81, 141, 222)
       call e_btn(1_int32, .true.)
@@ -1133,7 +1146,6 @@ contains
    logical                    :: vb !< B's Begin result.
    integer(int32)             :: cfg_g !< Dear ImGui's stored options.
 
-   gap = ui_color_gap()
    call both_window('Edits', 10.0_c_float, 10.0_c_float, 780.0_c_float, 90.0_c_float, vg, vb)
    if (vb) then
       call both_edit(8_int32)
@@ -1165,6 +1177,7 @@ contains
    endif
    call both_end()
    call check_any_popup()
+   if (f >= 244_int32 .and. f <= 297_int32 .and. ctx%want_text_input .and. hex_changed) nhex_changed = nhex_changed + 1_int32
    cfg_g = transfer(io_raw(oi_cfg + 1:oi_cfg + 4), cfg_g)
    if (cfg_g /= ctx%config_color_edit_flags) then
       call fail('frame ' // itoa(f) // ': the stored options differ (Dear, B) ' // itoa(cfg_g) // ' ' // &
@@ -1236,10 +1249,10 @@ contains
       rb = ui_color_picker3(ctx, lab, col_b(1:3, k), FLAGS(k))
    case (6)
       rg = logical(igColorPicker4(lab // c_null_char, c_loc(col_g(1, k)), int(FLAGS(k), c_int), c_loc(ref_g)))
-      rb = ui_color_picker4(ctx, lab, col_b(:, k), FLAGS(k), ref_b, gap)
+      rb = ui_color_picker4(ctx, lab, col_b(:, k), FLAGS(k), ref_b)
    case default
       rg = logical(igColorPicker4(lab // c_null_char, c_loc(col_g(1, k)), int(FLAGS(k), c_int), c_null_ptr))
-      rb = ui_color_picker4(ctx, lab, col_b(:, k), FLAGS(k), gap=gap)
+      rb = ui_color_picker4(ctx, lab, col_b(:, k), FLAGS(k))
    endselect
    call widget_done(k, lab, rg, rb)
    geo(:, k) = ctx%last_item_rect(1:2)
@@ -1258,10 +1271,10 @@ contains
    endif
    if (k == 8_int32) then
       rg = logical(igColorEdit3(lab // c_null_char, c_loc(col_g(1, k)), int(FLAGS(k), c_int)))
-      rb = ui_color_edit3(ctx, lab, col_b(1:3, k), FLAGS(k), gap)
+      rb = ui_color_edit3(ctx, lab, col_b(1:3, k), FLAGS(k))
    else
       rg = logical(igColorEdit4(lab // c_null_char, c_loc(col_g(1, k)), int(FLAGS(k), c_int)))
-      rb = ui_color_edit4(ctx, lab, col_b(:, k), FLAGS(k), gap)
+      rb = ui_color_edit4(ctx, lab, col_b(:, k), FLAGS(k))
    endif
    call widget_done(k, lab, rg, rb)
    if (ctx%n_open_popups == 0_int32 .or. k == 10_int32) geo(:, k) = ctx%last_item_rect(1:2)
@@ -1277,6 +1290,7 @@ contains
 
    call pressed(lab, rg, rb)
    if (rg .and. rb) nchanged(k) = nchanged(k) + 1_int32
+   if (k == 5_int32) hex_changed = rg .and. rb
    if (k == 11_int32 .and. frame_now >= 192_int32 .and. all(col_b(1:3, k) == 0.0_c_float)) p11_black = .true.
    do j = 1_int32, 4_int32
       if (transfer(col_g(j, k), 0_int32) /= transfer(col_b(j, k), 0_int32)) then

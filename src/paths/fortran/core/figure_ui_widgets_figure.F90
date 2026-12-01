@@ -9,8 +9,9 @@ module figure_ui_widgets_figure
 !<
 !< - Dear ImGui's (imgui_widgets.cpp): `ui_text_link` (`TextLink`: the label underlined in the style's `TextLink`
 !<   colour, lighter and shifted in hue while hovered or held, the hand cursor), `ui_text_link_open_url`
-!<   (`TextLinkOpenURL`'s link), `ui_splitter_behavior` (`SplitterBehavior`: a bar dragged between two sizes, each kept
-!<   at its least, its hover extended, its highlight after a delay);
+!<   (`TextLinkOpenURL`: the link, its URL's tooltip and its `Copy Link` context menu), `ui_splitter_behavior`
+!<   (`SplitterBehavior`: a bar dragged between two sizes, each kept at its least, its hover extended, its highlight
+!<   after a delay);
 !< - FIGURE's own, the native layer's compositions of Dear ImGui's widgets (native/figure_app.cpp, figure_native.cpp,
 !<   figure_canvas.cpp), with the same arguments: `ui_fig_splitter` (`fig_splitter`: `ig_splitter`'s bar at the cursor
 !<   across the available space), `ui_fig_tool_button` (`fig_tool_button`: `ig_tool_button`'s workspace button, an
@@ -48,7 +49,9 @@ use figure_ui_io, only : io_mouse_pos_valid
 use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_calc_item_width, ui_pop_item_width, ui_get_frame_height, &
                              ui_push_multi_items_widths, ui_same_line, ui_text_item, ui_invisible_button,             &
                              ui_get_text_line_height_with_spacing
-use figure_ui_popup, only : ui_set_item_default_focus
+use figure_ui_popup, only : ui_set_item_default_focus, ui_begin_popup_context_item, ui_end_popup
+use figure_ui_menu, only : ui_menu_item
+use figure_ui_window, only : ui_set_item_tooltip
 use figure_ui_render, only : ui_color_u32, ui_color_vec_u32, ui_render_nav_cursor, ui_render_text, ui_add_text
 use figure_ui_scalar, only : UI_SLIDER_FLAGS_READ_ONLY
 use figure_ui_storage, only : storage_get_float, storage_set_float
@@ -168,16 +171,30 @@ contains
    ctx%style%colors(:, ImGuiCol_Text) = kept
    endfunction ui_text_link
 
-   function ui_text_link_open_url(ctx, label, url) result(pressed)
-   !< `TextLinkOpenURL(label, url)`'s link (`url` absent: the label): true when clicked, the caller then opening the URL
-   !< (Dear ImGui's `Platform_OpenInShellFn`). Its tooltip and its right click's `Copy Link` popup are P22's.
-   type(ui_context), intent(inout)        :: ctx     !< Context.
-   character(len=*), intent(in)           :: label   !< Label.
-   character(len=*), intent(in), optional :: url     !< URL (unused here: the caller's to open).
-   logical                                :: pressed !< Clicked.
+   function ui_text_link_open_url(ctx, label, url, copy_link) result(pressed)
+   !< `TextLinkOpenURL(label, url)` (`url` absent: the label): the link, true when clicked (the caller then opens the
+   !< URL: Dear ImGui's `Platform_OpenInShellFn`); its tooltip `Open '<url>'` (`SetItemTooltip`, P22); its right click's
+   !< context popup with the item `Copy Link` (`BeginPopupContextItem`, `MenuItem`, P22), `copy_link` true when picked
+   !< (the caller then copies the URL: Dear ImGui's `SetClipboardText`).
+   type(ui_context), intent(inout)         :: ctx       !< Context.
+   character(len=*), intent(in)            :: label     !< Label.
+   character(len=*), intent(in),  optional :: url       !< URL.
+   logical,          intent(out), optional :: copy_link !< `Copy Link` picked.
+   logical                                 :: pressed   !< Clicked.
+   logical                                 :: picked    !< `Copy Link` picked.
 
-   if (present(url)) continue
    pressed = ui_text_link(ctx, label)
+   if (present(url)) then
+      call ui_set_item_tooltip(ctx, "Open '" // url // "'")
+   else
+      call ui_set_item_tooltip(ctx, "Open '" // label // "'")
+   endif
+   picked = .false.
+   if (ui_begin_popup_context_item(ctx)) then
+      picked = ui_menu_item(ctx, 'Copy Link###CopyLink')
+      call ui_end_popup(ctx)
+   endif
+   if (present(copy_link)) copy_link = picked
    endfunction ui_text_link_open_url
 
    function ui_splitter_behavior(ctx, bb, id, axis, size1, size2, min_size1, min_size2, hover_extend, &

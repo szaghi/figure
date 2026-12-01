@@ -24,7 +24,8 @@ module figure_ui_scalar
 !<
 !< What Dear ImGui reads from its context comes in `ui_drag_input` and `ui_slider_input` (the widget's state from frame
 !< to frame in `ui_drag_state`, `ui_slider_state`): the activation, the mouse, the style's `GrabMinSize` and
-!< `LogSliderDeadzone`. Keyboard and gamepad tweaks (navigation, P23) are not here. Integer arithmetic that Dear
+!< `LogSliderDeadzone`, the keyboard's tweaks (P23: the arrows' presses, the slow and fast keys; the slider's step
+!< accumulator `SliderCurrentAccum`, the drag's speed at least the format's smallest step). Integer arithmetic that Dear
 !< ImGui lets wrap (a full-range drag's `v_max - v_min`) wraps here explicitly; every float expression is written in
 !< C's order of evaluation, parenthesised, with the folds g++ makes where they decide a NaN's sign (`-a / -b` is
 !< `a / b`, `-(-a * b)` is `a * b`: equal values, and the NaN of a degenerate logarithmic range keeps Dear ImGui's
@@ -67,6 +68,10 @@ type :: ui_drag_input
    logical      :: key_shift = .false.           !< `io.KeyShift`: ten times faster.
    logical      :: just_activated = .false.      !< `g.ActiveIdIsJustActivated`: the frame of the click.
    real(real32) :: speed_default_ratio = 1.0_real32 / 100.0_real32 !< `g.DragSpeedDefaultRatio`.
+   logical      :: keyboard = .false.            !< Active by the keyboard (P23: the arrows tweak it).
+   real(real32) :: nav_amount(2) = 0.0_real32    !< `GetNavTweakPressedAmount(axis)`: the arrows' presses (x, y).
+   logical      :: tweak_slow = .false.          !< `ImGuiKey_NavKeyboardTweakSlow` (Ctrl) down: ten times slower.
+   logical      :: tweak_fast = .false.          !< `ImGuiKey_NavKeyboardTweakFast` (Shift) down: ten times faster.
 endtype ui_drag_input
 
 type :: ui_drag_state
@@ -82,11 +87,17 @@ type :: ui_slider_input
    real(real32) :: mouse_pos(2) = 0.0_real32          !< `io.MousePos`.
    real(real32) :: grab_min_size = 12.0_real32        !< `style.GrabMinSize`.
    real(real32) :: log_slider_deadzone = 4.0_real32   !< `style.LogSliderDeadzone`.
+   logical      :: keyboard = .false.                 !< Active by the keyboard (P23: the arrows tweak it).
+   real(real32) :: nav_amount(2) = 0.0_real32         !< `GetNavTweakPressedAmount(axis)`: the arrows' presses (x, y).
+   logical      :: tweak_slow = .false.               !< `ImGuiKey_NavKeyboardTweakSlow` down: ten times slower.
+   logical      :: tweak_fast = .false.               !< `ImGuiKey_NavKeyboardTweakFast` down: ten times faster.
 endtype ui_slider_input
 
 type :: ui_slider_state
    !< `g.SliderGrabClickOffset`: where on the grab the click fell (a real slider clicked on its grab).
    real(real32) :: grab_click_offset = 0.0_real32 !< Offset [pixels].
+   real(real32) :: accum = 0.0_real32             !< `g.SliderCurrentAccum`: the keyboard's steps not yet applied (P23).
+   logical      :: accum_dirty = .false.          !< `g.SliderCurrentAccumDirty`.
 endtype ui_slider_state
 
 interface
@@ -1094,22 +1105,42 @@ contains
 
    ! DragBehaviorT
 
-   pure subroutine drag_delta(flags, v_speed, input, adjust)
+   pure subroutine drag_delta(flags, v_speed0, input, adjust, format, floating)
    !< The drag's delta on this frame before the logarithmic scaling: the mouse delta on the axis (Alt slower, Shift
-   !< faster, unless `NoSpeedTweaks`) times the speed, negated on a vertical drag (up is more).
-   integer(int32),      intent(in)  :: flags   !< Slider flags.
-   real(real32),        intent(in)  :: v_speed !< Speed.
-   type(ui_drag_input), intent(in)  :: input   !< The frame's input.
-   real(real32),        intent(out) :: adjust  !< Delta.
-   integer(int32)                   :: axis    !< 1 (x) or 2 (y).
+   !< faster, unless `NoSpeedTweaks`), or the arrows' presses (P23: Ctrl slower, Shift faster; the speed at least the
+   !< format's smallest step), times the speed, negated on a vertical drag (up is more).
+   integer(int32),      intent(in)  :: flags    !< Slider flags.
+   real(real32),        intent(in)  :: v_speed0 !< Speed.
+   type(ui_drag_input), intent(in)  :: input    !< The frame's input.
+   real(real32),        intent(out) :: adjust   !< Delta.
+   character(len=*),    intent(in)  :: format   !< The widget's format.
+   logical,             intent(in)  :: floating !< A real data type.
+   integer(int32)                   :: axis     !< 1 (x) or 2 (y).
+   integer(int32)                   :: dp       !< Decimal precision.
+   real(real32)                     :: v_speed  !< Speed.
+   real(real32)                     :: factor   !< Tweak factor.
 
    axis = merge(2_int32, 1_int32, flag(flags, UI_SLIDER_FLAGS_VERTICAL))
+   v_speed = v_speed0
    adjust = 0.0_real32
    if (input%dragging) then
       adjust = input%mouse_delta(axis)
       if (input%key_alt .and. .not. flag(flags, UI_SLIDER_FLAGS_NO_SPEED_TWEAKS)) &
          adjust = adjust * (1.0_real32 / 100.0_real32)
       if (input%key_shift .and. .not. flag(flags, UI_SLIDER_FLAGS_NO_SPEED_TWEAKS)) adjust = adjust * 10.0_real32
+   elseif (input%keyboard) then
+      dp = 0_int32
+      if (floating) dp = ui_parse_format_precision(format, 3_int32)
+      factor = 1.0_real32
+      if (.not. flag(flags, UI_SLIDER_FLAGS_NO_SPEED_TWEAKS)) then
+         if (input%tweak_slow) then
+            factor = 1.0_real32 / 10.0_real32
+         elseif (input%tweak_fast) then
+            factor = 10.0_real32
+         endif
+      endif
+      adjust = input%nav_amount(axis) * factor
+      v_speed = fmax_f(v_speed, minimum_step(dp))
    endif
    adjust = adjust * v_speed
    if (axis == 2_int32) adjust = -adjust
@@ -1154,7 +1185,7 @@ contains
    range_f = real(wsub32(v_max, v_min), real32)
    v_speed = v_speed0
    if (v_speed == 0.0_real32 .and. bounded .and. range_f < FLT_MAX) v_speed = range_f * input%speed_default_ratio
-   call drag_delta(flags, v_speed, input, adjust)
+   call drag_delta(flags, v_speed, input, adjust, format, .false.)
    if (logarithmic .and. range_f < FLT_MAX .and. range_f > 0.000001_real32) adjust = adjust / range_f
    past = bounded .and. .not. wrapped .and. ((v >= v_max .and. adjust > 0.0_real32) .or. &
                                              (v <= v_min .and. adjust < 0.0_real32))
@@ -1218,7 +1249,7 @@ contains
    range_f = real(wsub64(v_max, v_min), real32)
    v_speed = v_speed0
    if (v_speed == 0.0_real32 .and. bounded .and. range_f < FLT_MAX) v_speed = range_f * input%speed_default_ratio
-   call drag_delta(flags, v_speed, input, adjust)
+   call drag_delta(flags, v_speed, input, adjust, format, .false.)
    if (logarithmic .and. range_f < FLT_MAX .and. range_f > 0.000001_real32) adjust = adjust / range_f
    past = bounded .and. .not. wrapped .and. ((v >= v_max .and. adjust > 0.0_real32) .or. &
                                              (v <= v_min .and. adjust < 0.0_real32))
@@ -1283,7 +1314,7 @@ contains
    range_f = v_max - v_min
    v_speed = v_speed0
    if (v_speed == 0.0_real32 .and. bounded .and. range_f < FLT_MAX) v_speed = range_f * input%speed_default_ratio
-   call drag_delta(flags, v_speed, input, adjust)
+   call drag_delta(flags, v_speed, input, adjust, format, .true.)
    if (logarithmic .and. range_f < FLT_MAX .and. range_f > 0.000001_real32) adjust = adjust / range_f
    past = bounded .and. .not. wrapped .and. ((v >= v_max .and. adjust > 0.0_real32) .or. &
                                              (v <= v_min .and. adjust < 0.0_real32))
@@ -1351,7 +1382,7 @@ contains
    v_speed = v_speed0
    if (v_speed == 0.0_real32 .and. bounded .and. range_d < real(FLT_MAX, real64)) &
       v_speed = real(range_d * real(input%speed_default_ratio, real64), real32)
-   call drag_delta(flags, v_speed, input, adjust)
+   call drag_delta(flags, v_speed, input, adjust, format, .true.)
    if (logarithmic .and. range_d < real(FLT_MAX, real64) .and. range_d > real(0.000001_real32, real64)) &
       adjust = adjust / real(range_d, real32)
    past = bounded .and. .not. wrapped .and. ((v >= v_max .and. adjust > 0.0_real32) .or. &
@@ -1468,6 +1499,56 @@ contains
    if (axis == 2_int32) clicked_t = 1.0_real32 - clicked_t
    endsubroutine slider_mouse
 
+   pure subroutine slider_nav_accumulate(axis, range_f, dp, input, state)
+   !< `SliderBehaviorT`'s keyboard step (P23): the arrows' presses in hundredths of the range (a tenth of that with the
+   !< slow key; an integer slider of a range within 100, or slowed, by one unit), ten times with the fast key, added to
+   !< the accumulator.
+   integer(int32),        intent(in)    :: axis    !< 1 (x) or 2 (y).
+   real(real32),          intent(in)    :: range_f !< The range's length.
+   integer(int32),        intent(in)    :: dp      !< Decimal precision (0 for an integer type).
+   type(ui_slider_input), intent(in)    :: input   !< The frame's input.
+   type(ui_slider_state), intent(inout) :: state   !< Accumulator.
+   real(real32)                         :: d       !< Step.
+
+   d = input%nav_amount(axis)
+   if (axis /= 1_int32) d = -d
+   if (d == 0.0_real32) return
+   if (dp > 0_int32) then
+      d = d / 100.0_real32
+      if (input%tweak_slow) d = d / 10.0_real32
+   else
+      if ((range_f >= -100.0_real32 .and. range_f <= 100.0_real32 .and. range_f /= 0.0_real32) .or. input%tweak_slow) then
+         if (d < 0.0_real32) then
+            d = -1.0_real32 / range_f
+         else
+            d = 1.0_real32 / range_f
+         endif
+      else
+         d = d / 100.0_real32
+      endif
+   endif
+   if (input%tweak_fast) d = d * 10.0_real32
+   state%accum = state%accum + d
+   state%accum_dirty = .true.
+   endsubroutine slider_nav_accumulate
+
+   pure function minimum_step(dp) result(step)
+   !< `GetMinimumStepAtDecimalPrecision(decimal_precision)`.
+   integer(int32), intent(in) :: dp   !< Decimal precision.
+   real(real32)               :: step !< Smallest step.
+   real(real32), parameter    :: STEPS(0:9) = [1.0_real32, 0.1_real32, 0.01_real32, 0.001_real32, 0.0001_real32, &
+                                               0.00001_real32, 0.000001_real32, 0.0000001_real32, 0.00000001_real32, &
+                                               0.000000001_real32] !< `min_steps`.
+
+   if (dp < 0_int32) then
+      step = tiny(1.0_real32)
+   elseif (dp <= 9_int32) then
+      step = STEPS(dp)
+   else
+      step = c_powf(10.0_real32, real(-dp, real32))
+   endif
+   endfunction minimum_step
+
    pure subroutine slider_grab(bb, axis, grab_t0, slider_sz, grab_sz, pos_min, pos_max, grab_bb)
    !< The grab's rectangle at a position (empty, at the frame's corner, when the slider is shorter than a pixel).
    real(real32),   intent(in)  :: bb(4)      !< Frame: min x, min y, max x, max y.
@@ -1509,6 +1590,8 @@ contains
    logical,               intent(out)   :: changed    !< The value changed.
    integer(int32)                       :: axis, v_new !< Axis, new value.
    real(real32)                         :: range_f, slider_sz, grab_sz, usable_sz, pos_min, pos_max, eps, dz, t !< Geometry.
+   real(real32)                         :: delta, t_old, t_new !< The keyboard's step, the positions (P23).
+   logical                              :: set   !< A new value from the keyboard (P23).
 
    axis = merge(2_int32, 1_int32, flag(flags, UI_SLIDER_FLAGS_VERTICAL))
    range_f = real(merge(wsub32(v_max, v_min), wsub32(v_min, v_max), v_min < v_max), real32)
@@ -1519,6 +1602,35 @@ contains
       call slider_mouse(axis, ratio_i32(v, v_min, v_max, eps, dz), .false., grab_sz, usable_sz, pos_min, pos_max, &
                         input, state, t)
       if (.not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
+         v_new = value_i32(t, v_min, v_max, eps, dz)
+         if (v /= v_new) then
+            v = v_new
+            changed = .true.
+         endif
+      endif
+   elseif (input%keyboard) then ! P23: the arrows' steps accumulated, applied as far as the value moves
+      call slider_nav_accumulate(axis, range_f, 0_int32, input, state)
+      set = .false.
+      if (state%accum_dirty) then
+         t = ratio_i32(v, v_min, v_max, eps, dz)
+         delta = state%accum
+         if ((t >= 1.0_real32 .and. delta > 0.0_real32) .or. (t <= 0.0_real32 .and. delta < 0.0_real32)) then
+            state%accum = 0.0_real32
+         else
+            set = .true.
+            t_old = t
+            t = saturate(t + delta)
+            v_new = value_i32(t, v_min, v_max, eps, dz)
+            t_new = ratio_i32(v_new, v_min, v_max, eps, dz)
+            if (delta > 0.0_real32) then
+               state%accum = state%accum - fmin_f(t_new - t_old, delta)
+            else
+               state%accum = state%accum - fmax_f(t_new - t_old, delta)
+            endif
+         endif
+         state%accum_dirty = .false.
+      endif
+      if (set .and. .not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
          v_new = value_i32(t, v_min, v_max, eps, dz)
          if (v /= v_new) then
             v = v_new
@@ -1544,6 +1656,8 @@ contains
    integer(int32)                       :: axis       !< Axis.
    integer(int64)                       :: v_new      !< New value.
    real(real32)                         :: range_f, slider_sz, grab_sz, usable_sz, pos_min, pos_max, eps, dz, t !< Geometry.
+   real(real32)                         :: delta, t_old, t_new !< The keyboard's step, the positions (P23).
+   logical                              :: set   !< A new value from the keyboard (P23).
 
    axis = merge(2_int32, 1_int32, flag(flags, UI_SLIDER_FLAGS_VERTICAL))
    range_f = real(merge(wsub64(v_max, v_min), wsub64(v_min, v_max), v_min < v_max), real32)
@@ -1554,6 +1668,35 @@ contains
       call slider_mouse(axis, ratio_i64(v, v_min, v_max, eps, dz), .false., grab_sz, usable_sz, pos_min, pos_max, &
                         input, state, t)
       if (.not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
+         v_new = value_i64(t, v_min, v_max, eps, dz)
+         if (v /= v_new) then
+            v = v_new
+            changed = .true.
+         endif
+      endif
+   elseif (input%keyboard) then ! P23: the arrows' steps accumulated, applied as far as the value moves
+      call slider_nav_accumulate(axis, range_f, 0_int32, input, state)
+      set = .false.
+      if (state%accum_dirty) then
+         t = ratio_i64(v, v_min, v_max, eps, dz)
+         delta = state%accum
+         if ((t >= 1.0_real32 .and. delta > 0.0_real32) .or. (t <= 0.0_real32 .and. delta < 0.0_real32)) then
+            state%accum = 0.0_real32
+         else
+            set = .true.
+            t_old = t
+            t = saturate(t + delta)
+            v_new = value_i64(t, v_min, v_max, eps, dz)
+            t_new = ratio_i64(v_new, v_min, v_max, eps, dz)
+            if (delta > 0.0_real32) then
+               state%accum = state%accum - fmin_f(t_new - t_old, delta)
+            else
+               state%accum = state%accum - fmax_f(t_new - t_old, delta)
+            endif
+         endif
+         state%accum_dirty = .false.
+      endif
+      if (set .and. .not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
          v_new = value_i64(t, v_min, v_max, eps, dz)
          if (v /= v_new) then
             v = v_new
@@ -1579,6 +1722,8 @@ contains
    integer(int32)                       :: axis       !< Axis.
    real(real32)                         :: v_new      !< New value.
    real(real32)                         :: range_f, slider_sz, grab_sz, usable_sz, pos_min, pos_max, eps, dz, t !< Geometry.
+   real(real32)                         :: delta, t_old, t_new !< The keyboard's step, the positions (P23).
+   logical                              :: set   !< A new value from the keyboard (P23).
 
    axis = merge(2_int32, 1_int32, flag(flags, UI_SLIDER_FLAGS_VERTICAL))
    if (v_min < v_max) then
@@ -1593,6 +1738,37 @@ contains
       call slider_mouse(axis, ratio_r32(v, v_min, v_max, eps, dz), .true., grab_sz, usable_sz, pos_min, pos_max, &
                         input, state, t)
       if (.not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
+         v_new = value_r32(t, v_min, v_max, eps, dz)
+         if (.not. flag(flags, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT)) v_new = ui_round_scalar_with_format(format, v_new)
+         if (v /= v_new) then
+            v = v_new
+            changed = .true.
+         endif
+      endif
+   elseif (input%keyboard) then ! P23: the arrows' steps accumulated, applied as far as the value moves
+      call slider_nav_accumulate(axis, range_f, ui_parse_format_precision(format, 3_int32), input, state)
+      set = .false.
+      if (state%accum_dirty) then
+         t = ratio_r32(v, v_min, v_max, eps, dz)
+         delta = state%accum
+         if ((t >= 1.0_real32 .and. delta > 0.0_real32) .or. (t <= 0.0_real32 .and. delta < 0.0_real32)) then
+            state%accum = 0.0_real32
+         else
+            set = .true.
+            t_old = t
+            t = saturate(t + delta)
+            v_new = value_r32(t, v_min, v_max, eps, dz)
+            if (.not. flag(flags, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT)) v_new = ui_round_scalar_with_format(format, v_new)
+            t_new = ratio_r32(v_new, v_min, v_max, eps, dz)
+            if (delta > 0.0_real32) then
+               state%accum = state%accum - fmin_f(t_new - t_old, delta)
+            else
+               state%accum = state%accum - fmax_f(t_new - t_old, delta)
+            endif
+         endif
+         state%accum_dirty = .false.
+      endif
+      if (set .and. .not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
          v_new = value_r32(t, v_min, v_max, eps, dz)
          if (.not. flag(flags, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT)) v_new = ui_round_scalar_with_format(format, v_new)
          if (v /= v_new) then
@@ -1619,6 +1795,8 @@ contains
    integer(int32)                       :: axis       !< Axis.
    real(real64)                         :: v_new      !< New value.
    real(real32)                         :: range_f, slider_sz, grab_sz, usable_sz, pos_min, pos_max, eps, dz, t !< Geometry.
+   real(real32)                         :: delta, t_old, t_new !< The keyboard's step, the positions (P23).
+   logical                              :: set   !< A new value from the keyboard (P23).
 
    axis = merge(2_int32, 1_int32, flag(flags, UI_SLIDER_FLAGS_VERTICAL))
    if (v_min < v_max) then
@@ -1633,6 +1811,37 @@ contains
       call slider_mouse(axis, ratio_r64(v, v_min, v_max, eps, dz), .true., grab_sz, usable_sz, pos_min, pos_max, &
                         input, state, t)
       if (.not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
+         v_new = value_r64(t, v_min, v_max, eps, dz)
+         if (.not. flag(flags, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT)) v_new = ui_round_scalar_with_format(format, v_new)
+         if (v /= v_new) then
+            v = v_new
+            changed = .true.
+         endif
+      endif
+   elseif (input%keyboard) then ! P23: the arrows' steps accumulated, applied as far as the value moves
+      call slider_nav_accumulate(axis, range_f, ui_parse_format_precision(format, 3_int32), input, state)
+      set = .false.
+      if (state%accum_dirty) then
+         t = ratio_r64(v, v_min, v_max, eps, dz)
+         delta = state%accum
+         if ((t >= 1.0_real32 .and. delta > 0.0_real32) .or. (t <= 0.0_real32 .and. delta < 0.0_real32)) then
+            state%accum = 0.0_real32
+         else
+            set = .true.
+            t_old = t
+            t = saturate(t + delta)
+            v_new = value_r64(t, v_min, v_max, eps, dz)
+            if (.not. flag(flags, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT)) v_new = ui_round_scalar_with_format(format, v_new)
+            t_new = ratio_r64(v_new, v_min, v_max, eps, dz)
+            if (delta > 0.0_real32) then
+               state%accum = state%accum - fmin_f(t_new - t_old, delta)
+            else
+               state%accum = state%accum - fmax_f(t_new - t_old, delta)
+            endif
+         endif
+         state%accum_dirty = .false.
+      endif
+      if (set .and. .not. flag(flags, UI_SLIDER_FLAGS_READ_ONLY)) then
          v_new = value_r64(t, v_min, v_max, eps, dz)
          if (.not. flag(flags, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT)) v_new = ui_round_scalar_with_format(format, v_new)
          if (v /= v_new) then

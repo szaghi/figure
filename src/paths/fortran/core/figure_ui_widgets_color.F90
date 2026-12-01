@@ -39,19 +39,22 @@ module figure_ui_widgets_color
 !< is cancelled (`value_changed_fix_hue_wrap`: an edit to black or grey that would turn a positive hue to 0 keeps the
 !< hue, halving the value or the saturation instead).
 !<
-!< The gap (the hexadecimal row): `DisplayHex` shows the colour as `#RRGGBB(AA)` in an `InputText` (text input, P20).
-!< Here that row is laid out as Dear ImGui lays it out (its frame an item of the ID `##Text`, `ItemSize`, `ItemAdd`
-!< with `Inputable`, the right click opening the options popup as over Dear ImGui's), so that everything around (the
-!< picker's group, the popup's size, the items after) is Dear ImGui's, but nothing is drawn in it and it never edits
-!< the colour; where it is (the window drawn into, its list's vertex and index counts before it, the field's rect) is
-!< reported in an optional `ui_color_gap` for a test to set Dear ImGui's drawing of it apart. FIGURE shows it: in
-!< every picker with inputs (`ig_color_picker` with `inputs`, a colour edit's popup picker: `DisplayMask_`, all three
-!< rows) and in a colour edit whose stored display is `Hex` (its options popup).
+!< The hexadecimal row (P20): `DisplayHex` shows the colour as `#RRGGBB` (`#RRGGBBAA` with an alpha; the components
+!< clamped to 0..255, `%02X`) in an `InputText` (`##Text`, figure_ui_widgets_text) with `CharsUppercase`, the item
+!< width of the row; an edit (applied live, the field's default) reads the text back as Dear ImGui's `sscanf` with
+!< `%02X%02X%02X(%02X)` (`scan_hex_row`: after `#` and blanks, each component two hexadecimal characters at most
+!< after blanks, a sign and a `0X` prefix within them as `strtoul` reads; the components not read are 0, the alpha
+!< 255), and the right click opens the options popup. FIGURE shows it in every picker with inputs (`ig_color_picker`
+!< with `inputs`, a colour edit's popup picker: `DisplayMask_`, all three rows) and in a colour edit whose stored
+!< display is `Hex` (its options popup).
 !<
-!< Not modelled: the swatches' tooltip (`ColorTooltip`, P22: Dear ImGui shows it after the mouse rests on a swatch
-!< without `NoTooltip`), drag and drop (a swatch as a source, a colour edit as a target), the clipboard (the `Copy
-!< as..` items are drawn and close the popups, nothing is copied), keyboard and gamepad navigation (P23), `HDR` beyond
-!< passing it on, the drags' text input (Ctrl+click or a double click on a drag: P20, as figure_ui_widgets_value).
+!< The swatches' tooltip (`ColorTooltip`) and their drag and drop source are figure_ui_widgets_basic's (`ColorButton`,
+!< P22); a colour edit is a drop target of colours (`_COL3F`, `_COL4F`; unless `NoDragDrop` or read-only).
+!<
+!< The drags' text input (Ctrl+click or a double click on a drag) is figure_ui_widgets_value's (P20).
+!<
+!< Not modelled: the clipboard (the `Copy as..` items are drawn and close the popups, nothing is copied), keyboard and
+!< gamepad navigation (P23), `HDR` beyond passing it on.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_cimgui_enums, only : ImGuiColorEditFlags_NoAlpha, ImGuiColorEditFlags_NoPicker, ImGuiColorEditFlags_NoOptions, &
@@ -68,8 +71,9 @@ use figure_cimgui_enums, only : ImGuiColorEditFlags_NoAlpha, ImGuiColorEditFlags
                                 ImGuiColorEditFlags_DisplayMask_, ImGuiColorEditFlags_DataTypeMask_,                    &
                                 ImGuiColorEditFlags_PickerMask_, ImGuiColorEditFlags_InputMask_,                        &
                                 ImGuiItemFlags_NoNav, ImGuiItemFlags_NoNavDefaultFocus, ImGuiItemFlags_MixedValue,      &
-                                ImGuiItemFlags_Disabled, ImGuiPopupFlags_MouseButtonRight, ImGuiDir_Left
-use figure_cimgui_core_enums, only : ImGuiItemFlags_ReadOnly, ImGuiItemFlags_NoMarkEdited, ImGuiItemFlags_Inputable
+                                ImGuiItemFlags_Disabled, ImGuiPopupFlags_MouseButtonRight, ImGuiDir_Left,              &
+                                ImGuiColorEditFlags_NoDragDrop, ImGuiInputTextFlags_CharsUppercase
+use figure_cimgui_core_enums, only : ImGuiItemFlags_ReadOnly, ImGuiItemFlags_NoMarkEdited
 use figure_plot_format, only : plot_format, fmt_parse, fmt_real
 use figure_drawlist, only : dl_reserve
 use figure_ui_context
@@ -87,26 +91,17 @@ use figure_ui_widgets_basic, only : ui_color_button, ui_color_convert_hsv_to_rgb
                                     ui_radio_button
 use figure_ui_widgets_value, only : ui_drag_scalar_marked, UI_SLIDER_FLAGS_COLOR_MARKERS, UI_DEFAULT_RGBA_COLOR_MARKERS
 use figure_ui_window, only : ui_set_next_window_pos
+use figure_ui_dragdrop, only : ui_begin_drag_drop_target, ui_accept_drag_drop_payload, ui_end_drag_drop_target
+use figure_ui_widgets_text, only : ui_input_text
 
 implicit none
 private
 public :: ui_color_picker4, ui_color_picker3, ui_color_edit4, ui_color_edit3, ui_color_convert_rgb_to_hsv
-public :: ui_color_gap, UI_COLOR_GAPS
 
-integer(int32), parameter :: UI_COLOR_GAPS = 4_int32 !< Rows a `ui_color_gap` holds.
 real(c_float),  parameter :: IM_PI = 3.14159265358979323846_c_float !< `IM_PI`.
 integer(int32), parameter :: A_MASK = -16777216_int32 !< `IM_COL32_A_MASK` (0xFF000000).
 integer(int32), parameter :: RGB_MASK = 16777215_int32 !< `~IM_COL32_A_MASK`.
 
-type :: ui_color_gap
-   !< Where Dear ImGui draws the hexadecimal rows that B does not (the module's gap): per row, the window whose list
-   !< is drawn into, the list's vertex and index counts before the row, the row's rect.
-   integer(int32) :: n = 0_int32                             !< Rows.
-   integer(int32) :: window(UI_COLOR_GAPS) = 0_int32         !< Window whose list holds the block.
-   integer(int32) :: vtx(UI_COLOR_GAPS) = 0_int32            !< The list's vertices before the block.
-   integer(int32) :: idx(UI_COLOR_GAPS) = 0_int32            !< The list's indices before the block.
-   real(c_float)  :: rect(4, UI_COLOR_GAPS) = 0.0_c_float    !< The block's rect (its fields' frames) [pixels].
-endtype ui_color_gap
 
 interface
    pure function c_cosf(x) result(r) bind(C, name='cosf')
@@ -265,7 +260,7 @@ contains
    col = c4(1:3)
    endfunction ui_color_picker3
 
-   recursive function ui_color_picker4(ctx, label, col, flags, ref_col, gap) result(value_changed)
+   recursive function ui_color_picker4(ctx, label, col, flags, ref_col) result(value_changed)
    !< `ColorPicker4(label, col, flags, ref_col)`: the picker drawn in place (the module's description). Only the first
    !< three components are read and written with `NoAlpha`.
    type(ui_context),   intent(inout)           :: ctx           !< Context.
@@ -273,7 +268,6 @@ contains
    real(c_float),      intent(inout)           :: col(4)        !< Colour, r, g, b, a (h, s, v, a with `InputHSV`).
    integer(int32),     intent(in),    optional :: flags         !< `ImGuiColorEditFlags` (default 0).
    real(c_float),      intent(in),    optional :: ref_col(4)    !< Reference colour (`Original`; default none).
-   type(ui_color_gap), intent(inout), optional :: gap           !< The hexadecimal rows' places appended (the gap).
    logical                                     :: value_changed !< The colour changed this frame.
    integer(int32)            :: f              !< Flags.
    integer(int32)            :: w              !< Window.
@@ -522,7 +516,7 @@ contains
       endif
    endif
 
-   ! the input rows: the RGB and HSV rows of drags, the hexadecimal row (the gap: laid out, not drawn)
+   ! the input rows: the RGB and HSV rows of drags, the hexadecimal row
    fix_hue_wrap = .false.
    if (iand(f, ImGuiColorEditFlags_NoInputs) == 0_int32) then
       if (alpha_bar) then
@@ -536,18 +530,18 @@ contains
                 ImGuiColorEditFlags_NoTooltip), ImGuiColorEditFlags_NoSmallPreview)
       sub = ior(iand(f, sub), ImGuiColorEditFlags_NoPicker)
       if (iand(f, ImGuiColorEditFlags_DisplayRGB) /= 0_int32 .or. iand(f, ImGuiColorEditFlags_DisplayMask_) == 0_int32) then
-         if (ui_color_edit4(ctx, '##rgb', col, ior(sub, ImGuiColorEditFlags_DisplayRGB), gap)) then
+         if (ui_color_edit4(ctx, '##rgb', col, ior(sub, ImGuiColorEditFlags_DisplayRGB))) then
             ! a drag's edit (not the text field's): the hue wrap is cancelled below
             fix_hue_wrap = ctx%active_id /= 0_int32 .and. .not. ctx%active_id_allow_overlap
             value_changed = .true.
          endif
       endif
       if (iand(f, ImGuiColorEditFlags_DisplayHSV) /= 0_int32 .or. iand(f, ImGuiColorEditFlags_DisplayMask_) == 0_int32) then
-         r = ui_color_edit4(ctx, '##hsv', col, ior(sub, ImGuiColorEditFlags_DisplayHSV), gap)
+         r = ui_color_edit4(ctx, '##hsv', col, ior(sub, ImGuiColorEditFlags_DisplayHSV))
          value_changed = value_changed .or. r
       endif
       if (iand(f, ImGuiColorEditFlags_DisplayHex) /= 0_int32 .or. iand(f, ImGuiColorEditFlags_DisplayMask_) == 0_int32) then
-         r = ui_color_edit4(ctx, '##hex', col, ior(sub, ImGuiColorEditFlags_DisplayHex), gap)
+         r = ui_color_edit4(ctx, '##hex', col, ior(sub, ImGuiColorEditFlags_DisplayHex))
          value_changed = value_changed .or. r
       endif
       call ui_pop_item_width(ctx)
@@ -712,13 +706,12 @@ contains
 
    ! the colour edit
 
-   recursive function ui_color_edit3(ctx, label, col, flags, gap) result(value_changed)
+   recursive function ui_color_edit3(ctx, label, col, flags) result(value_changed)
    !< `ColorEdit3(label, col, flags)`: `ui_color_edit4` of the colour with `NoAlpha`.
    type(ui_context),   intent(inout)           :: ctx           !< Context.
    character(len=*),   intent(in)              :: label         !< Label (shown up to `##`, hashed whole).
    real(c_float),      intent(inout)           :: col(3)        !< Colour, r, g, b (h, s, v with `InputHSV`).
    integer(int32),     intent(in),    optional :: flags         !< `ImGuiColorEditFlags` (default 0).
-   type(ui_color_gap), intent(inout), optional :: gap           !< The hexadecimal rows' places appended (the gap).
    logical                                     :: value_changed !< Changed this frame.
    real(c_float)                               :: c4(4)         !< The colour with an alpha (not read).
    integer(int32)                              :: f             !< Flags.
@@ -726,18 +719,17 @@ contains
    f = 0_int32
    if (present(flags)) f = flags
    c4 = [col(1), col(2), col(3), 1.0_c_float]
-   value_changed = ui_color_edit4(ctx, label, c4, ior(f, ImGuiColorEditFlags_NoAlpha), gap)
+   value_changed = ui_color_edit4(ctx, label, c4, ior(f, ImGuiColorEditFlags_NoAlpha))
    col = c4(1:3)
    endfunction ui_color_edit3
 
-   recursive function ui_color_edit4(ctx, label, col, flags, gap) result(value_changed)
+   recursive function ui_color_edit4(ctx, label, col, flags) result(value_changed)
    !< `ColorEdit4(label, col, flags)`: the colour's input row, its swatch, its picker popup, its label (the module's
-   !< description; the hexadecimal row is the gap). Only the first three components are read and written with `NoAlpha`.
+   !< description). Only the first three components are read and written with `NoAlpha`.
    type(ui_context),   intent(inout)           :: ctx           !< Context.
    character(len=*),   intent(in)              :: label         !< Label (shown up to `##`, hashed whole).
    real(c_float),      intent(inout)           :: col(4)        !< Colour, r, g, b, a (h, s, v, a with `InputHSV`).
    integer(int32),     intent(in),    optional :: flags         !< `ImGuiColorEditFlags` (default 0).
-   type(ui_color_gap), intent(inout), optional :: gap           !< The hexadecimal rows' places appended (the gap).
    logical                                     :: value_changed !< The colour changed this frame.
    character(len=3), parameter :: IDS(4) = ['##X', '##Y', '##Z', '##W'] !< The drags' IDs.
    integer(int32)            :: f              !< Flags.
@@ -768,11 +760,13 @@ contains
    integer(int32)            :: n              !< Component.
    integer(int32)            :: nf             !< Format's length.
    character(len=8)          :: fmt            !< A drag's format.
+   character(len=64)         :: hex            !< The hexadecimal field's buffer.
    logical                   :: draw_color_marker !< The R/G/B/A markers drawn.
    logical                   :: hide_prefix    !< The formats without the component's letter.
    logical                   :: hdr            !< `HDR`: the components not bounded.
    logical                   :: value_changed_as_float !< The row edited the floats (`Float`).
    logical                   :: alpha          !< With an alpha.
+   logical                   :: dropped        !< A colour dropped on it.
    logical                   :: set_id         !< This widget set the colour widgets' ID.
    logical                   :: r              !< A result.
 
@@ -832,7 +826,7 @@ contains
    if (ctx%style%color_button_position == int(ImGuiDir_Left, int32)) off_x = w_button
    ctx%windows(w)%cursor_pos(1) = pos(1) + off_x
 
-   ! the input row: a drag per component (RGB, HSV), or the hexadecimal field (the gap: laid out, not drawn)
+   ! the input row: a drag per component (RGB, HSV), or the hexadecimal field
    if (iand(f, ior(ImGuiColorEditFlags_DisplayRGB, ImGuiColorEditFlags_DisplayHSV)) /= 0_int32 .and. &
        iand(f, ImGuiColorEditFlags_NoInputs) == 0_int32) then
       w_items = w_inputs - ctx%style%item_inner_spacing(1) * real(components - 1_int32, c_float)
@@ -873,9 +867,12 @@ contains
             r = ui_open_popup_on_item_click(ctx, 'context', ImGuiPopupFlags_MouseButtonRight)
       enddo
    elseif (iand(f, ImGuiColorEditFlags_DisplayHex) /= 0_int32 .and. iand(f, ImGuiColorEditFlags_NoInputs) == 0_int32) then
-      call gap_open(ctx, gap)
+      call hex_row_text(iv, alpha, hex)
       call ui_set_next_item_width(ctx, w_inputs)
-      call field_frame(ctx, '##Text', gap)
+      if (ui_input_text(ctx, '##Text', hex, int(ImGuiInputTextFlags_CharsUppercase, int32))) then
+         value_changed = .true.
+         call scan_hex_row(hex, alpha, iv)
+      endif
       if (iand(f, ImGuiColorEditFlags_NoOptions) == 0_int32) &
          r = ui_open_popup_on_item_click(ctx, 'context', ImGuiPopupFlags_MouseButtonRight)
    endif
@@ -912,7 +909,7 @@ contains
             call ui_set_next_item_width(ctx, square_sz * 12.0_c_float)
             call ui_push_item_flag(ctx, ImGuiItemFlags_MixedValue, .false.)
             ref = ctx%color_picker_ref
-            r = ui_color_picker4(ctx, '##picker', col, pf, ref, gap)
+            r = ui_color_picker4(ctx, '##picker', col, pf, ref)
             value_changed = value_changed .or. r
             call ui_pop_item_flag(ctx)
          endif
@@ -952,28 +949,39 @@ contains
    if (set_id) ctx%color_edit_current_id = 0_int32
    call ui_pop_id(ctx)
    call ui_end_group(ctx)
+   ! a drop target of colours (P22): `_COL3F` keeps the alpha, `_COL4F` sets as many components as the edit has
+   if (iand(ctx%last_item_status, UI_ISF_HOVERED_RECT) /= 0_int32 .and. &
+       iand(ctx%last_item_flags, ImGuiItemFlags_ReadOnly) == 0_int32 .and. &
+       iand(f, ImGuiColorEditFlags_NoDragDrop) == 0_int32) then
+      if (ui_begin_drag_drop_target(ctx)) then
+         dropped = .false.
+         if (ui_accept_drag_drop_payload(ctx, '_COL3F')) then
+            col(1:3) = transfer(ctx%dd_payload_data(1:12), col(1:3))
+            value_changed = .true.
+            dropped = .true.
+         endif
+         if (ui_accept_drag_drop_payload(ctx, '_COL4F')) then
+            if (alpha) then
+               col(1:4) = transfer(ctx%dd_payload_data(1:16), col(1:4))
+            else
+               col(1:3) = transfer(ctx%dd_payload_data(1:12), col(1:3))
+            endif
+            value_changed = .true.
+            dropped = .true.
+         endif
+         if (dropped .and. iand(f, ImGuiColorEditFlags_InputHSV) /= 0_int32) then
+            call ui_color_convert_rgb_to_hsv(col(1), col(2), col(3), t1, t2, t3)
+            col(1:3) = [t1, t2, t3]
+         endif
+         call ui_end_drag_drop_target(ctx)
+      endif
+   endif
    if (picker_window /= 0_int32 .and. ctx%active_id /= 0_int32 .and. ctx%active_id_window == picker_window) &
       ctx%last_item_id = ctx%active_id
    if (value_changed .and. ctx%last_item_id /= 0_int32) call ui_mark_item_edited(ctx, ctx%last_item_id)
    endfunction ui_color_edit4
 
-   ! the input rows: the drags' formats, the hexadecimal field laid out as Dear ImGui's, not drawn (the gap)
-
-   subroutine gap_open(ctx, gap)
-   !< A hexadecimal row begins in the current window: its place appended to the gap.
-   type(ui_context),   intent(in)              :: ctx !< Context.
-   type(ui_color_gap), intent(inout), optional :: gap !< Gap.
-   integer(int32)                              :: lw  !< Window drawn into.
-
-   if (.not. present(gap)) return
-   if (gap%n >= UI_COLOR_GAPS) return
-   lw = ctx%windows(ctx%current_window)%dl_window
-   gap%n = gap%n + 1_int32
-   gap%window(gap%n) = lw
-   gap%vtx(gap%n) = ctx%windows(lw)%draw_list%dl%nvtx
-   gap%idx(gap%n) = ctx%windows(lw)%draw_list%dl%nidx
-   gap%rect(:, gap%n) = [huge(1.0_c_float), huge(1.0_c_float), -huge(1.0_c_float), -huge(1.0_c_float)]
-   endsubroutine gap_open
+   ! the input rows: the drags' formats, the hexadecimal field's text
 
    pure subroutine row_format(flags, hide_prefix, n, fmt, nf)
    !< A row's drag format (`ColorEdit4`'s `fmt_table_int`, `fmt_table_float`): `%3d` or `%0.3f`, with the component's
@@ -1006,33 +1014,97 @@ contains
    endif
    endsubroutine row_format
 
-   subroutine field_frame(ctx, str_id, gap)
-   !< The hexadecimal field's frame laid out as `InputText`'s of a hidden label: the item width by a line high
-   !< plus the frame padding, an item of its ID (`Inputable`), nothing drawn; its rect added to the gap's row.
-   type(ui_context),   intent(inout)           :: ctx    !< Context.
-   character(len=*),   intent(in)              :: str_id !< Field's ID.
-   type(ui_color_gap), intent(inout), optional :: gap    !< Gap.
-   integer(int32)                              :: w      !< Window.
-   integer(int32)                              :: id     !< ID.
-   real(c_float)                               :: fw, fh !< Frame's size.
-   real(c_float)                               :: bb(4)  !< Frame.
-   logical                                     :: vis    !< Visible.
+   pure subroutine hex_row_text(iv, alpha, buf)
+   !< The hexadecimal field's text, `#%02X%02X%02X` (`%02X` more with an alpha) of the components clamped to 0..255,
+   !< in a 64-byte C buffer (NUL-terminated).
+   integer(int32),   intent(in)  :: iv(4) !< Components.
+   logical,          intent(in)  :: alpha !< With the alpha.
+   character(len=*), intent(out) :: buf   !< Buffer (64 characters).
+   character(len=16), parameter  :: HEX = '0123456789ABCDEF' !< Digits.
+   integer(int32)                :: k, c, n !< Component, its clamped value, text length.
 
-   w = ui_write_window(ctx)
-   fw = ui_calc_item_width(ctx)
-   fh = ctx%font_size + ctx%style%frame_padding(2) * 2.0_c_float
-   id = ui_window_get_id(ctx%windows(w), str_id)
-   bb = [ctx%windows(w)%cursor_pos(1), ctx%windows(w)%cursor_pos(2), ctx%windows(w)%cursor_pos(1) + fw, &
-         ctx%windows(w)%cursor_pos(2) + fh]
-   call ui_item_size(ctx, fw, fh, ctx%style%frame_padding(2))
-   vis = ui_item_add(ctx, bb, id, ImGuiItemFlags_Inputable)
-   if (.not. present(gap)) return
-   if (gap%n < 1_int32) return
-   gap%rect(1, gap%n) = min(gap%rect(1, gap%n), bb(1))
-   gap%rect(2, gap%n) = min(gap%rect(2, gap%n), bb(2))
-   gap%rect(3, gap%n) = max(gap%rect(3, gap%n), bb(3))
-   gap%rect(4, gap%n) = max(gap%rect(4, gap%n), bb(4))
-   endsubroutine field_frame
+   buf = repeat(achar(0), len(buf))
+   buf(1:1) = '#'
+   n = 1_int32
+   do k = 1_int32, merge(4_int32, 3_int32, alpha)
+      c = max(0_int32, min(255_int32, iv(k)))
+      buf(n + 1_int32:n + 1_int32) = HEX(c / 16_int32 + 1_int32:c / 16_int32 + 1_int32)
+      buf(n + 2_int32:n + 2_int32) = HEX(mod(c, 16_int32) + 1_int32:mod(c, 16_int32) + 1_int32)
+      n = n + 2_int32
+   enddo
+   endsubroutine hex_row_text
+
+   pure subroutine scan_hex_row(buf, alpha, iv)
+   !< The hexadecimal field's text read back as `ColorEdit4`'s: `#` and blanks skipped, the components zeroed (the
+   !< alpha 255), then `sscanf(p, "%02X%02X%02X%02X")` (three without an alpha): each conversion skips white space,
+   !< then reads at most two characters, the longest prefix of `strtoul`'s subject sequence in base 16 (a sign, a
+   !< `0X` prefix, digits), stored as an `unsigned int` (a minus sign negates modulo 2**32); the first one that reads no
+   !< digit stops the scan (ISO C's rule: a `0X` without a digit after it within the width is no number).
+   character(len=*), intent(in)    :: buf   !< Text (to its first NUL).
+   logical,          intent(in)    :: alpha !< With the alpha.
+   integer(int32),   intent(inout) :: iv(4) !< Components.
+   integer(int32)                  :: m, p, k, q, d, v, used !< Text end, position, component, item end, digit, value, width used.
+   logical                         :: neg, any_digit !< A minus sign, a digit read.
+   character(len=1)                :: c     !< A character.
+
+   m = index(buf, achar(0)) - 1_int32
+   if (m < 0_int32) m = len(buf, kind=int32)
+   p = 1_int32
+   do while (p <= m)
+      if (buf(p:p) /= '#' .and. buf(p:p) /= ' ' .and. buf(p:p) /= achar(9)) exit
+      p = p + 1_int32
+   enddo
+   iv = [0_int32, 0_int32, 0_int32, 255_int32]
+   do k = 1_int32, merge(4_int32, 3_int32, alpha)
+      do while (p <= m) ! isspace
+         c = buf(p:p)
+         if (c /= ' ' .and. (iachar(c) < 9 .or. iachar(c) > 13)) exit
+         p = p + 1_int32
+      enddo
+      if (p > m) return
+      q = min(m, p + 1_int32) ! the width: two characters
+      neg = .false.
+      used = p
+      if (buf(used:used) == '+' .or. buf(used:used) == '-') then
+         neg = buf(used:used) == '-'
+         used = used + 1_int32
+      endif
+      if (used + 1_int32 <= q) then ! a `0X` prefix within the width (then no digit fits)
+         if (buf(used:used) == '0' .and. (buf(used + 1_int32:used + 1_int32) == 'X' .or. &
+                                          buf(used + 1_int32:used + 1_int32) == 'x')) return
+      endif
+      v = 0_int32
+      any_digit = .false.
+      do while (used <= q)
+         d = hex_digit_value(buf(used:used))
+         if (d < 0_int32) exit
+         v = v * 16_int32 + d
+         any_digit = .true.
+         used = used + 1_int32
+      enddo
+      if (.not. any_digit) return
+      if (neg) v = -v
+      iv(k) = v
+      p = used
+   enddo
+   endsubroutine scan_hex_row
+
+   pure function hex_digit_value(c) result(d)
+   !< A hexadecimal digit's value (-1: none).
+   character(len=1), intent(in) :: c !< Character.
+   integer(int32)               :: d !< Value.
+
+   select case (c)
+   case ('0':'9')
+      d = iachar(c) - 48_int32
+   case ('A':'F')
+      d = iachar(c) - 55_int32
+   case ('a':'f')
+      d = iachar(c) - 87_int32
+   case default
+      d = -1_int32
+   endselect
+   endfunction hex_digit_value
 
    ! the options popups
 

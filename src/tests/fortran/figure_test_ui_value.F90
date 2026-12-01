@@ -30,10 +30,16 @@ module figure_test_ui_value_state
 !< order), an atlas layout residual unrelated to the widgets (the draw lists are identical). The glyphs at x = 0 are
 !< then `h`, `O`, `~` and `*`: `O` (in `ItemRO`, `DragRO`) stays within the threshold, the others are not shown.
 !<
-!< After the frames compared, a tail runs B alone (Dear ImGui gets no input): Ctrl+click and a move on a slider, a
-!< double click and a move on a drag, where Dear ImGui opens its text input (`TempInputScalar`, P20). B's clicks do
-!< nothing (P20's no-op): the slider is never active, the drag only on the double click's first click, no value
-!< changes.
+!< Then the text input (P20, `TempInputText`, `TempInputScalar`): Ctrl+click on sliders (linear, logarithmic, `S32`,
+!< `S64`, `Double`, a component of `SliderFloat3` and `SliderInt4`, `SliderAngle`, mixed, read-only by flag, where the
+!< text is edited, and by item flag, where it is not, with `NoInput`, where the click is a slider's, a vertical
+!< slider's, which has none, reversed bounds clamped), double clicks on drags (clamped by `AlwaysClamp`, by
+!< `ClampZeroRange` alone, which does not clamp, unbounded `S64`, logarithmic, wrapping, a range's ends, a component of
+!< `DragScalarN`, mixed, reversed bounds, `LiveEditOnInputScalar` on `Speed0`); numbers typed, invalid text, blanks around, Enter,
+!< Escape, a click away, a click on a drag after the field and on one before it (the field's text kept by the
+!< deactivation hook, `InputTextDeactivatedState`, and applied by the field as it is deactivated). With
+!< the text fields, `io.WantTextInput` and, when the item owns it, the edit state (`ImGuiInputTextState`: text,
+!< cursor, selection, undo state) are compared too.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_funloc, c_int, c_int16_t, &
                                         c_int32_t, c_int64_t, c_int8_t, c_loc, c_null_char, c_null_funptr, c_null_ptr, &
                                         c_ptr, c_double
@@ -49,10 +55,12 @@ use figure_cimgui, only : im_vec2, im_vec4, igBegin, igCalcTextSize, igEnd, igGe
                           igDragScalarN, igDragFloatRange2, igDragIntRange2, igIsItemHovered, igIsItemActive,        &
                           igIsItemActivated, igIsItemDeactivated, igIsItemDeactivatedAfterEdit, igIsItemEdited,      &
                           igIsItemFocused, igIsItemVisible, igGetItemRectMin, igGetItemRectMax, igPushItemFlag,      &
-                          igPopItemFlag
+                          igPopItemFlag, igGetItemID
 use figure_cimgui_core, only : igGetActiveID
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoDocking, ImGuiWindowFlags_NoSavedSettings, ImGuiCond_FirstUseEver, &
-                                ImGuiCol_COUNT, ImGuiItemFlags_MixedValue, ImGuiMod_Shift, ImGuiMod_Alt, ImGuiMod_Ctrl
+                                ImGuiCol_COUNT, ImGuiItemFlags_MixedValue, ImGuiMod_Shift, ImGuiMod_Alt, ImGuiMod_Ctrl, &
+                                ImGuiItemFlags_LiveEditOnInputScalar, ImGuiKey_Enter, ImGuiKey_Escape,                &
+                                ImGuiKey_Backspace, ImGuiInputTextFlags_ReadOnly, ImGuiInputTextFlags_CallbackResize
 use figure_cimgui_core_enums, only : ImGuiItemFlags_ReadOnly
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
@@ -60,7 +68,7 @@ use figure_render_imgui, only : render_frame_from_imgui
 use figure_ui_atlas, only : font_config, atlas_init, atlas_add_font, atlas_set_density, atlas_baked, atlas_rect, &
                             atlas_find_glyph
 use figure_ui_context
-use figure_ui_io, only : io_add_mouse_button, io_add_mouse_pos, io_add_key
+use figure_ui_io, only : io_add_mouse_button, io_add_mouse_pos, io_add_key, io_add_char
 use figure_ui_layout, only : ui_same_line
 use figure_ui_render, only : ui_render, ui_set_font
 use figure_ui_scalar, only : UI_SLIDER_FLAGS_LOGARITHMIC, UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT, UI_SLIDER_FLAGS_NO_INPUT, &
@@ -68,6 +76,8 @@ use figure_ui_scalar, only : UI_SLIDER_FLAGS_LOGARITHMIC, UI_SLIDER_FLAGS_NO_ROU
                              UI_SLIDER_FLAGS_READ_ONLY
 use figure_ui_scalar_format, only : UI_DATA_TYPE_S32, UI_DATA_TYPE_S64, UI_DATA_TYPE_FLOAT, UI_DATA_TYPE_DOUBLE
 use figure_ui_style, only : style_default_theme
+use figure_ui_textedit, only : TE_UNDO_STATE_COUNT, TE_UNDO_CHAR_COUNT
+use figure_ui_widgets_text, only : ui_input_text_state_active
 use figure_ui_widgets_value
 use figure_ui_window
 
@@ -176,6 +186,22 @@ interface
    logical(c_bool), value :: down !< C `bool`.
    endsubroutine ImGuiIO_AddKeyEvent
 
+   subroutine ImGuiIO_AddInputCharacter(self, c) bind(C, name='ImGuiIO_AddInputCharacter')
+   !< ImGuiIO::AddInputCharacter, imgui.h.
+   import :: c_int, c_ptr
+   implicit none
+   type(c_ptr),    value :: self !< C `ImGuiIO*`.
+   integer(c_int), value :: c    !< C `unsigned int`.
+   endsubroutine ImGuiIO_AddInputCharacter
+
+   function igGetInputTextState(id) result(res) bind(C, name='igGetInputTextState')
+   !< ImGui::GetInputTextState, imgui_internal.h.
+   import :: c_int, c_ptr
+   implicit none
+   integer(c_int), value :: id  !< C `ImGuiID`.
+   type(c_ptr)           :: res !< C `ImGuiInputTextState*`.
+   endfunction igGetInputTextState
+
    function ImFont_GetFontBaked(self, size, density) result(res) bind(C, name='ImFont_GetFontBaked')
    !< `ImFont::GetFontBaked`.
    import :: c_float, c_ptr
@@ -216,9 +242,10 @@ real(c_float),  parameter :: TOL = 1.0e-3_c_float    !< Texel tolerance of the m
 integer(int32), parameter :: PIX_THRESHOLD = 2_int32 !< A pixel differs when a channel differs by more.
 integer(int32), parameter :: OI_DISPLAY = 8_int32, OI_DT = 24_int32, OI_WANT_TEXT = 202_int32 !< ImGuiIO offsets.
 integer(int32), parameter :: OI_RESIZE_EDGES = 101_int32, OI_MOVE_TITLE = 102_int32, OI_BY_PAGE = 104_int32 !< ...
+integer(int32), parameter :: OI_MACOSX = 92_int32, OI_BLINK = 94_int32, OI_KEEP_ACTIVE = 95_int32 !< ...
 integer(int32), parameter :: IO_SIZE = 3080_int32    !< sizeof(ImGuiIO).
-integer(int32), parameter :: EV_POS = 1_int32, EV_DOWN = 2_int32, EV_UP = 3_int32, EV_KDOWN = 4_int32, EV_KUP = 5_int32 !< &
-                             !< Event kinds: mouse move, button down, up, key down, up.
+integer(int32), parameter :: EV_POS = 1_int32, EV_DOWN = 2_int32, EV_UP = 3_int32, EV_KDOWN = 4_int32, EV_KUP = 5_int32, &
+                             EV_CHAR = 6_int32 !< Event kinds: mouse move, button down, up, key down, up, a character.
 integer(int32), parameter :: KEY_NONE = 0_int32      !< No modifier held in a drag.
 integer(int32), parameter :: FLOG = UI_SLIDER_FLAGS_LOGARITHMIC       !< Logarithmic.
 integer(int32), parameter :: FRO = UI_SLIDER_FLAGS_READ_ONLY          !< Read-only (internal flag).
@@ -286,13 +313,15 @@ integer(int32)             :: nhovered = 0_int32 !< Items hovered.
 integer(int32)             :: nhover_frames = 0_int32 !< Frames with an item hovered.
 integer(int32)             :: nactive_frames = 0_int32 !< Frames with an item active.
 integer(int32)             :: nwidgets = 0_int32 !< Widgets compared.
-! the tail, B alone (Dear ImGui's text input, P20, would open there)
-integer(int32)             :: nf_cmp = 1000000_int32 !< The last frame compared side by side.
-logical                    :: b_only = .false.  !< The frames of the tail: B alone, nothing compared.
-integer(int32)             :: ntail_float = 0_int32 !< Tail frames with `Float` active.
-integer(int32)             :: ntail_drag = 0_int32 !< Tail frames with `Drag` active.
-integer(int32)             :: ntail_changed = 0_int32 !< Tail widgets returning true.
-real(c_float)              :: tail_v(2) = 0.0_c_float !< `Float`'s and `Drag`'s values when the tail starts.
+! the text input (P20)
+integer(int32)             :: ntemp_frames = 0_int32 !< Frames with a widget's text input active.
+integer(int32)             :: ntemp_open = 0_int32 !< Text inputs opened.
+integer(int32)             :: nwant_text = 0_int32 !< Frames wanting text input.
+integer(int32)             :: nstates = 0_int32 !< Edit states compared.
+integer(int32)             :: nsel = 0_int32    !< Edit states with a selection.
+integer(int32)             :: last_temp = 0_int32 !< The text input's widget last frame.
+character(len=1024)        :: opened = ''       !< The widgets whose text input opened, in order.
+integer(int32)             :: last_opened = 0_int32 !< The last one's ID.
 
 contains
    subroutine run()
@@ -314,23 +343,25 @@ contains
       f = f + 1_int32
       if (f > nf) exit
       if (f == 4_int32) call build_script()
-      if (f > nf_cmp .and. .not. b_only) then
-         b_only = .true.
-         tail_v = [bf(1), bf(20)]
-      endif
       call inject(f)
       if (f > 1_int32) then
          call ui_end_frame(ctx)
          call ui_render(ctx, bframe, owners)
-         armed = f - 1_int32 <= nf_cmp
+         armed = .true.
       endif
       if (.not. app%next_frame()) error stop 'figure_test_ui_value: next_frame returned false headless'
       armed = .false.
-      call ui_new_frame(ctx, rd_f32(io_raw, OI_DT), rd_bool(io_raw, OI_WANT_TEXT))
+      call ui_new_frame(ctx, rd_f32(io_raw, OI_DT))
+      if (ctx%want_text_input .neqv. rd_bool(io_raw, OI_WANT_TEXT)) call fail('frame ' // itoa(f) // ': io.WantTextInput')
+      if (ctx%want_text_input) nwant_text = nwant_text + 1_int32
       call script()
-      if (b_only) cycle
       if (ctx%hovered_id /= 0_int32) nhover_frames = nhover_frames + 1_int32
       if (ctx%active_id /= 0_int32) nactive_frames = nactive_frames + 1_int32
+      if (ctx%temp_input_id /= 0_int32) then
+         ntemp_frames = ntemp_frames + 1_int32
+         if (ctx%temp_input_id /= last_temp) ntemp_open = ntemp_open + 1_int32
+      endif
+      last_temp = ctx%temp_input_id
    enddo
    call ui_end_frame(ctx)
    call ui_render(ctx, bframe, owners)
@@ -345,16 +376,18 @@ contains
       nwidgets, ', changed ', nchanged, ', activated ', nactivated, ', deactivated after an edit ', ndeact_edit
    write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_value: items hovered ', nhovered, ', frames hovered ', &
       nhover_frames, ', frames active ', nactive_frames
-   write(output_unit, '(A,I0,A,I0,A,I0,A,L1)') 'figure_test_ui_value: B alone, frames Float active ', ntail_float, &
-      ', Drag active ', ntail_drag, ', changed ', ntail_changed, ', values kept ', &
-      transfer(tail_v(1), 0_int32) == transfer(bf(1), 0_int32) .and. transfer(tail_v(2), 0_int32) == transfer(bf(20), 0_int32)
-   if (ntail_float /= 0_int32) call fail('Ctrl+click activated a slider (P20''s text input is a no-op)')
-   if (ntail_drag /= 1_int32) call fail('a double click activated a drag (P20''s text input is a no-op)')
-   if (ntail_changed /= 0_int32) call fail('a widget changed in the tail')
-   if (transfer(tail_v(1), 0_int32) /= transfer(bf(1), 0_int32)) call fail('Ctrl+click changed a slider')
-   if (transfer(tail_v(2), 0_int32) /= transfer(bf(20), 0_int32)) call fail('a double click and a drag changed a drag')
-   ok = nfail == 0_int32 .and. nframes >= nf_cmp - 2_int32 .and. nchanged >= 100_int32 .and. nactivated >= 60_int32 .and. &
-        ndeact_edit >= 30_int32 .and. nhover_frames >= 100_int32 .and. npix_bad == 0_int64 .and. nglyphv > 0_int64
+   write(output_unit, '(A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_value: text inputs opened ', ntemp_open, &
+      ', frames with one ', ntemp_frames, ', wanting text ', nwant_text, ', edit states compared ', nstates
+   write(output_unit, '(2A)') 'figure_test_ui_value: text inputs of:', trim(opened)
+   write(output_unit, '(A,F7.3,A,I0,A,F7.3,A,I0,A,I0,A,F7.3,A,I0,A,F7.3,A,F7.3,A,F7.3)') 'figure_test_ui_value: typed: Float ', &
+      bf(1), ', Int ', bi(1), ', Clamped ', bf(21), ', DragInt ', bi(20), ', DragS64 ', bl(20), ', ZeroC ', bf(44), &
+      ', RevD ', bi(41), ', RevS ', bf(43), ', Speed0 ', bf(22), ', Drag ', bf(20)
+   ok = nfail == 0_int32 .and. nframes >= nf - 3_int32 .and. nchanged >= 120_int32 .and. nactivated >= 80_int32 .and. &
+        ndeact_edit >= 40_int32 .and. nhover_frames >= 100_int32 .and. npix_bad == 0_int64 .and. nglyphv > 0_int64 .and. &
+        ntemp_open >= 33_int32 .and. ntemp_frames >= 150_int32 .and. nstates >= 150_int32 .and. &
+        bf(1) == 0.75_c_float .and. bi(1) == 15_c_int .and. bf(21) == 0.0_c_float .and. bi(20) == 77_c_int .and. &
+        bl(20) == 123456789012_int64 .and. bf(44) == 0.0_c_float .and. bi(41) == 25_c_int .and. bf(43) == 0.0_c_float .and. &
+        bf(20) == -4.25_c_float
    write(output_unit, '(A,I0)') 'figure_test_ui_value: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
    if (.not. ok) error stop 1
@@ -432,6 +465,9 @@ contains
    ctx%config_windows_resize_from_edges = rd_bool(io_raw, OI_RESIZE_EDGES)
    ctx%config_windows_move_from_title_bar_only = rd_bool(io_raw, OI_MOVE_TITLE)
    ctx%config_scrollbar_scroll_by_page = rd_bool(io_raw, OI_BY_PAGE)
+   ctx%config_input_text_cursor_blink = rd_bool(io_raw, OI_BLINK)
+   ctx%config_input_text_enter_keep_active = rd_bool(io_raw, OI_KEEP_ACTIVE)
+   ctx%config_mac_osx_behaviors = rd_bool(io_raw, OI_MACOSX)
    ! fonts
    dfont = igGetFont()
    call c_f_pointer(dfont, fp)
@@ -836,6 +872,71 @@ contains
    fcur = fcur + 1_int32
    endsubroutine g_cancel
 
+   subroutine g_temp_edit(label, fx, how, text, done)
+   !< The text input of a widget opened (`how`: `C` Ctrl+click, `D` a double click), `text` typed over its text, then
+   !< `done`: Enter (`E`), Escape (`X`), a click away (`A`), or nothing (` `: the caller goes on).
+   character(len=*), intent(in) :: label !< Widget.
+   real(c_float),    intent(in) :: fx    !< Fraction of its width.
+   character(len=1), intent(in) :: how   !< Opened by.
+   character(len=*), intent(in) :: text  !< Text typed.
+   character(len=1), intent(in) :: done  !< Validation.
+
+   call g_aim(label, fx, 0.5_c_float)
+   if (how == 'C') then
+      call add_ev(EV_KDOWN, ImGuiMod_Ctrl, px, py)
+      call g_press(0_int32)
+      call g_release(0_int32)
+      call add_ev(EV_KUP, ImGuiMod_Ctrl, px, py)
+   else
+      call g_press(0_int32)
+      call g_release(0_int32)
+      call add_ev(EV_DOWN, 0_int32, px, py)
+      call add_ev(EV_UP, 0_int32, px, py)
+      lpf = fcur
+   endif
+   fcur = fcur + 2_int32
+   call g_type(text)
+   select case (done)
+   case ('E')
+      call g_key(ImGuiKey_Enter)
+      fcur = fcur + 3_int32
+   case ('X')
+      call g_key(ImGuiKey_Escape)
+      fcur = fcur + 3_int32
+   case ('A')
+      call g_away()
+   endselect
+   endsubroutine g_temp_edit
+
+   subroutine g_type(text)
+   !< ASCII text typed, a character a frame.
+   character(len=*), intent(in) :: text !< Text.
+   integer(int32)               :: i    !< Position.
+
+   do i = 1_int32, len(text, kind=int32)
+      call add_ev(EV_CHAR, iachar(text(i:i), int32), px, py)
+   enddo
+   endsubroutine g_type
+
+   subroutine g_key(key)
+   !< A key pressed and released.
+   integer(int32), intent(in) :: key !< Key.
+
+   call add_ev(EV_KDOWN, key, px, py)
+   call add_ev(EV_KUP, key, px, py)
+   endsubroutine g_key
+
+   subroutine g_away()
+   !< A click on the drags' window background below its last widget (the active field deactivated).
+   real(c_float) :: r(4) !< The last drag's rect.
+
+   r = rect_of('RevS')
+   call g_move(r(1) + 4.0_c_float, r(4) + 12.0_c_float)
+   call g_press(0_int32)
+   call g_release(0_int32)
+   fcur = fcur + 24_int32
+   endsubroutine g_away
+
    subroutine build_script()
    !< The gestures, from the rects recorded on the first frames.
    integer(int32) :: k !< Counter.
@@ -958,33 +1059,57 @@ contains
    call g_drag('DragD3', 0.75_c_float, 0.5_c_float, -3.0_c_float, 0.0_c_float, 7_int32, ImGuiMod_Alt)
    call g_drag('MixedD', 0.5_c_float, 0.5_c_float, 4.0_c_float, 0.0_c_float, 6_int32)
    call g_drag('Zero', 0.5_c_float, 0.5_c_float, 4.0_c_float, 0.0_c_float, 6_int32)
-   call g_move(5.0_c_float, 595.0_c_float)
-   nf_cmp = fcur + 3_int32
-   ! the tail, B alone: Ctrl+click and a move on a slider, a double click and a move on a drag (Dear ImGui's text input,
-   ! P20, opens on both: B's clicks do nothing; the double click's first click activates the drag for its frame)
-   fcur = nf_cmp + 2_int32
-   call g_aim('Float', 0.9_c_float, 0.5_c_float)
-   call add_ev(EV_KDOWN, ImGuiMod_Ctrl, px, py)
-   call g_press(0_int32)
-   call g_move(px - 30.0_c_float, py)
-   call g_move(px - 30.0_c_float, py)
-   call g_release(0_int32)
-   call add_ev(EV_KUP, ImGuiMod_Ctrl, px, py)
-   fcur = fcur + 1_int32
-   call g_aim('Drag', 0.5_c_float, 0.5_c_float)
-   call add_ev(EV_DOWN, 0_int32, px, py)
-   call add_ev(EV_UP, 0_int32, px, py)
-   call add_ev(EV_DOWN, 0_int32, px, py)
-   do k = 1_int32, 5_int32
-      call g_move(px + 6.0_c_float, py)
-   enddo
-   call g_release(0_int32)
+   ! the text input (P20): Ctrl+click on sliders, double clicks on drags; typed, validated, reverted, deactivated
+   call g_temp_edit('Float', 0.9_c_float, 'C', '0.75', 'E')
+   call g_temp_edit('Int', 0.5_c_float, 'C', '15', 'E')
+   call g_temp_edit('Player', 0.3_c_float, 'C', '', ' ')
+   call g_temp_edit('Log##f', 0.4_c_float, 'C', '5e2', 'A')
+   call g_temp_edit('S64', 0.5_c_float, 'C', '-999999', 'X')
+   call g_temp_edit('Double', 0.5_c_float, 'C', 'abc', 'E')
+   call g_temp_edit('LogD', 0.5_c_float, 'C', '  2.5  ', 'E')
+   call g_temp_edit('Float3', 0.45_c_float, 'C', '0.5', 'E')
+   call g_temp_edit('Int4', 0.64_c_float, 'C', '300', 'E')
+   call g_temp_edit('Angle', 0.5_c_float, 'C', '45', 'E')
+   call g_temp_edit('Mixed', 0.5_c_float, 'C', '0.2', 'E')
+   call g_temp_edit('ItemRO', 0.5_c_float, 'C', '7', 'E')
+   call g_temp_edit('Read-only', 0.5_c_float, 'C', '0.9', 'E')
+   call g_temp_edit('NoRound', 0.5_c_float, 'C', '0.123456', 'A')
+   call g_temp_edit('##V1', 0.5_c_float, 'C', '', ' ')
+   call g_temp_edit('RevS', 0.5_c_float, 'C', '7', 'E')
+   call g_temp_edit('RevS', 0.5_c_float, 'C', '-3', 'E')
+   call g_temp_edit('Drag', 0.5_c_float, 'D', '1.5', 'E')
+   call g_temp_edit('Clamped', 0.5_c_float, 'D', '5', 'E')
+   call g_temp_edit('Clamped', 0.5_c_float, 'D', '-3', 'E')
+   call g_temp_edit('DragInt', 0.5_c_float, 'D', '500', 'E')
+   call g_temp_edit('DragS64', 0.5_c_float, 'D', '123456789012', 'E')
+   call g_temp_edit('DragLog', 0.5_c_float, 'C', '1000', 'E')
+   call g_temp_edit('Wrap', 0.5_c_float, 'D', '12', 'E')
+   call g_temp_edit('Range', 0.15_c_float, 'D', '0.9', 'E')
+   call g_temp_edit('IRange', 0.55_c_float, 'D', '70', 'E')
+   call g_temp_edit('Zero', 0.5_c_float, 'D', '3', 'E')
+   call g_temp_edit('DragD3', 0.75_c_float, 'D', '1e-5', 'E')
+   call g_temp_edit('MixedD', 0.5_c_float, 'D', '2', 'E')
+   call g_temp_edit('ZeroC', 0.5_c_float, 'D', '4', 'E')
+   call g_temp_edit('RevD', 0.5_c_float, 'D', '25', 'E')
+   call g_temp_edit('Speed0', 0.5_c_float, 'D', '0.625', ' ')
+   call g_key(ImGuiKey_Backspace)
+   call g_type('1')
+   call g_key(ImGuiKey_Escape)
+   fcur = fcur + 3_int32
+   call g_temp_edit('Drag', 0.5_c_float, 'C', '-4.25', ' ')
+   call g_click('Clamped', 0.5_c_float) ! (a drag after it clicked: the field deactivated, its text applied)
+   call g_temp_edit('DragInt', 0.5_c_float, 'C', '77', ' ')
+   call g_click('Drag', 0.5_c_float) ! (a drag above activated first: the text applied as the field is deactivated)
+   call g_temp_edit('Speed0', 0.5_c_float, 'D', '', ' ')
+   call g_key(ImGuiKey_Backspace)
+   call g_key(ImGuiKey_Enter)
+   fcur = fcur + 3_int32
    call g_move(5.0_c_float, 595.0_c_float)
    nf = fcur + 3_int32
    endsubroutine build_script
 
    subroutine inject(f)
-   !< The events of frame `f`, queued to both sides (to B alone in the tail).
+   !< The events of frame `f`, queued to both sides.
    integer(int32), intent(in) :: f !< Frame.
    integer(int32)             :: e !< Event.
 
@@ -992,14 +1117,17 @@ contains
       if (ev_f(e) /= f) cycle
       select case (ev_k(e))
       case (EV_POS)
-         if (.not. b_only) call ImGuiIO_AddMousePosEvent(io_ptr, ev_x(e), ev_y(e))
+         call ImGuiIO_AddMousePosEvent(io_ptr, ev_x(e), ev_y(e))
          call io_add_mouse_pos(ctx%io, ev_x(e), ev_y(e))
       case (EV_DOWN, EV_UP)
-         if (.not. b_only) call ImGuiIO_AddMouseButtonEvent(io_ptr, int(ev_b(e), c_int), logical(ev_k(e) == EV_DOWN, c_bool))
+         call ImGuiIO_AddMouseButtonEvent(io_ptr, int(ev_b(e), c_int), logical(ev_k(e) == EV_DOWN, c_bool))
          call io_add_mouse_button(ctx%io, ev_b(e), ev_k(e) == EV_DOWN)
       case (EV_KDOWN, EV_KUP)
-         if (.not. b_only) call ImGuiIO_AddKeyEvent(io_ptr, int(ev_b(e), c_int), logical(ev_k(e) == EV_KDOWN, c_bool))
+         call ImGuiIO_AddKeyEvent(io_ptr, int(ev_b(e), c_int), logical(ev_k(e) == EV_KDOWN, c_bool))
          call io_add_key(ctx%io, ev_b(e), ev_k(e) == EV_KDOWN)
+      case (EV_CHAR)
+         call ImGuiIO_AddInputCharacter(io_ptr, int(ev_b(e), c_int))
+         call io_add_char(ctx%io, ev_b(e))
       endselect
    enddo
    endsubroutine inject
@@ -1180,10 +1308,14 @@ contains
    lof = 0.0_c_float
    hif = 50.0_c_float
    cfmt = '%.2f' // c_null_char
+   call igPushItemFlag(ImGuiItemFlags_LiveEditOnInputScalar, .true._c_bool) ! (its text input applied live)
+   call ui_push_item_flag(ctx, int(ImGuiItemFlags_LiveEditOnInputScalar, int32), .true.)
    cg = logical(igDragScalar('Speed0' // c_null_char, int(UI_DATA_TYPE_FLOAT, c_int), c_loc(gf(22)), 0.0_c_float, &
                              c_loc(lof), c_loc(hif), c_loc(cfmt), 0_c_int))
    cb = ui_drag_scalar(ctx, 'Speed0', bf(22), 0.0_c_float, lof, hif, '%.2f')
    call post('Speed0', cg, cb)
+   call igPopItemFlag()
+   call ui_pop_item_flag(ctx)
    cg = logical(igDragFloat('DragRO' // c_null_char, c_loc(gf(23)), 0.1_c_float, 0.0_c_float, 0.0_c_float, &
                             '%.3f' // c_null_char, int(FRO, c_int)))
    cb = ui_drag_float(ctx, 'DragRO', bf(23), 0.1_c_float, flags=FRO)
@@ -1239,24 +1371,31 @@ contains
                             '%.3f' // c_null_char, int(UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE, c_int)))
    cb = ui_drag_float(ctx, 'Zero', bf(41), 0.1_c_float, flags=UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE)
    call post('Zero', cg, cb)
+   cg = logical(igDragFloat('ZeroC' // c_null_char, c_loc(gf(44)), 0.1_c_float, 0.0_c_float, 0.0_c_float, &
+                            '%.3f' // c_null_char, int(FCLAMP, c_int)))
+   cb = ui_drag_float(ctx, 'ZeroC', bf(44), 0.1_c_float, flags=FCLAMP)
+   call post('ZeroC', cg, cb)
+   cg = logical(igDragInt('RevD' // c_null_char, c_loc(gi(41)), 0.5_c_float, 10_c_int, 0_c_int, '%d' // c_null_char, &
+                          int(FCLAMP, c_int)))
+   cb = ui_drag_int(ctx, 'RevD', bi(41), 0.5_c_float, 10_int32, 0_int32, flags=FCLAMP)
+   call post('RevD', cg, cb)
+   cg = logical(igSliderFloat('RevS' // c_null_char, c_loc(gf(43)), 1.0_c_float, 0.0_c_float, '%.3f' // c_null_char, &
+                              int(FCLAMP, c_int)))
+   cb = ui_slider_float(ctx, 'RevS', bf(43), 1.0_c_float, 0.0_c_float, flags=FCLAMP)
+   call post('RevS', cg, cb)
    endsubroutine drags
 
    ! checks after a widget
 
    subroutine post(label, cg, cb)
-   !< After a widget on both sides: its results, every value to the bit, the item's status, its rect recorded.
+   !< After a widget on both sides: its results, every value to the bit, the item's status, its rect recorded, the edit
+   !< state when the item owns it.
    character(len=*), intent(in) :: label !< Label.
    logical,          intent(in) :: cg    !< Dear ImGui's result.
    logical,          intent(in) :: cb    !< B's result.
    type(im_vec2)                :: p     !< A corner.
    logical                      :: s     !< B's status.
 
-   if (b_only) then
-      if (cb) ntail_changed = ntail_changed + 1_int32
-      if (label == 'Float' .and. ui_is_item_active(ctx)) ntail_float = ntail_float + 1_int32
-      if (label == 'Drag' .and. ui_is_item_active(ctx)) ntail_drag = ntail_drag + 1_int32
-      return
-   endif
    nwidgets = nwidgets + 1_int32
    call check_l(label // ' result', cg, cb)
    if (cb) nchanged = nchanged + 1_int32
@@ -1280,7 +1419,14 @@ contains
    p = igGetItemRectMax()
    if (p%x /= ctx%last_item_rect(3) .or. p%y /= ctx%last_item_rect(4)) call fail(label // ' item rect max')
    if (int(igGetActiveID(), int32) /= ctx%active_id) call fail(label // ' active ID')
+   if (int(igGetItemID(), int32) /= ctx%last_item_id) call fail(label // ' item ID')
    call record(label, ctx%last_item_nav_rect)
+   call check_state(label)
+   if (ctx%temp_input_id /= 0_int32 .and. ctx%temp_input_id == ctx%last_item_id .and. ctx%temp_input_id /= last_opened) then
+      opened = trim(opened) // ' ' // label
+      last_opened = ctx%temp_input_id
+   endif
+   if (ctx%temp_input_id == 0_int32) last_opened = 0_int32
    endsubroutine post
 
    subroutine check_values(label)
@@ -1302,6 +1448,136 @@ contains
    if (any(gl /= bl)) bl = gl
    if (any(transfer(gd, 0_int64, NV) /= transfer(bd, 0_int64, NV))) bd = gd
    endsubroutine check_values
+
+   subroutine check_state(label)
+   !< The edit state, when the last item owns it on one side: owned on both, and Dear ImGui's `ImGuiInputTextState`
+   !< and its stb state against B's.
+   character(len=*), intent(in) :: label !< Label.
+   integer(c_int8_t), pointer   :: s(:)  !< Dear ImGui's state's bytes.
+   integer(c_int8_t), pointer   :: t(:)  !< Its stb state's bytes.
+   character(kind=c_char), pointer :: txt(:) !< A text.
+   type(c_ptr)                  :: sp    !< Dear ImGui's state.
+   integer(int32)               :: id, n, i, k, flags !< Item, length, counters, flags.
+   logical                      :: owned !< B's state is the item's.
+
+   id = ctx%last_item_id
+   sp = igGetInputTextState(int(id, c_int))
+   owned = ui_input_text_state_active(ctx, id)
+   if (c_associated(sp) .neqv. owned) then
+      call fail(label // ': edit state owned (Dear, B) ' // ltoa(c_associated(sp)) // ' ' // ltoa(owned))
+      return
+   endif
+   if (.not. owned) return
+   nstates = nstates + 1_int32
+   call c_f_pointer(sp, s, [128])
+   call c_f_pointer(transfer(s(9:16), sp), t, [2628])
+   associate(st => ctx%input_text_state)
+   flags = i32(s, 16)
+   if (flags /= st%flags) call fail(label // ': state flags ' // itoa(flags) // ' ' // itoa(st%flags))
+   n = i32(s, 24)
+   if (n /= st%text_len) call fail(label // ': state text length ' // itoa(n) // ' ' // itoa(st%text_len))
+   if (iand(flags, int(ImGuiInputTextFlags_ReadOnly, int32)) == 0_int32 .and. n == st%text_len .and. n > 0_int32) then
+      call c_f_pointer(transfer(s(49:56), sp), txt, [n])
+      do i = 1_int32, n
+         if (txt(i) /= st%text(i:i)) then
+            call fail(label // ': state text byte ' // itoa(i))
+            exit
+         endif
+      enddo
+   endif
+   n = i32(s, 56) - 1_int32
+   if (n /= st%revert_len) then
+      call fail(label // ': text to revert to, length ' // itoa(n) // ' ' // itoa(st%revert_len))
+   elseif (n > 0_int32) then
+      call c_f_pointer(transfer(s(65:72), sp), txt, [n])
+      do i = 1_int32, n
+         if (txt(i) /= st%revert(i:i)) then
+            call fail(label // ': text to revert to, byte ' // itoa(i))
+            exit
+         endif
+      enddo
+   endif
+   if (iand(flags, int(ImGuiInputTextFlags_CallbackResize, int32)) == 0_int32 .and. i32(s, 88) /= st%buf_capacity) &
+      call fail(label // ': buffer capacity')
+   call cmp_f(label // ': scroll x', s, 92, st%scroll(1))
+   call cmp_f(label // ': cursor blink timer', s, 108, st%cursor_anim)
+   call cmp_b(label // ': edited before', s, 115, st%edited_before)
+   call cmp_b(label // ': edited this frame', s, 116, st%edited_this_frame)
+   call cmp_b(label // ': validated this frame', s, 117, st%validated_this_frame)
+   call cmp_b(label // ': reload wanted', s, 118, st%want_reload_user_buf)
+   if (i32(t, 0) /= st%cursor .or. i32(t, 4) /= st%select_start .or. i32(t, 8) /= st%select_end) &
+      call fail(label // ': cursor, selection (Dear, B) ' // itoa(i32(t, 0)) // ' ' // itoa(i32(t, 4)) // ' ' // &
+                itoa(i32(t, 8)) // ' / ' // itoa(st%cursor) // ' ' // itoa(st%select_start) // ' ' // itoa(st%select_end))
+   if (st%select_start /= st%select_end) nsel = nsel + 1_int32
+   if (int(t(13), int32) /= st%insert_mode) call fail(label // ': insert mode')
+   call cmp_b(label // ': single line', t, 23, st%single_line)
+   associate(u => st%undo)
+   if (i16(t, 32 + 2584) /= u%undo_point .or. i16(t, 32 + 2586) /= u%redo_point .or. &
+       i32(t, 32 + 2588) /= u%undo_char_point .or. i32(t, 32 + 2592) /= u%redo_char_point) then
+      call fail(label // ': undo points')
+   else
+      do k = 0_int32, TE_UNDO_STATE_COUNT - 1_int32
+         if (k >= u%undo_point .and. k < u%redo_point) cycle
+         if (i32(t, 32 + 16 * k) /= u%rec_where(k) .or. i32(t, 36 + 16 * k) /= u%rec_insert(k) .or. &
+             i32(t, 40 + 16 * k) /= u%rec_delete(k) .or. i32(t, 44 + 16 * k) /= u%rec_storage(k)) then
+            call fail(label // ': undo record ' // itoa(k))
+            exit
+         endif
+      enddo
+      do k = 0_int32, TE_UNDO_CHAR_COUNT - 1_int32
+         if (k >= u%undo_char_point .and. k < u%redo_char_point) cycle
+         if (int(t(32 + 1584 + k + 1), int32) /= ichar(u%chars(k + 1:k + 1), int32) - &
+             merge(256_int32, 0_int32, ichar(u%chars(k + 1:k + 1), int32) > 127_int32)) then
+            call fail(label // ': undo byte ' // itoa(k))
+            exit
+         endif
+      enddo
+   endif
+   endassociate
+   endassociate
+   endsubroutine check_state
+
+   subroutine cmp_f(what, b, off, v)
+   !< A float at a byte offset against B's, to the bit.
+   character(len=*),  intent(in) :: what   !< What.
+   integer(c_int8_t), intent(in) :: b(:)   !< Bytes.
+   integer(int32),    intent(in) :: off    !< Offset.
+   real(c_float),     intent(in) :: v      !< B's value.
+   real(c_float)                 :: d      !< Dear ImGui's.
+
+   d = transfer(b(off + 1:off + 4), d)
+   if (transfer(d, 0_int32) /= transfer(v, 0_int32)) call fail(what // ' ' // ftoa(d) // ' ' // ftoa(v))
+   endsubroutine cmp_f
+
+   subroutine cmp_b(what, b, off, v)
+   !< A bool at a byte offset against B's.
+   character(len=*),  intent(in) :: what !< What.
+   integer(c_int8_t), intent(in) :: b(:) !< Bytes.
+   integer(int32),    intent(in) :: off  !< Offset.
+   logical,           intent(in) :: v    !< B's value.
+
+   if ((b(off + 1) /= 0_c_int8_t) .neqv. v) call fail(what)
+   endsubroutine cmp_b
+
+   function i32(b, off) result(v)
+   !< A 32-bit integer at a byte offset.
+   integer(c_int8_t), intent(in) :: b(:) !< Bytes.
+   integer(int32),    intent(in) :: off  !< Offset.
+   integer(int32)                :: v    !< Value.
+
+   v = transfer(b(off + 1:off + 4), v)
+   endfunction i32
+
+   function i16(b, off) result(v)
+   !< A 16-bit integer at a byte offset.
+   integer(c_int8_t), intent(in) :: b(:) !< Bytes.
+   integer(int32),    intent(in) :: off  !< Offset.
+   integer(int32)                :: v    !< Value.
+   integer(c_int16_t)            :: h    !< As read.
+
+   h = transfer(b(off + 1:off + 2), h)
+   v = int(h, int32)
+   endfunction i16
 
    function rect_of(label) result(r)
    !< A recorded rect.
@@ -1355,6 +1631,18 @@ contains
    write(b, '(I0)') i
    s = trim(b)
    endfunction itoa
+
+   pure function ltoa(l) result(s)
+   !< A logical as text.
+   logical, intent(in)           :: l !< Value.
+   character(len=:), allocatable :: s !< Text.
+
+   if (l) then
+      s = 'T'
+   else
+      s = 'F'
+   endif
+   endfunction ltoa
 
    pure function ftoa(x) result(s)
    !< A float as text.

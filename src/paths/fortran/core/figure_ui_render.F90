@@ -33,8 +33,10 @@ module figure_ui_render
 !< one, the command's texture data): a texture replaced in a frame (the atlas grown or repacked) stays to the next
 !< frame, the commands written before sampling it, and `ui_texture_of` reads either back (figure_ui_atlas's
 !< `atlas_texture_from_ref`). A text whose glyphs make the atlas replace its texture while it is drawn gets Dear
-!< ImGui's commands (`RenderText`'s retry: a new command with the new texture). The modal and window-list dims of
-!< `RenderDimmedBackgrounds` need popups and the keyboard's window list (P22, P23): not drawn yet.
+!< ImGui's commands (`RenderText`'s retry: a new command with the new texture). `ui_render` draws the modal's dim of
+!< `RenderDimmedBackgrounds` (P22: behind the top-most visible modal, its command first in the list of the bottom-most
+!< window of the modal's begin stack) and puts the tooltips after the other windows (their display layer); the keyboard's
+!< window list's dim is P23's.
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_int32_t, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_NavCursor,          &
@@ -43,7 +45,10 @@ use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderS
                                 ImDrawFlags_UseVtxOffset, ImDrawFlags_StrokeInside, ImDrawFlags_JoinMiter,           &
                                 ImDrawFlags_RoundAll, ImDrawFlags_RoundMask_, ImDrawFlags_RoundNone,                 &
                                 ImDrawFlags_RoundTopLeft, ImDrawFlags_RoundTopRight, ImDrawFlags_RoundBottomLeft,    &
-                                ImDrawFlags_RoundBottomRight, ImGuiItemFlags_NoNav, ImGuiWindowFlags_ChildWindow
+                                ImDrawFlags_RoundBottomRight, ImGuiItemFlags_NoNav, ImGuiWindowFlags_ChildWindow,    &
+                                ImGuiWindowFlags_Tooltip
+use figure_cimgui_enums, only : ImGuiCol_NavWindowingDimBg, ImGuiCol_NavWindowingHighlight, &
+                                ImGuiWindowFlags_NoBringToFrontOnFocus
 use figure_render, only : render_frame, render_texture
 use figure_ui_atlas, only : atlas_baked, atlas_char_advance, atlas_find_glyph, atlas_bind_refs, atlas_texture_from_ref, &
                             ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES, ATLAS_MAX_TEXTURES
@@ -53,7 +58,8 @@ use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_
                                ui_dl_add_rect, ui_dl_add_rect_filled, ui_dl_add_circle_filled,                      &
                                ui_dl_add_convex_poly_filled, ui_dl_add_polyline, ui_dl_path_line_to,                &
                                ui_dl_path_arc_to, ui_dl_path_arc_to_fast, ui_dl_path_fill_convex, ui_dl_path_stroke, &
-                               ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add
+                               ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add,           &
+                               ui_dl_channels_merge, ui_dl_add_draw_cmd, ui_cmd_buffer
 use figure_ui_font, only : text_add, text_size, TEXT_NO_PIXEL_SNAP
 
 implicit none
@@ -260,6 +266,8 @@ contains
    integer(int32),             intent(out), optional :: owners(:) !< Each list's window (0: background, -1:
                                                                   !< foreground), as many as `frame%nlists`.
    integer(int32)                                    :: i, w, n0  !< Counter, window, lists before.
+   integer(int32)                                    :: layer     !< Display layer.
+   integer(int32)                                    :: top(2)    !< Ctrl+Tab's target and list (P23; 0: none).
 
    call ui_draw_data_begin(frame, ctx%n_windows + 2_int32, [0.0_c_float, 0.0_c_float], ctx%display_size, ctx%fb_scale)
    frame%texture_of => ui_texture_of
@@ -268,11 +276,29 @@ contains
       call ui_draw_data_add(frame, ctx%bg_list)
       if (present(owners) .and. frame%nlists > n0) owners(frame%nlists) = 0_int32
    endif
-   do i = 1_int32, ctx%n_windows
-      w = ctx%order(i)
-      if (.not. ctx%windows(w)%active .or. ctx%windows(w)%hidden) cycle
-      if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_ChildWindow) /= 0_int32) cycle
-      call add_window(ctx, frame, w, owners)
+   call render_dimmed_backgrounds(ctx)
+   top = 0_int32 ! P23: Ctrl+Tab's target and its list drawn over the other windows of their layer
+   if (ctx%nav_windowing_target > 0_int32) then
+      if (iand(ctx%windows(ctx%nav_windowing_target)%flags, ImGuiWindowFlags_NoBringToFrontOnFocus) == 0_int32) &
+         top(1) = root_dock_tree(ctx, ctx%nav_windowing_target)
+      top(2) = ctx%nav_windowing_list_window
+   endif
+   do layer = 0_int32, 1_int32 ! the tooltips' layer after the others (FlattenDrawDataIntoSingleLayer)
+      do i = 1_int32, ctx%n_windows
+         w = ctx%order(i)
+         if (.not. ctx%windows(w)%active .or. ctx%windows(w)%hidden) cycle
+         if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_ChildWindow) /= 0_int32) cycle
+         if (display_layer(ctx, w) /= layer) cycle
+         if (w == top(1) .or. w == top(2)) cycle
+         call add_window(ctx, frame, w, owners)
+      enddo
+      do i = 1_int32, 2_int32
+         w = top(i)
+         if (w == 0_int32) cycle
+         if (.not. ctx%windows(w)%active .or. ctx%windows(w)%hidden) cycle
+         if (display_layer(ctx, w) /= layer) cycle
+         call add_window(ctx, frame, w, owners)
+      enddo
    enddo
    if (ctx%fg_frame == ctx%frame_count) then
       n0 = frame%nlists
@@ -297,6 +323,152 @@ contains
       if (ctx%windows(c)%active .and. .not. ctx%windows(c)%hidden) call add_window(ctx, frame, c, owners)
    enddo
    endsubroutine add_window
+
+   pure function display_layer(ctx, w) result(layer)
+   !< `GetWindowDisplayLayer(window)`: 1 for a tooltip, else 0.
+   type(ui_context), intent(in) :: ctx   !< Context.
+   integer(int32),   intent(in) :: w     !< Window.
+   integer(int32)               :: layer !< Layer.
+
+   layer = 0_int32
+   if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_Tooltip) /= 0_int32) layer = 1_int32
+   endfunction display_layer
+
+   subroutine render_dimmed_backgrounds(ctx)
+   !< `RenderDimmedBackgrounds()`: behind the top-most visible modal (or the bottom-most window of its begin stack) the
+   !< viewport dimmed by `ModalWindowDimBg` at the dim's ratio, a rectangle whose command goes first in that window's
+   !< root's list (`RenderDimmedBackgroundBehindWindow`). The keyboard's window list's dim is P23's.
+   type(ui_context), target, intent(inout) :: ctx    !< Context.
+   integer(int32)                          :: modal  !< Top-most visible modal.
+   integer(int32)                          :: dim_w  !< Window dimmed behind.
+   integer(int32)                          :: i, w   !< Counter, window.
+   integer(c_int32_t)                      :: col    !< Dim colour.
+
+   if (ctx%dim_bg_ratio <= 0.0_c_float .and. ctx%nav_windowing_highlight_alpha <= 0.0_c_float) return
+   modal = ui_get_top_most_and_visible_popup_modal(ctx)
+   if (modal == 0_int32) then ! P23: behind Ctrl+Tab's target (and its list), the target's border
+      if (ctx%nav_windowing_target_anim > 0_int32) then
+         if (ctx%windows(ctx%nav_windowing_target_anim)%active) call render_dimmed_window_list(ctx)
+      endif
+      return
+   endif
+   dim_w = modal ! FindBottomMostVisibleWindowWithinBeginStack(modal)
+   do i = ui_find_window_display_index(ctx, modal), 1_int32, -1_int32
+      w = ctx%order(i)
+      if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_ChildWindow) /= 0_int32) cycle
+      if (.not. ui_is_window_within_begin_stack_of(ctx, w, modal)) exit
+      if (ctx%windows(w)%active .and. .not. ctx%windows(w)%hidden .and. &
+          display_layer(ctx, w) <= display_layer(ctx, modal)) dim_w = w
+   enddo
+   col = color_u32_mul(ctx%windows(modal)%modal_dim_bg_color, ctx%style%alpha * ctx%dim_bg_ratio)
+   if (alpha_of(col) == 0_int32) return
+   associate(l => ctx%windows(ctx%windows(dim_w)%root)%draw_list)
+   if (l%nch > 1_int32) call ui_dl_channels_merge(l)
+   if (l%ch(l%cur)%cmd%n == 0_int32) call ui_dl_add_draw_cmd(l)
+   call ui_dl_push_clip_rect(l, -1.0_c_float, -1.0_c_float, ctx%display_size(1) + 1.0_c_float, &
+                             ctx%display_size(2) + 1.0_c_float, .false.)
+   call ui_dl_add_rect_filled(l, 0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2), col, 0.0_c_float, &
+                              0_c_int)
+   call cmd_last_to_front(l%ch(l%cur)%cmd)
+   call ui_dl_add_draw_cmd(l)
+   call ui_dl_pop_clip_rect(l)
+   endassociate
+   endsubroutine render_dimmed_backgrounds
+
+   subroutine dim_behind(ctx, w, col)
+   !< `RenderDimmedBackgroundBehindWindow(window, col)`: the viewport filled with `col` by a command put first in the
+   !< window's root's list.
+   type(ui_context), target, intent(inout) :: ctx !< Context.
+   integer(int32),           intent(in)    :: w   !< Window.
+   integer(c_int32_t),       intent(in)    :: col !< Colour.
+
+   if (alpha_of(col) == 0_int32) return
+   associate(l => ctx%windows(root_dock_tree(ctx, w))%draw_list)
+   if (l%nch > 1_int32) call ui_dl_channels_merge(l)
+   if (l%ch(l%cur)%cmd%n == 0_int32) call ui_dl_add_draw_cmd(l)
+   call ui_dl_push_clip_rect(l, -1.0_c_float, -1.0_c_float, ctx%display_size(1) + 1.0_c_float, &
+                             ctx%display_size(2) + 1.0_c_float, .false.)
+   call ui_dl_add_rect_filled(l, 0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2), col, 0.0_c_float, &
+                              0_c_int)
+   call cmd_last_to_front(l%ch(l%cur)%cmd)
+   call ui_dl_add_draw_cmd(l)
+   call ui_dl_pop_clip_rect(l)
+   endassociate
+   endsubroutine dim_behind
+
+   subroutine render_dimmed_window_list(ctx)
+   !< `RenderDimmedBackgrounds`' Ctrl+Tab part (P23): the viewport dimmed behind the target by `NavWindowingDimBg` at
+   !< the dim's ratio, the target's border in `NavWindowingHighlight` at the highlight's alpha (a font size outside it,
+   !< inside when it fills the viewport).
+   type(ui_context), target, intent(inout) :: ctx  !< Context.
+   integer(int32)                          :: w    !< The target.
+   real(c_float)                           :: bb(4) !< Its border.
+   real(c_float)                           :: d    !< Distance.
+
+   w = ctx%nav_windowing_target_anim
+   call dim_behind(ctx, w, ui_color_u32(ctx, ImGuiCol_NavWindowingDimBg, ctx%dim_bg_ratio))
+   d = ctx%font_size
+   bb = ui_window_rect(ctx%windows(w))
+   bb = [bb(1) - d, bb(2) - d, bb(3) + d, bb(4) + d]
+   if (bb(3) - bb(1) >= ctx%display_size(1) .and. bb(4) - bb(2) >= ctx%display_size(2)) &
+      bb = [bb(1) + (d + 1.0_c_float), bb(2) + (d + 1.0_c_float), bb(3) - (d + 1.0_c_float), bb(4) - (d + 1.0_c_float)]
+   associate(l => ctx%windows(w)%draw_list)
+   if (l%nch > 1_int32) call ui_dl_channels_merge(l)
+   if (l%ch(l%cur)%cmd%n == 0_int32) call ui_dl_add_draw_cmd(l)
+   call ui_dl_push_clip_rect(l, 0.0_c_float, 0.0_c_float, ctx%display_size(1), ctx%display_size(2), .false.)
+   call ui_dl_add_rect(l, bb(1), bb(2), bb(3), bb(4), &
+                       ui_color_u32(ctx, ImGuiCol_NavWindowingHighlight, ctx%nav_windowing_highlight_alpha), &
+                       ctx%windows(w)%window_rounding, 3.0_c_float, 0_c_int)
+   call ui_dl_pop_clip_rect(l)
+   endassociate
+   endsubroutine render_dimmed_window_list
+
+   pure subroutine cmd_last_to_front(c)
+   !< `CmdBuffer.pop_back()` then `CmdBuffer.push_front()` of that command.
+   type(ui_cmd_buffer), intent(inout) :: c   !< Commands.
+   real(c_float)                      :: clip(4) !< The last command's fields.
+   type(c_ptr)                        :: td
+   integer(c_long_long)               :: ti
+   integer(int32)                     :: vo, io, ec
+   integer(int32)                     :: k   !< Counter.
+
+   if (c%n < 2_int32) return
+   clip = c%clip(:, c%n)
+   td = c%tex_data(c%n)
+   ti = c%tex_id(c%n)
+   vo = c%vtx_offset(c%n)
+   io = c%idx_offset(c%n)
+   ec = c%count(c%n)
+   do k = c%n, 2_int32, -1_int32
+      c%clip(:, k) = c%clip(:, k - 1_int32)
+      c%tex_data(k) = c%tex_data(k - 1_int32)
+      c%tex_id(k) = c%tex_id(k - 1_int32)
+      c%vtx_offset(k) = c%vtx_offset(k - 1_int32)
+      c%idx_offset(k) = c%idx_offset(k - 1_int32)
+      c%count(k) = c%count(k - 1_int32)
+   enddo
+   c%clip(:, 1) = clip
+   c%tex_data(1) = td
+   c%tex_id(1) = ti
+   c%vtx_offset(1) = vo
+   c%idx_offset(1) = io
+   c%count(1) = ec
+   endsubroutine cmd_last_to_front
+
+   pure function color_u32_mul(col, alpha_mul) result(r)
+   !< `GetColorU32(ImU32 col, alpha_mul)` with the style's alpha folded in `alpha_mul`: the alpha byte scaled
+   !< (truncated) unless the factor is 1 or more.
+   integer(c_int32_t), intent(in) :: col       !< Colour.
+   real(c_float),      intent(in) :: alpha_mul !< Alpha factor (style alpha times the caller's).
+   integer(c_int32_t)             :: r         !< Colour.
+   integer(int64)                 :: a         !< Alpha byte.
+
+   r = col
+   if (alpha_mul >= 1.0_c_float) return
+   a = iand(ishft(iand(int(col, int64), 4294967295_int64), -24), 255_int64)
+   a = int(real(a, c_float) * alpha_mul, int64)
+   r = pack_u32(ior(iand(int(col, int64), 16777215_int64), ishft(a, 24_int32)))
+   endfunction color_u32_mul
 
    function ui_texture_of(tex_data, tex_id, tex) result(found)
    !< The pixels of a command's texture (figure_render's `texture_lookup`): one of the core's atlas' textures, referenced
@@ -914,6 +1086,7 @@ contains
    if (.not. ctx%nav_cursor_visible .and. iand(fl, UI_NAV_CURSOR_ALWAYS_DRAW) == 0_int32) return
    if (id == ctx%last_item_id .and. iand(ctx%last_item_flags, ImGuiItemFlags_NoNav) /= 0_int32) return
    w = ctx%current_window
+   if (ctx%windows(w)%nav_hide_highlight_one_frame) return ! P23
    lw = ctx%windows(w)%dl_window
    r = -1.0_c_float
    if (present(rounding)) r = rounding
