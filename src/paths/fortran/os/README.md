@@ -34,6 +34,13 @@ through hooks registered at the first process or task (`fig_set_process_hooks`: 
 `fig_set_task_hooks`: the capture's wait, `fig_task_on_worker`, and `fig_task_refuse` at the native drawing entry
 points); on the current path they stay NULL.
 
+Every procedure of these modules is `recursive`, the browser's too: they run on several threads at once (the
+workers, the readers, SDL's dialog callbacks, any thread for the file operations), and ifx keeps a non-recursive
+procedure's locals (a local pointer as well) in static memory, shared by the threads: two workers' reports then
+locked one task's mutex and unlocked the other's, and a worker ended holding a lock (figure_test_tasks hung on ifx;
+`figure_test_os_paths`' stress check, 16 tasks of 2000 reports each read back, catches it at once). A task's
+procedure pointer is kept in its record for the same reason.
+
 The protocol's text (arguments, environment entries, the PATH search, the folder walk's paths) is StringiFor's
 `type(string)` (§6); nothing here runs per frame.
 

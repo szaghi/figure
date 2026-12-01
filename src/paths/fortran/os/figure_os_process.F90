@@ -88,7 +88,7 @@ type(sdl_atomic_int),    target, save :: reg_state          !< 0 none, 1 being m
 
 contains
    ! ---- the registry -------------------------------------------------------------------------------------------------
-   function registry_ready() result(ok)
+   recursive function registry_ready() result(ok)
    !< Make the registry's mutex, register the native hooks and the exit handler, once (the first caller makes them).
    logical        :: ok  !< The registry exists.
    integer(c_int) :: old !< An atomic's previous value.
@@ -114,7 +114,7 @@ contains
    ok = SDL_GetAtomicInt(reg_state) == 2_c_int
    endfunction registry_ready
 
-   function slot_of(id) result(k)
+   recursive function slot_of(id) result(k)
    !< The entry of handle `id` (0 if none). Called with the registry's mutex held.
    integer(c_int), intent(in) :: id !< Handle.
    integer(c_int)             :: k  !< Entry.
@@ -125,7 +125,7 @@ contains
    k = 0_c_int
    endfunction slot_of
 
-   function lock_find(id) result(q)
+   recursive function lock_find(id) result(q)
    !< The process of handle `id`, with the registry's mutex held on return when found (unlock_registry after use);
    !< null, and nothing held, if none.
    integer(c_int), intent(in)  :: id !< Handle.
@@ -143,13 +143,13 @@ contains
    endif
    endfunction lock_find
 
-   subroutine unlock_registry()
+   recursive subroutine unlock_registry()
    !< Release the registry's mutex.
 
    call SDL_UnlockMutex(reg_m)
    endsubroutine unlock_registry
 
-   subroutine registry_add(q, id)
+   recursive subroutine registry_add(q, id)
    !< Register a process; its handle. Called with the registry ready.
    type(process_rec), pointer, intent(in)  :: q        !< Process.
    integer(c_int),             intent(out) :: id       !< Its handle.
@@ -174,7 +174,7 @@ contains
    endsubroutine registry_add
 
    ! ---- a process's state --------------------------------------------------------------------------------------------
-   subroutine check_exit(q)
+   recursive subroutine check_exit(q)
    !< The child's end, without blocking (captured: reaps it). Called with q%m held.
    type(process_rec), intent(inout) :: q    !< Process.
    integer(c_int)                   :: code !< Exit code.
@@ -236,7 +236,7 @@ contains
 #endif
    endsubroutine check_exit
 
-   function zombie(pid) result(yes)
+   recursive function zombie(pid) result(yes)
    !< A process that has ended but not been reaped (Linux: state Z in /proc/pid/stat); false where /proc is absent.
    integer(c_long_long), intent(in)   :: pid  !< Process.
    logical                            :: yes  !< A zombie.
@@ -260,7 +260,7 @@ contains
       yes = buf(close_at + 1) == ' ' .and. buf(close_at + 2) == 'Z'
    endfunction zombie
 
-   subroutine append(q, bytes, n)
+   recursive subroutine append(q, bytes, n)
    !< Append `n` bytes to the captured output (growing it by doubling). Called with q%m held.
    type(process_rec),      intent(inout) :: q        !< Process.
    character(kind=c_char), intent(in)    :: bytes(*) !< Bytes.
@@ -356,7 +356,7 @@ contains
    endfunction reader_main
 
    ! ---- ending captured children -------------------------------------------------------------------------------------
-   subroutine finish_captured(q)
+   recursive subroutine finish_captured(q)
    !< Kill a captured child and wait for its end (100 ms after a polite request, then by force); join the reader;
    !< release SDL's process. For release, shutdown and exit.
    type(process_rec), intent(inout) :: q    !< Process.
@@ -402,7 +402,7 @@ contains
    call SDL_UnlockMutex(q%m)
    endsubroutine finish_captured
 
-   subroutine release_all_captured()
+   recursive subroutine release_all_captured()
    !< Finish every captured process (they stay registered, ended).
    type(process_slot), allocatable :: all(:) !< The captured ones.
    integer(c_int)                  :: k      !< Entry.
@@ -425,7 +425,7 @@ contains
    endsubroutine release_all_captured
 
    ! ---- the native hooks (fig_set_process_hooks) and the exit handler ------------------------------------------------
-   function processes_busy(output) result(n) bind(C, name='figure_os_process_processes_busy')
+   recursive function processes_busy(output) result(n) bind(C, name='figure_os_process_processes_busy')
    !< Processes still at work: one that has not exited, a captured one whose output has not ended (the reader has not
    !< read it all), and with output /= 0 a captured one whose output the program has not taken. The capture's "wait"
    !< holds its frames until there are none.
@@ -451,21 +451,21 @@ contains
    call SDL_UnlockMutex(reg_m)
    endfunction processes_busy
 
-   subroutine processes_shutdown() bind(C, name='figure_os_process_processes_shutdown')
+   recursive subroutine processes_shutdown() bind(C, name='figure_os_process_processes_shutdown')
    !< fig_shutdown: the captured children end with the program (before SDL_Quit).
 
    call release_all_captured()
    endsubroutine processes_shutdown
 
-   subroutine processes_at_exit() bind(C, name='figure_os_process_processes_at_exit')
+   recursive subroutine processes_at_exit() bind(C, name='figure_os_process_processes_at_exit')
    !< The program's exit: the captured children still running are killed.
 
    call release_all_captured()
    endsubroutine processes_at_exit
 
    ! ---- the seam -----------------------------------------------------------------------------------------------------
-   function os_process_start(id, args, arg_lens, nargs, cwd, cwd_len, env, env_lens, nenv, merge_stderr, detached, &
-                             log, log_len) result(status)
+   recursive function os_process_start(id, args, arg_lens, nargs, cwd, cwd_len, env, env_lens, nenv, merge_stderr,    &
+                                       detached, log, log_len) result(status)
    !< Start a process: captured (output piped, a reader thread drains it) or detached (output to `log`).
    integer(c_int),         intent(out) :: id           !< Its handle.
    character(kind=c_char), intent(in)  :: args(*)      !< The arguments, packed (program first).
@@ -552,7 +552,7 @@ contains
    status = FIG_OK
    endfunction os_process_start
 
-   function start_sdl(q, a, dir, e, merge, logf) result(status)
+   recursive function start_sdl(q, a, dir, e, merge, logf) result(status)
    !< Start the process with SDL3: captured (its reader thread started), or (Windows) detached in SDL's background
    !< mode with the output redirected to the log file.
    type(process_rec), pointer, intent(in) :: q        !< Process.
@@ -705,7 +705,7 @@ contains
    endfunction start_sdl
 
 #ifdef _WIN32
-   function io_close(userdata) result(ok) bind(C, name='figure_os_process_io_close')
+   recursive function io_close(userdata) result(ok) bind(C, name='figure_os_process_io_close')
    !< Windows: the log stream's close (the handle is closed by start_sdl).
    type(c_ptr), value :: userdata !< Unused.
    logical(c_bool)    :: ok       !< Success.
@@ -713,7 +713,7 @@ contains
    ok = .true._c_bool
    endfunction io_close
 #else
-   function start_detached_posix(a, cwd, e, merge, logf, pid) result(status)
+   recursive function start_detached_posix(a, cwd, e, merge, logf, pid) result(status)
    !< Detached, POSIX: fork; the child calls setsid and forks again; the grandchild redirects its output to the log
    !< file, changes directory and execs; the child writes the grandchild's pid to a pipe and ends at once. An exec that
    !< fails is reported through a close-on-exec pipe. Everything the children use is made before the fork: between
@@ -881,7 +881,7 @@ contains
    pid = g
    status = FIG_OK
    contains
-      subroutine close_all(pid_pipe_made, err_pipe_made)
+      recursive subroutine close_all(pid_pipe_made, err_pipe_made)
       !< Close what was opened before a failure (the pipes made so far), free the environment.
       logical, intent(in) :: pid_pipe_made !< pid_pipe is open.
       logical, intent(in) :: err_pipe_made !< err_pipe is open.
@@ -901,7 +901,7 @@ contains
       endsubroutine close_all
    endfunction start_detached_posix
 
-   function find_executable(name, path_env) result(exe)
+   recursive function find_executable(name, path_env) result(exe)
    !< The executable for argv(1), searched in PATH as execvp would, before the fork (execve is async-signal-safe,
    !< execvp is not): a name holding '/' is itself; '' when not found.
    type(string), intent(in)      :: name     !< Program.
@@ -932,7 +932,7 @@ contains
    endfunction find_executable
 #endif
 
-   function os_process_pending(id, length, running) result(status)
+   recursive function os_process_pending(id, length, running) result(status)
    !< Bytes ready to take (complete lines; all of them once it ended) and whether it runs.
    integer(c_int),       value       :: id      !< Handle.
    integer(c_long_long), intent(out) :: length  !< Bytes ready [bytes].
@@ -996,7 +996,7 @@ contains
    call unlock_registry()
    endfunction os_process_pending
 
-   function os_process_take(id, buf, length, got) result(status)
+   recursive function os_process_take(id, buf, length, got) result(status)
    !< Copy out up to `length` bytes of output (as given by os_process_pending).
    integer(c_int),         value       :: id     !< Handle.
    character(kind=c_char), intent(out) :: buf(*) !< Buffer.
@@ -1048,7 +1048,7 @@ contains
    call unlock_registry()
    endfunction os_process_take
 
-   function os_process_info(id, running, exited, code, killed, pid, detached) result(status)
+   recursive function os_process_info(id, running, exited, code, killed, pid, detached) result(status)
    !< The state of a process.
    integer(c_int),       value       :: id       !< Handle.
    integer(c_int),       intent(out) :: running  !< 1 while running (captured: until its output is all read).
@@ -1088,7 +1088,7 @@ contains
    status = FIG_OK
    endfunction os_process_info
 
-   function os_process_kill(id, force) result(status)
+   recursive function os_process_kill(id, force) result(status)
    !< Ask a process to end (force: at once); an ended one: nothing to do.
    integer(c_int), value      :: id     !< Handle.
    integer(c_int), value      :: force  !< 1: SIGKILL / TerminateProcess.
@@ -1135,7 +1135,7 @@ contains
    call unlock_registry()
    endfunction os_process_kill
 
-   subroutine os_process_release(id)
+   recursive subroutine os_process_release(id)
    !< Forget a process: a captured one is killed (and reaped) if still running; a detached one goes on.
    integer(c_int), value      :: id !< Handle.
    type(process_rec), pointer :: q  !< Process.
@@ -1171,7 +1171,7 @@ contains
    endsubroutine os_process_release
 
    ! ---- helpers ------------------------------------------------------------------------------------------------------
-   subroutine unpack(buf, lens, count, v)
+   recursive subroutine unpack(buf, lens, count, v)
    !< Strings packed by `figure_process`: one buffer and the length of each.
    character(kind=c_char),    intent(in)  :: buf(*)  !< Packed.
    integer(c_int),            intent(in)  :: lens(*) !< Lengths [bytes].
@@ -1188,7 +1188,7 @@ contains
    enddo
    endsubroutine unpack
 
-   function bytes_text(b, n) result(t)
+   recursive function bytes_text(b, n) result(t)
    !< The first `n` bytes of `b` as text (none for a negative `n`).
    character(kind=c_char), intent(in) :: b(*) !< Bytes.
    integer(c_int),         intent(in) :: n    !< Their count.
@@ -1201,7 +1201,7 @@ contains
    enddo
    endfunction bytes_text
 
-   pure function int_text(n) result(t)
+   pure recursive function int_text(n) result(t)
    !< The decimal digits of a non-negative `n` (no Fortran I/O: any thread).
    integer(c_long_long), intent(in) :: n !< Number.
    character(len=:), allocatable    :: t !< Its digits.
@@ -1220,7 +1220,7 @@ contains
    t = d(k:)
    endfunction int_text
 
-   subroutine to_c_text(s, t)
+   recursive subroutine to_c_text(s, t)
    !< `s` as a NUL-terminated array of bytes.
    character(len=*), intent(in)    :: s !< Text.
    type(c_text),     intent(inout) :: t !< Its C string.

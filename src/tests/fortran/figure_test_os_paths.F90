@@ -35,7 +35,8 @@ type :: job_t
    !< A task's job and what its worker saw.
    logical                 :: native = .false.    !< Run by the C++ (fig_task_*), else by the Fortran path.
    integer(c_int)          :: id = 0_c_int        !< The task's handle (written by start before the thread runs).
-   integer(c_int)          :: mode = 0_c_int      !< 1 reports and failures, 2 wait for the cancel, 3 refusals.
+   integer(c_int)          :: mode = 0_c_int      !< 1 reports and failures, 2 wait for the cancel, 3 refusals, 4 a
+                                                  !< stress: 2000 reports, each read back.
    integer(c_int)          :: on_worker = -1_c_int !< Native's fig_task_on_worker seen from the worker.
    integer(c_int)          :: busy = -1_c_int     !< Native's fig_tasks_busy seen from the worker.
    integer(c_int)          :: nested = -1_c_int   !< Status of a task started from the task.
@@ -91,6 +92,15 @@ contains
          call nap()
       enddo
       s = report(j, 0.5_c_double, 'stopping', 0_c_int)
+   case (4_c_int) ! stress: many reports, each read back, while other tasks and the main thread do the same
+      do i = 1_int64, 2000_int64
+         if (mod(i, 2_int64) == 0_int64) then
+            s = report(j, real(i, c_double) / 2000.0_c_double, 'even', 0_c_int)
+         else
+            s = report(j, real(i, c_double) / 2000.0_c_double, '', 1_c_int)
+         endif
+         if (cancelled(j)) exit
+      enddo
    case (3_c_int) ! a failure, then the refusals: the seam's (figure_base's) and native's (app%next_frame's)
       if (j%native) then
          s = fig_task_fail(j%id, 'before', 6_c_int)
@@ -104,7 +114,7 @@ contains
    endselect
    endsubroutine job_main
 
-   function job_entry() result(f)
+   recursive function job_entry() result(f)
    !< The worker's entry, as a C function pointer.
    use, intrinsic :: iso_c_binding, only : c_funloc, c_funptr
    type(c_funptr) :: f !< job_main.
@@ -112,7 +122,7 @@ contains
    f = c_funloc(job_main)
    endfunction job_entry
 
-   function report(j, fraction, msg, keep) result(s)
+   recursive function report(j, fraction, msg, keep) result(s)
    !< A report through the job's implementation; the progress and message read back right after it are recorded.
    type(job_t),      intent(inout) :: j     !< Job.
    real(c_double),   intent(in) :: fraction !< Done.
@@ -137,7 +147,7 @@ contains
    endif
    endfunction report
 
-   function cancelled(j) result(yes)
+   recursive function cancelled(j) result(yes)
    !< The job's task was asked to stop.
    type(job_t), intent(in) :: j   !< Job.
    logical                 :: yes !< Asked.
@@ -149,7 +159,7 @@ contains
    endif
    endfunction cancelled
 
-   subroutine nap()
+   recursive subroutine nap()
    !< About 5 ms (by the clock: Fortran has no sleep).
    integer(int64) :: t0, t, rate !< Clock.
 
@@ -200,7 +210,7 @@ interface
 endinterface
 character(len=512) :: self_path        !< This program.
 character(len=64)  :: mode             !< Child mode.
-logical            :: test_passed(8)   !< Per-check outcome.
+logical            :: test_passed(9)   !< Per-check outcome.
 
 call get_command_argument(0, self_path)
 call get_command_argument(1, mode)
@@ -222,6 +232,7 @@ call files(test_passed(5))
 call times(test_passed(6))
 call times_in_zones(test_passed(7))
 call tree_with_link(test_passed(8))
+call tasks_stress(test_passed(9))
 
 write(output_unit, '(A,*(L2))') 'figure_test_os_paths checks:', test_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
@@ -229,7 +240,7 @@ if (.not. all(test_passed)) error stop 1
 
 contains
    ! ---- the child ----------------------------------------------------------------------------------------------------
-   subroutine child()
+   recursive subroutine child()
    !< What this program does when started with `--child MODE [ARG]`.
    character(len=256) :: arg   !< Argument of the mode.
    character(len=256) :: value !< An environment variable.
@@ -268,7 +279,7 @@ contains
    flush(output_unit)
    endsubroutine child
 
-   subroutine pause(seconds)
+   recursive subroutine pause(seconds)
    !< Wait `seconds` (by the clock: Fortran has no sleep).
    real(real64), intent(in) :: seconds     !< Time [s].
    integer(int64)           :: t0, t, rate !< Clock.
@@ -280,7 +291,7 @@ contains
    enddo
    endsubroutine pause
 
-   function last_error() result(msg)
+   recursive function last_error() result(msg)
    !< The native layer's last error (this thread's).
    character(len=:), allocatable   :: msg  !< Message.
    type(c_ptr)                     :: p    !< Its bytes.
@@ -297,7 +308,7 @@ contains
    enddo
    endfunction last_error
 
-   subroutine pack(s, packed, lens)
+   recursive subroutine pack(s, packed, lens)
    !< Strings packed as figure_process packs them: one buffer and the length of each.
    character(len=*),              intent(in)  :: s(:)    !< Strings (trimmed).
    character(len=:), allocatable, intent(out) :: packed  !< Packed.
@@ -315,7 +326,7 @@ contains
    endsubroutine pack
 
    ! ---- a process run by one implementation --------------------------------------------------------------------------
-   subroutine run(native, args, env, cwd, merged, log, kill_after, out, status, msg, info)
+   recursive subroutine run(native, args, env, cwd, merged, log, kill_after, out, status, msg, info)
    !< Start a process with the C++ (native) or the Fortran path, poll it to its end (killing it after `kill_after`
    !< bytes, when positive), and give every byte taken, the start's status and message, and its final state.
    logical,                       intent(in)  :: native     !< The C++, else the Fortran path.
@@ -405,7 +416,7 @@ contains
            merge(1_c_long_long, 0_c_long_long, pid > 0_c_long_long), torn]
    endsubroutine run
 
-   pure function merge_int(b) result(i)
+   pure recursive function merge_int(b) result(i)
    !< 1 for true.
    logical, intent(in) :: b !< Flag.
    integer(c_int)      :: i !< 1 or 0.
@@ -413,7 +424,7 @@ contains
    i = merge(1_c_int, 0_c_int, b)
    endfunction merge_int
 
-   subroutine same_run(name, args, env, cwd, merged, log, kill_after, ok)
+   recursive subroutine same_run(name, args, env, cwd, merged, log, kill_after, ok)
    !< One case on both implementations: every byte, the status, the message and the state equal.
    character(len=*), intent(in)    :: name       !< The case.
    character(len=*), intent(in)    :: args(:)    !< Program and arguments.
@@ -448,7 +459,7 @@ contains
    endsubroutine same_run
 
    ! ---- the checks ---------------------------------------------------------------------------------------------------
-   subroutine public_api_is_fortran(ok)
+   recursive subroutine public_api_is_fortran(ok)
    !< process_object and task_object run on the Fortran path: the C++ registries stay empty (fig_process_info and
    !< fig_task_state know no handle), and native's frame-loop queries count the Fortran ones through the hooks.
    logical, intent(out)          :: ok       !< Outcome.
@@ -492,7 +503,7 @@ contains
                                                    busy_t, cpp_t
    endsubroutine public_api_is_fortran
 
-   subroutine sleeper(h, data)
+   recursive subroutine sleeper(h, data)
    !< A task waiting for its cancel.
    type(task_handle_object), intent(inout) :: h    !< Handle.
    class(*),                 intent(inout) :: data !< Data (not used).
@@ -508,7 +519,7 @@ contains
    endselect
    endsubroutine sleeper
 
-   subroutine processes(ok)
+   recursive subroutine processes(ok)
    !< The same processes on both paths: output bytes (lines, a last one without newline, 2 MiB, standard error
    !< merged or not), exit codes, the environment, the working folder, a kill, a program not found, detached ones
    !< (their logs followed) and a detached program not found.
@@ -540,7 +551,7 @@ contains
    k = os_remove('figure_test_os_paths.log', 24_c_int, 0_c_int) ! the detached children's log
    endsubroutine processes
 
-   subroutine processes_refused(ok)
+   recursive subroutine processes_refused(ok)
    !< The arguments refused, the same status and message on both paths; a handle never started.
    logical, intent(out)  :: ok      !< Outcome.
    character(len=0)      :: none(0) !< No entries.
@@ -597,7 +608,7 @@ contains
    if (.not. ok) write(error_unit, '(A)') 'processes refused: the paths differ'
    endsubroutine processes_refused
 
-   subroutine run_job(native, j_mode, j, st, msg, fraction, task_status, finish, finish_msg)
+   recursive subroutine run_job(native, j_mode, j, st, msg, fraction, task_status, finish, finish_msg)
    !< A task through one implementation: its final state and its finish.
    logical,                       intent(in)  :: native      !< The C++, else the Fortran path.
    integer(c_int),                intent(in)  :: j_mode      !< The job's mode.
@@ -657,7 +668,7 @@ contains
    endif
    endsubroutine run_job
 
-   function job_entry_c() result(f)
+   recursive function job_entry_c() result(f)
    !< The worker's entry.
    use, intrinsic :: iso_c_binding, only : c_funloc, c_funptr
    type(c_funptr) :: f !< job_main.
@@ -665,7 +676,7 @@ contains
    f = c_funloc(job_main)
    endfunction job_entry_c
 
-   subroutine tasks(ok)
+   recursive subroutine tasks(ok)
    !< The same tasks on both paths: reports (clamped, NaN, kept messages), failures (the first kept), a task started
    !< from a task, the cancel, the refusals (the seam's and native's) over a failure; native's on_worker and busy seen
    !< from the worker; and a handle never started.
@@ -709,7 +720,65 @@ contains
    ok = ok .and. mc == mf .and. fig_task_finish(777_c_int) == os_task_finish(777_c_int)
    endsubroutine tasks
 
-   subroutine file_case(name, sc, sf, mc, mf, exact, ok)
+   recursive subroutine tasks_stress(ok)
+   !< 16 tasks at once on each implementation, each making 2000 reports and reading each back, while the main thread
+   !< reads every task's state in a loop: no lock left held (a procedure's locals shared between threads, as ifx
+   !< places a non-recursive procedure's, would leave one: the program hangs), every task ends with its last progress
+   !< and message, the same on both paths.
+   logical, intent(out)          :: ok      !< Outcome.
+   integer(c_int), parameter     :: N = 16  !< Tasks.
+   type(job_t), target           :: jobs(N) !< Jobs.
+   integer(c_int)                :: st, d, l, ts, k, side, alive !< Statuses, task, path, tasks running.
+   real(c_double)                :: f(N, 2) !< Each task's last progress, per path.
+   character(kind=c_char, len=8) :: buf     !< A message.
+   character(len=8)              :: m(N, 2) !< Each task's last message, per path.
+   integer                       :: i       !< Poll.
+
+   ok = .true.
+   f = -1.0_c_double
+   m = ''
+   do side = 1_c_int, 2_c_int
+      do k = 1_c_int, N
+         jobs(k)%native = side == 1_c_int
+         jobs(k)%mode = 4_c_int
+         jobs(k)%reports = 0_c_int
+         if (side == 1_c_int) then
+            st = fig_task_start(job_entry_c(), c_loc(jobs(k)), jobs(k)%id)
+         else
+            st = os_task_start(job_entry_c(), c_loc(jobs(k)), jobs(k)%id)
+         endif
+         ok = ok .and. st == FIG_OK
+      enddo
+      do i = 1, 2000000
+         alive = 0_c_int
+         do k = 1_c_int, N
+            if (side == 1_c_int) then
+               st = fig_task_state(jobs(k)%id, d, f(k, side), buf, len(buf, c_int), l, ts)
+            else
+               st = os_task_state(jobs(k)%id, d, f(k, side), buf, len(buf, c_int), l, ts)
+            endif
+            m(k, side) = buf(1:min(l, len(buf, c_int)))
+            if (d == 0_c_int) alive = alive + 1_c_int
+         enddo
+         if (alive == 0_c_int) exit
+      enddo
+      do k = 1_c_int, N
+         if (side == 1_c_int) then
+            st = fig_task_finish(jobs(k)%id)
+            call fig_task_release(jobs(k)%id)
+         else
+            st = os_task_finish(jobs(k)%id)
+            call os_task_release(jobs(k)%id)
+         endif
+         ok = ok .and. st == FIG_OK
+      enddo
+   enddo
+   ok = ok .and. all(f(:, 1) == 1.0_c_double) .and. all(f(:, 2) == f(:, 1)) .and. all(m(:, 1) == 'even') .and.        &
+        all(m(:, 2) == m(:, 1))
+   if (.not. ok) write(error_unit, '(A)') 'tasks stress: the paths differ, or a task did not end as it should'
+   endsubroutine tasks_stress
+
+   recursive subroutine file_case(name, sc, sf, mc, mf, exact, ok)
    !< One file operation's statuses (and, `exact`, messages) on both paths.
    character(len=*), intent(in)    :: name   !< The case.
    integer(c_int),   intent(in)    :: sc, sf !< Statuses: C++, Fortran.
@@ -728,7 +797,7 @@ contains
    ok = ok .and. same
    endsubroutine file_case
 
-   subroutine both(op, path, flag, sc, sf, mc, mf)
+   recursive subroutine both(op, path, flag, sc, sf, mc, mf)
    !< A file operation (1 make folder, 2 remove) on the C++'s tree and on the Fortran path's, the same path under
    !< each root.
    integer,                       intent(in)  :: op     !< Operation.
@@ -760,7 +829,7 @@ contains
    mf = unrooted(mf)
    endsubroutine both
 
-   pure function unrooted(m) result(u)
+   pure recursive function unrooted(m) result(u)
    !< A message with the root's name written as one ('figure_test_os_paths.c' and '.f' as '.x').
    character(len=*), intent(in)  :: m !< Message.
    character(len=:), allocatable :: u !< Its text.
@@ -772,7 +841,7 @@ contains
    if (k > 0) u(k + 21:k + 21) = 'x'
    endfunction unrooted
 
-   subroutine files(ok)
+   recursive subroutine files(ok)
    !< The same file operations on two trees, one per path: statuses equal, messages equal where they hold no
    !< system's reason, and the trees the same (each path's view of both).
    logical, intent(out)          :: ok     !< Outcome.
@@ -834,7 +903,7 @@ contains
         os_file_exists(F, len(F, c_int)) == 0_c_int
    endsubroutine files
 
-   subroutine times(ok)
+   recursive subroutine times(ok)
    !< File times: each written by one path and read by both, to the byte, for local times across the year (daylight
    !< time's gap and overlap in the zones of Europe and North America), the leap day, 32-bit time_t's end, minutes and
    !< seconds; the malformed and the impossible refused alike; a missing path's time.
@@ -885,7 +954,7 @@ contains
    close(u, status='delete')
    endsubroutine times
 
-   pure function chars(a) result(s)
+   pure recursive function chars(a) result(s)
    !< 19 characters as text.
    character(kind=c_char), intent(in) :: a(19) !< Characters.
    character(len=19)                  :: s     !< Text.
@@ -896,7 +965,7 @@ contains
    enddo
    endfunction chars
 
-   subroutine times_in_zones(ok)
+   recursive subroutine times_in_zones(ok)
    !< The time checks in children run under other zones (TZ): Europe/Rome, America/New_York, UTC (POSIX only).
    logical, intent(out)           :: ok   !< Outcome.
    character(len=0)               :: none(0) !< No entries.
@@ -920,7 +989,7 @@ contains
 #endif
    endsubroutine times_in_zones
 
-   subroutine tree_with_link(ok)
+   recursive subroutine tree_with_link(ok)
    !< A recursive removal deletes a symbolic link to a folder without entering it, on both paths (POSIX: `ln -s`).
    logical, intent(out)          :: ok      !< Outcome.
    character(len=0)              :: none(0) !< No entries.

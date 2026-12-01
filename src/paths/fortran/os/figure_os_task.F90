@@ -56,6 +56,7 @@ type :: task_rec
    integer(c_int)                :: id = 0_c_int            !< Its handle.
    type(c_ptr)                   :: thread = c_null_ptr     !< SDL_Thread (NULL once waited for).
    type(c_funptr)                :: fn = c_null_funptr      !< The procedure.
+   procedure(task_entry), pointer, nopass :: entry => null() !< ... as a Fortran procedure pointer (set by start).
    type(c_ptr)                   :: arg = c_null_ptr        !< Its argument.
    type(c_ptr)                   :: m = c_null_ptr          !< SDL_Mutex guarding what follows.
    real(c_double)                :: fraction = -1.0_c_double !< The last report, in [0, 1]; negative: none yet.
@@ -84,7 +85,7 @@ type(sdl_atomic_int), target, save :: tls_current          !< SDL_TLSID: the tas
 
 contains
    ! ---- the registry -------------------------------------------------------------------------------------------------
-   function registry_ready() result(ok)
+   recursive function registry_ready() result(ok)
    !< Make the registry's mutex and register the native hooks, once (any thread; the first caller makes them).
    logical        :: ok  !< The registry exists.
    integer(c_int) :: old !< An atomic's previous value.
@@ -108,7 +109,7 @@ contains
    ok = SDL_GetAtomicInt(reg_state) == 2_c_int
    endfunction registry_ready
 
-   function find(id) result(t)
+   recursive function find(id) result(t)
    !< The task of handle `id` (null if none).
    integer(c_int), intent(in) :: id !< Handle.
    type(task_rec), pointer    :: t  !< Task.
@@ -126,7 +127,7 @@ contains
    call SDL_UnlockMutex(reg_m)
    endfunction find
 
-   subroutine registry_add(t)
+   recursive subroutine registry_add(t)
    !< Register a task (its handle given here). Called with the registry ready.
    type(task_rec), pointer, intent(in) :: t   !< Task.
    type(task_slot), allocatable         :: grown(:) !< The registry, grown.
@@ -147,7 +148,7 @@ contains
    call SDL_UnlockMutex(reg_m)
    endsubroutine registry_add
 
-   subroutine registry_remove(id)
+   recursive subroutine registry_remove(id)
    !< Forget the entry of handle `id`.
    integer(c_int), intent(in) :: id !< Handle.
    integer(c_int)             :: k  !< Entry.
@@ -167,7 +168,7 @@ contains
    call SDL_UnlockMutex(reg_m)
    endsubroutine registry_remove
 
-   function text_of(s, n) result(t)
+   recursive function text_of(s, n) result(t)
    !< The `n` bytes of `s` as text (none for a negative `n`).
    character(kind=c_char), intent(in) :: s(*) !< Bytes.
    integer(c_int),         intent(in) :: n    !< Their count.
@@ -186,14 +187,12 @@ contains
    type(c_ptr), value                :: data !< The task (task_rec).
    integer(c_int)                    :: rc   !< Thread's status.
    type(task_rec), pointer           :: t    !< Task.
-   procedure(task_entry), pointer    :: fn   !< Its procedure.
    logical(c_bool)                   :: ok   !< SDL's answer (not used).
    integer(c_int)                    :: old  !< An atomic's previous value.
 
    call c_f_pointer(data, t)
    ok = SDL_SetTLS(tls_current, data, c_null_funptr)
-   call c_f_procpointer(t%fn, fn)
-   call fn(t%arg)
+   call t%entry(t%arg) ! the record's procedure pointer: ifx keeps a local procedure pointer in static memory
    ok = SDL_SetTLS(tls_current, c_null_ptr, c_null_funptr)
    old = SDL_SetAtomicInt(t%done, 1_c_int)
    call os_wake()
@@ -201,7 +200,7 @@ contains
    endfunction task_main
 
    ! ---- the seam -----------------------------------------------------------------------------------------------------
-   function os_task_start(fn, arg, id) result(status)
+   recursive function os_task_start(fn, arg, id) result(status)
    !< Run fn(arg) on a worker thread. `id` is written before the thread starts (volatile: the store is not deferred to
    !< the return), so the task's handle holds it from its first line.
    type(c_funptr), value                  :: fn     !< The bind(C) trampoline.
@@ -228,6 +227,7 @@ contains
    endif
    allocate(t)
    t%fn = fn
+   call c_f_procpointer(fn, t%entry)
    t%arg = arg
    t%fraction = -1.0_c_double
    t%message = ''
@@ -260,7 +260,7 @@ contains
    status = FIG_OK
    endfunction os_task_start
 
-   function os_task_state(id, done, fraction, msg, msg_len, length, task_status) result(status)
+   recursive function os_task_state(id, done, fraction, msg, msg_len, length, task_status) result(status)
    !< A task's end, last progress and message (copied into msg, up to msg_len bytes), and its failure's status.
    integer(c_int),         value       :: id          !< Handle.
    integer(c_int),         intent(out) :: done        !< 1 once ended.
@@ -294,7 +294,7 @@ contains
    status = FIG_OK
    endfunction os_task_state
 
-   function os_task_report(id, fraction, msg, msg_len, keep_message) result(status)
+   recursive function os_task_report(id, fraction, msg, msg_len, keep_message) result(status)
    !< Progress from the task (clamped to [0, 1] as std::max(0, std::min(1, f)): a NaN is 1); the frame loop woken.
    integer(c_int),         value      :: id           !< Handle.
    real(c_double),         value      :: fraction     !< Done [0, 1].
@@ -321,7 +321,7 @@ contains
    status = FIG_OK
    endfunction os_task_report
 
-   function os_task_fail(id, msg, msg_len) result(status)
+   recursive function os_task_fail(id, msg, msg_len) result(status)
    !< A failure reported by the task (the first one is kept).
    integer(c_int),         value      :: id      !< Handle.
    character(kind=c_char), intent(in) :: msg(*)  !< Message.
@@ -343,7 +343,7 @@ contains
    status = FIG_OK
    endfunction os_task_fail
 
-   function os_task_cancel(id) result(status)
+   recursive function os_task_cancel(id) result(status)
    !< Ask a task to stop.
    integer(c_int), value   :: id     !< Handle.
    integer(c_int)          :: status !< Status.
@@ -359,7 +359,7 @@ contains
    status = FIG_OK
    endfunction os_task_cancel
 
-   function os_task_cancelled(id) result(cancelled)
+   recursive function os_task_cancelled(id) result(cancelled)
    !< 1 once the task was asked to stop.
    integer(c_int), value   :: id        !< Handle.
    integer(c_int)          :: cancelled !< 1: asked to stop.
@@ -371,7 +371,7 @@ contains
    if (SDL_GetAtomicInt(t%cancel) /= 0_c_int) cancelled = 1_c_int
    endfunction os_task_cancelled
 
-   function os_task_finish(id) result(status)
+   recursive function os_task_finish(id) result(status)
    !< Main thread, after the end: wait for the thread; its failure's status (its message as the last error).
    integer(c_int), value         :: id     !< Handle.
    integer(c_int)                :: status !< Status.
@@ -400,7 +400,7 @@ contains
    if (s /= FIG_OK) status = os_fail(s, error)
    endfunction os_task_finish
 
-   subroutine os_task_release(id)
+   recursive subroutine os_task_release(id)
    !< Forget a task: a running one is asked to stop, and waited for (until its next safe point).
    integer(c_int), value   :: id  !< Handle.
    type(task_rec), pointer :: t   !< Task.
@@ -416,7 +416,7 @@ contains
    deallocate(t)
    endsubroutine os_task_release
 
-   function os_task_refuse(name, name_len) result(refused)
+   recursive function os_task_refuse(name, name_len) result(refused)
    !< At a drawing entry point (figure_base): 1 on a worker (the refusal recorded in its task), 0 on the main thread.
    character(kind=c_char), intent(in) :: name(*)  !< The entry point.
    integer(c_int),         value      :: name_len !< Its length [bytes].
@@ -426,7 +426,7 @@ contains
    endfunction os_task_refuse
 
    ! ---- the native hooks (fig_set_task_hooks) ------------------------------------------------------------------------
-   function tasks_busy() result(n) bind(C, name='figure_os_task_tasks_busy')
+   recursive function tasks_busy() result(n) bind(C, name='figure_os_task_tasks_busy')
    !< Tasks whose procedure has not returned: the capture's "wait" holds its frames until there are none.
    integer(c_int) :: n !< Tasks.
    integer(c_int) :: k !< Entry.
@@ -440,7 +440,7 @@ contains
    call SDL_UnlockMutex(reg_m)
    endfunction tasks_busy
 
-   function task_on_worker() result(on) bind(C, name='figure_os_task_task_on_worker')
+   recursive function task_on_worker() result(on) bind(C, name='figure_os_task_task_on_worker')
    !< 1 on a task's thread.
    integer(c_int) :: on !< 1 on a worker.
 
@@ -448,7 +448,7 @@ contains
    if (c_associated(SDL_GetTLS(tls_current))) on = 1_c_int
    endfunction task_on_worker
 
-   function task_refuse(name, name_len) result(refused) bind(C, name='figure_os_task_task_refuse')
+   recursive function task_refuse(name, name_len) result(refused) bind(C, name='figure_os_task_task_refuse')
    !< 1 on a worker: its status becomes FIG_ERR_STATE (the first refusal is kept, over a failure reported before it),
    !< with a message naming the entry point, and it is asked to stop; 0 elsewhere.
    character(kind=c_char), intent(in) :: name(*)  !< The entry point.

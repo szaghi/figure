@@ -35,7 +35,7 @@ character(len=*), parameter :: SEPARATORS = '/'  !< Path separators.
 integer(c_int),   parameter :: C_ENOENT = 2_c_int !< ENOENT (every C runtime).
 
 contains
-   function os_make_folder(path, path_len, parents) result(status)
+   recursive function os_make_folder(path, path_len, parents) result(status)
    !< Make a folder (parents /= 0: its missing parents too); one already there is no error.
    character(kind=c_char), intent(in) :: path(*)  !< Path, UTF-8.
    integer(c_int), value              :: path_len !< Its length.
@@ -73,7 +73,7 @@ contains
    status = FIG_OK
    endfunction os_make_folder
 
-   function os_remove(path, path_len, recursive) result(status)
+   recursive function os_remove(path, path_len, recursive) result(status)
    !< Remove a file or an empty folder (recursive /= 0: a tree, its symbolic links removed, not entered); a missing
    !< path is no error (as rm -f).
    character(kind=c_char), intent(in) :: path(*)   !< Path, UTF-8.
@@ -109,7 +109,7 @@ contains
    status = FIG_OK
    endfunction os_remove
 
-   function os_set_file_time(path, path_len, when, when_len) result(status)
+   recursive function os_set_file_time(path, path_len, when, when_len) result(status)
    !< Set a path's modification time to a local time 'YYYY-MM-DD hh:mm[:ss]'.
    character(kind=c_char), intent(in) :: path(*)  !< Path, UTF-8.
    integer(c_int), value              :: path_len !< Its length.
@@ -167,7 +167,7 @@ contains
    status = FIG_OK
    endfunction os_set_file_time
 
-   function os_file_time(path, path_len, out) result(status)
+   recursive function os_file_time(path, path_len, out) result(status)
    !< A path's modification time, 'YYYY-MM-DD hh:mm:ss' local, into the 19 characters of out (blank on a failure).
    character(kind=c_char), intent(in)    :: path(*)  !< Path, UTF-8.
    integer(c_int), value                 :: path_len !< Its length.
@@ -204,7 +204,7 @@ contains
    status = FIG_OK
    endfunction os_file_time
 
-   function os_file_exists(path, path_len) result(exists)
+   recursive function os_file_exists(path, path_len) result(exists)
    !< 1 if the path exists (a file or a folder; a symbolic link followed), else 0.
    character(kind=c_char), intent(in) :: path(*)  !< Path, UTF-8.
    integer(c_int), value              :: path_len !< Its length.
@@ -274,7 +274,7 @@ contains
    next = SDL_ENUM_CONTINUE
    endfunction collect
 
-   function is_link(s) result(yes)
+   recursive function is_link(s) result(yes)
    !< True when `s` is a symbolic link (Windows: a reparse point, a junction too).
    character(len=*), intent(in)  :: s    !< Path.
    logical                       :: yes  !< A link.
@@ -294,7 +294,7 @@ contains
    endfunction is_link
 
    ! ---- helpers ------------------------------------------------------------------------------------------------------
-   function parse_local_time(s, t) result(ok)
+   recursive function parse_local_time(s, t) result(ok)
    !< "YYYY-MM-DD hh:mm" or "YYYY-MM-DD hh:mm:ss", a local time, to seconds since the epoch; false when malformed or
    !< not a date (2026-02-30), as the C++'s parse_local_time (mktime with the local rule deciding daylight time).
    character(len=*),   intent(in)  :: s    !< Text.
@@ -336,7 +336,7 @@ contains
    t = c_mktime(tm)
    ok = t /= -1_c_int64_t .and. tm%tm_year == year .and. tm%tm_mon == mon .and. tm%tm_mday == mday
    contains
-      function num(at, n) result(v)
+      recursive function num(at, n) result(v)
       !< The digits s(at:at+n-1) as a number.
       integer, intent(in) :: at !< First digit.
       integer, intent(in) :: n  !< Digits.
@@ -350,7 +350,7 @@ contains
       endfunction num
    endfunction parse_local_time
 
-   pure function zero_padded(v, n) result(d)
+   pure recursive function zero_padded(v, n) result(d)
    !< `v` (non-negative) in `n` digits, zero-padded (no Fortran I/O: any thread).
    integer(c_int), intent(in) :: v !< Value.
    integer,        intent(in) :: n !< Digits.
@@ -365,7 +365,7 @@ contains
    enddo
    endfunction zero_padded
 
-   function parent_of(s) result(parent)
+   recursive function parent_of(s) result(parent)
    !< The folder holding `s` (its trailing separators ignored): '.' for a bare name, the root for a name under it.
    character(len=*), intent(in) :: s      !< Path.
    type(string)                 :: parent !< Its parent.
@@ -387,7 +387,7 @@ contains
    endif
    endfunction parent_of
 
-   function text(b, n) result(t)
+   recursive function text(b, n) result(t)
    !< The first `n` bytes of `b` as text (none for a negative `n`).
    character(kind=c_char), intent(in) :: b(*) !< Bytes.
    integer(c_int),         intent(in) :: n    !< Their count.

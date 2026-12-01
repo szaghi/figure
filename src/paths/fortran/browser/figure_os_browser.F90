@@ -406,7 +406,7 @@ type(c_ptr),                          save :: dialogs_m = c_null_ptr !< SDL_Mute
 
 contains
    ! ---- paths --------------------------------------------------------------------------------------------------------
-   pure function is_sep(c) result(yes)
+   pure recursive function is_sep(c) result(yes)
    !< A path separator ('/', and on Windows the backslash).
    character(len=1), intent(in) :: c   !< Character.
    logical                      :: yes !< A separator.
@@ -418,7 +418,7 @@ contains
 #endif
    endfunction is_sep
 
-   pure function root_len(p) result(n)
+   pure recursive function root_len(p) result(n)
    !< The length of `p`'s root: 1 for '/' (POSIX), 3 for 'C:\' (Windows); 0 for a relative path.
    character(len=*), intent(in) :: p !< Path.
    integer                      :: n !< Root's length.
@@ -438,7 +438,7 @@ contains
 #endif
    endfunction root_len
 
-   function lexically_normal(p, keep_trailing) result(q)
+   recursive function lexically_normal(p, keep_trailing) result(q)
    !< `p` absolute, normal (std::filesystem's lexically_normal): separators made one, '.' removed, '..' resolved; with
    !< `keep_trailing` a trailing separator stays where std::filesystem keeps it (after '.' or a separator), else none
    !< but the root's.
@@ -493,7 +493,7 @@ contains
    if (keep_trailing .and. trailing .and. n > 0) q = q//SEP
    endfunction lexically_normal
 
-   function normal(p, base) result(q)
+   recursive function normal(p, base) result(q)
    !< `p` absolute (relative to `base`) and normal, without a trailing separator but a root's (the C++'s normal()).
    character(len=*), intent(in)  :: p    !< Path.
    character(len=*), intent(in)  :: base !< Absolute base.
@@ -506,7 +506,7 @@ contains
    endif
    endfunction normal
 
-   pure function parent_path(p) result(q)
+   pure recursive function parent_path(p) result(q)
    !< The folder of a normal absolute path (the root's is the root).
    character(len=*), intent(in)  :: p !< Path.
    character(len=:), allocatable :: q !< Its parent.
@@ -524,7 +524,7 @@ contains
    endif
    endfunction parent_path
 
-   pure function file_name(p) result(q)
+   pure recursive function file_name(p) result(q)
    !< The last component of a normal path ('' for a root).
    character(len=*), intent(in)  :: p !< Path.
    character(len=:), allocatable :: q !< Its name.
@@ -538,7 +538,7 @@ contains
    q = p(k + 1:)
    endfunction file_name
 
-   pure function join(folder, name) result(q)
+   pure recursive function join(folder, name) result(q)
    !< `folder` / `name` (std::filesystem's operator/: an absolute name replaces the folder).
    character(len=*), intent(in)  :: folder !< Folder.
    character(len=*), intent(in)  :: name   !< Name.
@@ -555,7 +555,7 @@ contains
    endif
    endfunction join
 
-   function path_type(p) result(t)
+   recursive function path_type(p) result(t)
    !< The type of `p` (SDL_PATHTYPE_*: 0 when it does not exist).
    character(len=*), intent(in) :: p    !< Path.
    integer(c_int)               :: t    !< Type.
@@ -566,7 +566,7 @@ contains
    if (SDL_GetPathInfo(os_cstr(p), info)) t = info%type
    endfunction path_type
 
-   function is_dir(p) result(yes)
+   recursive function is_dir(p) result(yes)
    !< `p` is a folder.
    character(len=*), intent(in) :: p   !< Path.
    logical                      :: yes !< A folder.
@@ -574,7 +574,7 @@ contains
    yes = path_type(p) == SDL_PATHTYPE_DIRECTORY
    endfunction is_dir
 
-   function exists(p) result(yes)
+   recursive function exists(p) result(yes)
    !< `p` exists.
    character(len=*), intent(in) :: p    !< Path.
    logical                      :: yes  !< It exists.
@@ -584,7 +584,7 @@ contains
    if (len(p) > 0) yes = SDL_GetPathInfo(os_cstr(p), info)
    endfunction exists
 
-   function stat_reason(p) result(reason)
+   recursive function stat_reason(p) result(reason)
    !< Why `p` cannot be inspected, std::filesystem's way: '' when it is just missing, else the system's reason.
    character(len=*), intent(in)  :: p      !< Path.
    character(len=:), allocatable :: reason !< Reason.
@@ -601,7 +601,7 @@ contains
 #endif
    endfunction stat_reason
 
-   function list_reason(p) result(reason)
+   recursive function list_reason(p) result(reason)
    !< Why the folder `p` cannot be listed (the system's reason).
    character(len=*), intent(in)  :: p      !< Folder.
    character(len=:), allocatable :: reason !< Reason.
@@ -615,7 +615,7 @@ contains
 #endif
    endfunction list_reason
 
-   function current_dir() result(p)
+   recursive function current_dir() result(p)
    !< The working directory, normal.
    character(len=:), allocatable :: p   !< Its path.
    type(c_ptr)                   :: raw !< SDL's.
@@ -628,7 +628,7 @@ contains
    endfunction current_dir
 
    ! ---- text ---------------------------------------------------------------------------------------------------------
-   pure function lower(s) result(t)
+   pure recursive function lower(s) result(t)
    !< ASCII lower case.
    character(len=*), intent(in) :: s !< Text.
    character(len=len(s))        :: t !< Lower case.
@@ -640,7 +640,7 @@ contains
    enddo
    endfunction lower
 
-   pure function trim_ws(s) result(t)
+   pure recursive function trim_ws(s) result(t)
    !< `s` without leading and trailing blanks, tabs and carriage returns.
    character(len=*), intent(in)  :: s    !< Text.
    character(len=:), allocatable :: t    !< Trimmed.
@@ -659,7 +659,7 @@ contains
    t = s(a:b)
    endfunction trim_ws
 
-   pure function bytes_less(a, b) result(less)
+   pure recursive function bytes_less(a, b) result(less)
    !< `a` < `b` byte by byte (unsigned), a prefix first (std::string's order).
    character(len=*), intent(in) :: a, b !< Texts.
    logical                      :: less !< Less.
@@ -674,7 +674,7 @@ contains
    less = len(a) < len(b)
    endfunction bytes_less
 
-   pure function name_less(a, b) result(less)
+   pure recursive function name_less(a, b) result(less)
    !< Names compared without case (ASCII), then byte by byte: a stable order on every platform.
    character(len=*), intent(in) :: a, b !< Names.
    logical                      :: less !< Less.
@@ -686,7 +686,7 @@ contains
    endif
    endfunction name_less
 
-   pure function int_text(n) result(t)
+   pure recursive function int_text(n) result(t)
    !< The decimal digits of `n` (no Fortran I/O).
    integer(int64), intent(in)    :: n !< Number.
    character(len=:), allocatable :: t !< Digits.
@@ -706,7 +706,7 @@ contains
    if (n < 0_int64) t = '-'//t
    endfunction int_text
 
-   pure function two(v) result(t)
+   pure recursive function two(v) result(t)
    !< `v` in two digits.
    integer(c_int), intent(in) :: v !< Value in [0, 99].
    character(len=2)           :: t !< Digits.
@@ -714,7 +714,7 @@ contains
    t = achar(48 + v / 10)//achar(48 + mod(v, 10))
    endfunction two
 
-   function size_text(n) result(t)
+   recursive function size_text(n) result(t)
    !< A size as shown: bytes, then KiB ... PiB with one decimal under 10 (printf's %.1f, %.0f: foresight's c_real).
    integer(int64), intent(in)    :: n    !< Size [bytes].
    character(len=:), allocatable :: t    !< Text.
@@ -739,7 +739,7 @@ contains
    endif
    endfunction size_text
 
-   function date_text(t) result(s)
+   recursive function date_text(t) result(s)
    !< A time as shown: local, 'YYYY-MM-DD hh:mm' (strftime's), '' when it has no local date.
    integer(int64), intent(in)    :: t  !< Seconds since the epoch.
    character(len=:), allocatable :: s  !< Text.
@@ -751,14 +751,14 @@ contains
    endfunction date_text
 
    ! ---- the settings file and the recent folders ---------------------------------------------------------------------
-   function persist() result(yes)
+   recursive function persist() result(yes)
    !< The recent folders go to SDL's preferences (window and remote modes; not a capture).
    logical :: yes !< Persistent.
 
    yes = (fig_mode() == 1_c_int .and. fig_capture_on() == 0_c_int) .or. fig_mode() == 3_c_int
    endfunction persist
 
-   function settings_path() result(p)
+   recursive function settings_path() result(p)
    !< FIGURE's settings file ('' memory only).
    character(len=:), allocatable :: p    !< File.
    type(c_ptr)                   :: pref !< SDL's preferences folder.
@@ -775,7 +775,7 @@ contains
    call SDL_free(pref)
    endfunction settings_path
 
-   subroutine settings_read(path, found, nfound, others, nothers)
+   recursive subroutine settings_read(path, found, nfound, others, nothers)
    !< The file's recent folders (its [file browser] section's `recent` keys) and its other lines.
    character(len=*),          intent(in)    :: path    !< File.
    type(string), allocatable, intent(inout) :: found(:) !< Recent folders.
@@ -835,7 +835,7 @@ contains
    enddo
    endsubroutine settings_read
 
-   subroutine push(list, n, s)
+   recursive subroutine push(list, n, s)
    !< Append `s` to `list(1:n)`.
    type(string), allocatable, intent(inout) :: list(:)  !< List.
    integer,                   intent(inout) :: n        !< Its length.
@@ -854,7 +854,7 @@ contains
    list(n) = s
    endsubroutine push
 
-   subroutine recent_load()
+   recursive subroutine recent_load()
    !< The recent folders, from the settings file (memory only: the list of this run).
    character(len=:), allocatable :: path      !< The file.
    type(string), allocatable     :: found(:)  !< Recent folders found.
@@ -873,7 +873,7 @@ contains
    enddo
    endsubroutine recent_load
 
-   subroutine recent_add(folder)
+   recursive subroutine recent_add(folder)
    !< The folder becomes the most recent; the file is rewritten (its other sections kept). A failure is ignored.
    character(len=*), intent(in)  :: folder    !< Folder.
    type(string), allocatable     :: kept(:)   !< The list, the folder first.
@@ -944,7 +944,7 @@ contains
    next = SDL_ENUM_CONTINUE
    endfunction collect
 
-   subroutine list_folder(b)
+   recursive subroutine list_folder(b)
    !< Read the folder: its entries, their sizes and times; a failure is the browser's error.
    type(browser_t), intent(inout), target :: b    !< Browser.
    type(sdl_path_info)                    :: info !< An entry's information.
@@ -988,7 +988,7 @@ contains
    endsubroutine list_folder
 
 #ifdef _WIN32
-   function hidden_attribute(p) result(yes)
+   recursive function hidden_attribute(p) result(yes)
    !< Windows: the hidden attribute.
    character(len=*), intent(in) :: p    !< Path.
    logical                      :: yes  !< Hidden.
@@ -1002,7 +1002,7 @@ contains
    endfunction hidden_attribute
 #endif
 
-   function filter_keeps(b, e) result(keep)
+   recursive function filter_keeps(b, e) result(keep)
    !< The filter in effect keeps the entry (folders always; in folder mode everything).
    type(browser_t), intent(in)   :: b    !< Browser.
    type(entry_t),   intent(in)   :: e    !< Entry.
@@ -1021,7 +1021,7 @@ contains
    enddo
    endfunction filter_keeps
 
-   function entry_less(b, i, j) result(less)
+   recursive function entry_less(b, i, j) result(less)
    !< The view's order: folders first, then by the sort column (ties by name), ascending or descending.
    type(browser_t), intent(in) :: b       !< Browser.
    integer,         intent(in) :: i, j    !< Entries.
@@ -1049,7 +1049,7 @@ contains
    if (b%descending) less = gt
    endfunction entry_less
 
-   subroutine apply_view(b)
+   recursive subroutine apply_view(b)
    !< The entries shown: hidden ones on request, files through the filter; a stable merge sort by entry_less.
    type(browser_t), intent(inout) :: b    !< Browser.
    integer, allocatable           :: tmp(:) !< Merge buffer.
@@ -1109,7 +1109,7 @@ contains
    endsubroutine apply_view
 
    ! ---- the browser's actions ----------------------------------------------------------------------------------------
-   function go(b, p) result(ok)
+   recursive function go(b, p) result(ok)
    !< Enter a folder: listed at once; a path that is not a folder is reported and the browser stays where it is.
    type(browser_t),  intent(inout) :: b      !< Browser.
    character(len=*), intent(in)    :: p      !< Folder.
@@ -1132,7 +1132,7 @@ contains
    call list_folder(b)
    endfunction go
 
-   subroutine answer(b, state, path)
+   recursive subroutine answer(b, state, path)
    !< The browser is answered (kept by id until read); a chosen path's folder becomes the most recent.
    type(browser_t),  intent(inout) :: b     !< Browser.
    integer,          intent(in)    :: state !< 1 chosen, 2 cancelled.
@@ -1167,7 +1167,7 @@ contains
    b%done = .true.
    endsubroutine answer
 
-   subroutine confirm(b)
+   recursive subroutine confirm(b)
    !< The Open / Save / Choose button, Enter in the name field, a double-click on a file.
    type(browser_t), intent(inout) :: b         !< Browser.
    character(len=:), allocatable  :: p         !< The name, absolute.
@@ -1220,7 +1220,7 @@ contains
    call answer(b, 1, p)
    endsubroutine confirm
 
-   subroutine path_entered(b)
+   recursive subroutine path_entered(b)
    !< Enter in the path field: a folder is entered; a file (or, to save, a new name in an existing folder) is taken as
    !< the name.
    type(browser_t), intent(inout) :: b       !< Browser.
@@ -1247,7 +1247,7 @@ contains
    b%path_text = b%folder
    endsubroutine path_entered
 
-   function complete(b, text) result(out)
+   recursive function complete(b, text) result(out)
    !< Tab in the path field: the last part completed to the longest prefix common to the names that start with it; a
    !< single folder gets its separator.
    type(browser_t),  intent(in)  :: b      !< Browser.
@@ -1308,7 +1308,7 @@ contains
    endfunction complete
 
    ! ---- drawing helpers ----------------------------------------------------------------------------------------------
-   subroutine part(name)
+   recursive subroutine part(name)
    !< The last item's rectangle, as the browser's part `name`.
    character(len=*), intent(in) :: name    !< Part.
    type(part_t), allocatable    :: grown(:) !< The parts, grown.
@@ -1334,7 +1334,7 @@ contains
    parts(k)%rect = [a%x, a%y, z%x, z%y]
    endsubroutine part
 
-   function role(name) result(c)
+   recursive function role(name) result(c)
    !< A palette role's colour, opaque.
    character(len=*), intent(in) :: name !< Role.
    type(im_vec4)                :: c    !< Colour.
@@ -1346,7 +1346,7 @@ contains
    c = im_vec4(rgba(1), rgba(2), rgba(3), 1.0_c_float)
    endfunction role
 
-   function style_vec(index) result(v)
+   recursive function style_vec(index) result(v)
    !< Members of ImGuiStyle (floats, from 1): 5 DisabledAlpha, 20-21 FramePadding, 24-25 ItemSpacing.
    integer, intent(in)    :: index !< Float index.
    real(c_float)          :: v     !< Value.
@@ -1356,7 +1356,7 @@ contains
    v = s(index)
    endfunction style_vec
 
-   subroutine tooltip(text)
+   recursive subroutine tooltip(text)
    !< SetItemTooltip("%s", text).
    character(len=*), intent(in) :: text !< Text.
 
@@ -1366,7 +1366,7 @@ contains
    call igEndTooltip()
    endsubroutine tooltip
 
-   subroutine text_colored(col, text)
+   recursive subroutine text_colored(col, text)
    !< TextColored(col, "%s", text).
    type(im_vec4),    intent(in) :: col  !< Colour.
    character(len=*), intent(in) :: text !< Text.
@@ -1376,7 +1376,7 @@ contains
    call igPopStyleColor(1_c_int)
    endsubroutine text_colored
 
-   subroutine text_disabled(text)
+   recursive subroutine text_disabled(text)
    !< TextDisabled("%s", text).
    character(len=*), intent(in) :: text !< Text.
    type(im_vec4), pointer       :: c    !< The style's disabled text colour.
@@ -1385,7 +1385,7 @@ contains
    call text_colored(c, text)
    endsubroutine text_disabled
 
-   subroutine text_wrapped(text)
+   recursive subroutine text_wrapped(text)
    !< TextWrapped("%s", text) (no wrap position set around it).
    character(len=*), intent(in) :: text !< Text.
 
@@ -1394,7 +1394,7 @@ contains
    call igPopTextWrapPos()
    endsubroutine text_wrapped
 
-   function text_x(text) result(w)
+   recursive function text_x(text) result(w)
    !< CalcTextSize(text).x.
    character(len=*), intent(in) :: text !< Text.
    real(c_float)                :: w    !< Width.
@@ -1404,7 +1404,7 @@ contains
    w = s%x
    endfunction text_x
 
-   function avail_x() result(w)
+   recursive function avail_x() result(w)
    !< GetContentRegionAvail().x.
    real(c_float) :: w !< Width.
    type(im_vec2) :: a !< Region.
@@ -1413,7 +1413,7 @@ contains
    w = a%x
    endfunction avail_x
 
-   function button(label, w) result(pressed)
+   recursive function button(label, w) result(pressed)
    !< Button(label, (w, 0)).
    character(len=*), intent(in) :: label   !< Label.
    real(c_float),    intent(in) :: w       !< Width (0: the label's).
@@ -1460,7 +1460,7 @@ contains
    endif
    endfunction text_callback
 
-   function text_field(label, hint, s, tb, flags, completion) result(entered)
+   recursive function text_field(label, hint, s, tb, flags, completion) result(entered)
    !< A text field over `s` (Dear ImGui's resize callback), with Tab completion when `completion`.
    character(len=*),              intent(in)            :: label      !< Label.
    character(len=*),              intent(in)            :: hint       !< Hint.
@@ -1502,7 +1502,7 @@ contains
    endfunction text_field
 
    ! ---- drawing ------------------------------------------------------------------------------------------------------
-   subroutine place(b, icon, label, where, key)
+   recursive subroutine place(b, icon, label, where, key)
    !< A place of the left column: entered on a click.
    type(browser_t),  intent(inout) :: b       !< Browser.
    character(len=*), intent(in)    :: icon    !< Its glyph.
@@ -1517,7 +1517,7 @@ contains
    call tooltip(where)
    endsubroutine place
 
-   subroutine draw_places(b)
+   recursive subroutine draw_places(b)
    !< The left column: home, working folder, roots, recent folders.
    type(browser_t), intent(inout) :: b       !< Browser.
    type(c_ptr)                    :: home    !< SDL's home folder.
@@ -1561,7 +1561,7 @@ contains
    enddo
    endsubroutine draw_places
 
-   subroutine draw_entries(b, height)
+   recursive subroutine draw_entries(b, height)
    !< The folder's entries: a sortable table, only the rows in view drawn.
    type(browser_t), intent(inout) :: b      !< Browser.
    real(c_float),   intent(in)    :: height !< Its height [pixels].
@@ -1683,7 +1683,7 @@ contains
    endif
    endsubroutine draw_entries
 
-   subroutine draw_question(b)
+   recursive subroutine draw_question(b)
    !< A save over an existing file: replace it, or keep it.
    type(browser_t), intent(inout) :: b    !< Browser.
    character(len=*), parameter    :: NAME = 'Replace the file?###figure file browser replace' !< The modal.
@@ -1715,7 +1715,7 @@ contains
    call igEndPopup()
    endsubroutine draw_question
 
-   subroutine draw_browser(b)
+   recursive subroutine draw_browser(b)
    !< The browser, a modal: the path row, the error, the places and the entries, the name and the filter, the buttons.
    type(browser_t), intent(inout), target :: b        !< Browser.
    character(len=15), parameter   :: TITLES(0:2) = ['Open a file    ', 'Save as        ', 'Choose a folder'] !< Titles.
@@ -1909,7 +1909,7 @@ contains
    if (b%done) call igCloseCurrentPopup()
    call igEndPopup()
    contains
-      function content_avail_y() result(h)
+      recursive function content_avail_y() result(h)
       !< GetContentRegionAvail().y.
       real(c_float) :: h !< Height.
       type(im_vec2) :: a !< Region.
@@ -1919,7 +1919,7 @@ contains
       endfunction content_avail_y
    endsubroutine draw_browser
 
-   function make_folder(p) result(reason)
+   recursive function make_folder(p) result(reason)
    !< std::filesystem::create_directory: '' when made, else why not ('already exists' for a folder already there).
    character(len=*), intent(in)  :: p      !< Folder.
    character(len=:), allocatable :: reason !< Why not.
@@ -1947,7 +1947,7 @@ contains
    endfunction make_folder
 
    ! ---- the native hooks ---------------------------------------------------------------------------------------------
-   subroutine browser_draw() bind(C, name='figure_os_browser_browser_draw')
+   recursive subroutine browser_draw() bind(C, name='figure_os_browser_browser_draw')
    !< fig_file_browser_draw (the end of each frame): the front browser drawn; a browser answered closes.
    integer :: k !< Browser.
 
@@ -1964,7 +1964,7 @@ contains
    endif
    endsubroutine browser_draw
 
-   subroutine browser_reset(init, keep) bind(C, name='figure_os_browser_browser_reset')
+   recursive subroutine browser_reset(init, keep) bind(C, name='figure_os_browser_browser_reset')
    !< fig_file_browser_reset (init and shutdown): the browsers, answers, parts and recent folders forgotten.
    integer(c_int), value :: init !< 1 at an init (not used: the mode is fig_mode's).
    integer(c_int), value :: keep !< 1 when the recent folders persist (not used: persist()).
@@ -1976,7 +1976,7 @@ contains
    if (init < 0_c_int .or. keep < 0_c_int) nrecent = 0
    endsubroutine browser_reset
 
-   subroutine hooks_ready()
+   recursive subroutine hooks_ready()
    !< Register the native hooks, once.
 
    if (hooks_set) return
@@ -1985,7 +1985,7 @@ contains
    endsubroutine hooks_ready
 
    ! ---- the seam: the browser ----------------------------------------------------------------------------------------
-   function os_file_browser(kind, id, id_len, filters, filters_len, path, path_len) result(status)
+   recursive function os_file_browser(kind, id, id_len, filters, filters_len, path, path_len) result(status)
    !< Open FIGURE's file browser (every mode): kind 0 open a file, 1 save a file, 2 choose a folder.
    integer(c_int), value              :: kind        !< 0 open, 1 save, 2 folder.
    character(kind=c_char), intent(in) :: id(*)       !< Dialog id (not NUL-terminated).
@@ -2111,7 +2111,7 @@ contains
    status = FIG_OK
    endfunction os_file_browser
 
-   subroutine push_ext(l, x)
+   recursive subroutine push_ext(l, x)
    !< Append an extension to a filter.
    type(ext_list),   intent(inout) :: l       !< Filter.
    character(len=*), intent(in)    :: x       !< Extension.
@@ -2126,7 +2126,7 @@ contains
    call move_alloc(grown, l%x)
    endsubroutine push_ext
 
-   function os_file_browser_settings(path, path_len) result(status)
+   recursive function os_file_browser_settings(path, path_len) result(status)
    !< The settings file keeping the recent folders, until the program ends ('': none, memory only).
    character(kind=c_char), intent(in) :: path(*)  !< File.
    integer(c_int), value              :: path_len !< Its length.
@@ -2138,7 +2138,7 @@ contains
    status = FIG_OK
    endfunction os_file_browser_settings
 
-   function os_file_browser_get(what, idx, buf, buf_len, length, count) result(status)
+   recursive function os_file_browser_get(what, idx, buf, buf_len, length, count) result(status)
    !< A text of the browser in front: 0 folder, 1 entry, 2 error, 3 asking, 4 path field, 5 recent folder, 6 name field.
    integer(c_int), value                :: what    !< Query.
    integer(c_int), value                :: idx     !< Index in a list, from 1.
@@ -2192,7 +2192,7 @@ contains
    enddo
    endfunction os_file_browser_get
 
-   function os_file_browser_rect(part_name, part_len, rect, found) result(status)
+   recursive function os_file_browser_rect(part_name, part_len, rect, found) result(status)
    !< A part of the browser in front, as drawn in the last frame.
    character(kind=c_char), intent(in) :: part_name(*) !< Part name.
    integer(c_int), value              :: part_len     !< Its length.
@@ -2214,7 +2214,7 @@ contains
    enddo
    endfunction os_file_browser_rect
 
-   function browser_result(key, buf, buf_len, state, path_len) result(status)
+   recursive function browser_result(key, buf, buf_len, state, path_len) result(status)
    !< The browser's answer for `key`: state 0 while open or with no browser, else given once.
    character(len=*),       intent(in)  :: key      !< Id.
    character(kind=c_char), intent(out) :: buf(*)   !< Path chosen.
@@ -2243,7 +2243,7 @@ contains
    endfunction browser_result
 
    ! ---- the seam: the system's dialogs -------------------------------------------------------------------------------
-   function dialog_find(key) result(k)
+   recursive function dialog_find(key) result(k)
    !< The entry of the dialog `key` (0 if none). Called with dialogs_m held.
    character(len=*), intent(in) :: key !< Id.
    integer                      :: k   !< Entry.
@@ -2254,7 +2254,7 @@ contains
    k = 0
    endfunction dialog_find
 
-   function dialog_pending(key) result(yes)
+   recursive function dialog_pending(key) result(yes)
    !< A system dialog `key` is open.
    character(len=*), intent(in) :: key !< Id.
    logical                      :: yes !< Open.
@@ -2294,7 +2294,7 @@ contains
    call os_wake() ! wake a lazy loop: the result is drawn at once
    endsubroutine dialog_done
 
-   function os_file_dialog(kind, id, id_len, filters, filters_len, path, path_len) result(status)
+   recursive function os_file_dialog(kind, id, id_len, filters, filters_len, path, path_len) result(status)
    !< Open the system's file dialog (window mode): kind 0 open, 1 save, 2 folder. An id with a dialog still open is
    !< refused.
    integer(c_int), value              :: kind        !< 0 open, 1 save, 2 folder.
@@ -2416,7 +2416,7 @@ contains
    status = FIG_OK
    endfunction os_file_dialog
 
-   function os_file_dialog_result(id, id_len, buf, buf_len, state, path_len) result(status)
+   recursive function os_file_dialog_result(id, id_len, buf, buf_len, state, path_len) result(status)
    !< The result of dialog id: state 0 still open, 1 chosen, 2 cancelled, 3 failed (FIG_ERR_FAILED with SDL's message);
    !< an id with no system dialog is the browser's. A final state is returned once.
    character(kind=c_char), intent(in)  :: id(*)    !< Dialog id.
@@ -2474,7 +2474,7 @@ contains
    endfunction os_file_dialog_result
 
    ! ---- helpers ------------------------------------------------------------------------------------------------------
-   function bytes(b, n) result(t)
+   recursive function bytes(b, n) result(t)
    !< The first `n` bytes of `b` as text.
    character(kind=c_char), intent(in) :: b(*) !< Bytes.
    integer(c_int),         intent(in) :: n    !< Their count.
@@ -2487,7 +2487,7 @@ contains
    enddo
    endfunction bytes
 
-   subroutine to_c_text(s, t)
+   recursive subroutine to_c_text(s, t)
    !< `s` as a NUL-terminated array of bytes.
    character(len=*), intent(in)    :: s !< Text.
    type(c_text),     intent(inout) :: t !< Its C string.

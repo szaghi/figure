@@ -922,7 +922,7 @@ interface
 endinterface
 
 contains
-   function os_fail(status, msg) result(s)
+   recursive function os_fail(status, msg) result(s)
    !< `msg` as the native layer's last error (this thread's); `status` returned (the C++'s `fail`).
    integer(c_int),   intent(in) :: status !< Status.
    character(len=*), intent(in) :: msg    !< Message.
@@ -932,7 +932,7 @@ contains
    s = status
    endfunction os_fail
 
-   pure function os_cstr(s) result(c)
+   pure recursive function os_cstr(s) result(c)
    !< `s`, NUL-terminated.
    character(len=*), intent(in)               :: s !< Text.
    character(kind=c_char, len=:), allocatable :: c !< Its C string.
@@ -940,7 +940,7 @@ contains
    c = s//c_null_char
    endfunction os_cstr
 
-   function os_from_c(p) result(s)
+   recursive function os_from_c(p) result(s)
    !< The C string at `p` ('' for NULL).
    type(c_ptr), intent(in)                 :: p     !< char*.
    character(len=:), allocatable           :: s     !< Its text.
@@ -963,14 +963,14 @@ contains
    enddo
    endfunction os_from_c
 
-   function os_sdl_error() result(msg)
+   recursive function os_sdl_error() result(msg)
    !< SDL_GetError's text (this thread's).
    character(len=:), allocatable :: msg !< Text.
 
    msg = os_from_c(SDL_GetError())
    endfunction os_sdl_error
 
-   function os_errno() result(e)
+   recursive function os_errno() result(e)
    !< The calling thread's errno.
    integer(c_int)          :: e !< errno.
    integer(c_int), pointer :: p !< Its location.
@@ -979,7 +979,7 @@ contains
    e = p
    endfunction os_errno
 
-   function os_strerror(e) result(msg)
+   recursive function os_strerror(e) result(msg)
    !< The text of an errno value.
    integer(c_int), intent(in)    :: e   !< errno.
    character(len=:), allocatable :: msg !< Text.
@@ -987,13 +987,13 @@ contains
    msg = os_from_c(c_strerror(e))
    endfunction os_strerror
 
-   subroutine os_wake()
+   recursive subroutine os_wake()
    !< Wake the frame loop (native's fig_wake); any thread.
 
    call fig_wake()
    endsubroutine os_wake
 
-   function os_begin_thread() result(f)
+   recursive function os_begin_thread() result(f)
    !< SDL_BeginThreadFunction: _beginthreadex on Windows (SDL_thread.h), NULL elsewhere.
    type(c_funptr) :: f !< Function pointer.
 #ifdef _WIN32
@@ -1012,7 +1012,7 @@ contains
 #endif
    endfunction os_begin_thread
 
-   function os_end_thread() result(f)
+   recursive function os_end_thread() result(f)
    !< SDL_EndThreadFunction: _endthreadex on Windows (SDL_thread.h), NULL elsewhere.
    type(c_funptr) :: f !< Function pointer.
 #ifdef _WIN32
