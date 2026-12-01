@@ -15,9 +15,9 @@ module figure_task
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_funloc, c_f_pointer, c_int, c_loc, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_fail
-use figure_c_native, only : FIG_ERR_STATE, FIG_OK, fig_task_cancel, fig_task_cancelled,          &
-                            fig_task_fail, fig_task_finish, fig_task_release, fig_task_report, fig_task_start,      &
-                            fig_task_state
+use figure_c_native, only : FIG_ERR_STATE, FIG_OK
+use figure_os_task, only : os_task_cancel, os_task_cancelled, os_task_fail, os_task_finish, os_task_release,       &
+                           os_task_report, os_task_start, os_task_state
 
 implicit none
 private
@@ -84,9 +84,9 @@ contains
    integer(c_int)                                  :: status   !< Native status.
 
    if (present(message)) then
-      status = fig_task_report(self%id, real(fraction, c_double), message, len(message, c_int), 0_c_int)
+      status = os_task_report(self%id, real(fraction, c_double), message, len(message, c_int), 0_c_int)
    else
-      status = fig_task_report(self%id, real(fraction, c_double), '', 0_c_int, 1_c_int)
+      status = os_task_report(self%id, real(fraction, c_double), '', 0_c_int, 1_c_int)
    endif
    endsubroutine handle_report
 
@@ -96,7 +96,7 @@ contains
    class(task_handle_object), intent(in) :: self      !< Handle.
    logical                               :: cancelled !< Stop.
 
-   cancelled = fig_task_cancelled(self%id) == 1_c_int
+   cancelled = os_task_cancelled(self%id) == 1_c_int
    endfunction handle_cancelled
 
    recursive subroutine handle_fail(self, message)
@@ -106,7 +106,7 @@ contains
    character(len=*),          intent(in) :: message !< What failed.
    integer(c_int)                        :: status  !< Native status.
 
-   status = fig_task_fail(self%id, message, len(message, c_int))
+   status = os_task_fail(self%id, message, len(message, c_int))
    endsubroutine handle_fail
 
    ! ---- the program's side --------------------------------------------------------------------------------------------
@@ -130,7 +130,7 @@ contains
    self%rec%work => work
    allocate(self%rec%data, source=data)
    ! the handle's id is written by the native layer before the thread starts: the worker sees it from its first line
-   status = fig_task_start(c_funloc(task_trampoline), c_loc(self%rec), self%rec%handle%id)
+   status = os_task_start(c_funloc(task_trampoline), c_loc(self%rec), self%rec%handle%id)
    if (status /= FIG_OK) then
       deallocate(self%rec)
       call figure_check(status, stat)
@@ -161,7 +161,7 @@ contains
 
    done = .false.
    if (self%id == 0_c_int) return
-   if (fig_task_state(self%id, d, f, m, 0_c_int, l, s) == FIG_OK) done = d == 1_c_int
+   if (os_task_state(self%id, d, f, m, 0_c_int, l, s) == FIG_OK) done = d == 1_c_int
    endfunction task_done
 
    subroutine task_progress(self, fraction, message)
@@ -177,7 +177,7 @@ contains
    fraction = -1.0_real64
    if (present(message)) message = ''
    if (self%id == 0_c_int) return
-   if (fig_task_state(self%id, d, f, buf, len(buf, c_int), l, s) /= FIG_OK) return
+   if (os_task_state(self%id, d, f, buf, len(buf, c_int), l, s) /= FIG_OK) return
    fraction = real(f, real64)
    if (present(message)) message = buf(1:min(l, len(buf, c_int)))
    endsubroutine task_progress
@@ -192,7 +192,7 @@ contains
       call figure_fail(FIG_ERR_STATE, 'task_object%cancel: no task started', stat)
       return
    endif
-   call figure_check(fig_task_cancel(self%id), stat)
+   call figure_check(os_task_cancel(self%id), stat)
    endsubroutine task_cancel
 
    subroutine task_result(self, data, stat)
@@ -213,7 +213,7 @@ contains
       call figure_fail(FIG_ERR_STATE, 'task_object%result: the task still runs', stat)
       return
    endif
-   status = fig_task_finish(self%id)
+   status = os_task_finish(self%id)
    call move_alloc(self%rec%data, data)
    call release(self)
    call figure_check(status, stat)
@@ -223,7 +223,7 @@ contains
    !< Forget the task: a running one is asked to stop and waited for.
    class(task_object), intent(inout) :: self !< Task.
 
-   if (self%id /= 0_c_int) call fig_task_release(self%id)
+   if (self%id /= 0_c_int) call os_task_release(self%id)
    self%id = 0_c_int
    if (associated(self%rec)) deallocate(self%rec)
    self%rec => null()

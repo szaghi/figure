@@ -16,8 +16,9 @@ module figure_process
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_float, c_int, c_long_long, c_null_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_process_info, fig_process_kill,            &
-                            fig_process_pending, fig_process_release, fig_process_start, fig_process_take
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_os_process, only : os_process_info, os_process_kill, os_process_pending, os_process_release,          &
+                              os_process_start, os_process_take
 use figure_cimgui, only : igBeginChild_Str, igBeginPopupContextWindow, igEndChild, igEndPopup, igGetCursorPosX,     &
                           igGetTextLineHeightWithSpacing, igIsKeyChordPressed_Nil,  &
                           igIsKeyDown_Nil, igIsWindowFocused, igMenuItem_Bool, igPopID, igPushID_Int, igSameLine,  &
@@ -112,7 +113,7 @@ contains
                           stat)
          return
       endif
-      call fig_process_release(self%id)
+      call os_process_release(self%id)
       self%id = 0_c_int
    endif
    if (size(args) < 1) then
@@ -139,7 +140,7 @@ contains
    if (present(detached)) then
       if (detached) det = 1_c_int
    endif
-   status = fig_process_start(new_id, packed_args, arg_lens, size(args, kind=c_int), dir, len(dir, c_int),  &
+   status = os_process_start(new_id, packed_args, arg_lens, size(args, kind=c_int), dir, len(dir, c_int),  &
                               packed_env, env_lens, merge_env(env), merge, det, log, len(log, c_int))
    if (status == FIG_OK) self%id = new_id
    call figure_check(status, stat)
@@ -173,11 +174,11 @@ contains
       call figure_fail(FIG_ERR_STATE, 'process_object%poll: no process started', stat)
       return
    endif
-   status = fig_process_pending(self%id, length, running)
+   status = os_process_pending(self%id, length, running)
    got = 0_c_long_long
    if (status == FIG_OK .and. length > 0_c_long_long) then
       allocate(character(kind=c_char, len=length) :: buf)
-      status = fig_process_take(self%id, buf, length, got)
+      status = os_process_take(self%id, buf, length, got)
    else
       buf = ''
    endif
@@ -199,7 +200,7 @@ contains
 
    running = .false.
    if (self%id == 0_c_int) return
-   if (fig_process_info(self%id, r, e, c, k, p, d) == FIG_OK) running = r == 1_c_int
+   if (os_process_info(self%id, r, e, c, k, p, d) == FIG_OK) running = r == 1_c_int
    endfunction process_running
 
    function process_exit_code(self, stat) result(code)
@@ -217,7 +218,7 @@ contains
       call figure_fail(FIG_ERR_STATE, 'process_object%exit_code: no process started', stat)
       return
    endif
-   call figure_check(fig_process_info(self%id, r, e, c, k, p, d), stat)
+   call figure_check(os_process_info(self%id, r, e, c, k, p, d), stat)
    if (d == 1_c_int) then
       call figure_fail(FIG_ERR_STATE, 'process_object%exit_code: the exit code of a detached process is not known', &
                        stat)
@@ -238,7 +239,7 @@ contains
 
    killed = .false.
    if (self%id == 0_c_int) return
-   if (fig_process_info(self%id, r, e, c, k, p, d) == FIG_OK) killed = k == 1_c_int .and. e == 1_c_int
+   if (os_process_info(self%id, r, e, c, k, p, d) == FIG_OK) killed = k == 1_c_int .and. e == 1_c_int
    endfunction process_killed
 
    function process_pid(self) result(pid)
@@ -250,7 +251,7 @@ contains
 
    pid = 0_int64
    if (self%id == 0_c_int) return
-   if (fig_process_info(self%id, r, e, c, k, p, d) == FIG_OK) pid = int(p, int64)
+   if (os_process_info(self%id, r, e, c, k, p, d) == FIG_OK) pid = int(p, int64)
    endfunction process_pid
 
    subroutine process_kill(self, force, stat)
@@ -271,14 +272,14 @@ contains
    if (present(force)) then
       if (force) f = 1_c_int
    endif
-   call figure_check(fig_process_kill(self%id, f), stat)
+   call figure_check(os_process_kill(self%id, f), stat)
    endsubroutine process_kill
 
    subroutine process_final(self)
    !< The object ends: a captured process still running is killed; a detached one goes on.
    type(process_object), intent(inout) :: self !< Process.
 
-   if (self%id /= 0_c_int) call fig_process_release(self%id)
+   if (self%id /= 0_c_int) call os_process_release(self%id)
    self%id = 0_c_int
    endsubroutine process_final
 

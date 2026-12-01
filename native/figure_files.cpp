@@ -34,6 +34,7 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstdlib>
 #include <cstdio>
@@ -785,6 +786,10 @@ void draw_browser(browser_t &b) {
 
 browser_t *front() { return browsers.empty() ? nullptr : browsers.front().get(); }
 
+// The Fortran path's browser (fig_set_file_browser_hooks): null on the current path
+std::atomic<void (*)()>         browser_hook_draw{nullptr};
+std::atomic<void (*)(int, int)> browser_hook_reset{nullptr};
+
 } // namespace
 
 extern "C" {
@@ -882,12 +887,13 @@ void fig_file_browser_draw(void) {
       browser_t *b = front();
       if (!b) {
          parts.clear();
-         return;
+      } else {
+         draw_browser(*b);
+         if (b->done) browsers.erase(browsers.begin());
       }
-      draw_browser(*b);
-      if (b->done) browsers.erase(browsers.begin());
    } catch (...) {
    }
+   if (const auto hook = browser_hook_draw.load()) hook(); // the Fortran path's browser (fig_set_file_browser_hooks)
 }
 
 void fig_file_browser_reset(int init, int keep) {
@@ -897,6 +903,12 @@ void fig_file_browser_reset(int init, int keep) {
    recent.clear();
    initialized = init != 0;
    persist = keep != 0;
+   if (const auto hook = browser_hook_reset.load()) hook(init, keep);
+}
+
+void fig_set_file_browser_hooks(void (*draw)(void), void (*reset)(int init, int keep)) {
+   browser_hook_draw.store(draw);
+   browser_hook_reset.store(reset);
 }
 
 int fig_file_browser_settings(const char *path, int path_len) {

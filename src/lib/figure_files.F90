@@ -4,14 +4,16 @@ module figure_files
 !<
 !< Standard Fortran opens, reads and writes files, and `inquire` tests a file, but it has no way to make a folder,
 !< remove one, or set a file's time; `execute_command_line` with `mkdir -p` or `touch` works where a POSIX shell
-!< runs it, not on Windows, where it runs `cmd.exe`. These procedures do it in the native layer (C++'s
-!< `std::filesystem`, the system's file times), the same on Linux, macOS and Windows. Paths are UTF-8, with `/`
+!< runs it, not on Windows, where it runs `cmd.exe`. These procedures do it through `figure_os_files` (the current
+!< path: the native layer's C++, `std::filesystem` and the system's file times; the Fortran path: SDL3's filesystem
+!< API and libc), the same on Linux, macOS and Windows. Paths are UTF-8, with `/`
 !< separators (also `\` on Windows); a relative path is taken from the working folder. Any thread, any time (no
 !< `init*` needed).
 use, intrinsic :: iso_c_binding, only : c_char, c_int
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_base, only : figure_check
-use figure_c_native, only : FIG_OK, fig_file_exists, fig_file_time, fig_make_folder, fig_remove, fig_set_file_time
+use figure_c_native, only : FIG_OK
+use figure_os_files, only : os_file_exists, os_file_time, os_make_folder, os_remove, os_set_file_time
 
 implicit none
 private
@@ -31,7 +33,7 @@ contains
    if (present(parents)) then
       if (.not. parents) p = 0_c_int
    endif
-   call figure_check(fig_make_folder(path, len(path, c_int), p), stat)
+   call figure_check(os_make_folder(path, len(path, c_int), p), stat)
    endsubroutine figure_make_folder
 
    recursive subroutine figure_remove(path, recursive, stat)
@@ -47,7 +49,7 @@ contains
    if (present(recursive)) then
       if (recursive) r = 1_c_int
    endif
-   call figure_check(fig_remove(path, len(path, c_int), r), stat)
+   call figure_check(os_remove(path, len(path, c_int), r), stat)
    endsubroutine figure_remove
 
    recursive subroutine figure_set_file_time(path, time, stat)
@@ -58,7 +60,7 @@ contains
    integer(int32),   intent(out), optional :: stat !< Status: `FIG_ERR_ARGUMENT` for a time not of that form or not
                                                    !< a date, `FIG_ERR_FAILED` for a path that cannot be set.
 
-   call figure_check(fig_set_file_time(path, len(path, c_int), time, len(time, c_int)), stat)
+   call figure_check(os_set_file_time(path, len(path, c_int), time, len(time, c_int)), stat)
    endsubroutine figure_set_file_time
 
    recursive function figure_file_time(path, stat) result(time)
@@ -71,7 +73,7 @@ contains
    integer(int32)                          :: k    !< Character.
 
    buf = ' '
-   s = fig_file_time(path, len(path, c_int), buf)
+   s = os_file_time(path, len(path, c_int), buf)
    time = ' '
    if (s == FIG_OK) then
       do k = 1_int32, 19_int32
@@ -86,6 +88,6 @@ contains
    character(len=*), intent(in) :: path   !< File or folder.
    logical                      :: exists !< It exists.
 
-   exists = fig_file_exists(path, len(path, c_int)) == 1_c_int
+   exists = os_file_exists(path, len(path, c_int)) == 1_c_int
    endfunction figure_file_exists
 endmodule figure_files

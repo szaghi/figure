@@ -11,6 +11,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -36,6 +37,10 @@ SDL_Mutex                              *reg_m = nullptr; // created at the first
 std::map<int, std::shared_ptr<task_t>> *reg = nullptr;
 int                                     next_id = 1;
 thread_local task_t                    *current = nullptr; // the task this thread runs (null: not a worker)
+// The Fortran path's registry (fig_set_task_hooks): null on the current path
+std::atomic<int (*)(void)>              hook_busy{nullptr};
+std::atomic<int (*)(void)>              hook_on_worker{nullptr};
+std::atomic<int (*)(const char *, int)> hook_refuse{nullptr};
 
 // 64 MiB of stack: Fortran puts automatic arrays and temporaries there, and a secondary thread's default is small
 // (512 KiB on macOS). Address space only: pages are committed as they are used.
@@ -194,12 +199,18 @@ void fig_task_release(int id) {
    t->m = nullptr;
 }
 
-int fig_task_on_worker(void) { return current ? 1 : 0; }
+int fig_task_on_worker(void) {
+   if (current) return 1;
+   const auto hook = hook_on_worker.load(); // a Fortran path's task (fig_set_task_hooks)
+   return hook ? hook() : 0;
+}
 
 // Tasks whose procedure has not returned: the capture's "wait" holds its frames until there are none.
 int fig_tasks_busy(void) {
-   if (!reg_m) return 0;
-   int n = 0;
+   const auto hook = hook_busy.load();
+   const int  fortran = hook ? hook() : 0; // the Fortran path's tasks (fig_set_task_hooks)
+   if (!reg_m) return fortran;
+   int n = fortran;
    SDL_LockMutex(reg_m);
    if (reg)
       for (const auto &kv : *reg)
@@ -210,7 +221,10 @@ int fig_tasks_busy(void) {
 
 int fig_task_refuse(const char *name, int name_len) {
    task_t *t = current;
-   if (!t) return 0;
+   if (!t) {
+      const auto hook = hook_refuse.load(); // a Fortran path's task (fig_set_task_hooks)
+      return hook ? hook(name, name_len) : 0;
+   }
    SDL_LockMutex(t->m);
    if (t->status != FIG_ERR_STATE) { // the first refusal is kept, over a failure reported before it
       t->status = FIG_ERR_STATE;
@@ -220,6 +234,12 @@ int fig_task_refuse(const char *name, int name_len) {
    SDL_UnlockMutex(t->m);
    SDL_SetAtomicInt(&t->cancel, 1);
    return 1;
+}
+
+void fig_set_task_hooks(int (*busy)(void), int (*on_worker)(void), int (*refuse)(const char *name, int name_len)) {
+   hook_busy.store(busy);
+   hook_on_worker.store(on_worker);
+   hook_refuse.store(refuse);
 }
 
 } // extern "C"

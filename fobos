@@ -41,23 +41,31 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
 # platform (`--varset macos`, `--varset windows`; linux by default). Each must cover the static link line SDL reports
 # for that platform (lib/pkgconfig/sdl3.pc), plus the C++ runtime: scripts/check_sync.py checks the varset of the
 # platform it runs on. fpm.toml [build] link holds only figure_native and SDL3 (scripts/fpm.sh adds the rest).
+# $OS_DEFINES: the platform's preprocessor macro for gfortran's -fortran modes (szaghi/figure#15 P25): gfortran predefines
+# no target macro at all (not __linux__, __APPLE__ nor _WIN32), and the Fortran path's sources choose their system
+# calls by `_WIN32`, `__APPLE__`, neither for Linux (src/paths/fortran/os, remote, core/figure_ui_sdl3.F90); nvfortran
+# and ifx predefine them. The default modes do not take it: their sources are unchanged (the fpm package ships the
+# current path, which reads no such macro, until P26)
 [varsets]
 default = linux
 
 [varset:linux]
 $NATIVE_LIBS   = figure_native SDL3 stdc++ dl pthread m
 $NATIVE_LFLAGS =
+$OS_DEFINES    =
 
 [varset:macos]
 $NATIVE_LIBS   = figure_native SDL3 figure_clang_rt c++ objc iconv pthread m
 $NATIVE_LFLAGS = -framework Cocoa -framework Carbon -framework Foundation -framework CoreVideo -framework CoreMedia
                  -framework IOKit -framework Metal -framework QuartzCore -framework UniformTypeIdentifiers
                  -framework AVFoundation
+$OS_DEFINES    = -D__APPLE__
 
 [varset:windows]
 $NATIVE_LIBS   = figure_native SDL3 stdc++ pthread m ws2_32 kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid
                  advapi32 setupapi shell32
 $NATIVE_LFLAGS =
+$OS_DEFINES    = -D_WIN32
 
 [common-variables]
 $CGNU        = -c -std=f2018 -ffree-line-length-132 -fimplicit-none
@@ -212,11 +220,13 @@ mklib     = static
 [tests-gnu-fortran]
 template     = tests-gnu
 src          = src/lib/ $PATH_FORTRAN src/tests/
+cflags       = $CGNU -O2 $OS_DEFINES
 exclude_dirs =
 
 [examples-gnu-fortran]
 template     = examples-gnu
 src          = src/lib/ $PATH_FORTRAN src/examples/
+cflags       = $CGNU -O2 $OS_DEFINES
 exclude_dirs =
 
 [tests-nvf-fortran]

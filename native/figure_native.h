@@ -42,6 +42,34 @@ void   fig_set_remote_lossy(int on);
 // makes a random one; fig_remote_token copies it into buf (up to buf_len bytes) and returns its length.
 void   fig_set_remote_token(const char *token, int token_len);
 int    fig_remote_token(char *buf, int buf_len);
+/* Remote mode's server on the Fortran path (szaghi/figure#15 P25): when set, every figure_remote function (figure_remote.h)
+ * forwards to these procedures in place of figure_remote.cpp's server, so the native loop serves the browser with the
+ * Fortran server; NULL: figure_remote.cpp's (the default, the current path). Set before fig_init_remote. Strings in:
+ * (pointer, length), or NUL-terminated where noted; strings out: pointers the Fortran side keeps valid until its next
+ * call of the same hook. Results 1/0 for true/false. Defined in figure_remote.cpp. */
+typedef struct fig_remote_hooks_t {
+   int  (*start)(const char *host, int host_len, int port, int *bound_port, const char **err, int *err_len);
+   void (*stop)(void);
+   int  (*serve)(int timeout_ms);
+   void (*wake)(void); /* from any thread */
+   const char *(*take_wake_reasons)(int *len);
+   int  (*frame_pending)(void);
+   int  (*queue_busy)(void);
+   void (*send_frame)(void *draw_data);
+   void (*texture_update)(unsigned long long id, int width, int height, const unsigned char *rgba, int linear);
+   void (*texture_destroy)(unsigned long long id);
+   int  (*texture_pixels)(unsigned long long id, int *width, int *height, const unsigned char **rgba, int *linear);
+   void (*set_background)(float r, float g, float b);
+   void (*set_compression)(int mode);
+   void (*set_lossy)(int on);
+   void (*set_token)(const char *token, int token_len);
+   const char *(*token)(int *len);
+   void (*set_clipboard)(const char *text); /* NUL-terminated, or NULL */
+   const char *(*clipboard)(void);          /* NUL-terminated */
+   void (*open_url)(const char *url);       /* NUL-terminated, or NULL */
+   unsigned long long (*new_texture_id)(void);
+} fig_remote_hooks_t;
+int    fig_set_remote_hooks(const fig_remote_hooks_t *hooks);
 /* Keep window positions and sizes in this file (Dear ImGui's imgui.ini); off by default. Before the first frame. */
 int    fig_set_ini_file(const char *path, int path_len);
 /* A built-in style (themes/<name>.toml); lines: a named line palette (okabe-ito), empty for the theme's own. */
@@ -307,6 +335,11 @@ int    fig_file_browser_pending(const char *id, int id_len);
 int    fig_file_browser_result(const char *id, int id_len, char *buf, int buf_len, int *state, int *path_len);
 void   fig_file_browser_draw(void);
 void   fig_file_browser_reset(int init, int keep);
+/* The Fortran path's file browser (szaghi/figure#15 P25): when set, fig_file_browser_draw also calls draw() (FIGURE's
+ * browser written in Fortran, drawn at the same place of the frame) and fig_file_browser_reset calls reset(init, keep),
+ * so the native frame loop drives both; NULL (the default, the current path): the C++ browser alone. Set by the Fortran
+ * path at its first browser. Defined in figure_files.cpp. */
+void   fig_set_file_browser_hooks(void (*draw)(void), void (*reset)(int init, int keep));
 /* Pictures: a rectangle of the frame (save_image, every mode: a window's from the GPU, headless and remote modes' from
  * the CPU renderer, figure_swrast.cpp), written as a PNG when the frame is rendered; its outcome once. fig_test_capture:
  * the whole frame (test_capture), inside a frame, written when it is rendered (an earlier file of that name removed at
@@ -457,6 +490,11 @@ int    fig_processes_busy(int output); // processes alive, or with output not ta
 int    fig_process_kill(int id, int force);
 void   fig_process_release(int id);
 void   fig_process_shutdown(void);
+/* The Fortran path's processes (szaghi/figure#15 P25): its own registry, written in Fortran over SDL3 and libc. When
+ * set, fig_processes_busy adds busy(output) to its count and fig_process_shutdown also calls shutdown(), so the native
+ * frame loop (the capture's wait, fig_shutdown) sees both registries; NULL (the default, the current path): the C++
+ * registry alone. Set by the Fortran path at its first process. Defined in figure_process.cpp. */
+void   fig_set_process_hooks(int (*busy)(int output), void (*shutdown)(void));
 
 /* Notifications: kind 0 info, 1 success, 2 warning, 3 error, an icon (UTF-8 glyph), seconds shown (<= 0: until
  * clicked); drawn by FIGURE after the program's windows. The kept ones (the last 100, oldest first): count, and each
@@ -491,6 +529,12 @@ void   fig_task_release(int id);
 int    fig_task_on_worker(void);
 int    fig_tasks_busy(void);     // tasks whose procedure has not returned (the capture's "wait")
 int    fig_task_refuse(const char *name, int name_len);
+/* The Fortran path's tasks (szaghi/figure#15 P25): its own registry, written in Fortran over SDL3's threads. When set,
+ * fig_tasks_busy adds busy() to its count, fig_task_on_worker answers on_worker() on a thread that is not a C++ task,
+ * and fig_task_refuse answers refuse(name, name_len) there, so the native drawing entry points refuse a Fortran task
+ * too; NULL (the default, the current path): the C++ registry alone. Set by the Fortran path at its first task.
+ * Defined in figure_task.cpp. */
+void   fig_set_task_hooks(int (*busy)(void), int (*on_worker)(void), int (*refuse)(const char *name, int name_len));
 
 /* Usage checks (figure_scope.cpp): the scope record of the frame. Every begin/end and push/pop pair FIGURE wraps
  * registers: open after the begin (kind: the SCOPE_* parameters of figure_base.F90; who the Fortran procedure; label;

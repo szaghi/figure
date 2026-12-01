@@ -58,6 +58,7 @@
 #include "figure_image.h" // stb_image_write's JPEG encoder (compiled in figure_image.cpp)
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cctype>
 #include <cmath>
@@ -665,9 +666,30 @@ bool http_read(connection_t &c) {
 
 } // namespace
 
+// The Fortran path's server (fig_set_remote_hooks, szaghi/figure#15 P25): when set, every function of figure_remote
+// forwards to it, and this file's server stays idle; none by default (the current path).
+namespace {
+fig_remote_hooks_t fh{};
+std::atomic<bool>  fh_on{false}; // read by wake, from any thread
+std::string        fh_text;      // a string result of a hook, as figure_remote.h returns it
+} // namespace
+
+extern "C" int fig_set_remote_hooks(const fig_remote_hooks_t *hooks) {
+   if (hooks) fh = *hooks;
+   fh_on = hooks != nullptr;
+   return FIG_OK;
+}
+
 namespace figure_remote {
 
 bool start(const std::string &host, int port, int &bound_port, std::string &err) {
+   if (fh_on) {
+      const char *e = nullptr;
+      int n = 0;
+      const bool ok = fh.start(host.data(), static_cast<int>(host.size()), port, &bound_port, &e, &n) != 0;
+      if (!ok) err.assign(e ? e : "", e && n > 0 ? static_cast<size_t>(n) : 0);
+      return ok;
+   }
    sv.token = random_token();
    if (sv.token.empty()) {
       err = "cannot make the access token: the system's random generator is unavailable";
@@ -716,6 +738,7 @@ bool start(const std::string &host, int port, int &bound_port, std::string &err)
 }
 
 void stop() {
+   if (fh_on) return fh.stop();
    // the client gets what is queued (the last frames) and a close frame, within 2 s, before the sockets close
    if (connection_t *c = client()) ws_append(*c, 0x8, "");
    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
@@ -738,6 +761,11 @@ void stop() {
 std::string wake_reasons; // what ended the waits since take_wake_reasons (FIGURE_DEBUG_WAKE), on the loop's thread
 
 std::string take_wake_reasons() {
+   if (fh_on) {
+      int n = 0;
+      const char *t = fh.take_wake_reasons(&n);
+      return std::string(t ? t : "", t && n > 0 ? static_cast<size_t>(n) : 0);
+   }
    std::string r;
    r.swap(wake_reasons);
    return r;
@@ -821,6 +849,7 @@ bool serve_once(int timeout_ms) {
 }
 
 bool serve(int timeout_ms) {
+   if (fh_on) return fh.serve(timeout_ms) != 0;
    // one select at a time until input arrives, a skipped frame can go out, or the time is up: a socket that only
    // became writable (queued output draining) must not end the wait early
    const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
@@ -845,25 +874,44 @@ bool serve(int timeout_ms) {
 }
 
 void wake() {
+   if (fh_on) return fh.wake();
    std::lock_guard<std::mutex> lock(wake_mutex);
    if (wake_socket != NO_SOCKET) send(wake_socket, "w", 1, SEND_FLAGS);
 }
 
-bool frame_pending() { return sv.pending; }
+bool frame_pending() { return fh_on ? fh.frame_pending() != 0 : sv.pending; }
 
-bool queue_busy() { return sv.unsent_frame > 0; }
+bool queue_busy() { return fh_on ? fh.queue_busy() != 0 : sv.unsent_frame > 0; }
 
-void set_compression(int mode) { sv.compress = mode; }
+void set_compression(int mode) {
+   if (fh_on) return fh.set_compression(mode);
+   sv.compress = mode;
+}
 
-void set_lossy(bool on) { sv.lossy = on; }
+void set_lossy(bool on) {
+   if (fh_on) return fh.set_lossy(on ? 1 : 0);
+   sv.lossy = on;
+}
 
-void set_token(const std::string &token) { sv.token = token; }
+void set_token(const std::string &token) {
+   if (fh_on) return fh.set_token(token.data(), static_cast<int>(token.size()));
+   sv.token = token;
+}
 
-const std::string &token() { return sv.token; }
+const std::string &token() {
+   if (fh_on) {
+      int n = 0;
+      const char *t = fh.token(&n);
+      fh_text.assign(t ? t : "", t && n > 0 ? static_cast<size_t>(n) : 0);
+      return fh_text;
+   }
+   return sv.token;
+}
 
-std::uint64_t new_texture_id() { return sv.next_id++; }
+std::uint64_t new_texture_id() { return fh_on ? fh.new_texture_id() : sv.next_id++; }
 
 void set_clipboard(const char *text) {
+   if (fh_on) return fh.set_clipboard(text);
    sv.clipboard = text ? text : "";
    if (connection_t *c = client()) { // the page writes it to the browser's clipboard, where the browser allows it
       std::string m(1, '\x07');
@@ -872,9 +920,10 @@ void set_clipboard(const char *text) {
    }
 }
 
-const char *clipboard() { return sv.clipboard.c_str(); }
+const char *clipboard() { return fh_on ? fh.clipboard() : sv.clipboard.c_str(); }
 
 void open_url(const char *url) {
+   if (fh_on) return fh.open_url(url);
    if (connection_t *c = client()) { // the page opens it in a new tab, where the browser allows it
       std::string m(1, '\x09');
       m += url ? url : "";
@@ -883,6 +932,7 @@ void open_url(const char *url) {
 }
 
 void set_background(float r, float g, float b) {
+   if (fh_on) return fh.set_background(r, g, b);
    sv.background[0] = r;
    sv.background[1] = g;
    sv.background[2] = b;
@@ -908,10 +958,18 @@ void keep_texture(std::uint64_t id, int width, int height, const unsigned char *
 } // namespace
 
 void texture_update(std::uint64_t id, int width, int height, const unsigned char *rgba, bool linear) {
+   if (fh_on) return fh.texture_update(id, width, height, rgba, linear ? 1 : 0);
    keep_texture(id, width, height, rgba, linear, true);
 }
 
 bool texture_pixels(std::uint64_t id, figure_swrast::texture_t *t) {
+   if (fh_on) {
+      int w = 0, h = 0, linear = 0;
+      const unsigned char *px = nullptr;
+      if (fh.texture_pixels(id, &w, &h, &px, &linear) == 0) return false;
+      t->width = w, t->height = h, t->channels = 4, t->pixels = px, t->smooth = linear != 0;
+      return true;
+   }
    const auto it = sv.textures.find(id);
    if (it == sv.textures.end() || it->second.rgba.empty()) return false;
    t->width = it->second.width, t->height = it->second.height, t->channels = 4;
@@ -920,6 +978,7 @@ bool texture_pixels(std::uint64_t id, figure_swrast::texture_t *t) {
 }
 
 void texture_destroy(std::uint64_t id) {
+   if (fh_on) return fh.texture_destroy(id);
    if (sv.textures.erase(id) == 0) return;
    if (connection_t *c = client()) {
       std::string m;
@@ -1039,6 +1098,7 @@ void send_frame_body(ImDrawData *dd) {
 } // namespace
 
 void send_frame(ImDrawData *dd) {
+   if (fh_on) return fh.send_frame(dd);
    send_frame_body(dd);
    ++sv.frame; // updates from now on belong to the next frame
 }

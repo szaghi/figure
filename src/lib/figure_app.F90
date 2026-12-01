@@ -27,16 +27,18 @@ use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_f
                             fig_set_remote_lossy,                                                                       &
                             fig_set_remote_fps, fig_set_remote_token, fig_remote_token, &
                             fig_shutdown, fig_set_confirm_quit, fig_quit_requested, fig_quit, fig_app_wake, &
-                            fig_file_dialog, fig_file_dialog_result, fig_set_title, fig_title, fig_save_image, &
+                            fig_set_title, fig_title, fig_save_image, &
                             fig_image_result, fig_save_layout, fig_load_layout, fig_set_style_parts, fig_palette_color, &
                             fig_frame_options, fig_set_icon_rgba, fig_set_icon_glyph, fig_notify,              &
-                            fig_notification_count, fig_notification_get, fig_file_browser, fig_dropped, &
+                            fig_notification_count, fig_notification_get, fig_dropped, &
                             fig_dropped_path, fig_set_checks, fig_scope_report, fig_window_add, fig_window_visible, &
                             fig_window_set_visible, fig_view_menu, fig_layout_add, fig_layout_switch, fig_layout_reset, &
                             fig_layout_current, fig_prefs_open, fig_prefs_file, fig_pref_set, fig_pref_get,         &
                             fig_message_box, fig_set_size_limits
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
+use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
+use figure_remote, only : remote_install
 use figure_renderer, only : renderer_install
 
 implicit none
@@ -314,6 +316,7 @@ contains
    if (present(height)) h = int(height, c_int)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
       status = fig_init_remote(w, h, host, len(host, c_int), p, bound)
    else
@@ -887,7 +890,7 @@ contains
    if (present(cancelled)) cancelled = .false.
    path = ''
    if (figure_refused('app%file_dialog_result', stat)) return ! a task does not draw
-   status = fig_file_dialog_result(id, len(id, c_int), buf, len(buf, c_int), state, n)
+   status = os_file_dialog_result(id, len(id, c_int), buf, len(buf, c_int), state, n)
    done = state /= 0_c_int
    if (present(cancelled)) cancelled = state == 2_c_int
    if (state == 1_c_int) path = buf(1:min(n, len(buf, c_int)))
@@ -1541,10 +1544,10 @@ contains
       enddo
    endif
    if (present(default_path)) then
-      call figure_check(fig_file_dialog(kind, id, len(id, c_int), joined, len(joined, c_int), default_path, &
+      call figure_check(os_file_dialog(kind, id, len(id, c_int), joined, len(joined, c_int), default_path, &
                                         len_trim(default_path, c_int)), stat)
    else
-      call figure_check(fig_file_dialog(kind, id, len(id, c_int), joined, len(joined, c_int), '', 0_c_int), stat)
+      call figure_check(os_file_dialog(kind, id, len(id, c_int), joined, len(joined, c_int), '', 0_c_int), stat)
    endif
    endsubroutine show_file_dialog
 
@@ -1565,10 +1568,10 @@ contains
       enddo
    endif
    if (present(default_path)) then
-      call figure_check(fig_file_browser(kind, id, len(id, c_int), joined, len(joined, c_int), default_path, &
+      call figure_check(os_file_browser(kind, id, len(id, c_int), joined, len(joined, c_int), default_path, &
                                          len_trim(default_path, c_int)), stat)
    else
-      call figure_check(fig_file_browser(kind, id, len(id, c_int), joined, len(joined, c_int), '', 0_c_int), stat)
+      call figure_check(os_file_browser(kind, id, len(id, c_int), joined, len(joined, c_int), '', 0_c_int), stat)
    endif
    endsubroutine show_file_browser
 

@@ -26,11 +26,12 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_input_next_frame, fig_input_quit, fig_input_system_theme, fig_input_text, &
                             fig_input_wheel, fig_window_rect, fig_frame_hit, fig_frame_rect, &
                             fig_frame_state, fig_notification_rect, fig_notification_alpha, fig_drawn_extent, &
-                            fig_file_browser_get, fig_file_browser_rect, fig_file_browser_settings, fig_input_drop, &
+                            fig_input_drop, &
                             fig_popup_rect, fig_opened_url, fig_drawn_extent_layer, fig_test_glyph, fig_items_record, &
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
                             fig_menu_click, fig_test_run, fig_test_capture, fig_image_write, fig_set_last_error
 use figure_imgui, only : ig_item_rect
+use figure_os_browser, only : os_file_browser_get, os_file_browser_rect, os_file_browser_settings
 use figure_plot_hooks, only : plot_field_count, plot_field_pixel, plot_field_time, plot_field_uploads, plot_tick_label
 use figure_plot_series, only : plot_copies, plot_stride
 use figure_texture, only : fig_read_image
@@ -350,7 +351,7 @@ contains
    integer(c_int)                          :: f     !< Found flag.
 
    r = 0.0_c_float
-   if (fig_file_browser_rect(part, len(part, c_int), r, f) /= 0_c_int) f = 0_c_int
+   if (os_file_browser_rect(part, len(part, c_int), r, f) /= 0_c_int) f = 0_c_int
    xmin = real(r(1), real64)
    ymin = real(r(2), real64)
    xmax = real(r(3), real64)
@@ -365,7 +366,7 @@ contains
    character(len=*), intent(in)            :: path !< File.
    integer(int32),   intent(out), optional :: stat !< Status.
 
-   call figure_check(fig_file_browser_settings(path, len(path, c_int)), stat)
+   call figure_check(os_file_browser_settings(path, len(path, c_int)), stat)
    endsubroutine test_settings_file
 
    function browser_text(what, index, count) result(text)
@@ -378,7 +379,7 @@ contains
    integer(c_int)                   :: l     !< Length.
 
    text = ''
-   if (fig_file_browser_get(what, index, buf, len(buf, c_int), l, count) /= 0_c_int) count = 0_c_int
+   if (os_file_browser_get(what, index, buf, len(buf, c_int), l, count) /= 0_c_int) count = 0_c_int
    if (l > 0_c_int) text = buf(1:min(l, len(buf, c_int)))
    endfunction browser_text
 

@@ -85,6 +85,10 @@ struct process_t {
 #endif
 };
 
+// The Fortran path's registry (fig_set_process_hooks): null on the current path
+std::atomic<int (*)(int)> hook_busy{nullptr};
+std::atomic<void (*)()>   hook_shutdown{nullptr};
+
 std::mutex                                     reg_mutex;
 std::map<int, std::shared_ptr<process_t>>      *reg = nullptr; // never destroyed: the atexit handler runs late
 int                                            next_id = 1;
@@ -592,10 +596,12 @@ int fig_process_take(int id, char *buf, long long len, long long *got) {
 // it all), and with output != 0 a captured one whose output the program has not taken. The capture's "wait" holds its
 // frames until there are none.
 int fig_processes_busy(int output) {
+   const auto hook = hook_busy.load();
+   const int  fortran = hook ? hook(output) : 0; // the Fortran path's processes (fig_set_process_hooks)
    std::vector<std::shared_ptr<process_t>> all;
    {
       std::lock_guard<std::mutex> lock(reg_mutex);
-      if (!reg) return 0;
+      if (!reg) return fortran;
       for (const auto &kv : *reg) all.push_back(kv.second);
    }
    int n = 0;
@@ -604,7 +610,7 @@ int fig_processes_busy(int output) {
       check_exit(*q);
       if (!q->exited || (!q->detached && (!q->eof || (output && !q->out.empty())))) ++n;
    }
-   return n;
+   return n + fortran;
 }
 
 int fig_process_info(int id, int *running, int *exited, int *code, int *killed, long long *pid, int *detached) {
@@ -676,6 +682,12 @@ void fig_process_shutdown(void) {
       release_all_captured();
    } catch (...) {
    }
+   if (const auto hook = hook_shutdown.load()) hook(); // the Fortran path's captured children
+}
+
+void fig_set_process_hooks(int (*busy)(int output), void (*shutdown)(void)) {
+   hook_busy.store(busy);
+   hook_shutdown.store(shutdown);
 }
 
 } // extern "C"

@@ -10,8 +10,9 @@ module figure_base
 !< `figure_scope_refused` before the end): see errors.md, "Pairing and frames".
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_int, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_last_error, fig_set_last_error, fig_task_refuse, &
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_last_error, fig_set_last_error, &
                             fig_draw_refuse, fig_scope_close, fig_scope_open, fig_usage_error, fig_time
+use figure_os_task, only : os_task_refuse
 
 implicit none
 private
@@ -119,7 +120,7 @@ contains
    integer(int32),   intent(out), optional :: stat    !< Status, on a refusal.
    logical                                 :: refused !< Refused: return.
 
-   refused = fig_task_refuse(name, len(name, c_int)) == 1_c_int
+   refused = os_task_refuse(name, len(name, c_int)) == 1_c_int
    if (refused .and. present(stat)) stat = int(FIG_ERR_STATE, int32)
    endfunction figure_refused
 
