@@ -1,0 +1,4 @@
+# the remote client page is embedded byte for byte by native/CMakeLists.txt (the C++ server) and by
+# scripts/gen_remote_page.py (the Fortran server's figure_remote_page.F90, checked by scripts/check_sync.py): LF in
+# every checkout, so a Windows checkout (core.autocrlf) gives both servers, and the check, the same bytes
+native/figure_remote_client.html text eol=lf
