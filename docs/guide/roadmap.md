@@ -19,15 +19,15 @@ each release, summarised from its issue; the [changelog](changelog) lists the co
   switch. Its goal and decisions are recorded in [ADR 0001: the Fortran stack](../adr/0001-fortran-stack); P3 compiles
   the author's Fortran libraries in every build.
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
-  with the test that needed them kept (#13 S8).
-- **Release v0.8.0** (#13 R1): the version and the date are the owner's.
+  with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) go
+  with the current path in #15 P27, whichever comes first.
 
 ## Planned, deferred, not planned
 
 | Item | Status | Why, or until when |
 |---|---|---|
 | The Fortran stack: no C++ in FIGURE's build | on [#15](https://github.com/szaghi/figure/issues/15) | Its plan and progress are tracked there only; the decisions in [ADR 0001](../adr/0001-fortran-stack) |
-| The items of [Next](#next) | planned | v0.8.0: [#13](https://github.com/szaghi/figure/issues/13), [#14](https://github.com/szaghi/figure/issues/14) |
+| The upstream reports of [Next](#next) | the owner's | Tracked in [#4](https://github.com/szaghi/figure/issues/4), [#8](https://github.com/szaghi/figure/issues/8), [#9](https://github.com/szaghi/figure/issues/9), [#11](https://github.com/szaghi/figure/issues/11) |
 | The functions listed "raw only" in [Dear ImGui names](imgui-names) wrapped | deferred | Until an application asks |
 | The whole application compiled to WebAssembly | deferred | An experiment: a patched flang and Emscripten SDL3, no OpenMP and no MPI there |
 | The 3-D view rendered on the GPU in a window | deferred | Until an application draws more than about 10⁶ triangles in a window ([why](view3d#why-a-software-renderer)) |
