@@ -1,27 +1,98 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo-dark.svg">
-    <img src="docs/public/logo.svg" alt="FIGURE: a window and its plot drafted with a brush, signed with a vermilion seal" width="140">
-  </picture>
-</p>
+<div align="center">
 
-# FIGURE
+<picture>
+  <source media="(prefers-color-scheme: dark)"  srcset="docs/public/logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/public/logo.svg">
+  <img src="docs/public/logo.svg" alt="FIGURE, a window and its plot drafted with a brush, signed with a vermilion seal carved F" width="320">
+</picture>
 
-**F**ortran **I**mmediate-mode **G**UI for **U**ser interfaces, **R**endering and **E**xploration.
+#### *Immediate-mode GUIs from Fortran*
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](#copyrights)
+### **F**ortran **I**mmediate-mode **G**UI for **U**ser interfaces, **R**endering and **E**xploration
+
+> Interactive windows, widgets and plots for Fortran programs: Dear ImGui and ImPlot on SDL3 and OpenGL 3, on Linux,
+> macOS and Windows, with gfortran, nvfortran and Intel ifx. No widget objects, handles or callbacks: the interface is
+> declared every frame, and its state is the program's own variables.
+
+[![Version](https://img.shields.io/github/v/release/szaghi/figure?label=version)](https://github.com/szaghi/figure/releases)
 [![CI](https://github.com/szaghi/figure/actions/workflows/ci.yml/badge.svg)](https://github.com/szaghi/figure/actions/workflows/ci.yml)
-[![Platforms](https://github.com/szaghi/figure/actions/workflows/platforms.yml/badge.svg)](https://github.com/szaghi/figure/actions/workflows/platforms.yml)
-[![Docs](https://img.shields.io/badge/docs-szaghi.github.io%2Ffigure-c0392b.svg)](https://szaghi.github.io/figure)
+[![Fortran](https://img.shields.io/badge/Fortran-modern-734f96?logo=fortran&logoColor=white)](https://fortran-lang.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE.mit.md)
 
-Interactive windows, widgets and plots for Fortran programs: [Dear ImGui](https://github.com/ocornut/imgui) and
-[ImPlot](https://github.com/epezent/implot) on [SDL3](https://github.com/libsdl-org/SDL) and OpenGL 3, on Linux, macOS
-and Windows, with gfortran, nvfortran and Intel ifx. Immediate mode: no widget objects, handles or callbacks; the
-interface is declared every frame, and its state is the program's own variables.
+<div>
+<table>
+<tr>
+<td><b>🔁 Immediate mode</b><br><sub>The interface is a block of code run every frame. A widget call draws the widget and returns what the user did with it this frame; there is no widget tree to build, update or tear down. <a href="https://szaghi.github.io/figure/guide/why">Why immediate mode</a></sub></td>
+<td><b>🎚️ No handles, no callbacks, no target</b><br><sub>Widget values are your own variables, updated in place. Nothing is registered, nothing is stored across calls, and no actual argument needs the <code>target</code> attribute. <a href="https://szaghi.github.io/figure/guide/widgets">Widgets</a></sub></td>
+</tr>
+<tr>
+<td><b>📈 Plots of Fortran arrays</b><br><sub>Lines, scatter, bars, shaded areas, subplots with linked axes, logarithmic axes, heatmaps with colour bars, 3-D plots and GPU textures, read from <code>real32</code> or <code>real64</code> arrays in place, without copies. <a href="https://szaghi.github.io/figure/guide/plots">Plots</a></sub></td>
+<td><b>🌙 Lazy redraw</b><br><sub>Once the interface settles, the loop sleeps until input arrives or a refresh period elapses: an idle window costs about 0.4 % of one core. <code>request_frames</code> keeps it drawing while a computation advances. <a href="https://szaghi.github.io/figure/guide/frame-loop">The frame loop</a> · <a href="https://szaghi.github.io/figure/guide/performance">Performance</a></sub></td>
+</tr>
+<tr>
+<td><b>🌐 In a web browser</b><br><sub><code>app%init_remote()</code> serves the same interface to a browser, behind an access token: no display or GPU on the program's side, a cluster node through an SSH tunnel. Unchanged frames are not sent; frames are capped and compressed when the link is slow. <a href="https://szaghi.github.io/figure/guide/remote">Remote mode</a></sub></td>
+<td><b>📝 Forms, menus and dialogs</b><br><sub>Text and numeric fields bound to your variables, drop-down lists, tables, tabs; menu bars and keyboard shortcuts; popups, modals, a question before quitting and the system's file dialogs; a code editor and Markdown help pages. <a href="https://szaghi.github.io/figure/guide/menus">Menus and popups</a> · <a href="https://szaghi.github.io/figure/guide/editor">Code editor</a></sub></td>
+</tr>
+<tr>
+<td><b>🪟 Docking and styles</b><br><sub>Windows dock into one another as tabs and splits, layouts set by the program or arranged by the user, saved and loaded at run time. Seven built-in styles (<code>seal</code>, <code>paper</code> for publication, <code>high-contrast</code>, ...), every colour and size by name, theme files, fonts. <a href="https://szaghi.github.io/figure/guide/docking">Docking</a> · <a href="https://szaghi.github.io/figure/guide/styles">Styles</a></sub></td>
+<td><b>🔨 Built with it</b><br><sub>Tools for a CFD solver: a run checker following hundreds of history files and two input editors, each in a window or a browser; 3-D views of meshes coloured by fields, with gizmos that move a clipping plane or a probe. <a href="https://szaghi.github.io/figure/guide/showcase">Showcase</a> · <a href="https://szaghi.github.io/figure/guide/view3d">3-D views</a></sub></td>
+</tr>
+<tr>
+<td><b>✅ Headless tests</b><br><sub><code>app%init_headless</code> creates the contexts without a window or a GPU; the <code>figure_testing</code> module clicks, drags and types frame by frame, so the interface's logic is tested in CI as it is. FIGURE's CPU renderer draws the pictures, compared with goldens. <a href="https://szaghi.github.io/figure/guide/testing">Headless testing</a></sub></td>
+<td><b>📦 FoBiS and fpm</b><br><sub>Fortran calls C only, through <code>bind(C)</code>. The native layer is built by CMake for FoBiS, or compiled by fpm itself from the package each release publishes (<code>vX.Y.Z-fpm</code>); the installer puts the library behind <code>pkg-config</code> and CMake. <a href="https://szaghi.github.io/figure/guide/install">Installation</a></sub></td>
+</tr>
+</table>
+</div>
 
-<p align="center"><img src="docs/public/media/hello.gif" alt="figure_hello: a window with a button, a frequency slider dragged by the mouse, and a sine wave that follows it" width="640"></p>
+<table>
+<tr>
+<td width="33%"><a href="https://szaghi.github.io/figure/guide/images"><img src="docs/public/media/mandelbrot.png" alt="The Mandelbrot explorer: an iterations slider over a plot of the seahorse valley, computed in Fortran and shown as a texture"></a><br><sub><b>An explorer</b>: ImPlot zooms, Fortran computes the image, a texture shows it</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/figure/manual/tutorial/04-live"><img src="docs/public/media/tut04_live.png" alt="A Jacobi iteration converging while its solution and residual history are plotted"></a><br><sub><b>A live computation</b>: the solver runs inside the frame loop</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/figure/guide/showcase"><img src="docs/public/media/showcase_xall_gui.png" alt="A CFD solver's case window: a toolbar of workspaces, the input sections, a section's parameters with their defaults, the case files and the help"></a><br><sub><b>Built with it</b>: a solver's case, its input, files and runs in one window</sub></td>
+</tr>
+</table>
 
-## A program
+**[Full documentation](https://szaghi.github.io/figure/)**: [start](https://szaghi.github.io/figure/guide/) · [tutorial](https://szaghi.github.io/figure/manual/) · [cookbook](https://szaghi.github.io/figure/manual/cookbook) · [reference](https://szaghi.github.io/figure/guide/features) · [showcase](https://szaghi.github.io/figure/guide/showcase) · [API](https://szaghi.github.io/figure/api/)
+
+</div>
+
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/szaghi/figure && cd figure
+fobis fetch                                                   # once: the nine Fortran libraries of fobos, in src/third_party/
+fobis build --mode figure-static-gnu                          # the native layer (CMake) first, then lib/libfigure.a
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the headless tests
+```
+
+or download, build and install the latest release in one line, with its installer (gfortran here, `--nvidia` for
+nvfortran, `--intel` for ifx; it installs into `~/.local` and prints the line your programs compile with; the
+[installation page](https://szaghi.github.io/figure/guide/install#the-one-line-installer) has its options):
+
+```bash
+curl -fsSL https://github.com/szaghi/figure/releases/latest/download/install.sh | bash -s -- --gnu
+```
+
+as a FoBiS dependency, in the `fobos` of your project (`fobis fetch` builds FIGURE with its own fobos; your mode links
+the native layer: [In a fobos](https://szaghi.github.io/figure/guide/install#in-a-fobos)):
+
+```ini
+[dependencies]
+deps_dir = .fobis_deps
+figure   = https://github.com/szaghi/figure :: branch=main :: use=fobos :: mode=figure-static-gnu
+```
+
+or as an fpm dependency, in your `fpm.toml`, through the self-contained package each release publishes (fpm compiles
+the native layer; only SDL3 comes from the system):
+
+```toml
+[dependencies]
+figure = { git = "https://github.com/szaghi/figure", tag = "v0.8.0-fpm" }
+```
+
+A window, a slider and a plot that follows it (`docs/examples/src/readme.F90`):
 
 ```fortran
 !< readme, the example of README.md: a window, a slider and a plot that follows it.
@@ -54,88 +125,38 @@ call app%destroy()
 endprogram readme
 ```
 
-It is `docs/examples/src/readme.F90`. With FIGURE installed (below; `PKG_CONFIG_PATH` as the installer prints it):
+With FIGURE installed (`PKG_CONFIG_PATH` as the installer prints it):
 
-```sh
+```bash
 gfortran readme.F90 $(pkg-config --cflags --libs figure) -o readme
 ```
 
-## What it does
+The [tutorial](https://szaghi.github.io/figure/manual/) goes from a first window to a finished application, a solver studio; the
+[cookbook](https://szaghi.github.io/figure/manual/cookbook) answers one task per recipe; the [reference](https://szaghi.github.io/figure/guide/features) lists every public
+procedure, the [API](https://szaghi.github.io/figure/api/) every argument.
 
-- **Widgets and plots**: buttons, sliders, numeric and text fields, drop-down lists, check boxes, tables, tabs,
-  headers; lines, scatter, bars, shaded areas, subplots with linked axes, logarithmic axes, heatmaps with colour bars,
-  GPU textures, all read from Fortran arrays in place.
-- **Menus and dialogs**: menu bars, keyboard shortcuts, popups and modals, a question before quitting, the system's
-  file dialogs.
-- **Docking**: windows dock into one another as tabs and splits; layouts set by the program, or arranged by the user,
-  saved to a file and loaded back.
-- **Styles**: seven built-in styles (`seal`, `paper` for publication, `high-contrast`, ...), every colour and size of
-  Dear ImGui and ImPlot by name, theme files, fonts and their size, changed at run time.
-- **Lazy redraw**: an idle window sleeps (about 0.4 % of a core); live data redraws when it changes.
-- **Remote mode**: `app%init_remote()` serves the same interface to a web browser, with an access token: no display or
-  GPU on the program's side, e.g. a cluster node through an SSH tunnel. Unchanged frames are not sent, frames are
-  capped and compressed when the link is slow.
-- **Pictures**: `app%save_image` writes a plot or a panel as a PNG; every frame can be recorded, with scripted input;
-  headless and remote programs draw theirs with FIGURE's CPU renderer, no GPU needed, and tests compare them with goldens.
-- **Code editor**: input files and code highlighted, a validator's findings marked on their lines, the program's keys
-  completed, find and replace, a diff of two versions (ImGuiColorTextEdit, drawn in every mode).
-- **3-D views and gizmos**: meshes coloured by fields, drawn by FIGURE's own rasterizer; a view cube, and handles that
-  move a clipping plane or a probe by hand (ImGuizmo); colormaps edited by their stops.
-- **3-D plots**: trajectories, probes, a field as a height surface and small meshes over labelled axes, in a box the
-  user turns (ImPlot3D, the arrays read in place as the 2-D plots').
-- **Markdown**: help pages, an About box, release notes from Markdown: headings, tables, code, links reported to the
-  program, a table of contents and a search (imgui_rich_md, drawn in every mode).
-- **Headless testing**: `app%init_headless` and the `figure_testing` module drive the interface with synthetic input,
-  in CI without a display.
+## Status
 
-Built with it: [tools for a CFD solver](https://szaghi.github.io/figure/guide/showcase), a run checker and two input
-editors.
+**Status:** v0.8.0, released 2026-11-19 ([changelog](CHANGELOG.md), [roadmap](https://szaghi.github.io/figure/guide/roadmap)); the API can still
+change before v1.0. CI runs on Linux, macOS and Windows with gfortran and on Linux with nvfortran and Intel ifx, and
+opens a real window on the three systems. Every picture of the documentation is recorded from the program it
+describes.
 
-## Install
+## Authors
 
-```sh
-curl -fsSL https://github.com/szaghi/figure/releases/latest/download/install.sh | bash -s -- --gnu
-```
+**[Stefano Zaghi](https://github.com/szaghi)**
+> *Chief Yak Shaver & Serial Library Resurrector* — declared the interface anew every frame, then had to teach an idle window to sleep, a browser to draw it and a test to click it
 
-builds the latest release with gfortran (`--nvidia` for nvfortran), installs it into `~/.local`, compiles and runs a
-test program against it, and prints the line your programs compile with (`pkg-config --cflags --libs figure`). On Linux, when SDL3's development
-packages are missing, it prints the `apt`/`dnf` command that installs them and stops; `--deps` runs that command
-(with `sudo`, after showing it). Options, what is installed and `--uninstall`:
-[installation guide](https://szaghi.github.io/figure/guide/install#the-one-line-installer).
+## License
 
-The requirements, Linux's packages and the other routes (FIGURE as an fpm or a FoBiS dependency,
-[building from the repository](https://szaghi.github.io/figure/guide/install#building-from-the-repository)) are in the
-[installation guide](https://szaghi.github.io/figure/guide/install). The repository's build, for work on FIGURE
-itself, its tests and examples, has two layers: a **native layer** (C/C++: Dear ImGui and its extensions, SDL3 and
-FIGURE's glue; [the parts and their pins](https://szaghi.github.io/figure/guide/install#the-native-layer)) built by
-CMake, and the **Fortran library** built by [FoBiS](https://github.com/szaghi/FoBiS) or
-[fpm](https://fpm.fortran-lang.org).
+FIGURE is available under the following license:
 
-**fpm**, as a dependency of your project: each release publishes a self-contained package as the tag
-`vX.Y.Z-fpm`, where fpm compiles the native layer itself; only SDL3 comes from the system (`libsdl3-dev`,
-`brew install sdl3`, MSYS2's `mingw-w64-ucrt-x86_64-sdl3`):
+| License | SPDX | File |
+|---|---|---|
+| MIT | `MIT` | [LICENSE.mit.md](LICENSE.mit.md) |
 
-```toml
-[dependencies]
-figure = { git = "https://github.com/szaghi/figure", tag = "v0.8.0-fpm" }
-```
+Its native layer compiles Dear ImGui, ImPlot, cimgui, cimplot and miniz (MIT) and SDL3 (zlib), and embeds the IBM
+Plex Sans font (OFL-1.1) and the Lucide icons (ISC): see [THIRD_PARTY.md](THIRD_PARTY.md) for what a program built
+with FIGURE must carry when it is distributed.
 
-**WSL2 (WSLg):** set `GALLIUM_DRIVER=d3d12` (e.g. in `~/.bashrc`), or Mesa renders in software and every frame costs
-CPU ([details](https://szaghi.github.io/figure/guide/install#wsl2-wslg)).
-
-## Documentation
-
-[szaghi.github.io/figure](https://szaghi.github.io/figure): the [Tutorial](https://szaghi.github.io/figure/manual/),
-the [Cookbook](https://szaghi.github.io/figure/manual/cookbook), the
-[Reference](https://szaghi.github.io/figure/guide/features) (widgets, plots, styles, docking, remote mode,
-[performance](https://szaghi.github.io/figure/guide/performance), testing) and the
-[API](https://szaghi.github.io/figure/api/). Every picture there is recorded from the program it describes.
-
-**Status:** v0.8.0, released 2026-11-19 ([changelog](CHANGELOG.md),
-[roadmap](https://szaghi.github.io/figure/guide/roadmap)); the API can still change before v1.0.
-
-## Copyrights
-
-FIGURE is released under the [MIT licence](LICENSE.mit.md). Its native layer compiles Dear ImGui, ImPlot, cimgui,
-cimplot and miniz (MIT) and SDL3 (zlib), and embeds the IBM Plex Sans font (OFL-1.1) and the Lucide icons (ISC): see
-[THIRD_PARTY.md](THIRD_PARTY.md) for what a program built with FIGURE must carry when it is distributed.
+© [Stefano Zaghi](https://github.com/szaghi)
