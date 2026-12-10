@@ -27,9 +27,10 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_input_wheel, fig_window_rect, fig_frame_hit, fig_frame_rect, &
                             fig_frame_state, fig_notification_rect, fig_notification_alpha, fig_drawn_extent, &
                             fig_input_drop, &
-                            fig_popup_rect, fig_opened_url, fig_drawn_extent_layer, fig_test_glyph, fig_items_record, &
+                            fig_popup_rect, fig_opened_url, fig_test_glyph, fig_items_record, &
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
                             fig_menu_click, fig_test_run, fig_test_capture, fig_image_write, fig_set_last_error
+use figure_canvas_layer, only : cv_drawn_extent_layer
 use figure_imgui, only : ig_item_rect
 use figure_os_browser, only : os_file_browser_get, os_file_browser_rect, os_file_browser_settings
 use figure_plot_hooks, only : plot_field_count, plot_field_pixel, plot_field_time, plot_field_uploads, plot_tick_label
@@ -296,7 +297,7 @@ contains
       if (layer == 'background') l = 3_c_int
    endif
    c = real(color, c_float) ! (named: a converted array actual is a heap temporary on nvfortran, #16 S5)
-   call figure_check(fig_drawn_extent_layer(c, l, r, f, nv), stat)
+   call figure_check(cv_drawn_extent_layer(c, l, r, f, nv), stat)
    if (present(vertices)) vertices = int(nv, int32)
    xmin = real(r(1), real64)
    ymin = real(r(2), real64)

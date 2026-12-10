@@ -47,7 +47,16 @@ module figure_core
 !<   `core_begin_group`, `core_end_group`, `core_dummy`, `core_same_line`, `core_begin_disabled`, `core_end_disabled`,
 !<   `core_button`, `core_color_edit3`) and the window's storage (`core_storage_int`, `core_set_storage_int`); the
 !<   gizmos' (`core_any_item_hovered`, `core_any_item_active`, `core_set_active_id`, `core_clear_active_id`,
-!<   `core_want_capture_mouse`, `core_window_hover_state`).
+!<   `core_want_capture_mouse`, `core_window_hover_state`);
+!< - for the canvas (src/paths/fortran/canvas/, figure_canvas_layer: szaghi/figure#15 G3, native/figure_canvas.cpp in
+!<   Fortran): the foreground and background lists of the current window's viewport as targets of the drawing
+!<   (`core_draw_begin(layer)`, `CORE_LAYER_WINDOW`, `CORE_LAYER_FOREGROUND`, `CORE_LAYER_BACKGROUND`; `core_draw_end`
+!<   binds the list bound before again), a layer's vertices drawn so far (`core_draw_vertices`), a context and a
+!<   current window (`core_has_context`, `core_has_window`), an invisible button taking other mouse buttons
+!<   (`core_invisible_button`'s `flags`), the wheel owned by the last item (`core_set_item_key_owner`),
+!<   `core_item_deactivated`, `core_item_rect_max`, where a button was pressed (`core_mouse_clicked_pos`:
+!<   io.MouseClickedPos), and the sampler callbacks of `core_texture_sampling` on the list bound (the window's, or a
+!<   layer's).
 !<
 !< The draw list is built in Fortran (figure_drawlist, the first piece of block E) and appended to the window's Dear
 !< ImGui list by `core_draw_end`: the primitives figure_drawlist tessellates (filled rectangles without rounding,
@@ -76,6 +85,9 @@ use figure_cimgui, only : im_rect, im_texture_ref, im_vec2, im_vec4, igCalcTextS
                           igPopItemFlag, igPopStyleVar, igPushID_Int, igPushItemFlag, igPushItemWidth,                 &
                           igPushStyleVar_Float, igPushStyleVar_Vec2, igRadioButton_Bool, igSetMouseCursor,             &
                           igTextUnformatted, igBeginPopup, igEndPopup, igOpenPopup_Str, igGetIO_Nil
+use figure_cimgui, only : igGetBackgroundDrawList, igGetCurrentContext, igGetForegroundDrawList_ViewportPtr,              &
+                          igGetItemRectMax, igIsItemDeactivated, igSetItemKeyOwner_Nil
+use figure_cimgui_core, only : figure_io_clicked_pos, figure_ImDrawList_sampler, igGetCurrentWindowRead
 use figure_cimgui_enums, only : ImDrawFlags_Closed, ImGuiDataType_Double_ => ImGuiDataType_Double
 use figure_cimgui_core, only : figure_io_input, igPushOverrideID, igSetKeyOwner,                                         &
                                figure_ImDrawList_append, figure_ImDrawList_reserve, figure_ImDrawList_shared,               &
@@ -86,7 +98,6 @@ use figure_cimgui_core, only : figure_io_input, igPushOverrideID, igSetKeyOwner,
                                ImDrawList_PushClipRect, igBeginPopupEx, igOpenPopupEx, &
                                igGetStyleVarInfo,              &
                                ImDrawList_PushTexture, ImDrawList_PopTexture
-use figure_c_native, only : fig_texture_sampling
 use figure_style, only : ig_get_style_var
 use figure_cimgui_core, only : ImDrawList_AddConcavePolyFilled, igArrowButtonEx
 use figure_cimgui, only : igBeginCombo, igEndCombo
@@ -134,12 +145,27 @@ public :: core_arrow_button, core_begin_combo, core_end_combo
 public :: core_window_skip_items
 public :: core_prim_reserve, core_prim_unreserve, core_prim_vtx_current, core_prim_list
 public :: core_run_reserve, core_run_unreserve, core_run_vtx_current
+public :: CORE_LAYER_WINDOW, CORE_LAYER_FOREGROUND, CORE_LAYER_BACKGROUND, core_draw_vertices  ! szaghi/figure#15 G3
+public :: core_has_context, core_has_window, core_set_item_key_owner, core_item_deactivated, core_item_rect_max
+public :: core_mouse_clicked_pos
 
 integer(int32), parameter :: BUF_LEN = 4096_int32 !< Text copied into the module's buffer up to this length.
+integer(int32), parameter :: CORE_LAYER_WINDOW = 1_int32     !< The current window's draw list.
+integer(int32), parameter :: CORE_LAYER_FOREGROUND = 2_int32 !< The foreground list of its viewport (over every window).
+integer(int32), parameter :: CORE_LAYER_BACKGROUND = 3_int32 !< The background list of its viewport (under every window).
 
 character(kind=c_char, len=BUF_LEN + 1), target :: buf  !< NUL-terminated copy of a text or an ID.
 type(draw_list), target                         :: list !< The Fortran draw list (`core_draw_begin` .. `core_draw_end`).
 type(c_ptr)                                     :: target_list = c_null_ptr !< The Dear ImGui list it goes to.
+type(c_ptr)                                     :: layer_saved = c_null_ptr !< The list bound before a layer's.
+logical                                         :: layer_bound = .false.    !< A layer's list is bound.
+! the state read from the list bound before a layer's (`read_state`), kept for `core_draw_end`: not read from that list
+! again, which may be gone by then (a pointer kept across frames)
+real(c_float)  :: saved_fringe = 1.0_c_float                       !< Its fringe scale.
+real(c_float)  :: saved_white(2) = 0.0_c_float                     !< Its white pixel's texture coordinates.
+real(c_float)  :: saved_lines(4, DL_LINE_TEXTURES) = 0.0_c_float   !< Its lines' textures.
+integer(int32) :: saved_n_lines = 0_int32                          !< ... how many.
+integer(c_int) :: saved_flags = 0_c_int                            !< Its flags.
 
 interface
    ! cimgui's functions of the plot frame's calls (imgui.h, Dear ImGui 1.93), not in the generated layer
@@ -397,6 +423,47 @@ contains
 
    yes = logical(igIsItemActive())
    endfunction core_item_active
+
+   function core_item_deactivated() result(yes)
+   !< The last item was active on the previous frame and is not any more (`IsItemDeactivated`).
+   logical :: yes !< Deactivated.
+
+   yes = logical(igIsItemDeactivated())
+   endfunction core_item_deactivated
+
+   subroutine core_item_rect_max(x, y)
+   !< The last item's bottom-right corner [screen pixels] (`GetItemRectMax`).
+   real(real64), intent(out) :: x, y !< Corner.
+   type(im_vec2)             :: p    !< C value.
+
+   p = igGetItemRectMax()
+   x = real(p%x, real64)
+   y = real(p%y, real64)
+   endsubroutine core_item_rect_max
+
+   subroutine core_set_item_key_owner(key)
+   !< The last item takes a key while it is hovered or active (`SetItemKeyOwner(key)`: the wheel kept from the
+   !< window's scroll).
+   integer(int32), intent(in) :: key !< `ImGuiKey`.
+
+   if (igSetItemKeyOwner_Nil(int(key, c_int))) continue
+   endsubroutine core_set_item_key_owner
+
+   function core_has_context() result(yes)
+   !< Dear ImGui's context exists (`GetCurrentContext`).
+   logical :: yes !< A context.
+
+   yes = c_associated(igGetCurrentContext())
+   endfunction core_has_context
+
+   function core_has_window() result(yes)
+   !< A context and a current window, without marking the window as written (`GetCurrentWindowRead`).
+   logical :: yes !< A window.
+
+   yes = .false.
+   if (.not. c_associated(igGetCurrentContext())) return
+   yes = c_associated(igGetCurrentWindowRead())
+   endfunction core_has_window
 
    function core_active_id() result(id)
    !< The active item's ID (0: none).
@@ -672,6 +739,17 @@ contains
    yes = logical(igIsMouseReleased_Nil(int(button, c_int)))
    endfunction core_mouse_released
 
+   subroutine core_mouse_clicked_pos(button, x, y)
+   !< Where a mouse button (0 left, 1 right, 2 middle, 3, 4) was last pressed [screen pixels] (io.MouseClickedPos).
+   integer(int32), intent(in)  :: button !< Button.
+   real(real64),   intent(out) :: x, y   !< Position.
+   real(c_float)               :: p(10)  !< C values.
+
+   call figure_io_clicked_pos(p)
+   x = real(p(2_int32 * button + 1_int32), real64)
+   y = real(p(2_int32 * button + 2_int32), real64)
+   endsubroutine core_mouse_clicked_pos
+
    function core_mouse_hovering_rect(x0, y0, x1, y1, clip) result(yes)
    !< The pointer is in the rectangle (and in the current clip rectangle, `clip` default true).
    real(real64), intent(in)           :: x0, y0, x1, y1 !< Rectangle [pixels].
@@ -911,17 +989,21 @@ contains
    endif
    endfunction core_radio_button
 
-   function core_invisible_button(id, w, h) result(pressed)
-   !< `InvisibleButton(id, (w, h))`.
-   character(len=*), intent(in) :: id      !< ID.
-   real(real64),     intent(in) :: w, h    !< Size [pixels].
-   logical                      :: pressed !< Pressed.
+   function core_invisible_button(id, w, h, flags) result(pressed)
+   !< `InvisibleButton(id, (w, h), flags)`.
+   character(len=*), intent(in)           :: id      !< ID.
+   real(real64),     intent(in)           :: w, h    !< Size [pixels].
+   integer(int32),   intent(in), optional :: flags   !< `ImGuiButtonFlags` (default 0: the left button).
+   logical                                :: pressed !< Pressed.
+   integer(c_int)                         :: f       !< C copy.
 
+   f = 0_c_int
+   if (present(flags)) f = int(flags, c_int)
    if (len(id) <= BUF_LEN) then
       call to_buf(id)
-      pressed = logical(igInvisibleButton(buf, v2(w, h), 0_c_int))
+      pressed = logical(igInvisibleButton(buf, v2(w, h), f))
    else
-      pressed = logical(igInvisibleButton(id//c_null_char, v2(w, h), 0_c_int))
+      pressed = logical(igInvisibleButton(id//c_null_char, v2(w, h), f))
    endif
    endfunction core_invisible_button
 
@@ -1152,27 +1234,71 @@ contains
 
    ! the draw list
 
-   subroutine core_draw_begin()
-   !< Start drawing into the current window's list: the Fortran list emptied, its state read from Dear ImGui's.
-   real(c_float)  :: fringe                         !< Fringe scale.
-   type(im_vec2)  :: white                          !< White pixel's UV.
-   type(im_vec4)  :: lines(DL_LINE_TEXTURES)        !< Lines' textures.
-   real(c_float)  :: uv(4, DL_LINE_TEXTURES)        !< ... as an array.
-   integer(c_int) :: n, flags                       !< Textures, flags.
-   integer(int32) :: k                              !< Counter.
+   subroutine core_draw_begin(layer)
+   !< Start drawing into the current window's list, or with `layer` into the foreground or background list of the
+   !< current window's viewport (`GetForegroundDrawList()`, `GetBackgroundDrawList()`: the window's list not touched;
+   !< `core_draw_end` binds the list bound before again): the Fortran list emptied, its state read from Dear ImGui's.
+   integer(int32), intent(in), optional :: layer !< `CORE_LAYER_WINDOW` (default), `_FOREGROUND`, `_BACKGROUND`.
+   integer(int32)                       :: l     !< Layer.
 
    if (list%nvtx > 0_int32) call core_draw_end()
-   target_list = igGetWindowDrawList()
+   l = CORE_LAYER_WINDOW
+   if (present(layer)) l = layer
+   select case (l)
+   case (CORE_LAYER_FOREGROUND, CORE_LAYER_BACKGROUND)
+      if (.not. layer_bound) then
+         layer_saved = target_list
+         saved_fringe = list%fringe
+         saved_white = list%uv_white
+         saved_n_lines = list%n_lines
+         if (list%n_lines > 0_int32) saved_lines(:, 1:list%n_lines) = list%uv_lines(:, 1:list%n_lines)
+         saved_flags = list%flags
+      endif
+      layer_bound = .true.
+      if (l == CORE_LAYER_FOREGROUND) then
+         target_list = igGetForegroundDrawList_ViewportPtr(c_null_ptr)
+      else
+         target_list = igGetBackgroundDrawList(c_null_ptr)
+      endif
+   case default
+      layer_bound = .false.
+      target_list = igGetWindowDrawList()
+   endselect
+   call read_state()
+   endsubroutine core_draw_begin
+
+   subroutine read_state()
+   !< The Fortran list emptied, its state read from the bound Dear ImGui list's.
+   real(c_float)  :: fringe                  !< Fringe scale.
+   type(im_vec2)  :: white                   !< White pixel's UV.
+   type(im_vec4)  :: lines(DL_LINE_TEXTURES) !< Lines' textures.
+   real(c_float)  :: uv(4, DL_LINE_TEXTURES) !< ... as an array.
+   integer(c_int) :: n, flags                !< Textures, flags.
+   integer(int32) :: k                       !< Counter.
+
    call dl_reset(list)
    n = figure_ImDrawList_shared(target_list, fringe, white, lines, int(DL_LINE_TEXTURES, c_int), flags)
    do k = 1_int32, int(n, int32)
       uv(:, k) = [lines(k)%x, lines(k)%y, lines(k)%z, lines(k)%w]
    enddo
    call dl_set_state(list, fringe, [white%x, white%y], uv, int(n, int32), flags)
-   endsubroutine core_draw_begin
+   endsubroutine read_state
 
    subroutine core_draw_end()
-   !< Append what is pending to Dear ImGui's list (one primitive per batch) and empty the Fortran list.
+   !< Append what is pending to Dear ImGui's list (one primitive per batch) and empty the Fortran list; after a layer's
+   !< `core_draw_begin`, the list bound before it bound again.
+
+   call flush_list()
+   if (layer_bound) then ! the list bound before, the state read from it too (kept: it is not read again)
+      target_list = layer_saved
+      layer_bound = .false.
+      call dl_set_state(list, saved_fringe, saved_white, saved_lines, saved_n_lines, saved_flags)
+   endif
+   endsubroutine core_draw_end
+
+   subroutine flush_list()
+   !< Append what is pending to Dear ImGui's list (one primitive per batch) and empty the Fortran list; the list stays
+   !< bound.
    integer(int32) :: k, v0, nv, i0, ni !< Batch, its extent.
    logical        :: split             !< It starts a draw command.
 
@@ -1186,7 +1312,7 @@ contains
       endif
    enddo
    call dl_reset(list)
-   endsubroutine core_draw_end
+   endsubroutine flush_list
 
    function core_draw_list() result(p)
    !< The Dear ImGui list the drawing goes to (for a layer that hands it to Dear ImGui itself).
@@ -1466,14 +1592,40 @@ contains
    endsubroutine core_white_pixel
 
    subroutine core_texture_sampling(from_texture)
-   !< Around a user image (the plot frame's `pf_image`, `pf_field_image`): the renderer samples with the texture's own
-   !< filter (`from_texture` true) or its default again (false): FIGURE's native `fig_texture_sampling` on the window's
-   !< list, after what is pending (so the callback lands in order).
+   !< Around a user image (the plot frame's `pf_image`, `pf_field_image`, the canvas's images): the renderer samples
+   !< with the texture's own filter (`from_texture` true) or its default again (false): the platform io's callback
+   !< (`DrawCallback_SetSamplerFromTex`, `DrawCallback_ResetRenderState`; none registered: nothing) on the list bound
+   !< (the window's, or a layer's), after what is pending (so the callback lands in order).
    logical, intent(in) :: from_texture !< The texture's own filter.
 
    call core_draw_end_pending()
-   call fig_texture_sampling(0_c_int, merge(1_c_int, 0_c_int, from_texture))
+   call figure_ImDrawList_sampler(target_list, merge(1_c_int, 0_c_int, from_texture))
    endsubroutine core_texture_sampling
+
+   subroutine core_draw_vertices(layer, vtx, n)
+   !< The vertices drawn so far on a layer's Dear ImGui list (`CORE_LAYER_WINDOW`: the current window's; `_FOREGROUND`,
+   !< `_BACKGROUND`: its viewport's), what the Fortran list holds appended first: read only, valid until the next
+   !< drawing call; `vtx` not associated when `n` is 0. The list bound does not change.
+   integer(int32),  intent(in)                     :: layer  !< `CORE_LAYER_*`.
+   type(draw_vert), intent(out), pointer, contiguous :: vtx(:) !< Its vertices.
+   integer(int32),  intent(out)                    :: n      !< How many.
+   type(im_draw_list_head), pointer                :: h      !< Dear ImGui's list.
+   type(c_ptr)                                     :: dl     !< Its address.
+
+   if (list%nbatch > 0_int32) call flush_list()
+   select case (layer)
+   case (CORE_LAYER_FOREGROUND)
+      dl = igGetForegroundDrawList_ViewportPtr(c_null_ptr)
+   case (CORE_LAYER_BACKGROUND)
+      dl = igGetBackgroundDrawList(c_null_ptr)
+   case default
+      dl = igGetWindowDrawList()
+   endselect
+   call c_f_pointer(dl, h)
+   n = int(h%vtx_size, int32)
+   nullify(vtx)
+   if (n > 0_int32) call c_f_pointer(h%vtx_data, vtx, [n])
+   endsubroutine core_draw_vertices
 
    function core_delta_time() result(dt)
    !< io.DeltaTime: the time since the last frame [s] (the 3-D plots' rotation animation).
@@ -1722,13 +1874,10 @@ contains
 
    subroutine core_draw_end_pending()
    !< Append what is pending before Dear ImGui's list draws (the order of the calls kept); the list stays bound.
-   type(c_ptr) :: keep !< The bound list.
 
    if (.not. c_associated(target_list)) target_list = igGetWindowDrawList()
    if (list%nbatch == 0_int32) return ! (an opened list, even empty, is reset: its first batch is opened again)
-   keep = target_list
-   call core_draw_end()
-   target_list = keep
+   call flush_list()
    endsubroutine core_draw_end_pending
 
    subroutine open_list()

@@ -107,6 +107,22 @@ void figure_io_input(float* mouse, int* state) noexcept {
    state[1] = GImGui->DragDropActive ? 1 : 0;
 }
 
+// The canvas's input (#15 G3, figure_canvas_layer's drag) that no C API function gives: where each mouse button was
+// last pressed (io.MouseClickedPos, pos[2k], pos[2k + 1] for button k, 5 buttons).
+void figure_io_clicked_pos(float* pos) noexcept {
+   const ImGuiIO& io = ImGui::GetIO();
+   for (int k = 0; k < 5; k++) pos[2 * k] = io.MouseClickedPos[k].x, pos[2 * k + 1] = io.MouseClickedPos[k].y;
+}
+
+// A sampler callback of the platform io added to a list (#15 G3: figure_core's core_texture_sampling, on the list it
+// draws on): from_texture not 0, DrawCallback_SetSamplerFromTex (the texture's own filter), else
+// DrawCallback_ResetRenderState; nothing when the renderer registered none.
+void figure_ImDrawList_sampler(ImDrawList* dl, int from_texture) noexcept {
+   const ImGuiPlatformIO& pio = ImGui::GetPlatformIO();
+   const ImDrawCallback cb = from_texture ? pio.DrawCallback_SetSamplerFromTex : pio.DrawCallback_ResetRenderState;
+   if (cb != NULL) dl->AddCallback(cb, NULL);
+}
+
 // The draw data as a renderer reads them (#15 P9: the Fortran path's renderers, through figure_render_imgui): the
 // lists (-1: no valid data) and the view (display position, size, framebuffer scale), each list's buffers, each
 // command (clip rectangle, texture, offsets and count; the result: 0 a draw, 1-4 the sampler callbacks reset, from the

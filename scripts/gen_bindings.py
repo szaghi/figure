@@ -119,6 +119,7 @@ CORE_FUNCTIONS = (
     "ImDrawList_PrimReserve", "ImDrawList_PrimUnreserve", "ImDrawList_PushClipRect", "ImDrawList_PushTexture",
     "igArrowButtonEx",
     "igBeginPopupEx", "igButtonBehavior", "igCalcItemSize", "igClearActiveID", "igGetActiveID", "igGetCurrentWindow",
+    "igGetCurrentWindowRead",
     "igGetHoveredID", "igGetStyleVarInfo",
     "igGetIDWithSeed_Int", "igGetIDWithSeed_Str", "igIsClippedEx", "igItemAdd", "igItemHoverable", "igItemSize_Rect",
     "igItemSize_Vec2", "igKeepAliveID", "igOpenPopupEx", "igPushOverrideID", "igRenderFrame", "igRenderTextClipped",
@@ -199,6 +200,22 @@ void figure_io_input(float* mouse, int* state) noexcept {
    for (int k = 0; k < 5; k++) mouse[4 + k] = io.MouseDragMaxDistanceSqr[k];
    state[0] = (int)io.KeyMods;
    state[1] = GImGui->DragDropActive ? 1 : 0;
+}
+
+// The canvas's input (#15 G3, figure_canvas_layer's drag) that no C API function gives: where each mouse button was
+// last pressed (io.MouseClickedPos, pos[2k], pos[2k + 1] for button k, 5 buttons).
+void figure_io_clicked_pos(float* pos) noexcept {
+   const ImGuiIO& io = ImGui::GetIO();
+   for (int k = 0; k < 5; k++) pos[2 * k] = io.MouseClickedPos[k].x, pos[2 * k + 1] = io.MouseClickedPos[k].y;
+}
+
+// A sampler callback of the platform io added to a list (#15 G3: figure_core's core_texture_sampling, on the list it
+// draws on): from_texture not 0, DrawCallback_SetSamplerFromTex (the texture's own filter), else
+// DrawCallback_ResetRenderState; nothing when the renderer registered none.
+void figure_ImDrawList_sampler(ImDrawList* dl, int from_texture) noexcept {
+   const ImGuiPlatformIO& pio = ImGui::GetPlatformIO();
+   const ImDrawCallback cb = from_texture ? pio.DrawCallback_SetSamplerFromTex : pio.DrawCallback_ResetRenderState;
+   if (cb != NULL) dl->AddCallback(cb, NULL);
 }
 
 // The draw data as a renderer reads them (#15 P9: the Fortran path's renderers, through figure_render_imgui): the
@@ -368,6 +385,22 @@ CORE_INTERFACES = [
     "   real(c_float),  intent(out) :: mouse(9) !< MouseDelta (x, y), MouseWheel, MouseWheelH, MouseDragMaxDistanceSqr(5).",
     "   integer(c_int), intent(out) :: state(2) !< KeyMods, DragDropActive (0, 1).",
     "   endsubroutine figure_io_input",
+    "",
+    "   subroutine figure_io_clicked_pos(pos) bind(C, name='figure_io_clicked_pos')",
+    "   !< Where each mouse button was last pressed: io.MouseClickedPos (CORE_GLUE in scripts/gen_bindings.py).",
+    "   import :: c_float",
+    "   implicit none",
+    "   real(c_float), intent(out) :: pos(10) !< (x, y) of buttons 0 to 4 [pixels].",
+    "   endsubroutine figure_io_clicked_pos",
+    "",
+    "   subroutine figure_ImDrawList_sampler(dl, from_texture) bind(C, name='figure_ImDrawList_sampler')",
+    "   !< The platform io's sampler callback added to a list: SetSamplerFromTex (from_texture not 0) or",
+    "   !< ResetRenderState; nothing when none is registered (CORE_GLUE in scripts/gen_bindings.py).",
+    "   import :: c_int, c_ptr",
+    "   implicit none",
+    "   type(c_ptr),    value :: dl           !< C `ImDrawList*`.",
+    "   integer(c_int), value :: from_texture !< Not 0: the texture's own filter; 0: the default again.",
+    "   endsubroutine figure_ImDrawList_sampler",
     "",
     "   function figure_ImDrawData_get(dd, view) result(res) bind(C, name='figure_ImDrawData_get')",
     "   !< The draw data's lists (-1: no valid data) and view: display position, size, framebuffer scale.",

@@ -16,12 +16,16 @@ module figure_canvas
 !< radius) are pixels on every layer. Colours are `[r, g, b(, a)]` in [0, 1]. Nothing is kept between frames: draw
 !< every frame, as every widget is declared every frame. Main thread only (a task's call is refused); the same in
 !< window, headless and remote mode (draw lists are what all three render).
+!<
+!< The canvas, the primitives of the window, foreground and background layers, the invisible button and the cursor
+!< are the seam figure_canvas_layer's (szaghi/figure#15 G3: native/figure_canvas.cpp on the current path, Fortran over
+!< figure_core on the Fortran one); the `'plot'` layer is figure_plot_hooks'.
 use, intrinsic :: iso_c_binding, only : c_double, c_int, c_long_long
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, real32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_usage_error
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_canvas, fig_canvas_event, fig_cursor_screen_pos, fig_draw, &
-                            fig_invisible_button
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_canvas_event
+use figure_canvas_layer, only : cv_canvas, cv_cursor_screen_pos, cv_draw, cv_invisible_button
 use figure_cimgui, only : im_texture_ref
 use figure_plot_hooks, only : plot_layer_draw
 use figure_texture, only : texture_object, texture_ref
@@ -31,7 +35,7 @@ private
 public :: canvas_event_object, ig_canvas, ig_cursor_screen_pos, ig_invisible_button
 public :: ig_draw_line, ig_draw_rect, ig_draw_circle, ig_draw_polyline, ig_draw_polygon, ig_draw_text, ig_draw_image
 
-! Layers and primitives: must match native/figure_canvas.cpp's layer_t and kind_t.
+! Layers and primitives: must match native/figure_canvas.cpp's layer_t and kind_t (and figure_canvas_layer's).
 integer(c_int), parameter :: LAYER_WINDOW = 1_c_int     !< The current window's draw list.
 integer(c_int), parameter :: LAYER_FOREGROUND = 2_c_int !< Over every window.
 integer(c_int), parameter :: LAYER_BACKGROUND = 3_c_int !< Under every window.
@@ -103,7 +107,7 @@ contains
       ref = texture_ref(texture)
       tex = ref%TexID
    endif
-   status = fig_canvas(id, len(id, c_int), real(width, c_double), real(height, c_double), tex, c)
+   status = cv_canvas(id, real(width, c_double), real(height, c_double), tex, c)
    call figure_check(status, stat)
    if (status /= FIG_OK) return
    ev%hovered = c%hovered /= 0_c_int
@@ -142,7 +146,7 @@ contains
    clicked = .false.
    if (figure_draw_refused('ig_invisible_button', stat)) return ! a task does not draw
    if (.not. coordinates_ok('ig_invisible_button', [width, height], 'width and height', stat)) return
-   status = fig_invisible_button(id, len(id, c_int), real(width, c_double), real(height, c_double), pressed)
+   status = cv_invisible_button(id, real(width, c_double), real(height, c_double), pressed)
    call figure_check(status, stat)
    clicked = status == FIG_OK .and. pressed /= 0_c_int
    endfunction ig_invisible_button
@@ -159,7 +163,7 @@ contains
    x = 0.0_real64
    y = 0.0_real64
    if (figure_draw_refused('ig_cursor_screen_pos')) return ! a task does not draw
-   call fig_cursor_screen_pos(cx, cy)
+   call cv_cursor_screen_pos(cx, cy)
    x = real(cx, real64)
    y = real(cy, real64)
    endsubroutine ig_cursor_screen_pos
@@ -396,11 +400,11 @@ contains
          status = plot_layer_draw(kind, x, y, int(size(x), c_int), rgba, t, r, f, '', 0_c_int, 0_c_long_long)
       endif
    elseif (present(text)) then
-      status = fig_draw(kind, l, x, y, int(size(x), c_int), rgba, t, r, f, text, len(text, c_int), 0_c_long_long)
+      status = cv_draw(kind, l, x, y, int(size(x), c_int), rgba, t, r, f, text, 0_c_long_long)
    elseif (present(texture)) then
-      status = fig_draw(kind, l, x, y, int(size(x), c_int), rgba, t, r, f, '', 0_c_int, texture)
+      status = cv_draw(kind, l, x, y, int(size(x), c_int), rgba, t, r, f, '', texture)
    else
-      status = fig_draw(kind, l, x, y, int(size(x), c_int), rgba, t, r, f, '', 0_c_int, 0_c_long_long)
+      status = cv_draw(kind, l, x, y, int(size(x), c_int), rgba, t, r, f, '', 0_c_long_long)
    endif
    if (status == -1_c_int) then
       call figure_usage_error(who//": layer 'plot' outside a plot (call it between a true ip_begin_plot and "// &
