@@ -192,7 +192,11 @@ contains
    if (ls(1) > 0.0_c_float) lx = ctx%style%item_inner_spacing(1) + ls(1)
    tb = [pos(1), pos(2), pos(1) + (sq + lx), pos(2) + (ls(2) + ctx%style%frame_padding(2) * 2.0_c_float)]
    call ui_item_size(ctx, tb(3) - tb(1), tb(4) - tb(2), ctx%style%frame_padding(2))
-   if (.not. ui_item_add(ctx, tb, id)) return
+   if (.not. ui_item_add(ctx, tb, id)) then
+      if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, & ! G3 H8
+         ior(ior(ctx%last_item_status, UI_ISF_CHECKABLE), merge(UI_ISF_CHECKED, 0_int32, v)))
+      return
+   endif
    checked = v
    pressed = ui_button_behavior(ctx, tb, id, hovered, held)
    if (pressed) checked = .not. checked
@@ -226,6 +230,8 @@ contains
    endif
    if (ls(1) > 0.0_c_float) call ui_render_text(ctx, cb(3) + ctx%style%item_inner_spacing(1), &
                                                 cb(2) + ctx%style%frame_padding(2), label(1:n), .false.)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, & ! G3 H8
+      ior(ior(ctx%last_item_status, UI_ISF_CHECKABLE), merge(UI_ISF_CHECKED, 0_int32, v)))
    endfunction ui_checkbox
 
    function checkbox_flags_i32(ctx, label, flags, flags_value) result(pressed)
@@ -341,6 +347,7 @@ contains
    endif
    if (ls(1) > 0.0_c_float) call ui_render_text(ctx, cb(3) + ctx%style%item_inner_spacing(1), &
                                                 cb(2) + ctx%style%frame_padding(2), label(1:n), .false.)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, ctx%last_item_status) ! G3 H8
    endfunction radio_button_bool
 
    function radio_button_int(ctx, label, v, v_button) result(pressed)
@@ -519,6 +526,7 @@ contains
        iand(f, ImGuiSelectableFlags_NoAutoClosePopups) == 0_int32 .and. &
        iand(ctx%last_item_flags, ImGuiItemFlags_AutoClosePopups) /= 0_int32) call ui_close_current_popup(ctx)
    if (dis_item .and. .not. dis_glob) call ui_end_disabled(ctx)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, ctx%last_item_status) ! G3 H8
    endfunction ui_selectable
 
    function ui_selectable_toggle(ctx, label, p_selected, flags, size_x, size_y) result(pressed)
@@ -756,6 +764,7 @@ contains
    leaf = iand(flags, ImGuiTreeNodeFlags_Leaf) /= 0_int32
    if (.not. visible) then
       if (is_open .and. iand(flags, ImGuiTreeNodeFlags_NoTreePushOnOpen) == 0_int32) call ui_tree_push_override_id(ctx, id)
+      if (ctx%test_engine_hook_items) call tree_node_info(ctx, ctx%last_item_id, label, leaf, is_open) ! G3 H8
       return
    endif
    if (span_all) then ! P21: drawn in the table's background channel
@@ -874,7 +883,20 @@ contains
       call ui_render_text(ctx, tp(1), tp(2), label(1:n), .false.)
    endif
    if (is_open .and. iand(flags, ImGuiTreeNodeFlags_NoTreePushOnOpen) == 0_int32) call ui_tree_push_override_id(ctx, id)
+   if (ctx%test_engine_hook_items) call tree_node_info(ctx, id, label, leaf, is_open) ! G3 H8
    endfunction ui_tree_node_behavior
+
+   subroutine tree_node_info(ctx, id, label, leaf, is_open)
+   !< A tree node's item information for the test engine (G3 H8): openable unless a leaf, opened when open.
+   type(ui_context), intent(inout) :: ctx     !< Context.
+   integer(int32),   intent(in)    :: id      !< ID.
+   character(len=*), intent(in)    :: label   !< Label.
+   logical,          intent(in)    :: leaf    !< A leaf.
+   logical,          intent(in)    :: is_open !< Open.
+
+   call ctx%item_info_hook(ctx, id, label, ior(ior(ctx%last_item_status, merge(0_int32, UI_ISF_OPENABLE, leaf)), &
+                                               merge(UI_ISF_OPENED, 0_int32, is_open)))
+   endsubroutine tree_node_info
 
    subroutine ui_tree_push(ctx, str_id)
    !< `TreePush(str_id)`: indent, one level deeper, the identifier pushed on the ID stack.

@@ -2747,6 +2747,7 @@ contains
    if (ui_is_mouse_released(ctx, 1_int32, id)) then
       if (ui_is_item_hovered(ctx, ImGuiHoveredFlags_AllowWhenBlockedByPopup)) call ui_table_open_context_menu(ctx, column_n)
    endif
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, ctx%last_item_status) ! G3 H8
    endsubroutine ui_table_header
 
    ! the context menu
@@ -2819,6 +2820,8 @@ contains
                                 ctx%font_size * 0.40_c_float), text_pos(2) + ctx%font_size * 0.134_c_float * 0.5_c_float, &
                                 ui_color_u32(ctx, ImGuiCol_Text), ctx%font_size * 0.866_c_float)
    call ui_end_disabled(ctx)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, ctx%last_item_id, label, & ! G3 H8
+      ior(ior(ctx%last_item_status, UI_ISF_CHECKABLE), merge(UI_ISF_CHECKED, 0_int32, selected)))
    endfunction menu_item_for_column_reorder
 
    subroutine table_draw_default_context_menu(ctx, t, flags_for_section_to_display)

@@ -748,6 +748,7 @@ contains
    w = ctx%current_window
    if (ctx%windows(w)%skip_items) return
    id = tab_bar_calc_tab_id(ctx, label, dw, tid)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, ctx%last_item_status) ! G3 H8: before ItemAdd
    has_open = present(p_open)
    if (has_open) then
       if (.not. p_open) then

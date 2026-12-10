@@ -557,6 +557,7 @@ contains
       return
    pressed = ui_button_behavior(ctx, bb, id, hovered, held, f)
    call ui_render_nav_cursor(ctx, bb, id)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, str_id, ctx%last_item_status) ! G3 H8
    endfunction ui_invisible_button
 
    subroutine ui_text_item(ctx, text, flags)

@@ -174,3 +174,18 @@ Docking and the saved layout (P24, K2, K8):
   `SetNextWindowPos` on a docked window: an ordinary floating window). K2: no floating dock nodes. The saved layout's
   nodes (`ui_dock_settings_*`), written and read by figure_ui_settings as FIGURE's INI (`[dock.XXXXXXXX]`, a window's
   `dock_id` and `dock_order`).
+
+Item paths (G3 H8):
+- `figure_ui_context`: the test engine's item hooks (`ctx%item_add_hook`, `ctx%item_info_hook`, Dear ImGui's
+  `ImGuiTestEngineHook_ItemAdd` and `ImGuiTestEngineHook_ItemInfo`), called while `ctx%test_engine_hook_items`
+  (`g.TestEngineHookItems`) is true, one test of it when false, where Dear ImGui calls `IMGUI_TEST_ENGINE_ITEM_ADD`
+  (`ItemAdd`, `ButtonBehavior`, `Begin`'s window and title bar) and `IMGUI_TEST_ENGINE_ITEM_INFO` (the buttons,
+  check boxes, radio buttons, text links, sliders and drags, inputs, tree nodes, selectables, menus and menu items,
+  tabs, table headers); the status those calls add, `UI_ISF_OPENABLE`, `UI_ISF_OPENED`, `UI_ISF_CHECKABLE`,
+  `UI_ISF_CHECKED`, `UI_ISF_INPUTABLE` (as Dear ImGui, never kept in `last_item_status`).
+- `figure_ui_items`: FIGURE's table of the items drawn (`native/figure_items.cpp`) over those hooks: the records of
+  a frame, the last frame's text read from its draw data (glyph quads matched to the atlas), the tree of windows,
+  items and ID-stack seeds; the queries of figure_testing's paths (`ui_item_find`, `ui_item_value`,
+  `ui_items_list`), the name and the tooltip of the last item (`ui_items_name`, `ui_items_name_last`, called by
+  `ui_fig_tool_button`, `ui_items_tooltip_last`), recording on or off
+  (`ui_items_record`, `ui_items_reset`, `ui_items_frame_begin` between `ui_render` and `ui_new_frame`).

@@ -130,11 +130,13 @@ implicit none
 private
 ! types
 public :: ui_context, ui_window, ui_group_data, ui_calc_text_size_fn, ui_popup_data, ui_settings_hook_fn
+public :: ui_item_add_hook_fn, ui_item_info_hook_fn
 ! constants
 public :: FLT_MAX, UI_OWNER_ANY, UI_OWNER_NONE
 public :: UI_ISF_HOVERED_RECT, UI_ISF_HAS_DEACTIVATED, UI_ISF_DEACTIVATED, UI_ISF_HOVERED_WINDOW, UI_ISF_VISIBLE
 public :: UI_ISF_EDITED, UI_ISF_HAS_DISPLAY_RECT, UI_ISF_TOGGLED_SELECTION, UI_ISF_TOGGLED_OPEN, UI_ISF_HAS_CLIP_RECT
 public :: UI_ISF_EDITED_INTERNAL, UI_NID_HAS_OPEN, UI_NID_HAS_STORAGE_ID
+public :: UI_ISF_OPENABLE, UI_ISF_OPENED, UI_ISF_CHECKABLE, UI_ISF_CHECKED, UI_ISF_INPUTABLE
 public :: UI_NWD_HAS_POS, UI_NWD_HAS_SIZE, UI_NWD_HAS_CONTENT_SIZE, UI_NWD_HAS_COLLAPSED, UI_NWD_HAS_SIZE_CONSTRAINT
 public :: UI_NWD_HAS_FOCUS, UI_NWD_HAS_BG_ALPHA, UI_NWD_HAS_SCROLL, UI_NWD_HAS_WINDOW_FLAGS, UI_NWD_HAS_CHILD_FLAGS
 public :: UI_NWD_HAS_DOCK, ui_dock_hook_fn, UI_DOCK_EV_SET_WINDOW_DOCK, UI_DOCK_EV_BEGIN_DOCKED, UI_DOCK_EV_SOURCE_TARGET
@@ -219,6 +221,13 @@ integer(int32), parameter :: UI_ISF_HOVERED_WINDOW = 128_int32  !< ImGuiItemStat
 integer(int32), parameter :: UI_ISF_VISIBLE = 256_int32         !< ImGuiItemStatusFlags_Visible.
 integer(int32), parameter :: UI_ISF_HAS_CLIP_RECT = 512_int32   !< ImGuiItemStatusFlags_HasClipRect.
 integer(int32), parameter :: UI_ISF_EDITED_INTERNAL = 2048_int32 !< ImGuiItemStatusFlags_EditedInternal.
+! the test engine's status (G3 H8): never in `last_item_status`, given with it to the item-info hook, as Dear ImGui's
+! widgets give them to IMGUI_TEST_ENGINE_ITEM_INFO
+integer(int32), parameter :: UI_ISF_OPENABLE = 1048576_int32   !< ImGuiItemStatusFlags_Openable (1 << 20).
+integer(int32), parameter :: UI_ISF_OPENED = 2097152_int32     !< ImGuiItemStatusFlags_Opened (1 << 21).
+integer(int32), parameter :: UI_ISF_CHECKABLE = 4194304_int32  !< ImGuiItemStatusFlags_Checkable (1 << 22).
+integer(int32), parameter :: UI_ISF_CHECKED = 8388608_int32    !< ImGuiItemStatusFlags_Checked (1 << 23).
+integer(int32), parameter :: UI_ISF_INPUTABLE = 16777216_int32 !< ImGuiItemStatusFlags_Inputable (1 << 24).
 ! ImGuiNextWindowDataFlags_
 integer(int32), parameter :: UI_NWD_HAS_POS = 1_int32              !< ImGuiNextWindowDataFlags_HasPos.
 integer(int32), parameter :: UI_NWD_HAS_SIZE = 2_int32             !< ImGuiNextWindowDataFlags_HasSize.
@@ -915,6 +924,11 @@ type :: ui_context
    logical         :: dock_close_request = .false.         !< BeginDocked asked to close the window begun (`*p_open`).
    procedure(ui_dock_hook_fn), pointer, nopass :: dock_hook => null() !< The docking's part of Begin, End, NewFrame and
                                                            !< EndFrame (figure_ui_dock's, set by `ui_dock_enable`).
+   ! the test engine's item hooks (G3 H8: figure_ui_items' table of the items drawn)
+   logical         :: test_engine_hook_items = .false.     !< TestEngineHookItems: the two hooks called (both set when
+                                                           !< true; off, an item costs one test).
+   procedure(ui_item_add_hook_fn), pointer, nopass :: item_add_hook => null() !< ImGuiTestEngineHook_ItemAdd.
+   procedure(ui_item_info_hook_fn), pointer, nopass :: item_info_hook => null() !< ImGuiTestEngineHook_ItemInfo.
 endtype ui_context
 
 abstract interface
@@ -963,6 +977,27 @@ abstract interface
    integer(int32),   intent(in)    :: what !< `UI_DOCK_EV_*`.
    integer(int32),   intent(in)    :: w    !< Window (0 for the frame's events).
    endsubroutine ui_dock_hook_fn
+
+   subroutine ui_item_add_hook_fn(ctx, id, bb, item_data)
+   !< `ImGuiTestEngineHook_ItemAdd(ctx, id, bb, item_data)`: an item registered (`IMGUI_TEST_ENGINE_ITEM_ADD`). Begin
+   !< registers the window itself with its ID stack emptied and no item data.
+   import :: ui_context, int32, c_float
+   implicit none
+   type(ui_context), intent(inout) :: ctx       !< Context.
+   integer(int32),   intent(in)    :: id        !< The item's ID.
+   real(c_float),    intent(in)    :: bb(4)     !< Its rectangle.
+   logical,          intent(in)    :: item_data !< The last item's data given (`&g.LastItemData`; false: NULL).
+   endsubroutine ui_item_add_hook_fn
+
+   subroutine ui_item_info_hook_fn(ctx, id, label, flags)
+   !< `ImGuiTestEngineHook_ItemInfo(ctx, id, label, flags)`: an item's label and status (`IMGUI_TEST_ENGINE_ITEM_INFO`).
+   import :: ui_context, int32
+   implicit none
+   type(ui_context), intent(inout) :: ctx   !< Context.
+   integer(int32),   intent(in)    :: id    !< The item's ID.
+   character(len=*), intent(in)    :: label !< Its label (whole, `##` part included).
+   integer(int32),   intent(in)    :: flags !< `ImGuiItemStatusFlags` (`UI_ISF_*`).
+   endsubroutine ui_item_info_hook_fn
 endinterface
 
 contains
@@ -2764,6 +2799,9 @@ contains
    endif
    ctx%next_item_has = 0_int32
    ctx%next_item_flags_set = 0_int32
+   if (ctx%test_engine_hook_items) then ! G3 H8
+      if (id /= 0_int32) call ctx%item_add_hook(ctx, id, ctx%last_item_nav_rect, .true.)
+   endif
    is_visible = rect_overlaps(bb, ctx%windows(w)%clip_rect)
    visible = .false.
    if (.not. is_visible) then
@@ -3341,6 +3379,9 @@ contains
       else
          f = ior(f, ImGuiButtonFlags_PressedOnDefault_)
       endif
+   endif
+   if (ctx%test_engine_hook_items) then ! G3 H8: the registration of an item that did not call ItemAdd
+      if (ctx%last_item_id /= id) call ctx%item_add_hook(ctx, id, bb, .false.)
    endif
    backup_hovered = ctx%hovered_window
    flatten = .false.

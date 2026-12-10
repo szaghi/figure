@@ -2608,6 +2608,7 @@ contains
          endif
       endif
       endassociate
+      if (ctx%test_engine_hook_items) call test_engine_register_window(ctx, w) ! G3 H8
       handle_borders = ctx%windows(w)%dock_node_as_host /= 0_int32 .or. .not. docked
       if (is_child) then
          if (ctx%windows(parent)%skip_items) handle_borders = .false.
@@ -2835,6 +2836,10 @@ contains
       ctx%windows(w)%window_item_status_flags = merge(UI_ISF_HOVERED_RECT, 0_int32, hover_tb)
       call ui_set_last_item_data(ctx, ctx%windows(w)%move_id, ctx%current_item_flags, &
                                  ctx%windows(w)%window_item_status_flags, tb)
+      if (ctx%test_engine_hook_items) then ! G3 H8: the title bar (or tab) by its MoveId
+         if (iand(fl, ImGuiWindowFlags_NoTitleBar) == 0_int32) &
+            call ctx%item_add_hook(ctx, ctx%last_item_id, ctx%last_item_rect, .true.)
+      endif
    else
       ctx%current_window = w
       ctx%nw_has = 0_int32
@@ -3030,6 +3035,21 @@ contains
    endif
    ctx%windows(w)%nav_layer_current = UI_LAYER_MAIN
    endsubroutine render_window_decorations
+
+   subroutine test_engine_register_window(ctx, w)
+   !< Begin's registration of the whole window in the test engine's items (G3 H8): its rectangle and its name, its ID
+   !< stack emptied meanwhile (the window is not its own parent), hovered when it is the hovered window.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: w   !< Window.
+   integer(int32)                  :: n   !< The ID stack's entries kept.
+
+   n = ctx%windows(w)%ids%n
+   ctx%windows(w)%ids%n = 0_int32
+   call ctx%item_add_hook(ctx, ctx%windows(w)%id, [ctx%windows(w)%pos, ctx%windows(w)%pos + ctx%windows(w)%size], .false.)
+   call ctx%item_info_hook(ctx, ctx%windows(w)%id, ctx%windows(w)%name, &
+                           merge(UI_ISF_HOVERED_RECT, 0_int32, ctx%hovered_window == w))
+   ctx%windows(w)%ids%n = n
+   endsubroutine test_engine_register_window
 
    subroutine unhide_triangle(ctx, w)
    !< `RenderWindowDecorations`' "Unhide tab bar": a docked window whose node's tab bar is hidden (not `NoTabBar`) has

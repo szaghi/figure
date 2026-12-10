@@ -51,7 +51,7 @@ use figure_ui_window, only : ui_new_frame, ui_end_frame, ui_begin, ui_end, ui_se
 
 implicit none
 private
-public :: ctx, app, io_ptr, nfail, frame_now, nrec, h_frame_proc
+public :: ctx, app, io_ptr, nfail, frame_now, nrec, h_frame_proc, bframe, owners
 public :: h_run, h_fail, h_check_l, h_check_i, h_check_f, h_status, h_record, h_aim, h_has, h_rect, h_pos, h_btn, h_wheel
 public :: h_window_cmp, h_check_any_popup, h_pressed, h_both_window, h_both_end, h_both_text, h_both_button
 public :: h_both_same_line, h_both_separator, h_both_sel, h_wnd, itoa, ftoa, cstr_buf, h_summary_line
@@ -250,12 +250,13 @@ integer(int32)             :: nopen_frames = 0_int32 !< Frames with a popup open
 character(kind=c_char), target :: cstr_buf(256) !< A C string.
 
 contains
-   subroutine h_run(name, nf, inject, script)
+   subroutine h_run(name, nf, inject, script, rendered)
    !< The test's frames: the headless application, B's context set up as Dear ImGui's, `nf` frames of events and UI.
    character(len=*),        intent(in) :: name   !< Test's name.
    integer(int32),          intent(in) :: nf     !< Frames.
    procedure(h_frame_proc)             :: inject !< Events before a frame.
    procedure(h_frame_proc)             :: script !< UI of a frame.
+   procedure(h_frame_proc), optional   :: rendered !< After B's `Render` of a frame (its draw data `bframe`, `owners`).
    integer(int32)                      :: f, s   !< Frame, status.
 
    tag = name
@@ -273,6 +274,7 @@ contains
          call ui_end_frame(ctx)
          call ui_render(ctx, bframe, owners)
          bframe%texture_of => ui_texture_of
+         if (present(rendered)) call rendered(f - 1_int32)
          armed = .true.
       endif
       if (.not. app%next_frame()) error stop 'figure_ui_pop_harness: next_frame returned false headless'

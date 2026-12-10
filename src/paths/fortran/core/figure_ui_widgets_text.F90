@@ -1124,6 +1124,8 @@ contains
 
    if (has_state .and. validated) ctx%input_text_state%validated_this_frame = .true.
    if (value_changed) call ui_mark_item_edited(ctx, id)
+   if (ctx%test_engine_hook_items) & ! G3 H8
+      call ctx%item_info_hook(ctx, id, label, ior(ctx%last_item_status, UI_ISF_INPUTABLE))
    if (iand(fl, ImGuiInputTextFlags_EnterReturnsTrue) /= 0_int32) then
       ret = validated
    else

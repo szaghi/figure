@@ -293,6 +293,8 @@ contains
    if (want_close) then
       if (ui_is_popup_open_id(ctx, id, 0_int32)) call ui_close_popup_to_level(ctx, ctx%n_begin_popups, .true.)
    endif
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, & ! G3 H8
+      ior(ior(ctx%last_item_status, UI_ISF_OPENABLE), merge(UI_ISF_OPENED, 0_int32, menu_is_open)))
    call ui_pop_id(ctx)
    if (ctx%active_id == id .and. want_open) ctx%active_id_no_clear_on_focus_loss = .true.
    if (want_open .and. .not. menu_is_open .and. ctx%n_open_popups > ctx%n_begin_popups) then
@@ -486,6 +488,8 @@ contains
          call ui_set_key_owner(ctx, 1_int32, UI_OWNER_NONE)
       endif
    endif
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, ctx%last_item_id, label, & ! G3 H8
+      ior(ior(ctx%last_item_status, UI_ISF_CHECKABLE), merge(UI_ISF_CHECKED, 0_int32, selected)))
    if (.not. enabled) call ui_end_disabled(ctx)
    call ui_pop_id(ctx)
    endfunction ui_menu_item_ex

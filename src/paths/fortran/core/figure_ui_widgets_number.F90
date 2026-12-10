@@ -106,6 +106,8 @@ contains
       call ui_set_next_item_width(ctx, im_max(1.0_c_float, ui_calc_item_width(ctx) - &
                                               (button_size + ctx%style%item_inner_spacing(1)) * 2.0_c_float))
       ret = ui_input_text(ctx, '', buf, fl)
+      if (ctx%test_engine_hook_items) & ! G3 H8
+         call ctx%item_info_hook(ctx, ctx%last_item_id, label, ior(ctx%last_item_status, UI_ISF_INPUTABLE))
    else
       ret = ui_input_text(ctx, label, buf, fl)
    endif

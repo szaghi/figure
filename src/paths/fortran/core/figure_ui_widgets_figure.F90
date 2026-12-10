@@ -31,8 +31,9 @@ module figure_ui_widgets_figure
 !< through `set_clipboard_text` (`SetClipboardText`), nothing without them, as Dear ImGui's.
 !<
 !< Not modelled: the keyboard paths (P23); `fig_canvas`'s texture drawn over the area (the image with the renderer's
-!< sampler callbacks around it: figure_ui_render's `ui_fig_texture_sampling`); the items' names for paths
-!< (`figure_items::name_last`). All act on the context's current window and return at once when it skips its items.
+!< sampler callbacks around it: figure_ui_render's `ui_fig_texture_sampling`). `ui_fig_tool_button` names its item for
+!< paths (`figure_items::name_last`: figure_ui_items' `ui_items_name_last`, G3 H8). All act on the context's current
+!< window and return at once when it skips its items.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_TextLink, ImGuiCol_Separator, ImGuiCol_SeparatorHovered,      &
@@ -47,6 +48,7 @@ use figure_ui_context
 use figure_ui_drawlist, only : ui_dl_add_rect_filled, ui_dl_add_line_h
 use figure_ui_font, only : text_size
 use figure_ui_io, only : io_mouse_pos_valid
+use figure_ui_items, only : ui_items_name_last
 use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_calc_item_width, ui_pop_item_width, ui_get_frame_height, &
                              ui_push_multi_items_widths, ui_same_line, ui_text_item, ui_invisible_button,             &
                              ui_get_text_line_height_with_spacing
@@ -170,6 +172,7 @@ contains
    ctx%style%colors(:, ImGuiCol_Text) = u32_to_float4(ui_color_vec_u32(ctx, tc))
    call ui_render_text(ctx, bb(1), bb(2), label(1:n), .false.)
    ctx%style%colors(:, ImGuiCol_Text) = kept
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, ctx%last_item_status) ! G3 H8
    endfunction ui_text_link
 
    function ui_text_link_open_url(ctx, label, url, copy_link) result(pressed)
@@ -410,6 +413,7 @@ contains
       ctx%style%colors(:, ImGuiCol_ButtonActive) = [ink(1), ink(2), ink(3), 0.18_c_float]
    endif
    clicked = ui_button(ctx, '##' // label, bw, bh)
+   call ui_items_name_last(ctx, label(1:n)) ! G3 H8: its name for paths, the label it draws itself
    ctx%style%colors(:, ImGuiCol_Button) = kc(:, 1)
    ctx%style%colors(:, ImGuiCol_ButtonHovered) = kc(:, 2)
    ctx%style%colors(:, ImGuiCol_ButtonActive) = kc(:, 3)

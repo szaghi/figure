@@ -575,6 +575,13 @@ contains
    if (mixed) ctx%style%colors(:, ImGuiCol_Text) = kept
    if (ls(1) > 0.0_c_float) call ui_render_text(ctx, fb(3) + ctx%style%item_inner_spacing(1), &
                                                 fb(2) + ctx%style%frame_padding(2), label(1:n), .false.)
+   if (ctx%test_engine_hook_items) then ! G3 H8: a slider's or a drag's text input allowed (`NoInput` off), inputable
+      if (mode /= MODE_VSLIDER .and. iand(ctx%last_item_flags, ImGuiItemFlags_Inputable) /= 0_int32) then
+         call ctx%item_info_hook(ctx, id, label, ior(ctx%last_item_status, UI_ISF_INPUTABLE))
+      else
+         call ctx%item_info_hook(ctx, id, label, ctx%last_item_status)
+      endif
+   endif
    endsubroutine draw_value
 
    subroutine group_begin(ctx, label, components)

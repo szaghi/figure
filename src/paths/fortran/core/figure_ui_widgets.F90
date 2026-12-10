@@ -360,6 +360,7 @@ contains
    call ui_render_text_clipped(ctx, [bb(1) + ctx%style%frame_padding(1), bb(2) + ctx%style%frame_padding(2)], &
                                [bb(3) - ctx%style%frame_padding(1), bb(4) - ctx%style%frame_padding(2)], label, ls, &
                                ctx%style%button_text_align, bb)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, label, ctx%last_item_status) ! G3 H8
    endfunction ui_button
 
    function ui_small_button(ctx, label) result(pressed)
@@ -427,5 +428,6 @@ contains
    call ui_render_frame(ctx, bb(1), bb(2), bb(3), bb(4), bg, .true., ctx%style%frame_rounding)
    call ui_render_arrow(ctx, bb(1) + im_max(0.0_c_float, (sz(1) - ctx%font_size) * 0.5_c_float), &
                         bb(2) + im_max(0.0_c_float, (sz(2) - ctx%font_size) * 0.5_c_float), tc, dir)
+   if (ctx%test_engine_hook_items) call ctx%item_info_hook(ctx, id, str_id, ctx%last_item_status) ! G3 H8
    endfunction ui_arrow_button
 endmodule figure_ui_widgets
