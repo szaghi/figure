@@ -9,18 +9,17 @@ module figure_plot_hooks
 !< current path's module of the same name (src/paths/imgui/plot/) gives them from ImPlot.
 !<
 !< Also: `plot_native_install`, what the path installs in the native layer before the app's contexts are made
-!< (figure_app), szaghi/figure#15 G2 (option A): the 3-D views' colormaps (`fig_view3d_colormap_hooks`: a mesh's map
-!< checked and its 256 colours taken from FIGURE's registry, figure_plot_colormaps, the only one on this path; its
-!< edits counted by `cm_generation`) and the plots' styles (`fig_plot_style_hooks`: the stores of figure_plot_style and
-!< figure_plot3d_style, which the native layer's style functions read and change, ImPlot's defaults at each `init`);
+!< (figure_app), szaghi/figure#15 G2 (option A): the plots' styles (`fig_plot_style_hooks`: the stores of
+!< figure_plot_style and figure_plot3d_style, which the native layer's style functions read and change, ImPlot's
+!< defaults at each `init`); the 3-D views take their colormaps from FIGURE's registry directly since they are Fortran
+!< on this path (#15 G3, figure_view3d_raster);
 !< and the registry as the tests read it (`plot_colormap_count`, `plot_colormap_size`, `plot_colormap_color`,
 !< `plot_colormap_sample`, as the current path's from ImPlot's).
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_float, c_funloc, c_funptr, c_f_pointer, c_int, &
-                                        c_long_long, c_ptr, c_signed_char
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_funloc, c_funptr, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : figure_fail
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
-use figure_plot_colormaps, only : cm_colormap, cm_count, cm_current, cm_generation, cm_key, cm_sample, cm_size, &
+use figure_plot_colormaps, only : cm_count, cm_current, cm_key, cm_sample, cm_size, &
                                   cm_style_refresh
 use figure_plot_draw, only : pf_draw_prim
 use figure_plot_field, only : field_count, field_pixel, field_time, field_uploads
@@ -40,15 +39,6 @@ public :: plot_style_color_name, plot_lines_map
 character(len=2), parameter :: AXIS_NAMES(0:5) = ['x1', 'x2', 'x3', 'y1', 'y2', 'y3'] !< ImAxis names.
 
 interface
-   subroutine fig_view3d_colormap_hooks(table, generation) bind(C, name='fig_view3d_colormap_hooks')
-   !< The 3-D views' colormaps from FIGURE's registry (native/figure_view3d.h): `table(name, name_len, rgb)` checks a
-   !< map (and gives its 256 colours, bytes RGB, when `rgb` is not null), `generation()` counts its edits.
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: table      !< `int (*)(const char *name, int name_len, unsigned char *rgb)`.
-   type(c_funptr), value :: generation !< `unsigned (*)(void)`.
-   endsubroutine fig_view3d_colormap_hooks
-
    subroutine fig_plot_style_hooks(color, var, push, pop, theme, field, editor) bind(C, name='fig_plot_style_hooks')
    !< The plots' styles in Fortran (native/figure_native.h): the store the native layer's style functions read and
    !< every change reaches.
@@ -68,9 +58,8 @@ integer(int32), parameter :: NAME_MAX = 64_int32 !< A style name's length at mos
 
 contains
    subroutine plot_native_install()
-   !< Install the path's plot hooks in the native layer, before the app's contexts are made: the 3-D views' colormaps,
-   !< the plots' styles (ImPlot's and ImPlot3D's defaults, as a new context has them).
-   call fig_view3d_colormap_hooks(c_funloc(view3d_table), c_funloc(view3d_generation))
+   !< Install the path's plot hooks in the native layer, before the app's contexts are made: the plots' styles (ImPlot's
+   !< and ImPlot3D's defaults, as a new context has them).
    call ps_reset()
    call ps3_reset()
    call fig_plot_style_hooks(c_funloc(style_color), c_funloc(style_var), c_funloc(style_push), c_funloc(style_pop), &
@@ -232,49 +221,6 @@ contains
       n(k:k) = name(k)
    enddo
    endsubroutine name_of
-
-   function view3d_table(name, name_len, rgb) result(status) bind(C)
-   !< A 3-D view's colormap by name (`fig_view3d_style`, `load_table`): registered as `ip_colormap` registers it,
-   !< FIG_OK; its 256 colours into `rgb` (when not null) as the native layer samples them (`SampleColormap` at k / 255,
-   !< in float: the packed colour's bytes); `FIG_ERR_ARGUMENT` for an unknown name, `fig_colormap`'s message set.
-   character(kind=c_char), intent(in) :: name(*)  !< Name (not NUL-terminated).
-   integer(c_int),         value      :: name_len !< Its length [bytes].
-   type(c_ptr),            value      :: rgb      !< 768 bytes, RGB per colour, or null.
-   integer(c_int)                     :: status   !< Status.
-   character(len=max(name_len, 0_c_int)) :: n     !< The name.
-   integer(c_signed_char), pointer    :: px(:)    !< The colours.
-   integer(int32)                     :: id, k, c, v !< Map, colour, channel, byte.
-   integer(int32)                     :: col      !< Packed colour.
-   integer(int32)                     :: st       !< `figure_fail`'s status (the message set).
-
-   do k = 1_int32, len(n, int32)
-      n(k:k) = name(k)
-   enddo
-   id = cm_colormap(n)
-   if (id < 0_int32) then
-      call figure_fail(FIG_ERR_ARGUMENT, "ip_colormap: unknown colormap '"//n//"' (ip_colormap_names lists them)", st)
-      status = FIG_ERR_ARGUMENT
-      return
-   endif
-   status = FIG_OK
-   if (.not. c_associated(rgb)) return
-   call c_f_pointer(rgb, px, [768])
-   do k = 0_int32, 255_int32
-      col = cm_sample(id, real(k, real32) / 255.0_real32)
-      do c = 0_int32, 2_int32
-         v = int(iand(ishft(int(col, int64), -8_int64 * int(c, int64)), 255_int64), int32)
-         if (v > 127_int32) v = v - 256_int32
-         px(3_int32 * k + c + 1_int32) = int(v, c_signed_char)
-      enddo
-   enddo
-   endfunction view3d_table
-
-   function view3d_generation() result(g) bind(C)
-   !< The registry's edits so far (`fig_colormap_generation`'s): a view colours its meshes again when it changes.
-   integer(c_int) :: g !< Edits.
-
-   g = int(cm_generation(), c_int)
-   endfunction view3d_generation
 
    function plot_colormap_count() result(n)
    !< The colormaps registered (`cm_count`, as `ImPlot::GetColormapCount`).

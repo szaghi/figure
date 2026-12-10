@@ -57,6 +57,10 @@ module figure_core
 !<   `core_item_deactivated`, `core_item_rect_max`, where a button was pressed (`core_mouse_clicked_pos`:
 !<   io.MouseClickedPos), and the sampler callbacks of `core_texture_sampling` on the list bound (the window's, or a
 !<   layer's).
+!< - szaghi/figure#15 G3 step 05, the 3-D view's widget (src/paths/fortran/view3d/): the current window's ID
+!<   (`core_window_id`) and `core_mouse_drag_delta`'s optional lock threshold (0: the travel since the click on the
+!<   release frame too); it uses the canvas's `core_has_context`, `core_item_deactivated`, `core_set_item_key_owner`
+!<   and `core_invisible_button`'s button flags as well.
 !<
 !< The draw list is built in Fortran (figure_drawlist, the first piece of block E) and appended to the window's Dear
 !< ImGui list by `core_draw_end`: the primitives figure_drawlist tessellates (filled rectangles without rounding,
@@ -132,6 +136,7 @@ public :: core_begin_child, core_end_child, core_begin_group, core_end_group, co
 public :: core_begin_disabled, core_end_disabled, core_button, core_color_edit3, core_storage_int, core_set_storage_int
 public :: core_any_item_hovered, core_any_item_active, core_set_active_id, core_clear_active_id, core_want_capture_mouse
 public :: core_window_hover_state
+public :: core_window_id ! G3 step 05
 public :: core_set_key_owner, core_set_mouse_cursor, core_push_override_id, core_push_id_int
 public :: core_push_item_width, core_push_item_flag, core_pop_item_flag, core_push_style_var, core_pop_style_var
 public :: core_drag_double, core_radio_button, core_invisible_button, core_text_unformatted
@@ -309,6 +314,13 @@ type, bind(C) :: im_draw_list_head
    integer(c_int) :: vtx_current_idx        !< _VtxCurrentIdx (unsigned in C): the open command's vertices.
 endtype im_draw_list_head
 
+type, bind(C) :: window_head
+   !< `ImGuiWindow`'s first members (imgui_internal.h, 1.93): its context, its name, its ID.
+   type(c_ptr)    :: ctx  !< Ctx.
+   type(c_ptr)    :: name !< Name.
+   integer(c_int) :: id   !< ID.
+endtype window_head
+
 contains
    ! IDs
 
@@ -455,6 +467,19 @@ contains
 
    yes = c_associated(igGetCurrentContext())
    endfunction core_has_context
+
+   function core_window_id() result(id)
+   !< The current window's ID (`GetCurrentWindow()->ID`; 0 outside a window).
+   integer(int32)             :: id !< ID (`ImGuiID` bits).
+   type(window_head), pointer :: w  !< The window's first members.
+   type(c_ptr)                :: p  !< The window.
+
+   id = 0_int32
+   p = igGetCurrentWindow()
+   if (.not. c_associated(p)) return
+   call c_f_pointer(p, w)
+   id = int(w%id, int32)
+   endfunction core_window_id
 
    function core_has_window() result(yes)
    !< A context and a current window, without marking the window as written (`GetCurrentWindowRead`).
@@ -804,13 +829,18 @@ contains
    drag_drop = st(2) /= 0_c_int
    endsubroutine core_io_input
 
-   subroutine core_mouse_drag_delta(button, dx, dy)
-   !< The mouse's travel since the button was clicked, while it is down (`GetMouseDragDelta(button, -1)`).
-   integer(int32), intent(in)  :: button !< Button (0 left, 1 right, 2 middle).
-   real(real64),   intent(out) :: dx, dy !< Travel [pixels].
-   type(im_vec2)               :: d      !< C value.
+   subroutine core_mouse_drag_delta(button, dx, dy, lock)
+   !< The mouse's travel since the button was clicked, while it is down or on its release frame, once it passed `lock`
+   !< pixels (`GetMouseDragDelta(button, lock)`; default -1: io.MouseDragThreshold).
+   integer(int32), intent(in)           :: button !< Button (0 left, 1 right, 2 middle).
+   real(real64),   intent(out)          :: dx, dy !< Travel [pixels].
+   real(real64),   intent(in), optional :: lock   !< Lock threshold [pixels].
+   type(im_vec2)                        :: d      !< C value.
+   real(c_float)                        :: l      !< Threshold.
 
-   d = igGetMouseDragDelta(int(button, c_int), -1.0_c_float)
+   l = -1.0_c_float
+   if (present(lock)) l = real(lock, c_float)
+   d = igGetMouseDragDelta(int(button, c_int), l)
    dx = real(d%x, real64)
    dy = real(d%y, real64)
    endsubroutine core_mouse_drag_delta

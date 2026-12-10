@@ -8,8 +8,8 @@ module figure_gizmo
 !< of module variables (ImGuizmo's `gContext`), its arithmetic figure_gizmo_math's (ImGuizmo's, in `real32`), drawn
 !< through figure_core into the current window's list. Then the glue of `native/figure_view3d.cpp` (`fig_view3d_cube`,
 !< `fig_view3d_gizmo`): `gz_view_cube` and `gz_view_gizmo`, the same arguments, statuses and messages, the view's
-!< state read and written through the native view (`fig_view3d_widget`, `fig_view3d_matrices`, `fig_view3d_camera`,
-!< `fig_view3d_overlay`).
+!< state read and written through the view's seam (`figure_view3d_native`, in Fortran on this path, #15 G3:
+!< `fig_view3d_widget`, `fig_view3d_matrices`, `fig_view3d_camera`, `fig_view3d_overlay`).
 !<
 !< What ImGuizmo does that FIGURE does not ask is left out: orthographic cameras, the axis mask (always none), bounds,
 !< the universal scale, `DrawGrid`, `DrawCubes`. ImGuizmo's defects are kept (a gizmo behind the camera returns
@@ -35,6 +35,7 @@ use figure_gizmo_math, only : DEG2RAD, FLT_EPSILON, FLT_MAX, RAD2DEG, ZPI, build
                               vadd, vmul, vneg, vsub
 use figure_plot_format, only : fmt_int, fmt_parse, fmt_real, fmt_text, plot_format
 use figure_plot_hash, only : plot_hash_int
+use figure_view3d_native, only : fig_view3d_camera, fig_view3d_matrices, fig_view3d_overlay, fig_view3d_widget
 
 implicit none
 private
@@ -195,54 +196,6 @@ real(real32)   :: mouse(2) = 0.0_real32                     !< io.MousePos while
 integer(int32) :: last_frame = -1_int32                     !< The frame of the last `BeginFrameState`.
 
 interface
-   function fig_view3d_widget(handle, drawn, rect) result(status) bind(C, name='fig_view3d_widget')
-   !< The view's widget as drawn last: drawn 1 in this frame and the current window; rect its pixel x, y, width,
-   !< height.
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value :: handle  !< View.
-   integer(c_int)        :: drawn   !< Drawn in this frame and window.
-   real(c_double)        :: rect(4) !< Its rectangle.
-   integer(c_int)        :: status  !< Status.
-   endfunction fig_view3d_widget
-
-   function fig_view3d_overlay(handle, what, cube) result(status) bind(C, name='fig_view3d_overlay')
-   !< What the gizmos tell the view (bits of what): 1 the cube's rectangle (relative to the image), 2 an overlay over
-   !< the view on this frame, 4 the cube turned the camera.
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value :: handle  !< View.
-   integer(c_int), value :: what    !< Bits.
-   real(c_double)        :: cube(4) !< The cube's min x, y, max x, y.
-   integer(c_int)        :: status  !< Status.
-   endfunction fig_view3d_overlay
-
-   function fig_view3d_matrices(handle, view, projection) result(status) bind(C, name='fig_view3d_matrices')
-   !< The camera's view and projection matrices.
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value :: handle         !< View.
-   real(c_double)        :: view(16)       !< View matrix.
-   real(c_double)        :: projection(16) !< Projection matrix.
-   integer(c_int)        :: status         !< Status.
-   endfunction fig_view3d_matrices
-
-   function fig_view3d_camera(handle, set, mask, target, distance, azimuth, elevation, fov) result(status) &
-      bind(C, name='fig_view3d_camera')
-   !< The camera, set or read.
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value :: handle    !< View.
-   integer(c_int), value :: set       !< 1 set, 0 read.
-   integer(c_int), value :: mask      !< Parts set.
-   real(c_double)        :: target(3) !< Target.
-   real(c_double)        :: distance  !< Distance.
-   real(c_double)        :: azimuth   !< Azimuth [degrees].
-   real(c_double)        :: elevation !< Elevation [degrees].
-   real(c_double)        :: fov       !< Field of view [degrees].
-   integer(c_int)        :: status    !< Status.
-   endfunction fig_view3d_camera
-
    pure function c_atan2(y, x) result(r) bind(C, name='atan2')
    !< libm's atan2.
    import :: c_double

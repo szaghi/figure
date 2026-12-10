@@ -52,7 +52,8 @@ flowchart TD
   `figure_task.cpp` (programs started from the program and their reader threads, tasks on worker threads:
   [Processes and tasks](processes)), `figure_items.cpp` (the items of each frame, for the paths of
   [Headless testing](testing#finding-items-by-path)) and `figure_view3d.cpp` (the 3-D views' rasterizer,
-  [3-D views](view3d)).
+  [3-D views](view3d); the current path's: on the Fortran path the views are Fortran, `src/paths/fortran/view3d/`, the
+  same pixels, [#15](https://github.com/szaghi/figure/issues/15) G3).
 - **The plot side of the glue** (`native/figure_implot_glue.cpp`, `native/figure_plot_backend.h`): ImPlot's and
   ImPlot3D's contexts and styles, the current path's plot queries, the canvas's plot layer, the scope record's plot
   entries. The rest of the glue reaches it through a table that file registers when it is linked, and a program links
@@ -82,8 +83,8 @@ FIGURE has two CPU rasterizers, which do different work:
 - **The CPU renderer** (`native/figure_swrast.cpp`) draws a frame's draw data, the whole interface, as the OpenGL 3
   backend asks a GPU to; it runs only for a picture of headless or remote mode
   ([Screenshots and videos](capture#three-modes-two-renderers)).
-- **The 3-D views' rasterizer** (`native/figure_view3d.cpp`) draws a `view3d_object`'s meshes into an RGBA image, in
-  every mode, window included; the image is then one texture in the draw data, which the GPU, the browser or the CPU
+- **The 3-D views' rasterizer** (`native/figure_view3d.cpp`; on the Fortran path its port, `src/paths/fortran/view3d/`,
+  the same pixels) draws a `view3d_object`'s meshes into an RGBA image, in every mode, window included; the image is then one texture in the draw data, which the GPU, the browser or the CPU
   renderer draws like any other ([Why a software renderer](view3d#why-a-software-renderer)).
 
 ### The modules

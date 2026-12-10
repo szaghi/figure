@@ -5,8 +5,9 @@ module figure_view3d
 !< A view holds meshes (triangles, quads, structured surfaces, lines), each optionally coloured by a scalar per vertex
 !< or per cell through a colormap (`ip_colormap`'s names), a camera (orbit, pan, zoom, fit, six standard views) and
 !< clipping planes; `v%draw(id, width, height)` draws it as a widget inside any window. The image is rendered on the
-!< CPU (native/figure_view3d.cpp) into a texture, so window, remote and headless modes show the same pixels; it is
-!< rendered again only when something changed.
+!< CPU (the seam `figure_view3d_native`: native/figure_view3d.cpp on the current path, Fortran on the Fortran path,
+!< the same pixels) into a texture, so window, remote and headless modes show the same pixels; it is rendered again
+!< only when something changed.
 !<
 !<```fortran
 !< type(view3d_object)       :: v
@@ -23,11 +24,17 @@ module figure_view3d
 !< must have the `target` (or `pointer`) attribute, be contiguous, and stay allocated while the mesh exists. After
 !< changing their values, call `v%changed(mesh)`: the normals, the scalar's range and the connectivity's checks are
 !< derived again and the view is rendered at the next draw.
-use, intrinsic :: iso_c_binding, only : c_char, c_double, c_int, c_long_long, c_loc, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_double, c_int, c_long_long, c_loc, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_view3d_gizmos, only : fig_view3d_cube, fig_view3d_gizmo ! the gizmos' seam (szaghi/figure#15 P14)
+! the view's seam (szaghi/figure#15 G3): native/figure_view3d.cpp on the current path, Fortran on the Fortran path
+use figure_view3d_native, only : fig_view3d_create, fig_view3d_destroy, fig_view3d_mesh, fig_view3d_scalar, &
+                                 fig_view3d_style, fig_view3d_remove, fig_view3d_changed, fig_view3d_camera,   &
+                                 fig_view3d_fit, fig_view3d_standard, fig_view3d_move, fig_view3d_clip,        &
+                                 fig_view3d_unclip, fig_view3d_draw, fig_view3d_pick, fig_view3d_image,        &
+                                 fig_view3d_info, fig_view3d_cache, fig_view3d_matrices
 
 implicit none
 private
@@ -74,181 +81,6 @@ integer(c_int), parameter :: K_TRIANGLES = 0_c_int !< Mesh kinds of the native l
 integer(c_int), parameter :: K_QUADS     = 1_c_int !< Quads.
 integer(c_int), parameter :: K_SURFACE   = 2_c_int !< Structured surface.
 integer(c_int), parameter :: K_LINES     = 3_c_int !< Lines.
-
-interface
-   function fig_view3d_create(threads, fast_moves, lighting, background, handle) result(status) &
-      bind(C, name='fig_view3d_create')
-   import :: c_int, c_ptr
-   implicit none
-   integer(c_int), value       :: threads, fast_moves, lighting
-   type(c_ptr),    value       :: background
-   integer(c_int), intent(out) :: handle
-   integer(c_int)              :: status
-   endfunction fig_view3d_create
-
-   subroutine fig_view3d_destroy(handle) bind(C, name='fig_view3d_destroy')
-   import :: c_int
-   implicit none
-   integer(c_int), value :: handle
-   endsubroutine fig_view3d_destroy
-
-   function fig_view3d_mesh(handle, kind, xyz, nv, conn, ncell, ni, nj, mesh) result(status) &
-      bind(C, name='fig_view3d_mesh')
-   import :: c_int, c_long_long, c_ptr
-   implicit none
-   integer(c_int),       value       :: handle, kind
-   type(c_ptr),          value       :: xyz
-   integer(c_long_long), value       :: nv
-   type(c_ptr),          value       :: conn
-   integer(c_long_long), value       :: ncell
-   integer(c_int),       value       :: ni, nj
-   integer(c_int),       intent(out) :: mesh
-   integer(c_int)                    :: status
-   endfunction fig_view3d_mesh
-
-   function fig_view3d_scalar(handle, mesh, scalar, n, on_cells) result(status) bind(C, name='fig_view3d_scalar')
-   import :: c_int, c_long_long, c_ptr
-   implicit none
-   integer(c_int),       value :: handle, mesh
-   type(c_ptr),          value :: scalar
-   integer(c_long_long), value :: n
-   integer(c_int),       value :: on_cells
-   integer(c_int)              :: status
-   endfunction fig_view3d_scalar
-
-   function fig_view3d_style(handle, mesh, colormap, colormap_len, set_range, vmin, vmax, color, edges, edge_color, &
-                             flat, visible) result(status) bind(C, name='fig_view3d_style')
-   import :: c_char, c_double, c_int, c_ptr
-   implicit none
-   integer(c_int),         value      :: handle, mesh
-   character(kind=c_char), intent(in) :: colormap(*)
-   integer(c_int),         value      :: colormap_len, set_range
-   real(c_double),         value      :: vmin, vmax
-   type(c_ptr),            value      :: color
-   integer(c_int),         value      :: edges
-   type(c_ptr),            value      :: edge_color
-   integer(c_int),         value      :: flat, visible
-   integer(c_int)                     :: status
-   endfunction fig_view3d_style
-
-   function fig_view3d_remove(handle, mesh) result(status) bind(C, name='fig_view3d_remove')
-   import :: c_int
-   implicit none
-   integer(c_int), value :: handle, mesh
-   integer(c_int)        :: status
-   endfunction fig_view3d_remove
-
-   function fig_view3d_changed(handle, mesh) result(status) bind(C, name='fig_view3d_changed')
-   import :: c_int
-   implicit none
-   integer(c_int), value :: handle, mesh
-   integer(c_int)        :: status
-   endfunction fig_view3d_changed
-
-   function fig_view3d_camera(handle, set, mask, target, distance, azimuth, elevation, fov) result(status) &
-      bind(C, name='fig_view3d_camera')
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value         :: handle, set, mask
-   real(c_double), intent(inout) :: target(3), distance, azimuth, elevation, fov
-   integer(c_int)                :: status
-   endfunction fig_view3d_camera
-
-   function fig_view3d_fit(handle) result(status) bind(C, name='fig_view3d_fit')
-   import :: c_int
-   implicit none
-   integer(c_int), value :: handle
-   integer(c_int)        :: status
-   endfunction fig_view3d_fit
-
-   function fig_view3d_standard(handle, which) result(status) bind(C, name='fig_view3d_standard')
-   import :: c_int
-   implicit none
-   integer(c_int), value :: handle, which
-   integer(c_int)        :: status
-   endfunction fig_view3d_standard
-
-   function fig_view3d_move(handle, d_azimuth, d_elevation, pan_right, pan_up, zoom) result(status) &
-      bind(C, name='fig_view3d_move')
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value :: handle
-   real(c_double), value :: d_azimuth, d_elevation, pan_right, pan_up, zoom
-   integer(c_int)        :: status
-   endfunction fig_view3d_move
-
-   function fig_view3d_clip(handle, normal, point) result(status) bind(C, name='fig_view3d_clip')
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value      :: handle
-   real(c_double), intent(in) :: normal(3), point(3)
-   integer(c_int)             :: status
-   endfunction fig_view3d_clip
-
-   function fig_view3d_unclip(handle) result(status) bind(C, name='fig_view3d_unclip')
-   import :: c_int
-   implicit none
-   integer(c_int), value :: handle
-   integer(c_int)        :: status
-   endfunction fig_view3d_unclip
-
-   function fig_view3d_draw(handle, id, id_len, width, height) result(status) bind(C, name='fig_view3d_draw')
-   import :: c_char, c_double, c_int
-   implicit none
-   integer(c_int),         value      :: handle
-   character(kind=c_char), intent(in) :: id(*)
-   integer(c_int),         value      :: id_len
-   real(c_double),         value      :: width, height
-   integer(c_int)                     :: status
-   endfunction fig_view3d_draw
-
-   function fig_view3d_pick(handle, what, x, y, hit, mesh, element, point) result(status) bind(C, name='fig_view3d_pick')
-   import :: c_double, c_int, c_long_long
-   implicit none
-   integer(c_int),       value       :: handle, what
-   real(c_double),       value       :: x, y
-   integer(c_int),       intent(out) :: hit, mesh
-   integer(c_long_long), intent(out) :: element
-   real(c_double),       intent(out) :: point(3)
-   integer(c_int)                    :: status
-   endfunction fig_view3d_pick
-
-   function fig_view3d_image(handle, rgba, cap, width, height) result(status) bind(C, name='fig_view3d_image')
-   import :: c_int, c_long_long, c_ptr
-   implicit none
-   integer(c_int),       value       :: handle
-   type(c_ptr),          value       :: rgba
-   integer(c_long_long), value       :: cap
-   integer(c_int),       intent(out) :: width, height
-   integer(c_int)                    :: status
-   endfunction fig_view3d_image
-
-   function fig_view3d_matrices(handle, view, projection) result(status) bind(C, name='fig_view3d_matrices')
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value       :: handle
-   real(c_double), intent(out) :: view(16), projection(16)
-   integer(c_int)              :: status
-   endfunction fig_view3d_matrices
-
-   function fig_view3d_info(handle, renders, ms, width, height, half) result(status) bind(C, name='fig_view3d_info')
-   import :: c_double, c_int
-   implicit none
-   integer(c_int), value       :: handle
-   integer(c_int), intent(out) :: renders
-   real(c_double), intent(out) :: ms
-   integer(c_int), intent(out) :: width, height, half
-   integer(c_int)              :: status
-   endfunction fig_view3d_info
-
-   function fig_view3d_cache(handle, bytes) result(status) bind(C, name='fig_view3d_cache')
-   import :: c_int, c_long_long
-   implicit none
-   integer(c_int),       value       :: handle
-   integer(c_long_long), intent(out) :: bytes
-   integer(c_int)                    :: status
-   endfunction fig_view3d_cache
-endinterface
 
 contains
    recursive subroutine init(self, threads, fast_moves, lighting, background, stat)

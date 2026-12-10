@@ -4,8 +4,9 @@ program figure_test_gizmo_cube
 !<
 !< szaghi/figure#15 P14. A 400 x 400 view of a cube with its view cube, driven by the same scripted input at the same
 !< frames, first through FIGURE's current path (`fig_view3d_cube` of `figure_view3d_gizmos_ref`:
-!< native/figure_view3d.cpp over ImGuizmo), then through FIGURE's API on the Fortran path (`v%view_cube`:
-!< figure_gizmo), on the same view, 40 frames apart, the camera set again before each side. The cases (the cube
+!< native/figure_view3d.cpp over ImGuizmo, on a view of native/figure_view3d.cpp through `figure_view3d_native_ref`),
+!< then through FIGURE's API on the Fortran path (`v%view_cube`: figure_gizmo, on `v`, the Fortran path's view since
+!< #15 G3), 40 frames apart, the camera set again before each side. The cases (the cube
 !< top-right, 96 pixels, unless said):
 !<
 !< 1. a click at the cube's centre, the eye at azimuth 10, elevation 5: the camera turned to the +x face over 40 frames;
@@ -19,13 +20,16 @@ program figure_test_gizmo_cube
 !< it; the pictures of three frames at FIGURE's oracle rule (|d| <= 2, no pixel failing).
 !<
 !< The pictures are `figure_test_gizmo_cube.*.tmp`, removed at the end (FIGURE_TEST_KEEP=1 keeps them).
-use, intrinsic :: iso_c_binding, only : c_double, c_int
+use, intrinsic :: iso_c_binding, only : c_double, c_int, c_loc, c_long_long, c_null_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64, output_unit
 use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_item_rect, ig_set_next_window, view3d_object, &
                    ImGuiWindowFlags_NoDecoration, FIG_OK
 use figure_view3d_gizmos_ref, only : fig_view3d_cube
 use figure_testing, only : test_capture, test_compare_image, test_mouse_button, test_mouse_move
-use figure_view3d, only : view3d_handle
+use figure_view3d_native_ref, only : ref_create => fig_view3d_create, ref_destroy => fig_view3d_destroy,      &
+                                     ref_mesh => fig_view3d_mesh, ref_style => fig_view3d_style,              &
+                                     ref_camera => fig_view3d_camera, ref_draw => fig_view3d_draw,            &
+                                     ref_matrices => fig_view3d_matrices
 
 implicit none
 integer(int32), parameter :: W = 640_int32      !< Display width [pixels].
@@ -40,9 +44,10 @@ real(real64),   parameter :: AZ(NCASE) = [10.0_real64, 35.0_real64, 20.0_real64,
 real(real64),   parameter :: EL(NCASE) = [5.0_real64, 30.0_real64, 75.0_real64, 20.0_real64, 5.0_real64, &
                                           20.0_real64] !< ... elevations.
 type(app_object)          :: app                !< Application.
-type(view3d_object)       :: v                  !< The view.
-real(real64), target      :: cube_xyz(3, 8)     !< Cube's vertices.
-integer(int32), target    :: cube_quads(4, 6)   !< Cube's faces.
+type(view3d_object)       :: v                  !< The view (side 2: the Fortran path's).
+integer(c_int)            :: hc = 0_c_int       !< The current path's view (side 1: native/figure_view3d.cpp).
+real(real64), target, save :: cube_xyz(3, 8)     !< Cube's vertices.
+integer(int32), target, save :: cube_quads(4, 6)   !< Cube's faces.
 real(real64)              :: state(NSTATE, NF, 2) !< Per frame and side.
 real(real64)              :: view0(2)           !< The view's top-left corner [pixels].
 real(real64)              :: cc(2)              !< The cube's centre [pixels].
@@ -57,12 +62,12 @@ call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 call v%init(lighting=.false., background=[0.1_real64, 0.1_real64, 0.1_real64])
 mesh = v%quads(cube_xyz, cube_quads, color=[0.8_real64, 0.6_real64, 0.2_real64], edges=.true.)
+call cpp_view()
 test_passed = .true.
 do c = 1_int32, NCASE
    state = 0.0_real64
    do sd = 1_int32, 2_int32 ! 1 ImGuizmo (native), 2 the Fortran cube
-      call v%set_camera(target=[0.1_real64, -0.2_real64, 0.3_real64], distance=7.5_real64, azimuth=AZ(c), &
-                        elevation=EL(c))
+      call side_camera_set(sd, [0.1_real64, -0.2_real64, 0.3_real64], 7.5_real64, AZ(c), EL(c))
       do f = 1_int32, NF
          if (.not. app%next_frame()) error stop 'figure_test_gizmo_cube: next_frame returned false headless'
          call ig_set_next_window(0.0_real64, 0.0_real64, real(W, real64), real(H, real64), always=.true.)
@@ -97,6 +102,7 @@ do c = 1_int32, NCASE
    enddo
 enddo
 call v%destroy()
+call ref_destroy(hc)
 call app%destroy()
 call get_environment_variable('FIGURE_TEST_KEEP', keep)
 if (len_trim(keep) == 0) call remove_files()
@@ -113,10 +119,10 @@ contains
    integer(c_int)             :: turned, s  !< Turned, status.
    real(real64)               :: az0, el0   !< The camera before the cube.
 
-   call v%draw('view', VIEW_SIDE, VIEW_SIDE)
+   call side_draw(who, VIEW_SIDE)
    call ig_item_rect(x0, y0, x1, y1)
    view0 = [x0, y0]
-   call v%get_camera(azimuth=az0, elevation=el0)
+   call side_camera_get(who, t, d, az0, el0)
    turned = 0_c_int
    if (who == 2_int32) then
       if (k == 5_int32) then
@@ -126,15 +132,15 @@ contains
       endif
    else
       if (k == 5_int32) then
-         s = fig_view3d_cube(view3d_handle(v), 120.0_c_double, 3_c_int, turned)
+         s = fig_view3d_cube(hc, 120.0_c_double, 3_c_int, turned)
       else
-         s = fig_view3d_cube(view3d_handle(v), 96.0_c_double, 0_c_int, turned)
+         s = fig_view3d_cube(hc, 96.0_c_double, 0_c_int, turned)
       endif
       if (s /= FIG_OK) write(output_unit, '(A)') 'fig_view3d_cube: '//figure_last_error()
    endif
-   call v%get_camera(azimuth=a, elevation=e) ! turned: seen from the camera (at a pole a turn of the up vector may
+   call side_camera_get(who, t, d, a, e) ! turned: seen from the camera (at a pole a turn of the up vector may
    turned = merge(1_c_int, 0_c_int, a /= az0 .or. e /= el0) ! leave the azimuth and the elevation as they were)
-   call v%get_camera(target=t, distance=d, azimuth=a, elevation=e)
+   call side_camera_get(who, t, d, a, e)
    state(:, fr, who) = [t, d, a, e, real(turned, real64)]
    if (k == 5_int32) then
       cc = [view0(1) + 60.0_real64, view0(2) + VIEW_SIDE - 60.0_real64]
@@ -231,4 +237,63 @@ contains
       enddo
    enddo
    endsubroutine remove_files
+   subroutine side_camera_set(who, t, d, a, e)
+   !< Set a side's camera: 1 the current path's view (`hc`), 2 the Fortran path's (`v`).
+   integer(int32), intent(in) :: who        !< Side.
+   real(real64),   intent(in) :: t(3), d, a, e !< Target, distance, azimuth, elevation.
+   real(c_double)             :: tt(3), dd, aa, ee, ff !< C copies.
+   integer(c_int)             :: s          !< Status.
+
+   if (who == 1_int32) then
+      tt = t
+      dd = d
+      aa = a
+      ee = e
+      ff = 30.0_c_double
+      s = ref_camera(hc, 1_c_int, 15_c_int, tt, dd, aa, ee, ff)
+   else
+      call v%set_camera(target=t, distance=d, azimuth=a, elevation=e)
+   endif
+   endsubroutine side_camera_set
+
+   subroutine side_camera_get(who, t, d, a, e)
+   !< A side's camera.
+   integer(int32), intent(in)  :: who           !< Side.
+   real(real64),   intent(out) :: t(3), d, a, e !< Target, distance, azimuth, elevation.
+   real(c_double)              :: ff            !< Field of view.
+   integer(c_int)              :: s             !< Status.
+
+   if (who == 1_int32) then
+      s = ref_camera(hc, 0_c_int, 0_c_int, t, d, a, e, ff)
+   else
+      call v%get_camera(target=t, distance=d, azimuth=a, elevation=e)
+   endif
+   endsubroutine side_camera_get
+
+   subroutine side_draw(who, side_px)
+   !< A side's view drawn, side_px x side_px.
+   integer(int32), intent(in) :: who     !< Side.
+   real(real64),   intent(in) :: side_px !< Side [pixels].
+   integer(c_int)             :: s       !< Status.
+
+   if (who == 1_int32) then
+      s = ref_draw(hc, 'view', 4_c_int, side_px, side_px)
+   else
+      call v%draw('view', side_px, side_px)
+   endif
+   endsubroutine side_draw
+
+   subroutine cpp_view()
+   !< The current path's view (native/figure_view3d.cpp) of the cube, as `v`: lighting off, a dark background, the
+   !< cube's quads coloured, with edges.
+   real(c_double), target :: bg(3), col(3) !< Colours.
+   integer(c_int)         :: s, mc         !< Status, mesh.
+
+   bg = 0.1_c_double
+   s = ref_create(1_c_int, 1_c_int, 0_c_int, c_loc(bg), hc)
+   s = ref_mesh(hc, 1_c_int, c_loc(cube_xyz), 8_c_long_long, c_loc(cube_quads), 6_c_long_long, 0_c_int, 0_c_int, mc)
+   col = [0.8_c_double, 0.6_c_double, 0.2_c_double]
+   s = ref_style(hc, mc, '', 0_c_int, 0_c_int, 0.0_c_double, 1.0_c_double, c_loc(col), 1_c_int, c_null_ptr, -1_c_int, &
+                 -1_c_int)
+   endsubroutine cpp_view
 endprogram figure_test_gizmo_cube

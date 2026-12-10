@@ -4,9 +4,10 @@ program figure_test_gizmo_manipulate
 !<
 !< szaghi/figure#15 P14. A 400 x 400 view of a cube (eye at azimuth 30, elevation 20, 8 units from the origin), and a
 !< gizmo moving a matrix at the origin, driven by the same scripted input at the same frames, first through FIGURE's
-!< current path (`fig_view3d_gizmo` of `figure_view3d_gizmos_ref`: native/figure_view3d.cpp over ImGuizmo), then
-!< through FIGURE's API on the Fortran path (`v%gizmo`: figure_gizmo), on the same view, 40 frames apart, the camera
-!< and the matrix set again before each side. The cases:
+!< current path (`fig_view3d_gizmo` of `figure_view3d_gizmos_ref`: native/figure_view3d.cpp over ImGuizmo, on a view
+!< of native/figure_view3d.cpp through `figure_view3d_native_ref`), then through FIGURE's API on the Fortran path
+!< (`v%gizmo`: figure_gizmo, on `v`, the Fortran path's view since #15 G3), 40 frames apart, the camera and the
+!< matrix set again before each side. The cases:
 !<
 !< 1. translate, world: the x arrow dragged; 2. the same with a snap of 0.25; 3. translate, local, the matrix turned
 !< 30 degrees about z: its own x arrow dragged; 4. translate on the screen's plane (the centre); 5. rotate, world: the
@@ -19,13 +20,16 @@ program figure_test_gizmo_manipulate
 !< come from the view's matrices: the gizmo's axes are 80 pixels long seen across (a fifth of the view's side).
 !<
 !< The pictures are `figure_test_gizmo_manipulate.*.tmp`, removed at the end (FIGURE_TEST_KEEP=1 keeps them).
-use, intrinsic :: iso_c_binding, only : c_double, c_int
+use, intrinsic :: iso_c_binding, only : c_double, c_int, c_loc, c_long_long, c_null_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64, output_unit
 use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_item_rect, ig_set_next_window, view3d_object, &
                    ImGuiWindowFlags_NoDecoration, FIG_OK
 use figure_view3d_gizmos_ref, only : fig_view3d_gizmo
 use figure_testing, only : test_capture, test_compare_image, test_mouse_button, test_mouse_move
-use figure_view3d, only : view3d_handle
+use figure_view3d_native_ref, only : ref_create => fig_view3d_create, ref_destroy => fig_view3d_destroy,      &
+                                     ref_mesh => fig_view3d_mesh, ref_style => fig_view3d_style,              &
+                                     ref_camera => fig_view3d_camera, ref_draw => fig_view3d_draw,            &
+                                     ref_matrices => fig_view3d_matrices
 
 implicit none
 integer(int32), parameter :: W = 640_int32      !< Display width [pixels].
@@ -38,9 +42,10 @@ real(real64),   parameter :: SIDE = 400.0_real64 !< The view's side [pixels].
 real(real64),   parameter :: DIST = 8.0_real64  !< The camera's distance.
 real(real64),   parameter :: PI = acos(-1.0_real64) !< Pi.
 type(app_object)          :: app                !< Application.
-type(view3d_object)       :: v                  !< The view.
-real(real64), target      :: cube_xyz(3, 8)     !< Cube's vertices.
-integer(int32), target    :: cube_quads(4, 6)   !< Cube's faces.
+type(view3d_object)       :: v                  !< The view (side 2: the Fortran path's).
+integer(c_int)            :: hc = 0_c_int       !< The current path's view (side 1: native/figure_view3d.cpp).
+real(real64), target, save :: cube_xyz(3, 8)     !< Cube's vertices.
+integer(int32), target, save :: cube_quads(4, 6)   !< Cube's faces.
 real(real64)              :: m(4, 4)            !< The gizmo's matrix.
 real(real64)              :: state(NSTATE, NF, 2) !< Per frame and side.
 real(real64)              :: view0(2)           !< The view's top-left corner [pixels].
@@ -58,13 +63,13 @@ call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 call v%init(lighting=.false., background=[0.1_real64, 0.1_real64, 0.1_real64])
 mesh = v%quads(cube_xyz, cube_quads, color=[0.8_real64, 0.6_real64, 0.2_real64], edges=.true.)
+call cpp_view()
 sf = 80.0_real64 * 2.0_real64 * DIST * tan(15.0_real64 * PI / 180.0_real64) / SIDE ! 80 pixels across, at the target
 test_passed = .true.
 do c = 1_int32, NCASE
    state = 0.0_real64
    do sd = 1_int32, 2_int32 ! 1 ImGuizmo (native), 2 the Fortran gizmo
-      call v%set_camera(target=[0.0_real64, 0.0_real64, 0.0_real64], distance=DIST, azimuth=30.0_real64, &
-                        elevation=20.0_real64)
+      call side_camera_set(sd, [0.0_real64, 0.0_real64, 0.0_real64], DIST, 30.0_real64, 20.0_real64)
       m = start_matrix(c)
       do f = 1_int32, NF
          if (.not. app%next_frame()) error stop 'figure_test_gizmo_manipulate: next_frame returned false headless'
@@ -73,8 +78,7 @@ do c = 1_int32, NCASE
          call ig_end()
          if (any(SHOTS == f)) call test_capture(picture(c, f, sd), st)
          if (f == 1_int32) then
-            call v%view_matrix(vm)
-            call v%projection_matrix(pm)
+            call side_matrices(sd, vm, pm)
             target = handle(c)
          endif
          call pointer(c, f)
@@ -106,6 +110,7 @@ do c = 1_int32, NCASE
    enddo
 enddo
 call v%destroy()
+call ref_destroy(hc)
 call app%destroy()
 call get_environment_variable('FIGURE_TEST_KEEP', keep)
 if (len_trim(keep) == 0) call remove_files()
@@ -118,12 +123,12 @@ contains
    subroutine draw(k, who, fr)
    !< The view and the case's gizmo on a frame, by a side, and the state they leave.
    integer(int32), intent(in) :: k, who, fr !< Case, side, frame.
-   real(real64)               :: x0, y0, x1, y1, az, el, d !< The view's rectangle, the camera.
+   real(real64)               :: x0, y0, x1, y1, az, el, d, t3(3) !< The view's rectangle, the camera.
    real(c_double)             :: a(16)       !< The matrix, C copy.
    integer(c_int)             :: moved, s    !< Moved, status.
    logical                    :: changed     !< Moved.
 
-   call v%draw('view', SIDE, SIDE)
+   call side_draw(who, SIDE)
    call ig_item_rect(x0, y0, x1, y1)
    view0 = [x0, y0]
    changed = .false.
@@ -149,19 +154,19 @@ contains
       moved = 0_c_int
       select case (k)
       case (2_int32)
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 0_c_int, 0_c_int, 1_c_int, 0.25_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 0_c_int, 0_c_int, 1_c_int, 0.25_c_double, moved)
       case (3_int32)
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 0_c_int, 1_c_int, 0_c_int, 0.0_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 0_c_int, 1_c_int, 0_c_int, 0.0_c_double, moved)
       case (5_int32)
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 1_c_int, 0_c_int, 0_c_int, 0.0_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 1_c_int, 0_c_int, 0_c_int, 0.0_c_double, moved)
       case (6_int32)
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 1_c_int, 1_c_int, 1_c_int, 15.0_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 1_c_int, 1_c_int, 1_c_int, 15.0_c_double, moved)
       case (7_int32)
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 2_c_int, 0_c_int, 0_c_int, 0.0_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 2_c_int, 0_c_int, 0_c_int, 0.0_c_double, moved)
       case (8_int32)
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 2_c_int, 0_c_int, 1_c_int, 0.5_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 2_c_int, 0_c_int, 1_c_int, 0.5_c_double, moved)
       case default
-         s = fig_view3d_gizmo(view3d_handle(v), 'g', 1_c_int, a, 0_c_int, 0_c_int, 0_c_int, 0.0_c_double, moved)
+         s = fig_view3d_gizmo(hc, 'g', 1_c_int, a, 0_c_int, 0_c_int, 0_c_int, 0.0_c_double, moved)
       endselect
       if (s /= FIG_OK) write(output_unit, '(A)') 'fig_view3d_gizmo: '//figure_last_error()
       if (moved /= 0_c_int) then
@@ -169,7 +174,7 @@ contains
          changed = .true.
       endif
    endif
-   call v%get_camera(distance=d, azimuth=az, elevation=el)
+   call side_camera_get(who, t3, d, az, el)
    state(1:16, fr, who) = reshape(m, [16])
    state(17, fr, who) = merge(1.0_real64, 0.0_real64, changed)
    state(18:20, fr, who) = [az, el, d]
@@ -304,4 +309,80 @@ contains
       enddo
    enddo
    endsubroutine remove_files
+   subroutine side_camera_set(who, t, d, a, e)
+   !< Set a side's camera: 1 the current path's view (`hc`), 2 the Fortran path's (`v`).
+   integer(int32), intent(in) :: who        !< Side.
+   real(real64),   intent(in) :: t(3), d, a, e !< Target, distance, azimuth, elevation.
+   real(c_double)             :: tt(3), dd, aa, ee, ff !< C copies.
+   integer(c_int)             :: s          !< Status.
+
+   if (who == 1_int32) then
+      tt = t
+      dd = d
+      aa = a
+      ee = e
+      ff = 30.0_c_double
+      s = ref_camera(hc, 1_c_int, 15_c_int, tt, dd, aa, ee, ff)
+   else
+      call v%set_camera(target=t, distance=d, azimuth=a, elevation=e)
+   endif
+   endsubroutine side_camera_set
+
+   subroutine side_camera_get(who, t, d, a, e)
+   !< A side's camera.
+   integer(int32), intent(in)  :: who           !< Side.
+   real(real64),   intent(out) :: t(3), d, a, e !< Target, distance, azimuth, elevation.
+   real(c_double)              :: ff            !< Field of view.
+   integer(c_int)              :: s             !< Status.
+
+   if (who == 1_int32) then
+      s = ref_camera(hc, 0_c_int, 0_c_int, t, d, a, e, ff)
+   else
+      call v%get_camera(target=t, distance=d, azimuth=a, elevation=e)
+   endif
+   endsubroutine side_camera_get
+
+   subroutine side_draw(who, side_px)
+   !< A side's view drawn, side_px x side_px.
+   integer(int32), intent(in) :: who     !< Side.
+   real(real64),   intent(in) :: side_px !< Side [pixels].
+   integer(c_int)             :: s       !< Status.
+
+   if (who == 1_int32) then
+      s = ref_draw(hc, 'view', 4_c_int, side_px, side_px)
+   else
+      call v%draw('view', side_px, side_px)
+   endif
+   endsubroutine side_draw
+
+   subroutine cpp_view()
+   !< The current path's view (native/figure_view3d.cpp) of the cube, as `v`: lighting off, a dark background, the
+   !< cube's quads coloured, with edges.
+   real(c_double), target :: bg(3), col(3) !< Colours.
+   integer(c_int)         :: s, mc         !< Status, mesh.
+
+   bg = 0.1_c_double
+   s = ref_create(1_c_int, 1_c_int, 0_c_int, c_loc(bg), hc)
+   s = ref_mesh(hc, 1_c_int, c_loc(cube_xyz), 8_c_long_long, c_loc(cube_quads), 6_c_long_long, 0_c_int, 0_c_int, mc)
+   col = [0.8_c_double, 0.6_c_double, 0.2_c_double]
+   s = ref_style(hc, mc, '', 0_c_int, 0_c_int, 0.0_c_double, 1.0_c_double, c_loc(col), 1_c_int, c_null_ptr, -1_c_int, &
+                 -1_c_int)
+   endsubroutine cpp_view
+   subroutine side_matrices(who, vmat, pmat)
+   !< A side's view and projection matrices.
+   integer(int32), intent(in)  :: who        !< Side.
+   real(real64),   intent(out) :: vmat(4, 4) !< View matrix.
+   real(real64),   intent(out) :: pmat(4, 4) !< Projection matrix.
+   real(c_double)              :: a(16), b(16) !< C copies.
+   integer(c_int)              :: s          !< Status.
+
+   if (who == 1_int32) then
+      s = ref_matrices(hc, a, b)
+      vmat = reshape(a, [4, 4])
+      pmat = reshape(b, [4, 4])
+   else
+      call v%view_matrix(vmat)
+      call v%projection_matrix(pmat)
+   endif
+   endsubroutine side_matrices
 endprogram figure_test_gizmo_manipulate
