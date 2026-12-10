@@ -29,7 +29,7 @@ without notice.
 | cimgui | 427 | 368 | 8 | 51 |
 | cimplot | 401 | 96 | 272 | 33 |
 | cimplot3d | 131 | 53 | 73 | 5 |
-| cimgui_core | 53 | 46 | 7 | 0 |
+| cimgui_core | 54 | 46 | 8 | 0 |
 
 ## cimgui: through the generated glue (8)
 
@@ -503,7 +503,7 @@ without notice.
 | `ImPlot3D_SetupAxisFormat` | callback argument (`ImPlot3DFormatter`) |
 | `ImPlot3D_SetupAxisScale_Plot3DTransform` | callback argument (`ImPlot3DTransform`) |
 
-## cimgui_core: through the generated glue (7)
+## cimgui_core: through the generated glue (8)
 
 | Function | Reason |
 |---|---|
@@ -512,6 +512,7 @@ without notice.
 | `igItemAdd` | `const ImRect` by value |
 | `igItemHoverable` | `const ImRect` by value |
 | `igItemSize_Rect` | `const ImRect` by value |
+| `igSplitterBehavior` | `const ImRect` by value |
 | `ImDrawList_AddImage` | `ImTextureRef` by value |
 | `ImDrawList_PushTexture` | `ImTextureRef` by value |
 

@@ -30,6 +30,7 @@ bool figure_igIsClippedEx(const ImRect_c* bb, ImGuiID id) noexcept { return igIs
 bool figure_igItemAdd(const ImRect_c* bb, ImGuiID id, const ImRect* nav_bb, ImGuiItemFlags extra_flags) noexcept { return igItemAdd(*bb, id, nav_bb, extra_flags); }
 bool figure_igItemHoverable(const ImRect_c* bb, ImGuiID id, ImGuiItemFlags item_flags) noexcept { return igItemHoverable(*bb, id, item_flags); }
 void figure_igItemSize_Rect(const ImRect_c* bb, float text_baseline_y) noexcept { igItemSize_Rect(*bb, text_baseline_y); }
+bool figure_igSplitterBehavior(const ImRect_c* bb, ImGuiID id, ImGuiAxis axis, float* size1, float* size2, float min_size1, float min_size2, float hover_extend, float hover_visibility_delay, ImU32 bg_col) noexcept { return igSplitterBehavior(*bb, id, axis, size1, size2, min_size1, min_size2, hover_extend, hover_visibility_delay, bg_col); }
 void figure_ImDrawList_AddImage(ImDrawList* self, const ImTextureRef_c* tex_ref, const ImVec2_c p_min, const ImVec2_c p_max, const ImVec2_c uv_min, const ImVec2_c uv_max, ImU32 col) noexcept { ImDrawList_AddImage(self, *tex_ref, p_min, p_max, uv_min, uv_max, col); }
 void figure_ImDrawList_PushTexture(ImDrawList* self, const ImTextureRef_c* tex_ref) noexcept { ImDrawList_PushTexture(self, *tex_ref); }
 
@@ -136,6 +137,21 @@ int figure_scope_asserts(int enable) noexcept {
    const int was = io.ConfigErrorRecoveryEnableAssert ? 1 : 0;
    io.ConfigErrorRecoveryEnableAssert = enable != 0;
    return was;
+}
+
+// The application layer's access to Dear ImGui's context (#15 G3, figure_core_app) that no C API function gives: the
+// popup open at the root of the popup stack (g.OpenPopupStack[0].PopupId; 0 when none is open), and the test engine's
+// item information of the last item (IMGUI_TEST_ENGINE_ITEM_INFO: its label and status, as a widget of Dear ImGui's
+// gives it; FIGURE's figure_items records it when items are recorded).
+int figure_app_root_popup(unsigned int* id) noexcept {
+   const ImGuiContext& g = *GImGui;
+   *id = g.OpenPopupStack.empty() ? 0u : g.OpenPopupStack[0].PopupId;
+   return g.OpenPopupStack.empty() ? 0 : 1;
+}
+void figure_app_item_info(unsigned int id, const char* label) noexcept {
+   ImGuiContext& g = *GImGui;
+   (void)g;
+   IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
 }
 
 // A sampler callback of the platform io added to a list (#15 G3: figure_core's core_texture_sampling, on the list it

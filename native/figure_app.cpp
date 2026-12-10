@@ -453,6 +453,19 @@ void draw_boxes() {
 
 bool initialized() { return fig_mode() != 0; }
 
+// The Fortran path's application layer (szaghi/figure#15 G3, src/paths/fortran/app/: fig_set_app_hooks, registered
+// before fig_init*): the hub's calls of this file (the frame's begin, the boxes drawn, a dock space's rebuild, the style
+// kept and forgotten, the shutdown) are its own then, and this file's state stays idle. None on the current path.
+struct app_hooks_t {
+   void (*frame_begin)(void) = nullptr;
+   void (*draw)(void) = nullptr;
+   int (*layout_rebuild)(unsigned int id) = nullptr;
+   void (*style_parts)(const char *, int, const char *, int, const char *, int, const char *, int, const char *, int,
+                       const char *, int) = nullptr;
+   void (*style_forget)(void) = nullptr;
+   void (*shutdown)(void) = nullptr;
+} app_hooks;
+
 } // namespace
 
 // ---- entry points ---------------------------------------------------------------------------------------------------
@@ -755,7 +768,23 @@ int fig_set_size_limits(int min_w, int min_h, int max_w, int max_h) {
 
 // ---- hooks of figure_native.cpp ---------------------------------------------------------------------------------------
 
+void fig_set_app_hooks(void (*frame_begin)(void), void (*draw)(void), int (*layout_rebuild)(unsigned int id),
+                       void (*style_parts)(const char *, int, const char *, int, const char *, int, const char *, int,
+                                           const char *, int, const char *, int),
+                       void (*style_forget)(void), void (*shutdown)(void)) {
+   app_hooks.frame_begin = frame_begin;
+   app_hooks.draw = draw;
+   app_hooks.layout_rebuild = layout_rebuild;
+   app_hooks.style_parts = style_parts;
+   app_hooks.style_forget = style_forget;
+   app_hooks.shutdown = shutdown;
+}
+
 void fig_app_frame_begin(void) {
+   if (app_hooks.frame_begin) {
+      app_hooks.frame_begin();
+      return;
+   }
    if (!prefs_open) return;
    track_geometry();
    const double now = ImGui::GetTime();
@@ -765,6 +794,10 @@ void fig_app_frame_begin(void) {
 }
 
 void fig_app_draw(void) {
+   if (app_hooks.draw) {
+      app_hooks.draw();
+      return;
+   }
    try {
       draw_boxes();
    } catch (...) {
@@ -772,6 +805,7 @@ void fig_app_draw(void) {
 }
 
 int fig_app_layout_rebuild(unsigned int id) {
+   if (app_hooks.layout_rebuild) return app_hooks.layout_rebuild(id);
    dock_roots.insert(id);
    return rebuild.erase(id) > 0 ? 1 : 0;
 }
@@ -779,6 +813,11 @@ int fig_app_layout_rebuild(unsigned int id) {
 void fig_app_style_parts(const char *name, int name_len, const char *look, int look_len, const char *palette,
                          int palette_len, const char *auto_dark, int auto_dark_len, const char *auto_light,
                          int auto_light_len, const char *lines, int lines_len) {
+   if (app_hooks.style_parts) {
+      app_hooks.style_parts(name, name_len, look, look_len, palette, palette_len, auto_dark, auto_dark_len, auto_light,
+                            auto_light_len, lines, lines_len);
+      return;
+   }
    if (name_len > 0) style = style_memo_t{str(name, name_len), "", "", "", "", ""}; // a name sets every part
    if (look_len > 0) style.look = str(look, look_len);
    if (palette_len > 0) style.palette = str(palette, palette_len);
@@ -787,9 +826,19 @@ void fig_app_style_parts(const char *name, int name_len, const char *look, int l
    if (lines_len > 0) style.lines = str(lines, lines_len);
 }
 
-void fig_app_style_forget(void) { style = style_memo_t{}; }
+void fig_app_style_forget(void) {
+   if (app_hooks.style_forget) {
+      app_hooks.style_forget();
+      return;
+   }
+   style = style_memo_t{};
+}
 
 void fig_app_shutdown(void) {
+   if (app_hooks.shutdown) {
+      app_hooks.shutdown();
+      return;
+   }
    try {
       save_prefs();
    } catch (...) {

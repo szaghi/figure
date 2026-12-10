@@ -31,10 +31,11 @@ use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_f
                             fig_image_result, fig_save_layout, fig_load_layout, fig_set_style_parts, fig_palette_color, &
                             fig_frame_options, fig_set_icon_rgba, fig_set_icon_glyph, fig_notify,              &
                             fig_notification_count, fig_notification_get, fig_dropped, &
-                            fig_dropped_path, fig_window_add, fig_window_visible, &
-                            fig_window_set_visible, fig_view_menu, fig_layout_add, fig_layout_switch, fig_layout_reset, &
-                            fig_layout_current, fig_prefs_open, fig_prefs_file, fig_pref_set, fig_pref_get,         &
-                            fig_message_box, fig_set_size_limits
+                            fig_dropped_path
+use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_layout_reset, ap_layout_switch, &
+                             ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &
+                             ap_set_size_limits, ap_view_menu, ap_window_add, ap_window_set_visible,          &
+                             ap_window_visible
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
@@ -152,6 +153,7 @@ contains
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
+   call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
    if (status == FIG_OK .and. present(ini_file)) status = fig_set_ini_file(ini_file, len(ini_file, c_int))
    call figure_check(status, stat)
@@ -176,6 +178,7 @@ contains
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
+   call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    if (status == FIG_OK) status = fig_init_headless(int(width, c_int), int(height, c_int))
    call figure_check(status, stat)
    endsubroutine init_headless
@@ -324,6 +327,7 @@ contains
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
+   call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
       status = fig_init_remote(w, h, host, len(host, c_int), p, bound)
@@ -995,8 +999,8 @@ contains
    integer(int32),    intent(out), optional :: stat         !< Status.
 
    if (figure_refused('app%add_window', stat)) return ! a task does not draw
-   call figure_check(fig_window_add(name, len(name, c_int), flag(visible, .true.), flag(closable, .true.), &
-                                    flag(in_view_menu, .true.), flag(remember, .true.)), stat)
+   call figure_check(ap_window_add(name, flag(visible, .true.) == 1_c_int, flag(closable, .true.) == 1_c_int, &
+                                   flag(in_view_menu, .true.) == 1_c_int, flag(remember, .true.) == 1_c_int), stat)
    endsubroutine add_window
 
    recursive function window_visible(self, name, stat) result(visible)
@@ -1007,13 +1011,10 @@ contains
    character(len=*),  intent(in)            :: name    !< Window name.
    integer(int32),    intent(out), optional :: stat    !< Status.
    logical                                  :: visible !< Shown.
-   integer(c_int)                           :: v       !< 1: shown.
 
    visible = .false.
    if (figure_refused('app%window_visible', stat)) return ! a task does not draw
-   v = 0_c_int
-   call figure_check(fig_window_visible(name, len(name, c_int), v), stat)
-   visible = v == 1_c_int
+   call figure_check(ap_window_visible(name, visible), stat)
    endfunction window_visible
 
    recursive subroutine set_window_visible(self, name, visible, stat)
@@ -1025,7 +1026,7 @@ contains
    integer(int32),    intent(out), optional :: stat    !< Status.
 
    if (figure_refused('app%set_window_visible', stat)) return ! a task does not draw
-   call figure_check(fig_window_set_visible(name, len(name, c_int), merge(1_c_int, 0_c_int, visible)), stat)
+   call figure_check(ap_window_set_visible(name, visible), stat)
    endsubroutine set_window_visible
 
    recursive subroutine view_menu(self, label, stat)
@@ -1039,7 +1040,7 @@ contains
    integer(int32),    intent(out), optional :: stat  !< Status.
 
    if (figure_draw_refused('app%view_menu', stat)) return ! a task does not draw; a frame is open
-   call figure_check(fig_view_menu(opt(label), opt_len(label)), stat)
+   call figure_check(ap_view_menu(trim(opt(label))), stat)
    endsubroutine view_menu
 
    recursive subroutine add_layout(self, name, windows, stat)
@@ -1063,8 +1064,7 @@ contains
          joined = joined//trim(windows(k))//new_line('a')
       enddo
    endif
-   call figure_check(fig_layout_add(name, len(name, c_int), joined, len(joined, c_int), &
-                                    merge(1_c_int, 0_c_int, present(windows))), stat)
+   call figure_check(ap_layout_add(name, joined, present(windows)), stat)
    endsubroutine add_layout
 
    recursive subroutine switch_layout(self, name, stat)
@@ -1079,7 +1079,7 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status.
 
    if (figure_refused('app%switch_layout', stat)) return ! a task does not draw
-   call figure_check(fig_layout_switch(name, len(name, c_int)), stat)
+   call figure_check(ap_layout_switch(name), stat)
    endsubroutine switch_layout
 
    recursive subroutine reset_layout(self, stat)
@@ -1091,23 +1091,18 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status.
 
    if (figure_refused('app%reset_layout', stat)) return ! a task does not draw
-   call figure_check(fig_layout_reset(), stat)
+   call figure_check(ap_layout_reset(), stat)
    endsubroutine reset_layout
 
    recursive function layout(self) result(name)
    !< The current layout's name ('' before the first `add_layout`): the one to build when `ig_dock_layout_begin`
    !< returns true. '' from a task.
    class(app_object), intent(in) :: self    !< Application.
-   character(len=:), allocatable :: name    !< Layout name.
-   character(kind=c_char)        :: none(1) !< No buffer (the length only).
-   integer(c_int)                :: n       !< Length.
+   character(len=:), allocatable :: name !< Layout name.
 
    name = ''
    if (figure_refused('app%layout')) return ! a task does not draw
-   n = fig_layout_current(none, 0_c_int)
-   deallocate(name)
-   allocate(character(len=n) :: name)
-   if (n > 0_c_int) n = fig_layout_current(name, n)
+   name = ap_layout_current()
    endfunction layout
 
    recursive subroutine open_prefs(self, name, file, stat)
@@ -1130,22 +1125,17 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status.
 
    if (figure_refused('app%open_prefs', stat)) return ! a task does not draw
-   call figure_check(fig_prefs_open(name, len_trim(name, c_int), opt(file), opt_len(file)), stat)
+   call figure_check(ap_prefs_open(trim(name), trim(opt(file))), stat)
    endsubroutine open_prefs
 
    recursive function prefs_file(self) result(path)
    !< The file `open_prefs` keeps the preferences in ('' before it, in memory only, or from a task).
    class(app_object), intent(in) :: self    !< Application.
-   character(len=:), allocatable :: path    !< File.
-   character(kind=c_char)        :: none(1) !< No buffer (the length only).
-   integer(c_int)                :: n       !< Length.
+   character(len=:), allocatable :: path !< File.
 
    path = ''
    if (figure_refused('app%prefs_file')) return ! the loop's thread only
-   n = fig_prefs_file(none, 0_c_int)
-   deallocate(path)
-   allocate(character(len=n) :: path)
-   if (n > 0_c_int) n = fig_prefs_file(path, n)
+   path = ap_prefs_file()
    endfunction prefs_file
 
    recursive subroutine save_pref_text(self, key, value, stat)
@@ -1159,7 +1149,7 @@ contains
    integer(int32),    intent(out), optional :: stat  !< Status.
 
    if (figure_refused('app%save_pref', stat)) return ! the loop's thread only
-   call figure_check(fig_pref_set(key, len_trim(key, c_int), value, len(value, c_int)), stat)
+   call figure_check(ap_pref_set(trim(key), value), stat)
    endsubroutine save_pref_text
 
    recursive subroutine save_pref_int32(self, key, value, stat)
@@ -1271,21 +1261,9 @@ contains
    logical,          intent(out)           :: found !< Kept.
    integer(int32),   intent(out), optional :: stat  !< Status.
    character(len=:), allocatable           :: text  !< Its text ('' if not kept).
-   character(kind=c_char)                  :: none(1) !< No buffer (the length only).
-   integer(c_int)                          :: n, m, f !< Length, length copied, found flag.
    integer(c_int)                          :: status !< Native status.
 
-   text = ''
-   found = .false.
-   n = 0_c_int
-   f = 0_c_int
-   status = fig_pref_get(key, len_trim(key, c_int), none, 0_c_int, n, f)
-   if (status == FIG_OK .and. f == 1_c_int) then
-      deallocate(text)
-      allocate(character(len=n) :: text)
-      if (n > 0_c_int) status = fig_pref_get(key, len_trim(key, c_int), text, n, m, f)
-      found = .true.
-   endif
+   status = ap_pref_get(trim(key), text, found)
    call figure_check(status, stat)
    endfunction pref_text
 
@@ -1464,11 +1442,9 @@ contains
       do k = 1_int32, size(buttons, kind=int32)
          joined = joined//trim(buttons(k))//new_line('a')
       enddo
-      call figure_check(fig_message_box(id, len(id, c_int), title, len(title, c_int), text, len(text, c_int), joined, &
-                                        len(joined, c_int), a), stat)
+      call figure_check(ap_message_box(id, title, text, joined, .true., a), stat)
    else
-      call figure_check(fig_message_box(id, len(id, c_int), title, len(title, c_int), text, len(text, c_int), '', &
-                                        -1_c_int, a), stat)
+      call figure_check(ap_message_box(id, title, text, '', .false., a), stat)
    endif
    answer = int(a, int32)
    endfunction message_box
@@ -1491,7 +1467,7 @@ contains
    if (present(max_width)) mw = int(max_width, c_int)
    mh = 0_c_int
    if (present(max_height)) mh = int(max_height, c_int)
-   call figure_check(fig_set_size_limits(int(min_width, c_int), int(min_height, c_int), mw, mh), stat)
+   call figure_check(ap_set_size_limits(min_width, min_height, int(mw, int32), int(mh, int32)), stat)
    endsubroutine set_size_limits
 
    recursive function content_scale(self) result(scale)

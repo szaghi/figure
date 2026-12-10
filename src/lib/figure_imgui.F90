@@ -21,10 +21,11 @@ use figure_base, only : cstr, cstr_fix, CSTR_ROOM, figure_check, figure_draw_ref
 use figure_c_native, only : fig_begin_side_bar, fig_texture_sampling, fig_tool_button, fig_widget_input_text, &
                             fig_text_get, fig_text_length, fig_text_release, fig_text_set, fig_widget_input_text_multiline, &
                             fig_get_clipboard, fig_set_clipboard, fig_item_status, fig_last_item, fig_mark_last_item_edited, &
-                            fig_items_tooltip, fig_splitter, fig_window_open_flag, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, &
+                            fig_items_tooltip, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, &
                             fig_dnd_source, fig_dnd_target, fig_dnd_payload, fig_dnd_dragging, &
                             fig_multi_select_item
 use figure_texture, only : texture_object, texture_ref
+use figure_app_layer, only : ap_splitter, ap_window_open_flag
 use figure_cimgui, only : igGetTime, igProgressBar, &
                           im_vec2, igBegin, igBeginCombo, igBeginItemTooltip, igEndCombo, igEndTooltip, igPopID, &
                           igPushID_Int, igSelectable_Bool, igSetItemDefaultFocus, igButton, igCheckbox, igEnd, &
@@ -126,7 +127,7 @@ contains
       o = logical(open, c_bool)
       p = c_loc(o)
    else
-      p = fig_window_open_flag(name, len(name, c_int)) ! a registered window's visibility, or null
+      p = ap_window_open_flag(name) ! a registered window's visibility, or null
    endif
    f = 0_c_int
    if (present(flags)) f = int(flags, c_int)
@@ -989,10 +990,9 @@ contains
    real(real64),     intent(in),  optional :: min_size !< A pane's least size [pixels] (default: the frame height).
    integer(int32),   intent(out), optional :: stat     !< Status.
    logical                                 :: changed  !< The sizes changed this frame.
-   real(c_double)                          :: s(2)     !< C copy of the sizes.
-   real(c_double)                          :: m        !< Least size.
+   real(real64)                            :: s(2)     !< Copy of the sizes.
+   real(real64)                            :: m        !< Least size.
    integer(c_int)                          :: v        !< 1: vertical.
-   integer(c_int)                          :: c        !< 1: changed.
 
    changed = .false.
    if (figure_draw_refused('ig_splitter', stat)) return ! a task does not draw
@@ -1002,13 +1002,11 @@ contains
    endif
    v = 0_c_int
    if (present(vertical)) v = merge(1_c_int, 0_c_int, vertical)
-   m = -1.0_c_double
-   if (present(min_size)) m = real(max(0.0_real64, min_size), c_double)
-   s = real(sizes, c_double)
-   c = 0_c_int
-   call figure_check(fig_splitter(id, len(id, c_int), v, s, m, c), stat)
-   changed = c == 1_c_int
-   if (changed) sizes(1:2) = real(s, real64)
+   m = -1.0_real64
+   if (present(min_size)) m = max(0.0_real64, min_size)
+   s = sizes(1:2)
+   call figure_check(ap_splitter(id, v == 1_c_int, s, m, changed), stat)
+   if (changed) sizes(1:2) = s
    endfunction ig_splitter
 
    recursive subroutine ig_new_line()

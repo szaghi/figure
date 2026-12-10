@@ -126,6 +126,7 @@ CORE_FUNCTIONS = (
     "igSetActiveID", "igSetHoveredID", "igSetKeyOwner",
     "igDockBuilderFinish", "igErrorRecoveryStoreState", "igErrorRecoveryTryToRecoverState",  # the scope record, #15 G3
     "igErrorRecoveryTryToRecoverWindowState", "igGetCurrentTabBar", "igGetCurrentTable",
+    "igSplitterBehavior",  # the application layer's splitter, #15 G3 (figure_core_app)
 )
 CORE_ENUMS = ("ImGuiButtonFlagsPrivate_", "ImGuiItemFlagsPrivate_")
 # callback types bound as procedure pointers (`type(c_funptr), value`) in the selected modules
@@ -233,6 +234,21 @@ int figure_scope_asserts(int enable) noexcept {
    const int was = io.ConfigErrorRecoveryEnableAssert ? 1 : 0;
    io.ConfigErrorRecoveryEnableAssert = enable != 0;
    return was;
+}
+
+// The application layer's access to Dear ImGui's context (#15 G3, figure_core_app) that no C API function gives: the
+// popup open at the root of the popup stack (g.OpenPopupStack[0].PopupId; 0 when none is open), and the test engine's
+// item information of the last item (IMGUI_TEST_ENGINE_ITEM_INFO: its label and status, as a widget of Dear ImGui's
+// gives it; FIGURE's figure_items records it when items are recorded).
+int figure_app_root_popup(unsigned int* id) noexcept {
+   const ImGuiContext& g = *GImGui;
+   *id = g.OpenPopupStack.empty() ? 0u : g.OpenPopupStack[0].PopupId;
+   return g.OpenPopupStack.empty() ? 0 : 1;
+}
+void figure_app_item_info(unsigned int id, const char* label) noexcept {
+   ImGuiContext& g = *GImGui;
+   (void)g;
+   IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
 }
 
 // A sampler callback of the platform io added to a list (#15 G3: figure_core's core_texture_sampling, on the list it
@@ -411,6 +427,24 @@ CORE_INTERFACES = [
     "   real(c_float),  intent(out) :: mouse(9) !< MouseDelta (x, y), MouseWheel, MouseWheelH, MouseDragMaxDistanceSqr(5).",
     "   integer(c_int), intent(out) :: state(2) !< KeyMods, DragDropActive (0, 1).",
     "   endsubroutine figure_io_input",
+    "",
+    "   function figure_app_root_popup(id) result(res) bind(C, name='figure_app_root_popup')",
+    "   !< The popup open at the root of Dear ImGui's popup stack: 1 and its id, 0 when none is open (CORE_GLUE in",
+    "   !< scripts/gen_bindings.py).",
+    "   import :: c_int",
+    "   implicit none",
+    "   integer(c_int), intent(out) :: id  !< C `ImGuiID` (its bits).",
+    "   integer(c_int)              :: res !< 1: a popup is open.",
+    "   endfunction figure_app_root_popup",
+    "",
+    "   subroutine figure_app_item_info(id, label) bind(C, name='figure_app_item_info')",
+    "   !< The test engine's item information of the last item: its label and status (CORE_GLUE in",
+    "   !< scripts/gen_bindings.py).",
+    "   import :: c_char, c_int",
+    "   implicit none",
+    "   integer(c_int), value              :: id       !< C `ImGuiID` (its bits).",
+    "   character(kind=c_char), intent(in) :: label(*) !< Label, NUL-terminated.",
+    "   endsubroutine figure_app_item_info",
     "",
     "   function figure_scope_in_frame() result(res) bind(C, name='figure_scope_in_frame')",
     "   !< 1 when a frame is open: a context and its WithinFrameScope (CORE_GLUE in scripts/gen_bindings.py).",

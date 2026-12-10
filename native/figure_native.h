@@ -757,6 +757,13 @@ void   fig_app_style_parts(const char *name, int name_len, const char *look, int
                            int auto_light_len, const char *lines, int lines_len);
 void   fig_app_style_forget(void);
 void   fig_app_shutdown(void);
+/* The Fortran path's application layer (szaghi/figure#15 G3, src/paths/fortran/app/, registered before fig_init*):
+ * the six internal calls above go to these hooks instead of figure_app.cpp's own state; NULL (the current path)
+ * restores them. */
+void   fig_set_app_hooks(void (*frame_begin)(void), void (*draw)(void), int (*layout_rebuild)(unsigned int id),
+                         void (*style_parts)(const char *, int, const char *, int, const char *, int, const char *, int,
+                                             const char *, int, const char *, int),
+                         void (*style_forget)(void), void (*shutdown)(void));
 int    fig_mode(void);
 void  *fig_window_handle(void);
 int    fig_capture_on(void);
