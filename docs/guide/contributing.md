@@ -70,6 +70,11 @@ the repository. The same rule run locally writes them into `docs/guide`.
   theirs. Only the side-by-side tests of `src/tests/fortran` may link them, and only what their reference modules
   need (`figure_implot_ref`: ImPlot, ImPlot3D, ImGradient; `figure_implot3d_ref`: ImPlot3D, ImPlot;
   `figure_view3d_gizmos_ref`: ImGuizmo; `figure_editor_ref`: TextEditor): the C++ library is their oracle.
+- **Nothing from `native/*.cpp` on the Fortran path** ([#15](https://github.com/szaghi/figure/issues/15) G3, in
+  progress). `python3 scripts/check_fortran_path_symbols.py --native` lists, by unit of FIGURE's own C++
+  (`native/figure_*.cpp`), how many of the path's programs link it and the entry points its Fortran sources bind there;
+  the side-by-side tests are counted apart. CI reports it; with `--strict` it fails on any unit, which is G3's
+  condition. The C files of K1 in `native/` (`figure_stb_truetype.c`, `figure_stb_image_write.c`) are not counted.
 - **Pinned versions.** cimgui, cimplot and SDL3 are a matched set: do not bump one alone.
 - **Tests grow with bindings.** Every new widget or plot item gets a headless check driven by synthetic input, as in
   `src/tests/figure_test_headless.F90`.

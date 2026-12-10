@@ -23,9 +23,18 @@ the reference modules its source uses, and only for the libraries each one needs
   - ``figure_editor_ref``: TextEditor;
   - ``figure_markdown_ref``: none of them (imgui_rich_md is not checked here).
 
+With ``--native`` it reports G3's measure instead (#15 G3: "on the Fortran path, nothing comes from
+``native/*.cpp`` any more"): the members of the archive compiled from FIGURE's own C++ (``figure_*.cpp.o``; the C
+libraries of K1 there, ``figure_stb_truetype.c.o`` and ``figure_stb_image_write.c.o``, are allowed) that each program
+links, by member: how many programs link it and the entry points the Fortran sources bind in it (``bind(C, name=)`` in
+``src/lib``, ``src/paths/fortran`` and, until G3 moves programs to the Fortran core, ``src/paths/imgui/core``). The side-by-side tests of ``src/tests/fortran`` link the current path on
+purpose (it is their oracle) and are counted apart. The report exits 0; ``--strict`` makes any program outside
+``src/tests/fortran`` that links such a member a failure (exit 1), G3's pass condition.
+
 Usage::
 
     python3 scripts/check_fortran_path_symbols.py [DIR_OR_PROGRAM ...]   # default: exe and exe/examples
+    python3 scripts/check_fortran_path_symbols.py --native [--strict] [DIR_OR_PROGRAM ...]
     python3 scripts/check_fortran_path_symbols.py --self-test
 
 Run it after building a ``-fortran`` mode (``tests-gnu-fortran``, ``examples-gnu-fortran``, ...): a directory is
@@ -63,6 +72,10 @@ REFERENCES: dict[str, frozenset[str]] = {
     "figure_markdown_ref": frozenset(),
 }
 GLOBAL = set("TDBR")  # nm's global text, data, bss, read-only data
+NATIVE_GLUE = re.compile(r"^figure_\w+\.cpp\.o$")  # FIGURE's own C++ in native/ (its C files are K1's libraries)
+BIND = re.compile(r"""bind\s*\(\s*c\s*,\s*name\s*=\s*["'](\w+)["']""", re.I)
+BINDING_SOURCES = ("src/lib", "src/paths/fortran", "src/paths/imgui/core")  # the Fortran path's sources (its core: A)
+SIDE_BY_SIDE = "src/tests/fortran"  # the side-by-side tests: the current path is their oracle
 PROGRAM = re.compile(r"^\s*program\s+(\w+)", re.I | re.M)
 USE = re.compile(r"^\s*use\s*(?:,\s*\w+\s*)?(?:::)?\s*(\w+)", re.I | re.M)
 
@@ -138,6 +151,71 @@ def programs(targets: list[str]) -> list[Path]:
     return out
 
 
+def members(archive_nm: str) -> dict[str, str]:
+    """Symbol -> archive member, for every member's global text and data symbols (weak and local ones left out)."""
+    out: dict[str, str] = {}
+    for line in archive_nm.splitlines():
+        head, _, rest = line.rpartition(":")
+        member = head.rpartition(":")[2] if head else ""
+        fields = rest.split()
+        if len(fields) == 3 and fields[1] in GLOBAL and member:
+            out.setdefault(fields[2], member)
+    return out
+
+
+def native_linked(program_nm: str, symbol_member: dict[str, str]) -> set[str]:
+    """The members of FIGURE's own C++ (native/*.cpp) whose global symbols a program defines."""
+    found: set[str] = set()
+    for line in program_nm.splitlines():
+        fields = line.split()
+        if len(fields) == 3 and fields[2] in symbol_member and NATIVE_GLUE.match(symbol_member[fields[2]]):
+            found.add(symbol_member[fields[2]])
+    return found
+
+
+def bound_names() -> dict[str, set[str]]:
+    """Entry point -> the Fortran files of the Fortran path that bind it (``bind(C, name=...)``)."""
+    out: dict[str, set[str]] = {}
+    for where in BINDING_SOURCES:
+        for path in sorted((ROOT / where).rglob("*.F90")):
+            for name in BIND.findall(path.read_text(errors="replace")):
+                out.setdefault(name, set()).add(path.name)
+    return out
+
+
+def side_by_side() -> set[str]:
+    """The programs of src/tests/fortran (lower case)."""
+    return {n.lower() for path in sorted((ROOT / SIDE_BY_SIDE).rglob("*.F90"))
+            for n in PROGRAM.findall(path.read_text(errors="replace"))}
+
+
+def native_report(found: list[Path], archive: Path, strict: bool) -> int:
+    """G3's measure: the native/*.cpp members each program links (see the module docstring)."""
+    symbol_member = members(nm(archive))
+    bound = bound_names()
+    tests = side_by_side()
+    by_member: dict[str, list[str]] = {}
+    side: dict[str, list[str]] = {}
+    for p in found:
+        for m in native_linked(nm(p), symbol_member):
+            (side if p.name.lower() in tests else by_member).setdefault(m, []).append(p.name)
+    entries: dict[str, list[str]] = {}
+    for name, member in symbol_member.items():
+        if name in bound and NATIVE_GLUE.match(member):
+            entries.setdefault(member, []).append(name)
+    print(f"check_fortran_path_symbols --native: {len(found)} programs ({sum(p.name.lower() in tests for p in found)} "
+          f"side-by-side tests of {SIDE_BY_SIDE})")
+    print(f"{'native member':36s} {'programs':>8s} {'side-by-side':>12s} {'bound':>5s}  entry points bound from Fortran")
+    for m in sorted(set(by_member) | set(side), key=lambda m: (-len(by_member.get(m, [])), m)):
+        names = sorted(entries.get(m, []))
+        shown = " ".join(names[:8]) + (f" ... (+{len(names) - 8})" if len(names) > 8 else "")
+        print(f"{m:36s} {len(by_member.get(m, [])):8d} {len(side.get(m, [])):12d} {len(names):5d}  {shown}")
+    clean = sum(1 for p in found if p.name.lower() not in tests) - len({n for v in by_member.values() for n in v})
+    print(f"check_fortran_path_symbols --native: {len(by_member)} native members linked by the path's programs; "
+          f"{clean} programs link none")
+    return 1 if strict and by_member else 0
+
+
 def self_test() -> int:
     """The decisions on built-in tables."""
     archive = "\n".join([
@@ -187,6 +265,20 @@ def self_test() -> int:
     ok = uses == {"iso_c_binding", "figure_implot_ref", "figure_editor_ref"}
     failed += not ok
     print(f"{'ok' if ok else 'FAIL'}: a source's modules read ({sorted(uses)})")
+    every = members(archive + "\nlib/libfigure_native.a:figure_stb_truetype.c.o:0000000000000010 T fig_stbtt_init")
+    for what, syms, expect in [
+        ("a program of the native layer", "0 T fig_init\n0 T _ZN5ImGui5BeginEv", {"figure_native.cpp.o"}),
+        ("Dear ImGui and K1's C files are not native glue", "0 T _ZN5ImGui5BeginEv\n0 T fig_stbtt_init", set()),
+        ("weak symbols are nobody's", "0 W _ZN6ImVec2C2Ev", set()),
+    ]:
+        got = native_linked(syms, every)
+        ok = got == expect
+        failed += not ok
+        print(f"{'ok' if ok else 'FAIL'}: --native, {what}: expected {sorted(expect)}, got {sorted(got)}")
+    names = BIND.findall('subroutine s() bind(C, name="fig_init")\nfunction f() bind ( c , name = \'fig_x\' )')
+    ok = names == ["fig_init", "fig_x"]
+    failed += not ok
+    print(f"{'ok' if ok else 'FAIL'}: --native, bound names read ({names})")
     print(f"check_fortran_path_symbols --self-test: {'all passed' if not failed else f'{failed} failed'}")
     return 1 if failed else 0
 
@@ -197,6 +289,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("targets", nargs="*", help="programs, or directories of programs (default: exe exe/examples)")
     ap.add_argument("--archive", default=str(ARCHIVE), help="the native archive (default: lib/libfigure_native.a)")
     ap.add_argument("--self-test", action="store_true", help="run the decisions on built-in tables, check nothing")
+    ap.add_argument("--native", action="store_true", help="report the native/*.cpp members linked (#15 G3)")
+    ap.add_argument("--strict", action="store_true", help="with --native: fail when a program of the path links one")
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -204,8 +298,13 @@ def main(argv: list[str]) -> int:
     if not archive.is_file():
         print(f"check_fortran_path_symbols: no archive {archive} (scripts/build_native.sh)", file=sys.stderr)
         return 2
-    own = owners(nm(archive))
     found = programs(args.targets or [str(ROOT / "exe"), str(ROOT / "exe" / "examples")])
+    if args.native:
+        if not found:
+            print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)
+            return 2
+        return native_report(found, archive, args.strict)
+    own = owners(nm(archive))
     if not found or not own:
         print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)
         return 2
