@@ -22,6 +22,8 @@ Checked:
     root is missing from ``lib/libfigure.a`` and ``lib/mod`` (what ``fobis fetch`` gives a downstream project).
   - the Fortran path's remote page (``src/paths/fortran/remote/figure_remote_page.F90``, scripts/gen_remote_page.py) is
     native/figure_remote_client.html's (szaghi/figure#15 P25);
+  - the Fortran path's bundled themes, looks and palettes (``src/paths/fortran/hub/figure_hub_themes.F90``,
+    scripts/gen_hub_themes.py) are themes/'s, the texts figure_theme.cpp embeds (szaghi/figure#15 G3);
   - the Fortran libraries (szaghi/figure#15 §6): fobos ``[dependencies]`` and fpm.toml ``[dependencies]`` name the same
     set, each on the same branch and never pinned to a tag or commit; and the set is closed: every module a listed
     library ``use``s (its sources fetched in fobos' ``deps_dir``, the files of fobos' ``$EXCLUDE`` left out) comes
@@ -347,6 +349,23 @@ def remote_page() -> list[str]:
     text = gen_remote_page.module((ROOT / gen_remote_page.SRC).read_bytes())
     if not target.is_file() or target.read_text(encoding="utf-8") != text:
         return [f"{gen_remote_page.OUT.as_posix()} is not current: run python3 scripts/gen_remote_page.py"]
+    return []
+
+
+def hub_themes() -> list[str]:
+    """Check the Fortran path's bundled themes, looks and palettes against themes/ (szaghi/figure#15 G3, H1).
+
+    Returns
+    -------
+    list[str]
+        The discrepancies.
+    """
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import gen_hub_themes  # noqa: PLC0415 (a sibling script)
+
+    target = ROOT / gen_hub_themes.OUT
+    if not target.is_file() or target.read_text(encoding="utf-8") != gen_hub_themes.module(ROOT):
+        return [f"{gen_hub_themes.OUT.as_posix()} is not current: run python3 scripts/gen_hub_themes.py"]
     return []
 
 
@@ -746,6 +765,7 @@ def check() -> int:
     errors.extend(implot_ref())
     errors.extend(editor_generated())
     errors.extend(remote_page())
+    errors.extend(hub_themes())
     errors.extend(fortran_libraries())
 
     for e in errors:

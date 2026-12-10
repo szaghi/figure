@@ -573,6 +573,57 @@ void   fig_scope_plot_hooks(fig_scope_state_fn state, fig_scope_recover_fn recov
  * record's own; NULL (the current path) restores them. */
 void   fig_set_scope_hooks(void (*begin)(void), void (*end)(void), void (*reset)(void));
 
+/* The hub's leaves on the Fortran path (szaghi/figure#15 G3, H1; src/paths/fortran/hub/, registered by app%init* and
+ * at the first use of its last error): set_error and get_error keep the last error per thread in Fortran (SDL's
+ * thread-local storage; fig_set_last_error, fig_last_error and the hub's own failures go there), time is fig_time's
+ * clock, frame_hit the window frame's hit test (geometry packed as fig_frame_hit_at's) and key_by_name the key names
+ * (ImGuiKey, ImGuiKey_None if unknown); NULL (the current path) restores the hub's own. */
+void   fig_set_hub_hooks(void (*set_error)(const char *msg, int msg_len), const char *(*get_error)(int *len),
+                         double (*time)(void), int (*frame_hit)(const float *geom, float x, float y),
+                         int (*key_by_name)(const char *name, int name_len));
+/* The hub's own leaves, without the hooks, for the Fortran path's side-by-side test and the current path's seam:
+ * fig_frame_hit_at the hit-test class (SDL_HitTestResult) of (x, y) for a geometry packed as valid, width, height,
+ * border, maximized, then the 7 parts' x0, y0, x1, y1 (bar, icon, menus, title, minimize, maximize, close: 33 floats);
+ * fig_key_by_name a key by name (ImGuiKey, 0 unknown); fig_key_chord a chord by name (the hooked key names), FIG_OK or
+ * FIG_ERR_ARGUMENT with the message naming `who`. */
+int    fig_frame_hit_at(const float *geom, float x, float y);
+int    fig_key_by_name(const char *name, int name_len);
+int    fig_key_chord(const char *keys, int keys_len, const char *who, int who_len, int *chord);
+
+/* Themes (figure_theme.cpp) as a sequence of puts: a field (FIG_THEME_*), an index (an entry's line, a role from 0), a
+ * text (a name, a string, a message) and numbers (a colour's r, g, b, a; a variable's 1 or 2 values; a size). The
+ * Fortran path's parser and palette check (szaghi/figure#15 G3, src/paths/fortran/hub/) are registered by
+ * fig_set_theme_hooks: figure_theme::parse and check_contrast call them (the hub's style engine then runs on them),
+ * emitting into the C++ sink they are given; NULL (the current path) restores the C++. fig_theme_parse parses with
+ * the C++ (hooked 0) or as the hub does (hooked 1) and emits the theme into `put`, or FIG_THEME_ERROR; 1 parsed.
+ * fig_theme_check_contrast checks 12 roles' RGBA the same way; 1 passed. The rest give the C++'s tables: the line
+ * palette's colours (-1 unknown name), a role's index (-1) and name, luminance and contrast, the bundled sources of a
+ * kind (0 themes, 1 looks, 2 palettes: count, name, text, text by name (NULL unknown), names joined by ", "). */
+enum {
+   FIG_THEME_BASE = 1, FIG_THEME_BACKGROUND, FIG_THEME_LINE, FIG_THEME_FONT, FIG_THEME_FONT_SIZE, FIG_THEME_IMGUI_COLOR,
+   FIG_THEME_IMGUI_VAR, FIG_THEME_IMPLOT_COLOR, FIG_THEME_IMPLOT_VAR, FIG_THEME_TITLE_BAR, FIG_THEME_LOOK,
+   FIG_THEME_PALETTE, FIG_THEME_AUTO_DARK, FIG_THEME_AUTO_LIGHT, FIG_THEME_PALETTE_TABLE, FIG_THEME_ROLE,
+   FIG_THEME_KEY, FIG_THEME_ERROR
+};
+typedef void (*fig_theme_put_fn)(void *ctx, int field, int index, const char *s, int s_len, const double *v, int nv);
+typedef int (*fig_theme_parse_fn)(const char *text, int text_len, const char *where, int where_len,
+                                  fig_theme_put_fn put, void *ctx);
+typedef int (*fig_theme_contrast_fn)(const float *rgba, fig_theme_put_fn put, void *ctx);
+void        fig_set_theme_hooks(fig_theme_parse_fn parse, fig_theme_contrast_fn contrast);
+int         fig_theme_parse(const char *text, int text_len, const char *where, int where_len, int hooked,
+                            fig_theme_put_fn put, void *ctx);
+int         fig_theme_check_contrast(const float *rgba, int hooked, fig_theme_put_fn put, void *ctx);
+int         fig_theme_line_palette(const char *name, int name_len, float *rgba, int capacity);
+int         fig_theme_role_index(const char *name, int name_len);
+const char *fig_theme_role_name(int index, int *len);
+double      fig_theme_luminance(const float *rgba);
+double      fig_theme_contrast(const float *a, const float *b);
+int         fig_theme_count(int kind);
+const char *fig_theme_name(int kind, int index, int *len);
+const char *fig_theme_text(int kind, int index, int *len);
+const char *fig_theme_find(int kind, const char *name, int name_len, int *len);
+const char *fig_theme_names(int kind, int *len);
+
 /* Colormaps (figure_colormap.cpp): the bundled maps (third_party/colormaps), ImPlot's own and the user's, by name.
  * fig_colormap gives the ImPlot id of `name` (<name>_r reversed; levels > 0: that many discrete bands, in [2, 256]),
  * registering it with ImPlot at its first use (an ImPlot context is needed). fig_load_colormap reads a user map from a

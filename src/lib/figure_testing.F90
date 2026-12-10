@@ -29,7 +29,8 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_input_drop, &
                             fig_popup_rect, fig_opened_url, fig_test_glyph, fig_items_record, &
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
-                            fig_menu_click, fig_test_run, fig_test_capture, fig_set_last_error
+                            fig_menu_click, fig_test_run, fig_test_capture
+use figure_hub_leaves, only : hub_error_set
 use figure_canvas_layer, only : cv_drawn_extent_layer
 use figure_image_files, only : img_write
 use figure_imgui, only : ig_item_rect
@@ -969,7 +970,7 @@ contains
       msg = 'test_compare_image: '//trim(path)//' is '//itoa(size(got, 2, int32))//'x'//itoa(size(got, 3, int32))// &
             ' pixels, '//trim(golden)//' '//itoa(size(ref, 2, int32))//'x'//itoa(size(ref, 3, int32))//': see '// &
             stem//'.new.png'
-      call fig_set_last_error(msg, len(msg, c_int))
+      call hub_error_set(msg)
       if (present(stat)) stat = int(FIG_OK, int32)
       return
    endif
@@ -1025,7 +1026,7 @@ contains
       msg = 'test_compare_image: '//ltoa(n)//' pixels of '//trim(path)//' differ from '//trim(golden)// &
             ' by more than '//itoa(t)//' ('//itoa(m)//' allowed), the most by '//itoa(worst)//' at ('// &
             itoa(at(1))//', '//itoa(at(2))//'): see '//stem//'.diff.png'
-      call fig_set_last_error(msg, len(msg, c_int))
+      call hub_error_set(msg)
    endif
    if (present(stat)) stat = int(FIG_OK, int32)
    equal = ok
@@ -1044,7 +1045,7 @@ contains
    msg = figure_last_error()
    if (index(msg, FROM) == 1) msg = msg(len(FROM) + 1:)
    msg = 'test_compare_image: '//msg
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_error_set(msg)
    endsubroutine read_picture
 
    subroutine write_picture(path, pixels, stat)
@@ -1058,7 +1059,7 @@ contains
                         int(size(pixels, 3), c_int), 0_c_int), int32)
    if (stat == FIG_OK) return
    msg = 'test_compare_image: '//figure_last_error()
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_error_set(msg)
    endsubroutine write_picture
 
    subroutine remove_file(path)

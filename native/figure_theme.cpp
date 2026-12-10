@@ -1,11 +1,14 @@
 // FIGURE themes: the parser of the theme format (figure_theme.h) and the embedded themes (themes/*.toml).
 #include "figure_theme.h"
+#include "figure_native.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 namespace {
@@ -114,7 +117,7 @@ bool color_value(const value_t &v, figure_theme::color_t &c) {
 
 namespace figure_theme {
 
-bool parse(const std::string &text, const std::string &where, theme_t &theme, std::string &err) {
+bool parse_native(const std::string &text, const std::string &where, theme_t &theme, std::string &err) {
    theme = theme_t{};
    std::string section;
    size_t pos = 0;
@@ -262,7 +265,7 @@ double contrast(const color_t &a, const color_t &b) {
    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
 }
 
-bool check_contrast(const color_t roles[ROLE_COUNT], std::string &err) {
+bool check_contrast_native(const color_t roles[ROLE_COUNT], std::string &err) {
    struct pair_t {
       int    fg, bg;
       double min;
@@ -316,3 +319,323 @@ const char *builtin_name(int i) { return THEMES[i].name; }
 const char *builtin_text(int i) { return THEMES[i].text; }
 
 } // namespace figure_theme
+
+// ---- The Fortran path's parser (szaghi/figure#15 G3, H1) -----------------------------------------------------------
+//
+// src/paths/fortran/hub/ (figure_hub_leaves) parses themes and checks palettes in Fortran; it registers its two
+// procedures here (fig_set_theme_hooks, at app%init*), and parse and check_contrast call them instead of this file's
+// own, so that the hub's style engine, still C++, runs on the Fortran results. The data crosses in both directions as
+// a sequence of puts (fig_theme_put_fn: a field code, an index, a text, numbers), the theme emitted field by field
+// into a sink: the Fortran's into this file's theme_t (sink_put), this file's into a Fortran theme (fig_theme_parse,
+// for the current path's seam and the side-by-side test). NULL hooks (the current path) leave this file's own.
+namespace {
+
+std::atomic<fig_theme_parse_fn>    parse_hook{nullptr};
+std::atomic<fig_theme_contrast_fn> contrast_hook{nullptr};
+
+// What a sink fills: a theme (null for a contrast check) and the error message.
+struct sink_t {
+   figure_theme::theme_t *theme = nullptr;
+   std::string           *err = nullptr;
+};
+
+void put_text(fig_theme_put_fn put, void *ctx, int field, int index, const std::string &s) {
+   put(ctx, field, index, s.data(), static_cast<int>(s.size()), nullptr, 0);
+}
+
+void put_color(fig_theme_put_fn put, void *ctx, int field, int index, const std::string &s,
+               const figure_theme::color_t &c) {
+   const double v[4] = {c.r, c.g, c.b, c.a};
+   put(ctx, field, index, s.data(), static_cast<int>(s.size()), v, 4);
+}
+
+void put_number(fig_theme_put_fn put, void *ctx, int field, double x) {
+   put(ctx, field, 0, "", 0, &x, 1);
+}
+
+// A theme as puts: every field, in the order of theme_t (the strings and numbers always, the rest when given).
+void emit_theme(const figure_theme::theme_t &t, fig_theme_put_fn put, void *ctx) {
+   put_text(put, ctx, FIG_THEME_BASE, 0, t.base);
+   if (t.has_background) put_color(put, ctx, FIG_THEME_BACKGROUND, 0, "", t.background);
+   for (const auto &c : t.lines) put_color(put, ctx, FIG_THEME_LINE, 0, "", c);
+   put_text(put, ctx, FIG_THEME_FONT, 0, t.font);
+   put_number(put, ctx, FIG_THEME_FONT_SIZE, t.font_size);
+   const std::pair<int, const std::vector<figure_theme::entry_t> *> lists[4] = {
+      {FIG_THEME_IMGUI_COLOR, &t.imgui_colors}, {FIG_THEME_IMGUI_VAR, &t.imgui_vars},
+      {FIG_THEME_IMPLOT_COLOR, &t.implot_colors}, {FIG_THEME_IMPLOT_VAR, &t.implot_vars}};
+   for (const auto &l : lists)
+      for (const auto &e : *l.second) {
+         if (l.first == FIG_THEME_IMGUI_COLOR || l.first == FIG_THEME_IMPLOT_COLOR)
+            put_color(put, ctx, l.first, e.line, e.name, e.color);
+         else
+            put(ctx, l.first, e.line, e.name.data(), static_cast<int>(e.name.size()), e.values.data(),
+                static_cast<int>(e.values.size()));
+      }
+   put_number(put, ctx, FIG_THEME_TITLE_BAR, t.title_bar_height);
+   put_text(put, ctx, FIG_THEME_LOOK, 0, t.look);
+   put_text(put, ctx, FIG_THEME_PALETTE, 0, t.palette);
+   put_text(put, ctx, FIG_THEME_AUTO_DARK, 0, t.auto_dark);
+   put_text(put, ctx, FIG_THEME_AUTO_LIGHT, 0, t.auto_light);
+   if (t.has_palette_table) put(ctx, FIG_THEME_PALETTE_TABLE, 0, "", 0, nullptr, 0);
+   for (int r = 0; r < figure_theme::ROLE_COUNT; ++r)
+      if (t.role_given[r]) put_color(put, ctx, FIG_THEME_ROLE, r, "", t.roles[r]);
+   for (const auto &k : t.keys) put_text(put, ctx, FIG_THEME_KEY, 0, k);
+}
+
+figure_theme::color_t color_of(const double *v, int nv) {
+   figure_theme::color_t c;
+   if (nv == 4) {
+      c.r = static_cast<float>(v[0]);
+      c.g = static_cast<float>(v[1]);
+      c.b = static_cast<float>(v[2]);
+      c.a = static_cast<float>(v[3]);
+   }
+   return c;
+}
+
+// The sink of the Fortran's puts: a sink_t's theme and message.
+extern "C" void sink_put(void *ctx, int field, int index, const char *s, int s_len, const double *v, int nv) {
+   try {
+      sink_t &k = *static_cast<sink_t *>(ctx);
+      const std::string text(s, s_len > 0 ? static_cast<size_t>(s_len) : 0);
+      if (field == FIG_THEME_ERROR) {
+         if (k.err) *k.err = text;
+         return;
+      }
+      if (!k.theme) return;
+      figure_theme::theme_t &t = *k.theme;
+      switch (field) {
+      case FIG_THEME_BASE: t.base = text; break;
+      case FIG_THEME_BACKGROUND:
+         t.background = color_of(v, nv);
+         t.has_background = true;
+         break;
+      case FIG_THEME_LINE: t.lines.push_back(color_of(v, nv)); break;
+      case FIG_THEME_FONT: t.font = text; break;
+      case FIG_THEME_FONT_SIZE: t.font_size = nv > 0 ? v[0] : 0.0; break;
+      case FIG_THEME_IMGUI_COLOR:
+      case FIG_THEME_IMGUI_VAR:
+      case FIG_THEME_IMPLOT_COLOR:
+      case FIG_THEME_IMPLOT_VAR: {
+         figure_theme::entry_t e;
+         e.name = text;
+         e.line = index;
+         if (field == FIG_THEME_IMGUI_COLOR || field == FIG_THEME_IMPLOT_COLOR) e.color = color_of(v, nv);
+         else e.values.assign(v, v + (nv > 0 ? nv : 0));
+         (field == FIG_THEME_IMGUI_COLOR   ? t.imgui_colors
+          : field == FIG_THEME_IMGUI_VAR   ? t.imgui_vars
+          : field == FIG_THEME_IMPLOT_COLOR ? t.implot_colors
+                                            : t.implot_vars)
+            .push_back(e);
+         break;
+      }
+      case FIG_THEME_TITLE_BAR: t.title_bar_height = nv > 0 ? v[0] : -1.0; break;
+      case FIG_THEME_LOOK: t.look = text; break;
+      case FIG_THEME_PALETTE: t.palette = text; break;
+      case FIG_THEME_AUTO_DARK: t.auto_dark = text; break;
+      case FIG_THEME_AUTO_LIGHT: t.auto_light = text; break;
+      case FIG_THEME_PALETTE_TABLE: t.has_palette_table = true; break;
+      case FIG_THEME_ROLE:
+         if (index >= 0 && index < figure_theme::ROLE_COUNT) {
+            t.roles[index] = color_of(v, nv);
+            t.role_given[index] = true;
+         }
+         break;
+      case FIG_THEME_KEY: t.keys.push_back(text); break;
+      default: break;
+      }
+   } catch (...) {
+   }
+}
+
+const theme_source *sources(int kind, int &n) {
+   if (kind == 0) {
+      n = static_cast<int>(sizeof(THEMES) / sizeof(THEMES[0]));
+      return THEMES;
+   }
+   if (kind == 1) {
+      n = static_cast<int>(sizeof(LOOKS) / sizeof(LOOKS[0]));
+      return LOOKS;
+   }
+   if (kind == 2) {
+      n = static_cast<int>(sizeof(PALETTES) / sizeof(PALETTES[0]));
+      return PALETTES;
+   }
+   n = 0;
+   return nullptr;
+}
+
+const char *out_text(const char *s, int *len) {
+   *len = s ? static_cast<int>(std::strlen(s)) : 0;
+   return s;
+}
+
+} // namespace
+
+namespace figure_theme {
+
+bool parse(const std::string &text, const std::string &where, theme_t &theme, std::string &err) {
+   if (const fig_theme_parse_fn hook = parse_hook.load()) {
+      theme = theme_t{};
+      std::string e;
+      sink_t sink{&theme, &e};
+      if (hook(text.data(), static_cast<int>(text.size()), where.data(), static_cast<int>(where.size()), sink_put,
+               &sink) != 0)
+         return true;
+      theme = theme_t{};
+      err = e;
+      return false;
+   }
+   return parse_native(text, where, theme, err);
+}
+
+bool check_contrast(const color_t roles[ROLE_COUNT], std::string &err) {
+   if (const fig_theme_contrast_fn hook = contrast_hook.load()) {
+      float rgba[4 * ROLE_COUNT];
+      for (int r = 0; r < ROLE_COUNT; ++r) {
+         rgba[4 * r] = roles[r].r;
+         rgba[4 * r + 1] = roles[r].g;
+         rgba[4 * r + 2] = roles[r].b;
+         rgba[4 * r + 3] = roles[r].a;
+      }
+      std::string e;
+      sink_t sink{nullptr, &e};
+      if (hook(rgba, sink_put, &sink) != 0) return true;
+      err = e;
+      return false;
+   }
+   return check_contrast_native(roles, err);
+}
+
+} // namespace figure_theme
+
+extern "C" {
+
+void fig_set_theme_hooks(fig_theme_parse_fn parse, fig_theme_contrast_fn contrast) {
+   parse_hook = parse;
+   contrast_hook = contrast;
+}
+
+int fig_theme_parse(const char *text, int text_len, const char *where, int where_len, int hooked, fig_theme_put_fn put,
+                    void *ctx) {
+   try {
+      const std::string t(text, text_len > 0 ? static_cast<size_t>(text_len) : 0);
+      const std::string w(where, where_len > 0 ? static_cast<size_t>(where_len) : 0);
+      figure_theme::theme_t theme;
+      std::string err;
+      const bool ok = hooked ? figure_theme::parse(t, w, theme, err) : figure_theme::parse_native(t, w, theme, err);
+      if (ok) emit_theme(theme, put, ctx);
+      else put_text(put, ctx, FIG_THEME_ERROR, 0, err);
+      return ok ? 1 : 0;
+   } catch (...) {
+      put_text(put, ctx, FIG_THEME_ERROR, 0, "C++ exception");
+      return 0;
+   }
+}
+
+int fig_theme_check_contrast(const float *rgba, int hooked, fig_theme_put_fn put, void *ctx) {
+   try {
+      figure_theme::color_t roles[figure_theme::ROLE_COUNT];
+      for (int r = 0; r < figure_theme::ROLE_COUNT; ++r)
+         roles[r] = figure_theme::color_t{rgba[4 * r], rgba[4 * r + 1], rgba[4 * r + 2], rgba[4 * r + 3]};
+      std::string err;
+      const bool ok =
+         hooked ? figure_theme::check_contrast(roles, err) : figure_theme::check_contrast_native(roles, err);
+      if (!ok) put_text(put, ctx, FIG_THEME_ERROR, 0, err);
+      return ok ? 1 : 0;
+   } catch (...) {
+      put_text(put, ctx, FIG_THEME_ERROR, 0, "C++ exception");
+      return 0;
+   }
+}
+
+int fig_theme_line_palette(const char *name, int name_len, float *rgba, int capacity) {
+   try {
+      std::vector<figure_theme::color_t> lines;
+      if (!figure_theme::line_palette(std::string(name, name_len > 0 ? static_cast<size_t>(name_len) : 0), lines))
+         return -1;
+      const int n = static_cast<int>(lines.size());
+      for (int i = 0; i < n && i < capacity; ++i) {
+         rgba[4 * i] = lines[i].r;
+         rgba[4 * i + 1] = lines[i].g;
+         rgba[4 * i + 2] = lines[i].b;
+         rgba[4 * i + 3] = lines[i].a;
+      }
+      return n;
+   } catch (...) {
+      return -1;
+   }
+}
+
+int fig_theme_role_index(const char *name, int name_len) {
+   try {
+      return figure_theme::role_index(std::string(name, name_len > 0 ? static_cast<size_t>(name_len) : 0));
+   } catch (...) {
+      return -1;
+   }
+}
+
+const char *fig_theme_role_name(int index, int *len) {
+   return out_text(index >= 0 && index < figure_theme::ROLE_COUNT ? figure_theme::ROLE_NAMES[index] : nullptr, len);
+}
+
+double fig_theme_luminance(const float *rgba) {
+   return figure_theme::luminance(figure_theme::color_t{rgba[0], rgba[1], rgba[2], rgba[3]});
+}
+
+double fig_theme_contrast(const float *a, const float *b) {
+   return figure_theme::contrast(figure_theme::color_t{a[0], a[1], a[2], a[3]},
+                                 figure_theme::color_t{b[0], b[1], b[2], b[3]});
+}
+
+int fig_theme_count(int kind) {
+   int n = 0;
+   sources(kind, n);
+   return n;
+}
+
+const char *fig_theme_name(int kind, int index, int *len) {
+   int n = 0;
+   const theme_source *s = sources(kind, n);
+   return out_text(index >= 0 && index < n ? s[index].name : nullptr, len);
+}
+
+const char *fig_theme_text(int kind, int index, int *len) {
+   int n = 0;
+   const theme_source *s = sources(kind, n);
+   return out_text(index >= 0 && index < n ? s[index].text : nullptr, len);
+}
+
+const char *fig_theme_find(int kind, const char *name, int name_len, int *len) {
+   try {
+      const std::string key(name, name_len > 0 ? static_cast<size_t>(name_len) : 0);
+      if (kind == 1) return out_text(figure_theme::look_text(key), len);
+      if (kind == 2) return out_text(figure_theme::palette_text(key), len);
+      int n = 0;
+      const theme_source *s = sources(kind, n);
+      for (int i = 0; i < n; ++i)
+         if (key == s[i].name) return out_text(s[i].text, len);
+   } catch (...) {
+   }
+   return out_text(nullptr, len);
+}
+
+const char *fig_theme_names(int kind, int *len) {
+   static thread_local std::string names;
+   try {
+      if (kind == 1) names = figure_theme::look_names();
+      else if (kind == 2) names = figure_theme::palette_names();
+      else {
+         names.clear();
+         int n = 0;
+         const theme_source *s = sources(kind, n);
+         for (int i = 0; i < n; ++i) names += std::string(i ? ", " : "") + s[i].name;
+      }
+   } catch (...) {
+      names.clear();
+   }
+   *len = static_cast<int>(names.size());
+   return names.c_str();
+}
+
+} // extern "C"

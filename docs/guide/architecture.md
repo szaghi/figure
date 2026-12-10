@@ -63,7 +63,9 @@ flowchart TD
   none of the five ([#15](https://github.com/szaghi/figure/issues/15) G2).
 - **Styles and themes** (`native/figure_theme.cpp`, `native/figure_style_generated.cpp`): the theme files of
   `themes/`, embedded at build time and parsed by the glue; every style colour and variable reached by name, through
-  a table of the style fields generated from the libraries' metadata ([Styles](styles)).
+  a table of the style fields generated from the libraries' metadata ([Styles](styles)). On the Fortran path the
+  theme files are read in Fortran (`src/paths/fortran/hub/`, the same themes and messages), and the glue's style
+  engine applies what they give ([#15](https://github.com/szaghi/figure/issues/15) G3).
 - **Platform**: SDL3 (window, input, display scale) and OpenGL 3, through the official Dear ImGui backends, in
   window mode. Headless and remote modes open no window and do not start SDL (no `SDL_Init`): SDL3 serves them for
   its portable threads, locks and processes.

@@ -38,6 +38,7 @@ use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_f
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
+use figure_hub_leaves, only : hub_attach
 use figure_scope_record, only : sc_attach, sc_report, sc_set_checks
 use figure_remote, only : remote_install
 use figure_renderer, only : renderer_install
@@ -150,6 +151,7 @@ contains
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
+   call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
    if (status == FIG_OK .and. present(ini_file)) status = fig_set_ini_file(ini_file, len(ini_file, c_int))
    call figure_check(status, stat)
@@ -173,6 +175,7 @@ contains
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
+   call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    if (status == FIG_OK) status = fig_init_headless(int(width, c_int), int(height, c_int))
    call figure_check(status, stat)
    endsubroutine init_headless
@@ -320,6 +323,7 @@ contains
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
+   call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
       status = fig_init_remote(w, h, host, len(host, c_int), p, bound)

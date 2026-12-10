@@ -8,9 +8,10 @@ module figure_base
 !< Usage checks: every drawing procedure asks `figure_draw_refused` first (a task, or no frame open), and every
 !< begin/end and push/pop pair registers in the scope record of the frame (`figure_scope_open` after the begin,
 !< `figure_scope_refused` before the end): see errors.md, "Pairing and frames".
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_int, c_null_char, c_ptr
+use, intrinsic :: iso_c_binding, only : c_char, c_int, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_last_error, fig_set_last_error, fig_time
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_hub_leaves, only : hub_error_get, hub_error_set, hub_time
 use figure_os_task, only : os_task_refuse
 use figure_scope_record, only : sc_close, sc_draw_refuse, sc_open, sc_usage_error
 
@@ -69,24 +70,14 @@ contains
    !< thread, a task included; the same in every mode.
    real(real64) :: seconds !< Seconds since the first call [s].
 
-   seconds = real(fig_time(), real64)
+   seconds = real(hub_time(), real64) ! the path's clock (szaghi/figure#15 G3: figure_hub_leaves)
    endfunction figure_time
 
    recursive function figure_last_error() result(msg)
-   !< Message of the last failed call.
-   character(len=:), allocatable          :: msg    !< Message.
-   character(kind=c_char), pointer        :: buf(:) !< Borrowed C buffer.
-   type(c_ptr)                            :: p      !< C pointer to the message.
-   integer(c_int)                         :: n      !< Message length [bytes].
-   integer(int32)                         :: i      !< Counter.
+   !< Message of the last failed call (the calling thread's: the path's store, szaghi/figure#15 G3).
+   character(len=:), allocatable :: msg !< Message.
 
-   p = fig_last_error(n)
-   allocate(character(len=max(n, 0_c_int)) :: msg)
-   if (n <= 0_c_int .or. .not. c_associated(p)) return
-   call c_f_pointer(p, buf, [n])
-   do i = 1_int32, int(n, int32)
-      msg(i:i) = buf(i)
-   enddo
+   call hub_error_get(msg) ! a subroutine: no deferred-length temporary, whose length gfortran keeps in static storage
    endfunction figure_last_error
 
    recursive subroutine figure_check(status, stat)
@@ -108,7 +99,7 @@ contains
    character(len=*), intent(in)            :: message !< Message for `figure_last_error`.
    integer(int32),   intent(out), optional :: stat    !< Status for the caller.
 
-   call fig_set_last_error(message, len(message, c_int))
+   call hub_error_set(message)
    call figure_check(status, stat)
    endsubroutine figure_fail
 

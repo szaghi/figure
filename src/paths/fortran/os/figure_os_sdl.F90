@@ -30,6 +30,7 @@ private
 public :: sdl_atomic_int, sdl_path_info, sdl_date_time, c_tm, c_pollfd, c_timeval
 public :: os_fail, os_cstr, os_from_c, os_sdl_error, os_errno, os_strerror, os_wake, os_begin_thread, os_end_thread
 public :: SDL_GetError, SDL_free, SDL_Delay, SDL_GetTicksNS
+public :: SDL_GetPerformanceCounter, SDL_GetPerformanceFrequency, SDL_GetCurrentThreadID
 public :: SDL_CreateProperties, SDL_DestroyProperties, SDL_SetPointerProperty, SDL_SetStringProperty
 public :: SDL_SetNumberProperty, SDL_SetBooleanProperty, SDL_GetNumberProperty
 public :: SDL_CreateEnvironment, SDL_SetEnvironmentVariable, SDL_GetEnvironmentVariable
@@ -243,6 +244,27 @@ interface
    implicit none
    integer(c_int64_t) :: ns !< Nanoseconds.
    endfunction SDL_GetTicksNS
+
+   function SDL_GetPerformanceCounter() result(ticks) bind(C, name='SDL_GetPerformanceCounter')
+   !< The high-resolution counter (Uint64).
+   import :: c_int64_t
+   implicit none
+   integer(c_int64_t) :: ticks !< Ticks.
+   endfunction SDL_GetPerformanceCounter
+
+   function SDL_GetPerformanceFrequency() result(hz) bind(C, name='SDL_GetPerformanceFrequency')
+   !< The counter's ticks per second (Uint64).
+   import :: c_int64_t
+   implicit none
+   integer(c_int64_t) :: hz !< Ticks per second.
+   endfunction SDL_GetPerformanceFrequency
+
+   function SDL_GetCurrentThreadID() result(id) bind(C, name='SDL_GetCurrentThreadID')
+   !< The calling thread's identifier (SDL_ThreadID, Uint64).
+   import :: c_int64_t
+   implicit none
+   integer(c_int64_t) :: id !< Identifier.
+   endfunction SDL_GetCurrentThreadID
 
    ! ---- SDL: properties ----------------------------------------------------------------------------------------------
    function SDL_CreateProperties() result(props) bind(C, name='SDL_CreateProperties')

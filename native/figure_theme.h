@@ -88,6 +88,11 @@ bool line_palette(const std::string &name, std::vector<color_t> &lines);
 // Parse `text`; false with `err` ("line N: ...") on the first error. `where` prefixes the message (a file name).
 bool parse(const std::string &text, const std::string &where, theme_t &theme, std::string &err);
 
+// parse and check_contrast call the Fortran path's parser and check when it registered them (fig_set_theme_hooks,
+// szaghi/figure#15 G3); these two are always this file's own C++.
+bool parse_native(const std::string &text, const std::string &where, theme_t &theme, std::string &err);
+bool check_contrast_native(const color_t roles[ROLE_COUNT], std::string &err);
+
 // The themes embedded in the library: names and texts (themes/*.toml).
 int         builtin_count();
 const char *builtin_name(int i);

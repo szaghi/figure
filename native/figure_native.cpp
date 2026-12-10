@@ -69,6 +69,22 @@ namespace {
 // main thread's, and the two never race on it.
 thread_local std::string last_error;
 
+// The Fortran path's leaves (szaghi/figure#15 G3, H1: src/paths/fortran/hub/, fig_set_hub_hooks, registered by
+// app%init* and at the first use of its last error): the last error kept per thread in Fortran (SDL's thread-local
+// storage), the clock, the window frame's hit test and the key names. NULL (the current path) keeps this file's own.
+std::atomic<void (*)(const char *, int)>             hook_set_error{nullptr};
+std::atomic<const char *(*)(int *)>                  hook_get_error{nullptr};
+std::atomic<double (*)(void)>                        hook_time{nullptr};
+std::atomic<int (*)(const float *, float, float)>    hook_frame_hit{nullptr};
+std::atomic<int (*)(const char *, int)>              hook_key_by_name{nullptr};
+
+// The calling thread's last error (the Fortran path's when hooked).
+std::string last_error_text() {
+   int n = 0;
+   const char *p = fig_last_error(&n);
+   return p && n > 0 ? std::string(p, static_cast<size_t>(n)) : std::string();
+}
+
 // Work off the frame loop (process readers, tasks, any thread calling app%wake, request_frames or quit) wakes it:
 // window mode pushes an SDL event (SDL_PushEvent is safe from any thread); remote mode, which waits on its sockets,
 // sends a datagram to its wake socket, one of those it waits on; headless mode never waits.
@@ -94,7 +110,7 @@ void loop_starts() {
 std::atomic<bool> sdl_events{false};  // window mode: SDL's event queue is up
 
 int fail(int status, const std::string &msg) {
-   last_error = msg;
+   fig_set_last_error(msg.data(), static_cast<int>(msg.size()));
    return status;
 }
 
@@ -133,7 +149,7 @@ enum frame_hit_t {
 // The class of the point (x, y): the edges and corners resize (none when maximized; a corner takes twice the edge's
 // thickness along each side), the buttons and the menus are the program's (client), the rest of the bar (the icon,
 // the title, the empty space) drags the window, everything else is the program's. A pure function of the geometry.
-int frame_hit(const frame_geom_t &g, float x, float y) {
+int frame_hit_native(const frame_geom_t &g, float x, float y) {
    if (!g.valid) return HIT_CLIENT;
    if (!g.maximized) {
       const float b = g.border, c = 2.0f * g.border;
@@ -152,6 +168,43 @@ int frame_hit(const frame_geom_t &g, float x, float y) {
       if (g.parts[p].contains(x, y)) return HIT_CLIENT;
    if (g.parts[FRAME_BAR].contains(x, y)) return HIT_DRAG;
    return HIT_CLIENT;
+}
+
+// The geometry as fig_frame_hit_at's 33 floats (valid, width, height, border, maximized, the parts' x0, y0, x1, y1),
+// and back.
+constexpr int FRAME_GEOM_FLOATS = 5 + 4 * FRAME_PARTS;
+void frame_pack(const frame_geom_t &g, float *p) {
+   p[0] = g.valid ? 1.0f : 0.0f;
+   p[1] = g.width;
+   p[2] = g.height;
+   p[3] = g.border;
+   p[4] = g.maximized ? 1.0f : 0.0f;
+   for (int k = 0; k < FRAME_PARTS; ++k) {
+      p[5 + 4 * k] = g.parts[k].x0;
+      p[6 + 4 * k] = g.parts[k].y0;
+      p[7 + 4 * k] = g.parts[k].x1;
+      p[8 + 4 * k] = g.parts[k].y1;
+   }
+}
+frame_geom_t frame_unpack(const float *p) {
+   frame_geom_t g;
+   g.valid = p[0] != 0.0f;
+   g.width = p[1];
+   g.height = p[2];
+   g.border = p[3];
+   g.maximized = p[4] != 0.0f;
+   for (int k = 0; k < FRAME_PARTS; ++k) g.parts[k] = frame_rect_t{p[5 + 4 * k], p[6 + 4 * k], p[7 + 4 * k], p[8 + 4 * k]};
+   return g;
+}
+
+// The hit test the hub uses: the Fortran path's when hooked.
+int frame_hit(const frame_geom_t &g, float x, float y) {
+   if (const auto hook = hook_frame_hit.load()) {
+      float p[FRAME_GEOM_FLOATS];
+      frame_pack(g, p);
+      return hook(p, x, y);
+   }
+   return frame_hit_native(g, x, y);
 }
 
 // A field of the state that another thread may write or read while the main thread uses it (the calls processes.md
@@ -688,7 +741,7 @@ void image_write(const ImGuiIO &io, const unsigned char *rgb, int fw, int fh) {
       std::memcpy(part.data() + y * row, rgb + (static_cast<size_t>(y0 + y) * fw + x0) * 3, row);
    const bool ok = fig_image_write(img.path.data(), static_cast<int>(img.path.size()), part.data(), 3, w, h, 0) == FIG_OK;
    img.state = ok ? 2 : 3;
-   if (!ok) img.error = "save_image: " + last_error;
+   if (!ok) img.error = "save_image: " + last_error_text();
 }
 
 // The pictures asked for in this frame (save_image, test_capture), from the frame `rgb`.
@@ -698,7 +751,7 @@ void pictures_write(const ImGuiIO &io, const unsigned char *rgb, int fw, int fh)
       const std::string p = test_capture_path;
       test_capture_path.clear();
       if (fig_image_write(p.data(), static_cast<int>(p.size()), rgb, 3, fw, fh, 0) != FIG_OK)
-         std::fprintf(stderr, "figure test_capture: %s\n", last_error.c_str());
+         std::fprintf(stderr, "figure test_capture: %s\n", last_error_text().c_str());
    }
 }
 
@@ -2201,16 +2254,32 @@ void cpu_pictures() {
 extern "C" {
 
 const char *fig_last_error(int *len) {
+   if (const auto hook = hook_get_error.load()) return hook(len);
    *len = static_cast<int>(last_error.size());
    return last_error.c_str();
 }
 
 void fig_set_last_error(const char *msg, int msg_len) {
+   if (const auto hook = hook_set_error.load()) {
+      hook(msg, msg_len > 0 ? msg_len : 0);
+      return;
+   }
    try {
       last_error.assign(msg, msg_len > 0 ? static_cast<size_t>(msg_len) : 0);
    } catch (...) {
    }
 }
+
+void fig_set_hub_hooks(void (*set_error)(const char *, int), const char *(*get_error)(int *), double (*time)(void),
+                       int (*frame_hit)(const float *, float, float), int (*key_by_name)(const char *, int)) {
+   hook_set_error = set_error;
+   hook_get_error = get_error;
+   hook_time = time;
+   hook_frame_hit = frame_hit;
+   hook_key_by_name = key_by_name;
+}
+
+int fig_frame_hit_at(const float *geom, float x, float y) { return frame_hit_native(frame_unpack(geom), x, y); }
 
 // Opening a link (Dear ImGui's Platform_OpenInShellFn, called by ig_text_link_url on a click): the URL is kept for
 // test_opened_url in every mode; then a window opens it with the platform's handler (SDL_OpenURL: the system's
@@ -3747,8 +3816,8 @@ int fig_input_wheel(float dx, float dy) {
 }
 
 // Keys by name: a-z, 0-9, enter, tab, backspace, delete, escape, space, left, right, up, down, home, end, pageup,
-// pagedown, f1-f12, ctrl, shift, alt, super; ImGuiKey_None if unknown.
-ImGuiKey key_by_name(const std::string &n) {
+// pagedown, f1-f12, ctrl, shift, alt, super; ImGuiKey_None if unknown. key_by_name is the Fortran path's when hooked.
+static ImGuiKey key_by_name_native(const std::string &n) {
    if (n.size() == 1 && n[0] >= 'a' && n[0] <= 'z') return static_cast<ImGuiKey>(ImGuiKey_A + (n[0] - 'a'));
    if (n.size() == 1 && n[0] >= '0' && n[0] <= '9') return static_cast<ImGuiKey>(ImGuiKey_0 + (n[0] - '0'));
    if (n.size() >= 2 && n.size() <= 3 && n[0] == 'f') {
@@ -3765,6 +3834,19 @@ ImGuiKey key_by_name(const std::string &n) {
    for (const auto &k : named)
       if (n == k.first) return k.second;
    return ImGuiKey_None;
+}
+
+ImGuiKey key_by_name(const std::string &n) {
+   if (const auto hook = hook_key_by_name.load()) return static_cast<ImGuiKey>(hook(n.data(), static_cast<int>(n.size())));
+   return key_by_name_native(n);
+}
+
+int fig_key_by_name(const char *name, int name_len) {
+   try {
+      return static_cast<int>(key_by_name_native(std::string(name, name_len > 0 ? static_cast<size_t>(name_len) : 0)));
+   } catch (...) {
+      return 0;
+   }
 }
 
 // File dialogs (SDL3's native ones), window mode only. The dialog is asynchronous: its callback, possibly on another
@@ -4047,6 +4129,14 @@ static int parse_chord(const std::string &s, const char *who, int *chord) {
       return fail(FIG_ERR_ARGUMENT, std::string(who) + ": no key besides the modifiers in \"" + s + "\"");
    *chord = mods | key;
    return FIG_OK;
+}
+
+int fig_key_chord(const char *keys, int keys_len, const char *who, int who_len, int *chord) {
+   FIG_TRY
+   *chord = 0;
+   const std::string w(who, who_len > 0 ? static_cast<size_t>(who_len) : 0);
+   return parse_chord(std::string(keys, keys_len > 0 ? static_cast<size_t>(keys_len) : 0), w.c_str(), chord);
+   FIG_CATCH
 }
 
 // The scope of a shortcut: 0 'focused', 1 'global', 2 'item', 3 'always'; 'item' and 'always' only for a call of
@@ -4840,6 +4930,7 @@ static Uint64 fig_counter_frequency(void) { return SDL_GetPerformanceFrequency()
 #endif
 
 double fig_time(void) {
+   if (const auto hook = hook_time.load()) return hook();
    static std::once_flag once;
    static Uint64 origin = 0, frequency = 1;
    std::call_once(once, [] {
