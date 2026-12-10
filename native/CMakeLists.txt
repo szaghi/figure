@@ -199,7 +199,8 @@ add_library(figure_native STATIC
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_items.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_swrast.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_stb_truetype.c # font leaves of the Fortran core, #15 P17
-   ${CMAKE_CURRENT_SOURCE_DIR}/figure_stb_image_write.c # JPEG of the Fortran path's remote server, #15 P25
+   ${CMAKE_CURRENT_SOURCE_DIR}/figure_stb_image_write.c # remote JPEG (#15 P25), image files (G3) of the Fortran path
+   ${CMAKE_CURRENT_SOURCE_DIR}/figure_stb_image.c # PNG and JPEG files read on the Fortran path, #15 G3
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_editor.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_core_text.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/figure_plot3d.cpp
@@ -218,8 +219,8 @@ add_library(figure_native STATIC
 target_compile_definitions(figure_native PRIVATE MINIZ_NO_ARCHIVE_APIS MINIZ_NO_STDIO MINIZ_NO_TIME
                                                  MINIZ_NO_ZLIB_COMPATIBLE_NAMES)
 target_include_directories(figure_native PRIVATE ${miniz_SOURCE_DIR})
-# stb_image and stb_image_write: PNG and JPEG, compiled in figure_image.cpp (and stb_image_write's JPEG encoder again
-# in figure_stb_image_write.c, for the Fortran path's remote server), their functions static
+# stb_image and stb_image_write: PNG and JPEG, compiled in figure_image.cpp (and again as C for the Fortran path, #15
+# K1: stb_image in figure_stb_image.c, stb_image_write in figure_stb_image_write.c), their functions static
 target_include_directories(figure_native PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb)
 # ImGuiColorTextEdit: its headers for figure_editor.cpp (TextEditor.cpp includes its languages/ by relative path)
 target_include_directories(figure_native PRIVATE ${FIGURE_CTE_DIR})

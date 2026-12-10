@@ -23,13 +23,14 @@ the reference modules its source uses, and only for the libraries each one needs
   - ``figure_editor_ref``: TextEditor;
   - ``figure_markdown_ref``: none of them (imgui_rich_md is not checked here).
 
-With ``--native`` it reports G3's measure instead (#15 G3: "on the Fortran path, nothing comes from
-``native/*.cpp`` any more"): the members of the archive compiled from FIGURE's own C++ (``figure_*.cpp.o``; the C
-libraries of K1 there, ``figure_stb_truetype.c.o`` and ``figure_stb_image_write.c.o``, are allowed) that each program
+With ``--native`` it reports G3's measure instead (#15 G3: "on the Fortran path, nothing comes from ``native/*.cpp`` any
+more"): the members of the archive compiled from FIGURE's own C++ (``figure_*.cpp.o``; the C libraries of K1 there,
+``figure_stb_truetype.c.o``, ``figure_stb_image.c.o`` and ``figure_stb_image_write.c.o``, are allowed) that each program
 links, by member: how many programs link it and the entry points the Fortran sources bind in it (``bind(C, name=)`` in
-``src/lib``, ``src/paths/fortran`` and, until G3 moves programs to the Fortran core, ``src/paths/imgui/core``). The side-by-side tests of ``src/tests/fortran`` link the current path on
-purpose (it is their oracle) and are counted apart. The report exits 0; ``--strict`` makes any program outside
-``src/tests/fortran`` that links such a member a failure (exit 1), G3's pass condition.
+``src/lib``, ``src/paths/fortran`` and, until G3 moves programs to the Fortran core, ``src/paths/imgui/core``). The
+side-by-side tests of ``src/tests/fortran`` link the current path on purpose (it is their oracle) and are counted apart.
+The report exits 0; ``--strict`` makes any program outside ``src/tests/fortran`` that links such a member a failure
+(exit 1), G3's pass condition.
 
 Usage::
 

@@ -93,6 +93,7 @@ NATIVE_FILES = [
     "figure_remote.h", "figure_theme.cpp", "figure_theme.h", "figure_style.h", "figure_glue_generated.cpp", "figure_style_generated.cpp",
     "figure_glue_generated_plot.cpp", "figure_glue_generated_layout.cpp", "figure_implot_glue.cpp", "figure_plot_backend.h",
     "figure_view3d_gizmo.cpp", "figure_core_text.cpp", "figure_stb_truetype.c", "figure_stb_image_write.c",
+    "figure_stb_image.c",
 ]  # fmt: skip
 
 IMCONFIG_ADDITION = """

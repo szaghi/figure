@@ -29,8 +29,9 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_input_drop, &
                             fig_popup_rect, fig_opened_url, fig_test_glyph, fig_items_record, &
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
-                            fig_menu_click, fig_test_run, fig_test_capture, fig_image_write, fig_set_last_error
+                            fig_menu_click, fig_test_run, fig_test_capture, fig_set_last_error
 use figure_canvas_layer, only : cv_drawn_extent_layer
+use figure_image_files, only : img_write
 use figure_imgui, only : ig_item_rect
 use figure_os_browser, only : os_file_browser_get, os_file_browser_rect, os_file_browser_settings
 use figure_plot_hooks, only : plot_field_count, plot_field_pixel, plot_field_time, plot_field_uploads, plot_tick_label
@@ -1053,8 +1054,8 @@ contains
    integer(int32),   intent(out)                    :: stat          !< Status.
    character(len=:), allocatable                    :: msg           !< Message.
 
-   stat = int(fig_image_write(path, len(path, c_int), c_loc(pixels), int(size(pixels, 1), c_int), &
-                              int(size(pixels, 2), c_int), int(size(pixels, 3), c_int), 0_c_int), int32)
+   stat = int(img_write(path, c_loc(pixels), int(size(pixels, 1), c_int), int(size(pixels, 2), c_int), &
+                        int(size(pixels, 3), c_int), 0_c_int), int32)
    if (stat == FIG_OK) return
    msg = 'test_compare_image: '//figure_last_error()
    call fig_set_last_error(msg, len(msg, c_int))

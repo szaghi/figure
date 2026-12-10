@@ -24,9 +24,10 @@ module figure_texture
 use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_loc, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use figure_base, only : figure_check, figure_fail, figure_last_error, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_image_free, fig_image_read, &
-                            fig_texture_create, fig_texture_destroy, fig_texture_update
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_texture_create, &
+                            fig_texture_destroy, fig_texture_update
 use figure_cimgui, only : im_texture_ref
+use figure_image_files, only : img_free, img_read
 
 implicit none
 private
@@ -179,7 +180,7 @@ contains
    integer(c_int)                          :: status      !< Native status.
    integer(int32)                          :: ierr        !< Allocation status.
 
-   status = fig_image_read(path, len(path, c_int), p, w, h)
+   status = img_read(path, p, w, h)
    if (status /= FIG_OK) then
       call figure_fail(status, name//': '//figure_last_error(), stat)
       return
@@ -187,12 +188,12 @@ contains
    call c_f_pointer(p, q, [4_int64, int(w, int64), int(h, int64)])
    allocate(rgba(4, w, h), stat=ierr)
    if (ierr /= 0) then
-      call fig_image_free(p)
+      call img_free(p)
       call figure_fail(FIG_ERR_FAILED, name//": '"//path//"': out of memory", stat)
       return
    endif
    rgba(:,:,:) = q
-   call fig_image_free(p)
+   call img_free(p)
    stat = int(FIG_OK, int32)
    endsubroutine read_image
 
