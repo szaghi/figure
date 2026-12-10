@@ -106,8 +106,10 @@ endtype record_sizes
 type :: record_entry
    !< An open scope.
    integer(c_int)                :: kind = 0_c_int   !< Kind.
-   character(len=:), allocatable :: who              !< The opener, when not the kind's usual one ('' otherwise).
-   character(len=:), allocatable :: label            !< Its label.
+   integer                       :: who_at = 1       !< The opener in `pool`, when not the kind's usual one: start.
+   integer                       :: who_len = 0      !< ... its length (0: the kind's usual one).
+   integer                       :: label_at = 1     !< Its label in `pool`: start.
+   integer                       :: label_len = 0    !< ... its length.
    logical                       :: returned = .true. !< What the begin returned.
    integer(c_int)                :: aux = 0_c_int    !< An integer id, a dock layout's dock id.
    type(record_sizes)            :: sizes            !< Nesting kinds only.
@@ -116,8 +118,12 @@ endtype record_entry
 type :: false_begin
    !< The last begin of a kind that returned false (for the message of a wrong end).
    logical                       :: valid = .false. !< Remembered.
-   character(len=:), allocatable :: who             !< The opener.
-   character(len=:), allocatable :: label           !< Its label.
+   integer                       :: who_at = 1      !< The opener in `pool`: start (no allocatable component: a
+                                                    !< deferred-length component of an array element was allocated
+                                                    !< again on every call by gfortran 16.2).
+   integer                       :: who_len = 0     !< ... its length.
+   integer                       :: label_at = 1    !< Its label in `pool`: start.
+   integer                       :: label_len = 0   !< ... its length.
    integer(c_int)                :: aux = 0_c_int   !< Its id.
    integer                       :: depth = 0       !< Nesting entries open when it returned false.
 endtype false_begin
@@ -171,6 +177,10 @@ endinterface
 integer(c_int)                  :: mode = CHECKS_REPORT       !< Mode.
 type(record_entry), allocatable :: stack(:)                    !< Open scopes, stack(1:n).
 integer                         :: n = 0                       !< Open scopes.
+character(len=:), allocatable   :: pool                        !< The entries' texts, pool(1:pool_n): grown by
+                                                               !< doubling, emptied with the stack (#15 §5: no
+                                                               !< allocation per frame; an entry has no allocatable).
+integer                         :: pool_n = 0                  !< Its length used.
 type(record_text), allocatable  :: errors(:)                   !< Since the last frame boundary, errors(1:ne).
 integer                         :: ne = 0                      !< Their count.
 type(record_text), allocatable  :: pending(:)                  !< For the next report, pending(1:np).
@@ -263,16 +273,19 @@ contains
    if (.not. core_scope_in_frame()) return
    if (TRUE_ONLY(kind) .and. returned == 0_c_int) then ! nothing to end: remembered for the message of a wrong end
       last_false(kind)%valid = .true.
-      last_false(kind)%who = who
-      last_false(kind)%label = label
+      call pool_put(who, last_false(kind)%who_at, last_false(kind)%who_len) ! the pool: emptied with the frame
+      call pool_put(label, last_false(kind)%label_at, last_false(kind)%label_len)
       last_false(kind)%aux = aux
       last_false(kind)%depth = nesting_open()
       return
    endif
    e%kind = kind
-   e%who = ''
-   if (.not. same_text(who, trim(OPENERS(kind)))) e%who = who
-   e%label = label
+   if (same_text(who, OPENERS(kind)(1:len_trim(OPENERS(kind))))) then ! (a substring: trim would allocate)
+      call pool_put('', e%who_at, e%who_len)
+   else
+      call pool_put(who, e%who_at, e%who_len)
+   endif
+   call pool_put(label, e%label_at, e%label_len)
    e%returned = returned /= 0_c_int
    e%aux = aux
    if (NESTS(kind)) call take_sizes(e%sizes)
@@ -348,8 +361,8 @@ contains
                call erase_entry(i)
             enddo
          endif
-         left = grown(e%sizes, kind)
-         if (len(left) > 0) then ! calls outside FIGURE (raw bindings) left something open inside this scope
+         if (grown_any(e%sizes, kind)) then ! calls outside FIGURE (raw bindings) left something open inside this scope
+            left = grown(e%sizes, kind) ! (built only then: no allocation on a close that finds nothing)
             action = usage_error(who//': Dear ImGui holds '//left//' inside '//named(e)// &
                                  ': a call outside FIGURE (a raw binding) did not close what it opened', 0_c_int)
             if (action == 2_c_int) return
@@ -363,9 +376,11 @@ contains
    endif
    if (last_false(kind)%valid .and. last_false(kind)%depth == nesting_open()) then ! this level's begin returned false
       last_false(kind)%valid = .false.
-      action = usage_error(who//': '//call_text(kind, last_false(kind)%who, last_false(kind)%label,              &
-                                               last_false(kind)%aux)//' returned false (end only after a true begin)', &
-                           has_stat)
+      associate(f => last_false(kind))
+         action = usage_error(who//': '//call_text(kind, pool(f%who_at:f%who_at + f%who_len - 1),             &
+                                                  pool(f%label_at:f%label_at + f%label_len - 1), f%aux)//      &
+                              ' returned false (end only after a true begin)', has_stat)
+      endassociate
       return
    endif
    if (top == 0) then
@@ -392,7 +407,7 @@ contains
    sizes = stack(mine)%sizes
    call close_from(mine + 1, .true.)
    call erase_entry(mine)
-   if (len(grown(sizes, kind)) > 0) call recover_to(sizes)
+   if (grown_any(sizes, kind)) call recover_to(sizes)
    action = 0_c_int
    endfunction sc_close
 
@@ -448,6 +463,7 @@ contains
 
    call move_errors()
    n = 0
+   pool_n = 0
    do k = 1, K_COUNT - 1
       last_false(k)%valid = .false.
    enddo
@@ -479,6 +495,7 @@ contains
    integer :: k !< Kind.
 
    n = 0
+   pool_n = 0
    ne = 0
    np = 0
    dropped = 0
@@ -571,6 +588,26 @@ contains
    stack(n) = e
    endsubroutine push_entry
 
+   recursive subroutine pool_put(text, at, length)
+   !< A text kept in the pool: where it starts and its length (the pool grown by doubling, never per call once large
+   !< enough).
+   character(len=*), intent(in)  :: text   !< Text.
+   integer,          intent(out) :: at     !< Its start in `pool`.
+   integer,          intent(out) :: length !< Its length.
+   character(len=:), allocatable :: more   !< A larger pool.
+
+   if (.not. allocated(pool)) allocate(character(len=max(4096, 2 * len(text))) :: pool)
+   if (pool_n + len(text) > len(pool)) then
+      allocate(character(len=max(2 * len(pool), pool_n + len(text))) :: more)
+      more(1:pool_n) = pool(1:pool_n)
+      call move_alloc(more, pool)
+   endif
+   at = pool_n + 1
+   length = len(text)
+   if (length > 0) pool(at:at + length - 1) = text
+   pool_n = pool_n + length
+   endsubroutine pool_put
+
    recursive subroutine erase_entry(i)
    !< The entry `i` removed (those after it moved down).
    integer, intent(in) :: i !< Entry.
@@ -596,6 +633,31 @@ contains
       call state(z%frames)
    endif
    endsubroutine take_sizes
+
+   recursive function grown_any(then, kind) result(yes)
+   !< Some stack holds more now than in `then` (or another table, tab bar, plot is current): `grown` is not empty,
+   !< found without building its text (no allocation on a close that finds nothing, #15 §5).
+   type(record_sizes), intent(in) :: then !< Then.
+   integer(c_int),     intent(in) :: kind !< The scope's kind (0: the frame).
+   logical                        :: yes  !< Something grew.
+   type(record_sizes)             :: now  !< Now.
+   logical                        :: win  !< Fonts and disabled blocks compare.
+
+   call take_sizes(now)
+   yes = now%s%window > then%s%window
+   if (now%s%window == then%s%window) then
+      if (kind /= K_PLOT .and. kind /= K_SUBPLOTS .and. kind /= K_PLOT3D) yes = yes .or. now%s%id > then%s%id
+      yes = yes .or. now%s%tree > then%s%tree
+   endif
+   yes = yes .or. now%s%color > then%s%color .or. now%s%style_var > then%s%style_var .or.                    &
+         now%s%focus_scope > then%s%focus_scope .or. now%s%group > then%s%group .or.                          &
+         now%s%begin_popup > then%s%begin_popup
+   win = kind == 0_c_int
+   if (.not. win) win = WINDOW(kind)
+   if (win) yes = yes .or. now%s%font > then%s%font .or. now%s%item_flags > then%s%item_flags .or.          &
+                  now%s%disabled > then%s%disabled
+   yes = yes .or. now%table /= then%table .or. now%tab_bar /= then%tab_bar .or. any(now%frames /= then%frames)
+   endfunction grown_any
 
    recursive function grown(then, kind) result(out)
    !< The stacks that hold more now than in `then` (or another table, tab bar, plot): Dear ImGui's names, comma
@@ -747,7 +809,7 @@ contains
       if (keep_style .and. (e%kind == K_STYLE_COLOR .or. e%kind == K_STYLE_VAR)) cycle
       call erase_entry(j)
       if (NESTS(e%kind)) then
-         if (len(grown(e%sizes, e%kind)) > 0) call recover_to(e%sizes)
+         if (grown_any(e%sizes, e%kind)) call recover_to(e%sizes)
       endif
       muted = .true.
       call close_entry(e)
@@ -781,10 +843,10 @@ contains
    type(record_entry), intent(in) :: e !< Entry.
    character(len=:), allocatable  :: s !< Its name.
 
-   if (len(e%who) == 0) then
+   if (e%who_len == 0) then
       s = trim(OPENERS(e%kind))
    else
-      s = e%who
+      s = pool(e%who_at:e%who_at + e%who_len - 1)
    endif
    endfunction opener_of
 
@@ -795,9 +857,9 @@ contains
 
    s = trim(CLOSERS(e%kind))
    if (e%kind /= K_STYLE_COLOR .and. e%kind /= K_STYLE_VAR) return
-   if (starts(e%who, 'ip_')) then
+   if (starts(pool(e%who_at:e%who_at + e%who_len - 1), 'ip_')) then
       s = 'ip_'//s(4:)
-   elseif (starts(e%who, 'ip3_')) then
+   elseif (starts(pool(e%who_at:e%who_at + e%who_len - 1), 'ip3_')) then
       s = 'ip3_'//s(4:)
    endif
    endfunction closer_of
@@ -825,7 +887,7 @@ contains
    type(record_entry), intent(in) :: e !< Entry.
    character(len=:), allocatable  :: s !< The call.
 
-   s = call_text(e%kind, opener_of(e), e%label, e%aux)
+   s = call_text(e%kind, opener_of(e), pool(e%label_at:e%label_at + e%label_len - 1), e%aux)
    if (.not. TRUE_ONLY(e%kind) .and. .not. e%returned) s = s//' (it returned false)'
    endfunction named
 
