@@ -114,6 +114,30 @@ void figure_io_clicked_pos(float* pos) noexcept {
    for (int k = 0; k < 5; k++) pos[2 * k] = io.MouseClickedPos[k].x, pos[2 * k + 1] = io.MouseClickedPos[k].y;
 }
 
+// The scope record's access to Dear ImGui's context (#15 G3, figure_core_scope) that no C API function gives: whether a
+// frame is open (g.WithinFrameScope); the error recovery set up at a frame's begin (io.ConfigErrorRecovery on, its
+// assertions as `enable_assert`, no tooltip, no debug log; g.ErrorCallback the record's, no user data); and its
+// assertions switched (io.ConfigErrorRecoveryEnableAssert = enable), the previous value returned.
+int figure_scope_in_frame(void) noexcept {
+   const ImGuiContext* g = ImGui::GetCurrentContext();
+   return g != NULL && g->WithinFrameScope ? 1 : 0;
+}
+void figure_scope_errors(int enable_assert, ImGuiErrorCallback callback) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   io.ConfigErrorRecovery = true;
+   io.ConfigErrorRecoveryEnableAssert = enable_assert != 0;
+   io.ConfigErrorRecoveryEnableTooltip = false;
+   io.ConfigErrorRecoveryEnableDebugLog = false;
+   GImGui->ErrorCallback = callback;
+   GImGui->ErrorCallbackUserData = NULL;
+}
+int figure_scope_asserts(int enable) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   const int was = io.ConfigErrorRecoveryEnableAssert ? 1 : 0;
+   io.ConfigErrorRecoveryEnableAssert = enable != 0;
+   return was;
+}
+
 // A sampler callback of the platform io added to a list (#15 G3: figure_core's core_texture_sampling, on the list it
 // draws on): from_texture not 0, DrawCallback_SetSamplerFromTex (the texture's own filter), else
 // DrawCallback_ResetRenderState; nothing when the renderer registered none.

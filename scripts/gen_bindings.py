@@ -124,6 +124,8 @@ CORE_FUNCTIONS = (
     "igGetIDWithSeed_Int", "igGetIDWithSeed_Str", "igIsClippedEx", "igItemAdd", "igItemHoverable", "igItemSize_Rect",
     "igItemSize_Vec2", "igKeepAliveID", "igOpenPopupEx", "igPushOverrideID", "igRenderFrame", "igRenderTextClipped",
     "igSetActiveID", "igSetHoveredID", "igSetKeyOwner",
+    "igDockBuilderFinish", "igErrorRecoveryStoreState", "igErrorRecoveryTryToRecoverState",  # the scope record, #15 G3
+    "igErrorRecoveryTryToRecoverWindowState", "igGetCurrentTabBar", "igGetCurrentTable",
 )
 CORE_ENUMS = ("ImGuiButtonFlagsPrivate_", "ImGuiItemFlagsPrivate_")
 # callback types bound as procedure pointers (`type(c_funptr), value`) in the selected modules
@@ -207,6 +209,30 @@ void figure_io_input(float* mouse, int* state) noexcept {
 void figure_io_clicked_pos(float* pos) noexcept {
    const ImGuiIO& io = ImGui::GetIO();
    for (int k = 0; k < 5; k++) pos[2 * k] = io.MouseClickedPos[k].x, pos[2 * k + 1] = io.MouseClickedPos[k].y;
+}
+
+// The scope record's access to Dear ImGui's context (#15 G3, figure_core_scope) that no C API function gives: whether a
+// frame is open (g.WithinFrameScope); the error recovery set up at a frame's begin (io.ConfigErrorRecovery on, its
+// assertions as `enable_assert`, no tooltip, no debug log; g.ErrorCallback the record's, no user data); and its
+// assertions switched (io.ConfigErrorRecoveryEnableAssert = enable), the previous value returned.
+int figure_scope_in_frame(void) noexcept {
+   const ImGuiContext* g = ImGui::GetCurrentContext();
+   return g != NULL && g->WithinFrameScope ? 1 : 0;
+}
+void figure_scope_errors(int enable_assert, ImGuiErrorCallback callback) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   io.ConfigErrorRecovery = true;
+   io.ConfigErrorRecoveryEnableAssert = enable_assert != 0;
+   io.ConfigErrorRecoveryEnableTooltip = false;
+   io.ConfigErrorRecoveryEnableDebugLog = false;
+   GImGui->ErrorCallback = callback;
+   GImGui->ErrorCallbackUserData = NULL;
+}
+int figure_scope_asserts(int enable) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   const int was = io.ConfigErrorRecoveryEnableAssert ? 1 : 0;
+   io.ConfigErrorRecoveryEnableAssert = enable != 0;
+   return was;
 }
 
 // A sampler callback of the platform io added to a list (#15 G3: figure_core's core_texture_sampling, on the list it
@@ -385,6 +411,30 @@ CORE_INTERFACES = [
     "   real(c_float),  intent(out) :: mouse(9) !< MouseDelta (x, y), MouseWheel, MouseWheelH, MouseDragMaxDistanceSqr(5).",
     "   integer(c_int), intent(out) :: state(2) !< KeyMods, DragDropActive (0, 1).",
     "   endsubroutine figure_io_input",
+    "",
+    "   function figure_scope_in_frame() result(res) bind(C, name='figure_scope_in_frame')",
+    "   !< 1 when a frame is open: a context and its WithinFrameScope (CORE_GLUE in scripts/gen_bindings.py).",
+    "   import :: c_int",
+    "   implicit none",
+    "   integer(c_int) :: res !< 1 in a frame, 0 otherwise.",
+    "   endfunction figure_scope_in_frame",
+    "",
+    "   subroutine figure_scope_errors(enable_assert, callback) bind(C, name='figure_scope_errors')",
+    "   !< Dear ImGui's error recovery set up for the scope record: io.ConfigErrorRecovery on, its assertions as",
+    "   !< `enable_assert`, no tooltip, no debug log; g.ErrorCallback `callback` (CORE_GLUE in scripts/gen_bindings.py).",
+    "   import :: c_funptr, c_int",
+    "   implicit none",
+    "   integer(c_int), value :: enable_assert !< Not 0: Dear ImGui's assertions stay (mode 'abort').",
+    "   type(c_funptr), value :: callback      !< C `ImGuiErrorCallback`: void (ImGuiContext*, void*, const char*).",
+    "   endsubroutine figure_scope_errors",
+    "",
+    "   function figure_scope_asserts(enable) result(res) bind(C, name='figure_scope_asserts')",
+    "   !< io.ConfigErrorRecoveryEnableAssert set; its previous value (CORE_GLUE in scripts/gen_bindings.py).",
+    "   import :: c_int",
+    "   implicit none",
+    "   integer(c_int), value :: enable !< Not 0: on.",
+    "   integer(c_int)        :: res    !< The previous value (0, 1).",
+    "   endfunction figure_scope_asserts",
     "",
     "   subroutine figure_io_clicked_pos(pos) bind(C, name='figure_io_clicked_pos')",
     "   !< Where each mouse button was last pressed: io.MouseClickedPos (CORE_GLUE in scripts/gen_bindings.py).",

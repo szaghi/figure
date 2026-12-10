@@ -75,6 +75,15 @@ struct sizes_t {
    int                     frames[3] = {0, 0, 0}; // the Fortran plot frames' plot, subplot, 3-D plot (hooks.state)
 };
 
+// The Fortran path's record (szaghi/figure#15 G3, src/paths/fortran/scope/: fig_set_scope_hooks, registered before its
+// first frame): the hub's frame begin, frame end and reset are its own then, and this file's record stays idle. None on
+// the current path.
+struct record_hooks_t {
+   void (*begin)(void) = nullptr;
+   void (*end)(void) = nullptr;
+   void (*reset)(void) = nullptr;
+} record_hooks;
+
 // The Fortran plot frames' hooks (fig_scope_plot_hooks): none on the current path.
 struct hooks_t {
    fig_scope_state_fn   state = nullptr;
@@ -465,6 +474,10 @@ int fig_scope_report(int *notify) {
 }
 
 void fig_scope_frame_begin(void) {
+   if (record_hooks.begin) {
+      record_hooks.begin();
+      return;
+   }
    try {
       for (std::string &m : sc.errors) sc.pending.push_back(std::move(m)); // made between frames
       sc.errors.clear();
@@ -483,6 +496,10 @@ void fig_scope_frame_begin(void) {
 }
 
 void fig_scope_frame_end(void) {
+   if (record_hooks.end) {
+      record_hooks.end();
+      return;
+   }
    try {
       for (size_t i = sc.stack.size(); i-- > 0;) {
          const entry_t &e = sc.stack[i];
@@ -516,7 +533,17 @@ void fig_scope_plot_hooks(fig_scope_state_fn state, fig_scope_recover_fn recover
    hooks.close = close;
 }
 
+void fig_set_scope_hooks(void (*begin)(void), void (*end)(void), void (*reset)(void)) {
+   record_hooks.begin = begin;
+   record_hooks.end = end;
+   record_hooks.reset = reset;
+}
+
 void fig_scope_reset(void) {
+   if (record_hooks.reset) {
+      record_hooks.reset();
+      return;
+   }
    sc.stack.clear();
    sc.errors.clear();
    sc.pending.clear();

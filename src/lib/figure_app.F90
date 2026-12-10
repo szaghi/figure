@@ -31,13 +31,14 @@ use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_f
                             fig_image_result, fig_save_layout, fig_load_layout, fig_set_style_parts, fig_palette_color, &
                             fig_frame_options, fig_set_icon_rgba, fig_set_icon_glyph, fig_notify,              &
                             fig_notification_count, fig_notification_get, fig_dropped, &
-                            fig_dropped_path, fig_set_checks, fig_scope_report, fig_window_add, fig_window_visible, &
+                            fig_dropped_path, fig_window_add, fig_window_visible, &
                             fig_window_set_visible, fig_view_menu, fig_layout_add, fig_layout_switch, fig_layout_reset, &
                             fig_layout_current, fig_prefs_open, fig_prefs_file, fig_pref_set, fig_pref_get,         &
                             fig_message_box, fig_set_size_limits
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
+use figure_scope_record, only : sc_attach, sc_report, sc_set_checks
 use figure_remote, only : remote_install
 use figure_renderer, only : renderer_install
 
@@ -148,6 +149,7 @@ contains
    if (present(vsync)) v = merge(1_c_int, 0_c_int, vsync)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
    if (status == FIG_OK .and. present(ini_file)) status = fig_set_ini_file(ini_file, len(ini_file, c_int))
    call figure_check(status, stat)
@@ -170,6 +172,7 @@ contains
    status = frame_options(decorations, buttons)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    if (status == FIG_OK) status = fig_init_headless(int(width, c_int), int(height, c_int))
    call figure_check(status, stat)
    endsubroutine init_headless
@@ -316,6 +319,7 @@ contains
    if (present(height)) h = int(height, c_int)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
       status = fig_init_remote(w, h, host, len(host, c_int), p, bound)
@@ -381,7 +385,7 @@ contains
    running = status == FIG_OK .and. r /= 0_c_int
    self%in_frame = running
    if (status == FIG_OK) then
-      status = fig_scope_report(show) ! the usage errors of the frame ended (and of calls between frames)
+      status = sc_report(show) ! the usage errors of the frame ended (and of calls between frames)
       if (show == 1_c_int) call self%notify(figure_last_error(), 'error', 10.0_real64)
    endif
    call figure_check(status, stat)
@@ -423,7 +427,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, "app%set_checks: mode is 'abort', 'report' or 'recover', not '"//mode//"'", stat)
       return
    endselect
-   call figure_check(fig_set_checks(m), stat)
+   call figure_check(sc_set_checks(m), stat)
    endsubroutine set_checks
 
    recursive subroutine set_lazy(self, enabled, max_wait)

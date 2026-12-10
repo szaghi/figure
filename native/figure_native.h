@@ -568,6 +568,10 @@ typedef void (*fig_scope_state_fn)(int *open);
 typedef void (*fig_scope_recover_fn)(const int *then);
 typedef int (*fig_scope_close_fn)(int kind);
 void   fig_scope_plot_hooks(fig_scope_state_fn state, fig_scope_recover_fn recover, fig_scope_close_fn close);
+/* The Fortran path's record (szaghi/figure#15 G3, src/paths/fortran/scope/, registered before its first frame): the
+ * hub's fig_scope_frame_begin, fig_scope_frame_end and fig_scope_reset call begin, end and reset instead of this
+ * record's own; NULL (the current path) restores them. */
+void   fig_set_scope_hooks(void (*begin)(void), void (*end)(void), void (*reset)(void));
 
 /* Colormaps (figure_colormap.cpp): the bundled maps (third_party/colormaps), ImPlot's own and the user's, by name.
  * fig_colormap gives the ImPlot id of `name` (<name>_r reversed; levels > 0: that many discrete bands, in [2, 256]),

@@ -10,9 +10,9 @@ module figure_base
 !< `figure_scope_refused` before the end): see errors.md, "Pairing and frames".
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_int, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_last_error, fig_set_last_error, &
-                            fig_draw_refuse, fig_scope_close, fig_scope_open, fig_usage_error, fig_time
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_last_error, fig_set_last_error, fig_time
 use figure_os_task, only : os_task_refuse
+use figure_scope_record, only : sc_close, sc_draw_refuse, sc_open, sc_usage_error
 
 implicit none
 private
@@ -27,7 +27,7 @@ public :: SCOPE_PLOT3D, SCOPE_ALIGNED, SCOPE_LEGEND_POPUP, SCOPE_MULTI_SELECT
 
 integer(int32), parameter :: FORMAT_INTEGER = 1_int32 !< A printf format of an integer value: d, i, u.
 integer(int32), parameter :: FORMAT_REAL = 2_int32    !< A printf format of a real value: f, F, e, E, g, G, a, A.
-! Kinds of scope in the record of the frame (native/figure_scope.cpp's kind_t: the same values).
+! Kinds of scope in the record of the frame (figure_scope_record's; native/figure_scope.cpp's kind_t, the same).
 integer(c_int), parameter :: SCOPE_WINDOW = 1_c_int         !< ig_begin, ig_begin_side_bar / ig_end (always paired).
 integer(c_int), parameter :: SCOPE_CHILD = 2_c_int          !< ig_begin_child / ig_end_child (always paired).
 integer(c_int), parameter :: SCOPE_TAB_BAR = 3_c_int        !< ig_begin_tab_bar / ig_end_tab_bar (after true).
@@ -134,7 +134,7 @@ contains
    logical                                 :: refused !< Refused: return.
    integer(c_int)                          :: action  !< 0 go on, 1 refused, 2 stop.
 
-   action = fig_draw_refuse(name, len(name, c_int), merge(1_c_int, 0_c_int, present(stat)))
+   action = sc_draw_refuse(name, merge(1_c_int, 0_c_int, present(stat)))
    refused = action /= 0_c_int
    if (action == 2_c_int) call figure_check(FIG_ERR_STATE) ! 'abort': the message, then error stop
    if (refused .and. present(stat)) stat = int(FIG_ERR_STATE, int32)
@@ -148,7 +148,7 @@ contains
    integer(int32),   intent(out), optional :: stat    !< Status: `FIG_ERR_STATE`.
    integer(c_int)                          :: action  !< 1 refused, 2 stop.
 
-   action = fig_usage_error(message, len(message, c_int), merge(1_c_int, 0_c_int, present(stat)))
+   action = sc_usage_error(message, merge(1_c_int, 0_c_int, present(stat)))
    if (action == 2_c_int) call figure_check(FIG_ERR_STATE) ! 'abort': the message, then error stop
    if (present(stat)) stat = int(FIG_ERR_STATE, int32)
    endsubroutine figure_usage_error
@@ -168,7 +168,7 @@ contains
    if (present(returned)) r = merge(1_c_int, 0_c_int, returned)
    a = 0_c_int
    if (present(aux)) a = int(aux, c_int)
-   call fig_scope_open(kind, who, len(who, c_int), label, len(label, c_int), r, a)
+   call sc_open(kind, who, label, r, a)
    endsubroutine figure_scope_open
 
    recursive function figure_scope_refused(kind, who, n, stat) result(refused)
@@ -187,7 +187,7 @@ contains
 
    k = 1_c_int
    if (present(n)) k = int(n, c_int)
-   action = fig_scope_close(kind, who, len(who, c_int), k, merge(1_c_int, 0_c_int, present(stat)))
+   action = sc_close(kind, who, k, merge(1_c_int, 0_c_int, present(stat)))
    refused = action /= 0_c_int
    if (action == 2_c_int) call figure_check(FIG_ERR_STATE) ! 'abort': the message, then error stop
    if (refused .and. present(stat)) stat = int(FIG_ERR_STATE, int32)
