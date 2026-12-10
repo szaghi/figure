@@ -21,12 +21,22 @@ module figure_test_ui_frame_state
 !< colour to the bit and its texture coordinates mapped to texels through each atlas's rectangles (each glyph's, the
 !< white pixel and cursors', the lines' and the corners': the two atlases pack differently), to 1e-3 texel. Then the
 !< two frames are drawn by figure_render_cpu and compared pixel by pixel: no pixel's channel may differ by more than 2.
+!<
+!< G3 (H7) adds NCUR frames after the script: the software mouse cursor (`io.MouseDrawCursor` on both sides, B's
+!< `ctx%mouse_draw_cursor`) of each shape in turn (`SetMouseCursor`, `ImGuiMouseCursor_None` included) at mouse
+!< positions inside, on the edges of and outside the display, and `RenderMouseCursor` called directly with each shape
+!< at scales 0.5 to 3, culled and out-of-range shapes included (the wait and progress cursors' arc at Dear ImGui's
+!< `g.Time`, B's time set to it at the start); and the samplers' callbacks FIGURE puts around a user image
+!< (`fig_texture_sampling`: the platform io's, registered by the headless mode, on Dear ImGui's side; B's
+!< `ui_fig_texture_sampling` with `ctx%draw_callbacks` set) inside a scrolled window. The commands' kinds (a draw or a
+!< callback) are compared with the rest.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_funloc, c_int, c_int16_t, &
                                         c_int32_t, &
                                         c_int64_t, c_int8_t, c_loc, c_null_char, c_null_funptr, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real64
 use figure, only : app_object
 use figure_c_native, only : fig_set_frame_hook, fig_image_write
+use figure_cimgui, only : igGetTime, igSetMouseCursor
 use figure_cimgui, only : im_vec2, im_vec4, igBegin, igBeginChild_Str, igBullet, igButton, igCalcTextSize, igDummy,    &
                           igEnd, igEndChild, igGetCurrentContext, igGetDrawListSharedData, igGetFont, igGetFontSize,   &
                           igGetIO_Nil, igGetStyleColorVec4, igInvisibleButton, igPopStyleColor, igPopTextWrapPos,     &
@@ -38,6 +48,7 @@ use figure_cimgui_enums, only : ImGuiDir_Up, ImGuiDir_Down, ImDrawFlags_RoundTop
                                 ImGuiWindowFlags_HorizontalScrollbar, ImGuiWindowFlags_NoDocking,                    &
                                 ImGuiChildFlags_Borders, ImGuiCond_FirstUseEver, ImGuiCol_Text, ImGuiCol_TextDisabled, &
                                 ImGuiCol_COUNT, ImGuiDir_Left, ImGuiDir_Right
+use figure_cimgui_core, only : figure_ImDrawList_sampler
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
 use figure_render_imgui, only : render_frame_from_imgui
@@ -50,7 +61,9 @@ use figure_ui_render, only : ui_render, ui_set_font, ui_render_frame, ui_render_
                              ui_render_bullet, ui_render_check_mark, ui_render_rect_filled_in_range_h,                  &
                              ui_render_color_rect_with_alpha_checkerboard, ui_render_nav_cursor, ui_render_text_clipped, &
                              ui_render_text_ellipsis, ui_render_text, ui_render_text_wrapped, ui_background_draw_list,  &
-                             ui_foreground_draw_list, UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW
+                             ui_foreground_draw_list, UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW,              &
+                             ui_render_mouse_cursor, ui_fig_texture_sampling, UI_CURSOR_WHITE, UI_CURSOR_BLACK,      &
+                             UI_CURSOR_SHADOW
 use figure_ui_drawlist, only : ui_dl_add_rect_filled
 use figure_ui_style, only : style_default_theme
 use figure_ui_widgets
@@ -326,6 +339,17 @@ interface
    integer(c_int),     value :: flags        !< Flags.
    endsubroutine ImDrawList_AddRectFilled
 
+   subroutine igRenderMouseCursor(pos, scale, cursor, col_fill, col_border, col_shadow) &
+      bind(C, name='igRenderMouseCursor')
+   !< ImGui::RenderMouseCursor(ImVec2, float, ImGuiMouseCursor, ImU32, ImU32, ImU32), imgui_internal.h.
+   import :: c_float, c_int, c_int32_t, im_vec2
+   implicit none
+   type(im_vec2),      value :: pos                              !< Hot spot.
+   real(c_float),      value :: scale                            !< Scale.
+   integer(c_int),     value :: cursor                           !< Shape.
+   integer(c_int32_t), value :: col_fill, col_border, col_shadow !< Colours.
+   endsubroutine igRenderMouseCursor
+
    function ImFont_GetFontBaked(self, size, density) result(res) bind(C, name='ImFont_GetFontBaked')
    !< `ImFont::GetFontBaked`.
    import :: c_float, c_ptr
@@ -357,7 +381,21 @@ endinterface
 
 integer(int32), parameter :: W = 800_int32           !< Display width [pixels].
 integer(int32), parameter :: H = 600_int32           !< Display height [pixels].
-integer(int32), parameter :: NF = 68_int32           !< Frames.
+integer(int32), parameter :: NF0 = 68_int32          !< The script's frames.
+integer(int32), parameter :: NCUR = 24_int32         !< Frames after it: the software cursor, the samplers' callbacks.
+integer(int32), parameter :: NF = NF0 + NCUR         !< Frames.
+integer(int32), parameter :: O_DRAW_CURSOR = 113_int32 !< ImGuiIO's MouseDrawCursor offset.
+real(c_float),  parameter :: CUR_POS(2, NCUR) = reshape([ & !< The mouse in those frames.
+   100.0_c_float, 100.0_c_float, 400.5_c_float, 300.25_c_float, 2.0_c_float, 2.0_c_float, &
+   797.0_c_float, 597.0_c_float, -5.0_c_float, 300.0_c_float, 300.0_c_float, -8.0_c_float, &
+   -100.0_c_float, -100.0_c_float, 650.75_c_float, 120.5_c_float, 20.0_c_float, 580.0_c_float, &
+   790.0_c_float, 10.0_c_float, 500.0_c_float, 500.0_c_float, 123.4_c_float, 456.7_c_float, &
+   60.0_c_float, 60.0_c_float, 700.0_c_float, 300.0_c_float, 30.0_c_float, 200.0_c_float, &
+   250.0_c_float, 250.0_c_float, 799.5_c_float, 599.5_c_float, 0.0_c_float, 0.0_c_float, &
+   410.0_c_float, 40.0_c_float, 380.0_c_float, 420.0_c_float, 555.0_c_float, 333.0_c_float, &
+   90.0_c_float, 590.0_c_float, -13.0_c_float, 612.0_c_float, 812.0_c_float, 300.0_c_float], [2, NCUR])
+real(c_float),  parameter :: CUR_SCALE(5) = [0.5_c_float, 1.0_c_float, 1.25_c_float, 2.0_c_float, 3.0_c_float] !< Scales
+                                                     !< of the direct `RenderMouseCursor` calls.
 integer(int32), parameter :: MAXREC = 64_int32       !< Item rects recorded.
 integer(int32), parameter :: MAXPAIR = 1024_int32    !< Texture rectangle pairs.
 integer(int32), parameter :: MAXLIST = 64_int32      !< Lists of a frame.
@@ -387,6 +425,8 @@ integer(int64)             :: ncmds = 0_int64   !< Commands compared.
 integer(int64)             :: nvtx = 0_int64    !< Vertices compared.
 integer(int64)             :: nidx = 0_int64    !< Indices compared.
 integer(int64)             :: nglyphv = 0_int64 !< Vertices mapped through a glyph's rectangle.
+integer(int64)             :: ncallbacks = 0_int64 !< Callback commands compared.
+integer(int32)             :: ncursor_frames = 0_int32 !< Frames after the script with B's foreground list used.
 integer(int64)             :: npix_bad = 0_int64 !< Pixels over the threshold, all frames.
 integer(int64)             :: npix_diff = 0_int64 !< Pixels differing at all, all frames.
 integer(int32)             :: max_pix = 0_int32 !< Largest channel difference.
@@ -430,6 +470,7 @@ contains
       armed = .false.
       call ui_new_frame(ctx, rd_f32(io_raw, OI_DT), rd_bool(io_raw, OI_WANT_TEXT))
       call script(f)
+      if (f > NF0) call cursors(f - NF0)
       if (ctx%hovered_id /= 0_int32) nhover_frames = nhover_frames + 1_int32
       if (ctx%active_id /= 0_int32) nactive_frames = nactive_frames + 1_int32
    enddo
@@ -446,8 +487,11 @@ contains
       ', pixels differing ', npix_diff, ', over ', PIX_THRESHOLD, ': ', npix_bad, ', largest channel difference ', max_pix
    write(output_unit, '(A,I0,A,I0,A,I0,A,L1)') 'figure_test_ui_frame: pressed ', npressed, ', frames hovered ', &
       nhover_frames, ', frames active ', nactive_frames, ', closed ', .not. open_b
+   write(output_unit, '(A,I0,A,I0)') 'figure_test_ui_frame: callback commands compared ', ncallbacks, &
+      ', frames with the software cursor ', ncursor_frames
    ok = nfail == 0_int32 .and. nframes >= NF - 2_int32 .and. npressed >= 2_int32 .and. nhover_frames >= 15_int32 .and. &
-        nactive_frames >= 8_int32 .and. .not. open_b .and. npix_bad == 0_int64 .and. nglyphv > 0_int64
+        nactive_frames >= 8_int32 .and. .not. open_b .and. npix_bad == 0_int64 .and. nglyphv > 0_int64 .and. &
+        ncallbacks >= int(2_int32 * (NCUR - 1_int32), int64)
    write(output_unit, '(A,I0)') 'figure_test_ui_frame: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
    if (.not. ok) error stop 1
@@ -470,6 +514,8 @@ contains
    integer(int32)             :: j, g, bf, k, bk !< Counters, font, bake.
 
    call style_default_theme(ctx%style, 1.0_c_float)
+   ctx%io%time = igGetTime() ! G3: the time as Dear ImGui's (the wait cursor's arc turns with it)
+   ctx%draw_callbacks = .true. ! the headless mode registers the four samplers' callbacks in the platform io
    do k = 0_int32, int(ImGuiCol_COUNT, int32) - 1_int32
       call c_f_pointer(igGetStyleColorVec4(int(k, c_int)), col, [4])
       if (any(col /= ctx%style%colors(:, k))) call fail('style colour differs: ' // itoa(k))
@@ -629,11 +675,12 @@ contains
       do c = 1_int32, a%ncmd
          ncmds = ncmds + 1_int32
          if (any(a%clip(:, c) /= b%clip(:, c)) .or. a%vtx_offset(c) /= b%vtx_offset(c) .or. &
-             a%idx_offset(c) /= b%idx_offset(c) .or. a%count(c) /= b%count(c)) then
+             a%idx_offset(c) /= b%idx_offset(c) .or. a%count(c) /= b%count(c) .or. a%kind(c) /= b%kind(c)) then
             call fail(trim(who) // ': command ' // itoa(c))
             call dump_cmds(a, b)
             exit
          endif
+         if (a%kind(c) /= 0_int32) ncallbacks = ncallbacks + 1_int64
          if (.not. c_associated(a%tex_data(c)) .or. .not. c_associated(b%tex_data(c), ctx%atlas_ref)) &
             call fail(trim(who) // ': the texture of command ' // itoa(c))
       enddo
@@ -687,10 +734,10 @@ contains
 
    if (nprint > 12_int32) return
    do c = 1_int32, max(a%ncmd, b%ncmd)
-      if (c <= a%ncmd) write(output_unit, '(A,I3,4F9.2,3(1X,I0))') '   Dear', c, a%clip(:, c), a%vtx_offset(c), &
-         a%idx_offset(c), a%count(c)
-      if (c <= b%ncmd) write(output_unit, '(A,I3,4F9.2,3(1X,I0))') '   B   ', c, b%clip(:, c), b%vtx_offset(c), &
-         b%idx_offset(c), b%count(c)
+      if (c <= a%ncmd) write(output_unit, '(A,I3,4F9.2,4(1X,I0))') '   Dear', c, a%clip(:, c), a%vtx_offset(c), &
+         a%idx_offset(c), a%count(c), a%kind(c)
+      if (c <= b%ncmd) write(output_unit, '(A,I3,4F9.2,4(1X,I0))') '   B   ', c, b%clip(:, c), b%vtx_offset(c), &
+         b%idx_offset(c), b%count(c), b%kind(c)
    enddo
    endsubroutine dump_cmds
 
@@ -888,6 +935,8 @@ contains
       call aim('Small')
    case (66)
       call e_pos(5.0_c_float, 590.0_c_float)
+   case (NF0 + 1_int32:NF)
+      call e_pos(CUR_POS(1, f - NF0), CUR_POS(2, f - NF0))
    endselect
    endsubroutine inject
 
@@ -987,6 +1036,7 @@ contains
    call check_l('Scrolled Begin', logical(vg), vb)
    if (vb) then
       do i = 1_int32, 16_int32
+         if (f > NF0 .and. (i == 3_int32 .or. i == 7_int32)) call both_sampling(i == 3_int32)
          call igTextUnformatted('Line ' // itoa(i) // ' of a content wider than its window, to scroll' // c_null_char, &
                                 c_null_ptr)
          call ui_text(ctx, 'Line ' // itoa(i) // ' of a content wider than its window, to scroll')
@@ -1043,6 +1093,54 @@ contains
    endif
    if (f < 0_int32) write(output_unit, '(A)') 'unreachable'
    endsubroutine script
+
+   subroutine both_sampling(from_texture)
+   !< FIGURE's sampler callback around a user image (`fig_texture_sampling(0, from_texture)`) on both sides.
+   logical, intent(in) :: from_texture !< The texture's own filter (else the reset).
+
+   call figure_ImDrawList_sampler(igGetWindowDrawList(), merge(1_c_int, 0_c_int, from_texture))
+   call ui_fig_texture_sampling(ctx, from_texture)
+   endsubroutine both_sampling
+
+   subroutine cursors(k)
+   !< The k-th frame after the script: the software cursor on both sides, its shape the k-th (from
+   !< `ImGuiMouseCursor_None`, -1, to `ImGuiMouseCursor_NotAllowed`, 10, then again); two direct `RenderMouseCursor`
+   !< calls, at a scale of CUR_SCALE and another shape (k = 3 and 5: culled outside the display; 7: an out-of-range
+   !< shape, drawn as the arrow; 9: other colours).
+   integer(int32), intent(in) :: k     !< Frame after the script, from 1.
+   integer(int32)             :: shape !< Shape.
+   real(c_float)              :: p(2)  !< A direct call's hot spot.
+   real(c_float)              :: s     !< Its scale.
+   integer(c_int32_t)         :: cf, cb, cs !< Its colours.
+
+   io_raw(O_DRAW_CURSOR + 1_int32) = 1_c_int8_t
+   ctx%mouse_draw_cursor = .true.
+   shape = mod(k - 1_int32, 12_int32) - 1_int32
+   call igSetMouseCursor(int(shape, c_int))
+   call ui_set_mouse_cursor(ctx, shape)
+   s = CUR_SCALE(mod(k - 1_int32, 5_int32) + 1_int32)
+   p = [30.0_c_float + 33.0_c_float * real(k, c_float), 470.5_c_float + 15.25_c_float * real(mod(k, 3_int32), c_float)]
+   if (k == 3_int32) p = [-100.0_c_float, -100.0_c_float]
+   if (k == 5_int32) p = [real(W, c_float) + 3.0_c_float, 10.0_c_float]
+   shape = mod(k + 4_int32, 11_int32)
+   if (k == 7_int32) shape = 42_int32
+   cf = UI_CURSOR_WHITE
+   cb = UI_CURSOR_BLACK
+   cs = UI_CURSOR_SHADOW
+   if (k == 9_int32) then
+      cf = rgba(250_int32, 200_int32, 40_int32, 255_int32)
+      cb = rgba(20_int32, 40_int32, 160_int32, 200_int32)
+      cs = rgba(200_int32, 0_int32, 0_int32, 90_int32)
+   endif
+   call igRenderMouseCursor(im_vec2(p(1), p(2)), s, int(shape, c_int), cf, cb, cs)
+   call ui_render_mouse_cursor(ctx, p, s, shape, cf, cb, cs)
+   shape = mod(k + 7_int32, 11_int32)
+   p = [p(1) + 17.5_c_float, 150.25_c_float + 9.0_c_float * real(k, c_float)]
+   call igRenderMouseCursor(im_vec2(p(1), p(2)), 1.5_c_float, int(shape, c_int), UI_CURSOR_WHITE, UI_CURSOR_BLACK, &
+                            UI_CURSOR_SHADOW)
+   call ui_render_mouse_cursor(ctx, p, 1.5_c_float, shape, UI_CURSOR_WHITE, UI_CURSOR_BLACK, UI_CURSOR_SHADOW)
+   if (ctx%fg_frame == ctx%frame_count) ncursor_frames = ncursor_frames + 1_int32
+   endsubroutine cursors
 
    subroutine helpers(f)
    !< The render helpers on both sides into the current window's list (Dear ImGui's at B's cursor, the same place).

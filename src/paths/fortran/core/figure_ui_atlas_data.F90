@@ -8,7 +8,9 @@ module figure_ui_atlas_data
 !<
 !< - the white pixels and the software mouse cursors (`FONT_ATLAS_DEFAULT_TEX_DATA_PIXELS`, 122 by 27 characters, drawn
 !<   twice side by side: white where `.`, black where `X`), or a 2 by 2 white block without cursors; `TexUvWhitePixel`
-!<   is the centre of the first pixel;
+!<   is the centre of the first pixel; each `ImGuiMouseCursor_`'s place (x, y), size (w, h) and hot spot (x, y) in
+!<   the picture [pixels] (`CURSOR_DATA`, `FONT_ATLAS_DEFAULT_TEX_CURSOR_DATA`: the wait and progress cursors are the
+!<   arrow's, their arc drawn apart);
 !< - the anti-aliased lines' rows (33 rows of 0 to 32 opaque pixels, then 13 super-sampled rows of widths 1 to 4),
 !<   `TexUvLines` (u0, u1, v, 1/width);
 !< - the rounded corners' quarter discs (radii 1 to 16, filled, then stroked 1 to 3 pixels thick), each pixel the
@@ -25,11 +27,25 @@ use, intrinsic :: iso_fortran_env, only : int32
 implicit none
 private
 public :: CURSOR_W, CURSOR_H, LINES_WIDTH_MAX, LINES_SAMPLES, LINES_DETAILED, N_LINES, CORNERS_ROUNDING_MAX
-public :: CORNERS_THICKNESS_MAX, N_CORNERS
+public :: CORNERS_THICKNESS_MAX, N_CORNERS, N_CURSORS, CURSOR_DATA
 public :: cursors_draw, lines_size, lines_draw, corners_size, corners_draw
 
 integer(int32), parameter :: CURSOR_W = 122_int32 !< FONT_ATLAS_DEFAULT_TEX_DATA_W.
 integer(int32), parameter :: CURSOR_H = 27_int32  !< FONT_ATLAS_DEFAULT_TEX_DATA_H.
+integer(int32), parameter :: N_CURSORS = 11_int32 !< ImGuiMouseCursor_COUNT.
+real(c_float),  parameter :: CURSOR_DATA(6, 0:N_CURSORS - 1) = reshape([ & !< FONT_ATLAS_DEFAULT_TEX_CURSOR_DATA.
+   0.0_c_float, 3.0_c_float, 12.0_c_float, 19.0_c_float, 0.0_c_float, 0.0_c_float,     & ! arrow
+   13.0_c_float, 0.0_c_float, 7.0_c_float, 16.0_c_float, 1.0_c_float, 8.0_c_float,     & ! text input
+   31.0_c_float, 0.0_c_float, 23.0_c_float, 23.0_c_float, 11.0_c_float, 11.0_c_float,  & ! resize all
+   21.0_c_float, 0.0_c_float, 9.0_c_float, 23.0_c_float, 4.0_c_float, 11.0_c_float,    & ! resize NS
+   55.0_c_float, 18.0_c_float, 23.0_c_float, 9.0_c_float, 11.0_c_float, 4.0_c_float,   & ! resize EW
+   73.0_c_float, 0.0_c_float, 17.0_c_float, 17.0_c_float, 8.0_c_float, 8.0_c_float,    & ! resize NESW
+   55.0_c_float, 0.0_c_float, 17.0_c_float, 17.0_c_float, 8.0_c_float, 8.0_c_float,    & ! resize NWSE
+   91.0_c_float, 0.0_c_float, 17.0_c_float, 22.0_c_float, 5.0_c_float, 0.0_c_float,    & ! hand
+   0.0_c_float, 3.0_c_float, 12.0_c_float, 19.0_c_float, 0.0_c_float, 0.0_c_float,     & ! wait
+   0.0_c_float, 3.0_c_float, 12.0_c_float, 19.0_c_float, 0.0_c_float, 0.0_c_float,     & ! progress
+   109.0_c_float, 0.0_c_float, 13.0_c_float, 15.0_c_float, 6.0_c_float, 7.0_c_float],  & ! not allowed
+   [6, N_CURSORS])
 integer(int32), parameter :: LINES_WIDTH_MAX = 32_int32 !< IM_DRAWLIST_TEX_LINES_WIDTH_MAX.
 integer(int32), parameter :: LINES_SAMPLES = 4_int32    !< IM_DRAWLIST_TEX_LINES_SAMPLE_COUNT.
 integer(int32), parameter :: LINES_DETAILED = 13_int32  !< IM_DRAWLIST_TEX_LINES_DETAILED_WIDTH_COUNT, (4 - 1) * 4 + 1.

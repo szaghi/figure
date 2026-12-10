@@ -36,6 +36,12 @@ module figure_ui_drawlist
 !< it a list at a time (the lists of a context's windows). The lists must have the `target` attribute. Primitives
 !< written into `l%dl` outside this module (figure_ui_font's text) are counted by `ui_dl_prim_done`;
 !< `ui_dl_prim_rect_uv` is `PrimRectUV` (a glyph's quad).
+!<
+!< A command may be a callback (`AddCallback`, `ui_dl_add_callback`): no indices, its kind in `callback`
+!< (figure_render's `RENDER_RESET`, `RENDER_SAMPLER_FROM_TEXTURE`, `RENDER_SAMPLER_LINEAR`, `RENDER_SAMPLER_NEAREST`:
+!< the platform io's `DrawCallback_*` a renderer registers; `RENDER_DRAW` for none), handed to the renderer as the
+!< frame's command kind. Callbacks split commands and are never merged, popped as unused or given a texture, as Dear
+!< ImGui's.
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_int16_t, c_int32_t, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImDrawFlags_AAFill, ImDrawFlags_AALineEnds, ImDrawFlags_AALines,                        &
@@ -58,6 +64,7 @@ public :: ui_shared_init, ui_shared_set_circle_max_error
 public :: ui_dl_reset, ui_dl_set_pixel_density, ui_dl_set_flags, ui_dl_push_draw_flag, ui_dl_pop_draw_flag
 public :: ui_dl_push_clip_rect, ui_dl_push_clip_rect_fullscreen, ui_dl_pop_clip_rect
 public :: ui_dl_push_texture, ui_dl_pop_texture, ui_dl_set_texture, ui_dl_add_draw_cmd, ui_dl_pop_unused_draw_cmd
+public :: ui_dl_add_callback
 public :: ui_dl_vtx_current, ui_dl_calc_circle_auto_segment_count
 public :: ui_dl_channels_split, ui_dl_channels_set_current, ui_dl_channels_merge
 public :: ui_draw_splitter, ui_splitter_clear, ui_splitter_split, ui_splitter_set_current, ui_splitter_merge
@@ -120,6 +127,7 @@ type :: ui_cmd_buffer
    integer(int32),       allocatable :: vtx_offset(:)     !< `VtxOffset`.
    integer(int32),       allocatable :: idx_offset(:)     !< `IdxOffset`.
    integer(int32),       allocatable :: count(:)          !< `ElemCount`.
+   integer(int32),       allocatable :: callback(:)       !< `UserCallback`: RENDER_DRAW (none) or the callback's kind.
 endtype ui_cmd_buffer
 
 type :: ui_channel
@@ -421,13 +429,29 @@ contains
    endif
    endsubroutine ui_dl_add_draw_cmd
 
+   subroutine ui_dl_add_callback(l, kind)
+   !< `AddCallback(callback, NULL)`: the current command made a callback of `kind` (figure_render's `RENDER_RESET`,
+   !< `RENDER_SAMPLER_*`, `RENDER_CALLBACK`), a new one opened first if the current one has indices; a new draw
+   !< command after it (the next primitives never merge into a callback).
+   type(ui_draw_list), intent(inout) :: l    !< List.
+   integer(int32),     intent(in)    :: kind !< The callback's kind (not RENDER_DRAW).
+
+   associate(c => l%ch(l%cur)%cmd)
+      if (c%count(c%n) /= 0_int32) call ui_dl_add_draw_cmd(l)
+   endassociate
+   associate(c => l%ch(l%cur)%cmd)
+      c%callback(c%n) = kind
+   endassociate
+   call ui_dl_add_draw_cmd(l)
+   endsubroutine ui_dl_add_callback
+
    subroutine ui_dl_pop_unused_draw_cmd(l)
-   !< `_PopUnusedDrawCmd`: the trailing empty commands of the current channel removed.
+   !< `_PopUnusedDrawCmd`: the trailing empty commands of the current channel removed (a callback is kept).
    type(ui_draw_list), intent(inout) :: l !< List.
 
    associate(c => l%ch(l%cur)%cmd)
       do while (c%n > 0_int32)
-         if (c%count(c%n) /= 0_int32) return
+         if (c%count(c%n) /= 0_int32 .or. c%callback(c%n) /= RENDER_DRAW) return
          c%n = c%n - 1_int32
       enddo
    endassociate
@@ -529,10 +553,11 @@ contains
    do i = 2_int32, l%nch
       associate(c => l%ch(i)%cmd)
          if (c%n > 0_int32) then
-            if (c%count(c%n) == 0_int32) c%n = c%n - 1_int32
+            if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
          endif
          if (c%n > 0_int32 .and. lc > 0_int32) then
-            if (cmds_equal(l%ch(lc)%cmd, lk, c, 1_int32)) then
+            if (cmds_equal(l%ch(lc)%cmd, lk, c, 1_int32) .and. l%ch(lc)%cmd%callback(lk) == RENDER_DRAW .and. &
+                c%callback(1) == RENDER_DRAW) then
                l%ch(lc)%cmd%count(lk) = l%ch(lc)%cmd%count(lk) + c%count(1)
                off = off + c%count(1)
                do k = 1_int32, c%n - 1_int32 ! the first command erased
@@ -570,7 +595,11 @@ contains
       l%dl%nidx = l%dl%nidx + l%ch(i)%nidx
    enddo
    associate(c0 => l%ch(1)%cmd)
-      if (c0%n == 0_int32) call ui_dl_add_draw_cmd(l)
+      if (c0%n == 0_int32) then
+         call ui_dl_add_draw_cmd(l)
+      elseif (c0%callback(c0%n) /= RENDER_DRAW) then ! a draw command always last
+         call ui_dl_add_draw_cmd(l)
+      endif
       if (c0%count(c0%n) == 0_int32) then
          call header_copy(l, c0, c0%n)
       elseif (.not. header_equal(l, c0, c0%n)) then
@@ -667,14 +696,16 @@ contains
    do i = 2_int32, sp%nch
       associate(c => sp%ch(i)%cmd)
          if (c%n > 0_int32) then
-            if (c%count(c%n) == 0_int32) c%n = c%n - 1_int32
+            if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
          endif
          if (c%n > 0_int32 .and. lc >= 0_int32) then
             if (lc == 0_int32) then
-               merged = cmds_equal(l%ch(l%cur)%cmd, lk, c, 1_int32)
+               merged = cmds_equal(l%ch(l%cur)%cmd, lk, c, 1_int32) .and. &
+                        l%ch(l%cur)%cmd%callback(lk) == RENDER_DRAW .and. c%callback(1) == RENDER_DRAW
                if (merged) l%ch(l%cur)%cmd%count(lk) = l%ch(l%cur)%cmd%count(lk) + c%count(1)
             else
-               merged = cmds_equal(sp%ch(lc)%cmd, lk, c, 1_int32)
+               merged = cmds_equal(sp%ch(lc)%cmd, lk, c, 1_int32) .and. &
+                        sp%ch(lc)%cmd%callback(lk) == RENDER_DRAW .and. c%callback(1) == RENDER_DRAW
                if (merged) sp%ch(lc)%cmd%count(lk) = sp%ch(lc)%cmd%count(lk) + c%count(1)
             endif
             if (merged) then
@@ -714,7 +745,11 @@ contains
       l%dl%nidx = l%dl%nidx + sp%ch(i)%nidx
    enddo
    associate(c0 => l%ch(l%cur)%cmd)
-      if (c0%n == 0_int32) call ui_dl_add_draw_cmd(l)
+      if (c0%n == 0_int32) then
+         call ui_dl_add_draw_cmd(l)
+      elseif (c0%callback(c0%n) /= RENDER_DRAW) then ! a draw command always last
+         call ui_dl_add_draw_cmd(l)
+      endif
       if (c0%count(c0%n) == 0_int32) then
          call header_copy(l, c0, c0%n)
       elseif (.not. header_equal(l, c0, c0%n)) then
@@ -1690,7 +1725,9 @@ contains
 
    if (l%nch > 1_int32) call ui_dl_channels_merge(l)
    if (l%ch(1)%cmd%n == 0_int32) return
-   if (l%ch(1)%cmd%n == 1_int32 .and. l%ch(1)%cmd%count(1) == 0_int32) return
+   if (l%ch(1)%cmd%n == 1_int32 .and. l%ch(1)%cmd%count(1) == 0_int32) then
+      if (l%ch(1)%cmd%callback(1) == RENDER_DRAW) return
+   endif
    call ui_dl_pop_unused_draw_cmd(l)
    if (frame%nlists < 0_int32) frame%nlists = 0_int32
    m = frame%nlists + 1_int32
@@ -1730,7 +1767,7 @@ contains
          r%vtx_offset(c) = cb%vtx_offset(c)
          r%idx_offset(c) = cb%idx_offset(c)
          r%count(c) = cb%count(c)
-         r%kind(c) = RENDER_DRAW
+         r%kind(c) = cb%callback(c)
       enddo
    endassociate
    endsubroutine ui_draw_data_add
@@ -1798,6 +1835,7 @@ contains
       c%vtx_offset(c%n) = l%hdr_vtx_offset
       c%idx_offset(c%n) = idx_at
       c%count(c%n) = 0_int32
+      c%callback(c%n) = RENDER_DRAW
    endassociate
    endsubroutine add_draw_cmd
 
@@ -1811,7 +1849,7 @@ contains
          return
       endif
       if (c%count(c%n) == 0_int32 .and. c%n > 1_int32) then
-         if (header_equal(l, c, c%n - 1_int32) .and. &
+         if (header_equal(l, c, c%n - 1_int32) .and. c%callback(c%n - 1_int32) == RENDER_DRAW .and. &
              c%idx_offset(c%n - 1_int32) + c%count(c%n - 1_int32) == c%idx_offset(c%n)) then
             c%n = c%n - 1_int32
             return
@@ -1831,8 +1869,9 @@ contains
          call ui_dl_add_draw_cmd(l, idx_at)
          return
       endif
+      if (c%callback(c%n) /= RENDER_DRAW) return ! a callback keeps its header
       if (c%count(c%n) == 0_int32 .and. c%n > 1_int32) then
-         if (header_equal(l, c, c%n - 1_int32) .and. &
+         if (header_equal(l, c, c%n - 1_int32) .and. c%callback(c%n - 1_int32) == RENDER_DRAW .and. &
              c%idx_offset(c%n - 1_int32) + c%count(c%n - 1_int32) == c%idx_offset(c%n)) then
             c%n = c%n - 1_int32
             return
@@ -1906,6 +1945,7 @@ contains
    b%vtx_offset(j) = a%vtx_offset(i)
    b%idx_offset(j) = a%idx_offset(i)
    b%count(j) = a%count(i)
+   b%callback(j) = a%callback(i)
    endsubroutine cmd_move
 
    subroutine cmd_room(c, need)
@@ -1918,7 +1958,7 @@ contains
    if (c%cap >= need) return
    t%cap = max(need, c%cap + c%cap / 2_int32, 16_int32)
    allocate(t%clip(4, t%cap), t%tex_data(t%cap), t%tex_id(t%cap), t%vtx_offset(t%cap), t%idx_offset(t%cap), &
-            t%count(t%cap))
+            t%count(t%cap), t%callback(t%cap))
    do k = 1_int32, c%n
       call cmd_move(c, k, t, k)
    enddo
@@ -1928,6 +1968,7 @@ contains
    call move_alloc(t%vtx_offset, c%vtx_offset)
    call move_alloc(t%idx_offset, c%idx_offset)
    call move_alloc(t%count, c%count)
+   call move_alloc(t%callback, c%callback)
    c%cap = t%cap
    endsubroutine cmd_room
 
@@ -1988,6 +2029,7 @@ contains
       call move_alloc(a%cmd%vtx_offset, b%cmd%vtx_offset)
       call move_alloc(a%cmd%idx_offset, b%cmd%idx_offset)
       call move_alloc(a%cmd%count, b%cmd%count)
+      call move_alloc(a%cmd%callback, b%cmd%callback)
    endif
    if (allocated(a%idx)) call move_alloc(a%idx, b%idx)
    b%nidx = a%nidx
@@ -2033,7 +2075,7 @@ contains
    type(ui_cmd_buffer), intent(inout) :: a !< From.
    type(ui_cmd_buffer), intent(inout) :: b !< To.
 
-   if (allocated(b%clip)) deallocate(b%clip, b%tex_data, b%tex_id, b%vtx_offset, b%idx_offset, b%count)
+   if (allocated(b%clip)) deallocate(b%clip, b%tex_data, b%tex_id, b%vtx_offset, b%idx_offset, b%count, b%callback)
    b%n = a%n
    b%cap = a%cap
    if (allocated(a%clip)) then
@@ -2043,6 +2085,7 @@ contains
       call move_alloc(a%vtx_offset, b%vtx_offset)
       call move_alloc(a%idx_offset, b%idx_offset)
       call move_alloc(a%count, b%count)
+      call move_alloc(a%callback, b%callback)
    else
       b%cap = 0_int32
    endif

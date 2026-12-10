@@ -86,6 +86,7 @@ use figure_cimgui_enums, only : ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFl
                                 ImGuiSelectableFlags_Highlight, ImGuiItemFlags_AutoClosePopups
 use figure_cimgui_core_enums, only : ImGuiButtonFlags_FlattenChildren, ImGuiButtonFlags_PressedOnClick,               &
                                      ImGuiButtonFlags_PressedOnDoubleClick, ImGuiButtonFlags_NoNavFocus
+use figure_render, only : RENDER_DRAW
 use figure_ui_context
 use figure_ui_drawlist, only : ui_dl_push_clip_rect, ui_dl_pop_clip_rect, ui_dl_add_rect, ui_dl_add_line_v,            &
                                ui_dl_add_line_h, ui_splitter_clear, ui_splitter_split, ui_splitter_merge,             &
@@ -2194,7 +2195,7 @@ contains
          channel_no = merge(col%draw_channel_frozen, col%draw_channel_unfrozen, sub_n == 0_int32)
          associate(c => sp%ch(channel_no + 1_int32)%cmd)
          if (c%n > 0_int32) then
-            if (c%count(c%n) == 0_int32) c%n = c%n - 1_int32
+            if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
          endif
          if (c%n /= 1_int32) cycle
          if (iand(col%flags, ImGuiTableColumnFlags_NoClip) == 0_int32) then

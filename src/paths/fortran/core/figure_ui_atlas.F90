@@ -21,7 +21,8 @@ module figure_ui_atlas
 !< - **one texture** (RGBA or alpha only), rectangles packed by stb_rect_pack with a pixel of padding, grown (height
 !<   before width, powers of two) or repacked (when a fifth of it is discarded) when full, the bakes unused for two
 !<   frames discarded first; it holds the white pixels and mouse cursors, the lines' and the corners' textures
-!<   (figure_ui_atlas_data) as Dear ImGui's does;
+!<   (figure_ui_atlas_data) as Dear ImGui's does; a cursor's place and texture coordinates are
+!<   `atlas_mouse_cursor_tex_data`'s (`ImFontAtlasGetMouseCursorTexData`, the software cursor's);
 !< - **textures replaced, not changed in place**: growing or repacking makes a new texture (`ImFontAtlasTextureAdd`)
 !<   and keeps the old one, pixels and size, until the next frame (`WantDestroyNextFrame`, freed by `atlas_new_frame`):
 !<   the draw commands written before the replacement sample the old texture with the old coordinates, those after it
@@ -45,8 +46,8 @@ use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_render, only : render_texture
 use figure_ui_decompress, only : decode85_size, decode85, stb_decompress_length, stb_decompress
 use figure_ui_proggy, only : PROGGY_CLEAN_COMPRESSED
-use figure_ui_atlas_data, only : CURSOR_W, CURSOR_H, N_LINES, N_CORNERS, cursors_draw, lines_size, lines_draw, &
-                                 corners_size, corners_draw
+use figure_ui_atlas_data, only : CURSOR_W, CURSOR_H, CURSOR_DATA, N_CURSORS, N_LINES, N_CORNERS, cursors_draw, &
+                                 lines_size, lines_draw, corners_size, corners_draw
 use figure_ui_stb, only : fig_stbtt_fontinfo_size, fig_stbrp_context_size, fig_stbrp_node_size, fig_stbtt_font_offset, &
                           fig_stbtt_init_font, fig_stbtt_scale_for_pixel_height, fig_stbtt_font_vmetrics,            &
                           fig_stbtt_find_glyph, fig_stbtt_glyph_hmetrics, fig_stbtt_glyph_box,                       &
@@ -60,7 +61,7 @@ public :: atlas_init, atlas_destroy, atlas_add_font, atlas_new_frame, atlas_bake
 public :: atlas_add_font_compressed, atlas_add_font_compressed_base85, atlas_add_font_default_bitmap
 public :: atlas_bind_refs, atlas_texture_from_ref
 public :: atlas_find_glyph, atlas_find_glyph_no_fallback, atlas_char_advance, atlas_load_advance, atlas_glyph_in_font
-public :: atlas_rect, atlas_texture, atlas_take_update
+public :: atlas_rect, atlas_texture, atlas_take_update, atlas_mouse_cursor_tex_data
 public :: ATLAS_ALPHA8, ATLAS_RGBA32, ATLAS_NO_POWER_OF_TWO_HEIGHT, ATLAS_NO_MOUSE_CURSORS, ATLAS_NO_BAKED_LINES
 public :: ATLAS_NO_BAKED_CORNERS, FONT_NO_LOAD_GLYPHS, FONT_LOCK_BAKED_SIZES, FONT_IMPLICIT_REF_SIZE
 public :: GLYPH_UNUSED, GLYPH_NOT_FOUND, RECT_INVALID, MAX_SOURCES, UNICODE_MAX, UNICODE_INVALID, TAB_SIZE
@@ -589,6 +590,38 @@ contains
    w = at%rect(3, t)
    h = at%rect(4, t)
    endsubroutine atlas_rect
+
+   function atlas_mouse_cursor_tex_data(at, cursor, offset, size_, uv_border, uv_fill) result(ok)
+   !< `ImFontAtlasGetMouseCursorTexData`: a mouse cursor's hot spot and size [pixels] and its border's and fill's
+   !< texture coordinates (u0, v0, u1, v1) in the current texture; false for `ImGuiMouseCursor_None`, a shape out of
+   !< range or an atlas without cursors (`ImFontAtlasFlags_NoMouseCursors`).
+   type(font_atlas), intent(in)  :: at           !< Atlas.
+   integer(int32),   intent(in)  :: cursor       !< `ImGuiMouseCursor_` (0 to 10).
+   real(c_float),    intent(out) :: offset(2)    !< Hot spot [pixels].
+   real(c_float),    intent(out) :: size_(2)     !< Size [pixels].
+   real(c_float),    intent(out) :: uv_border(4) !< The border's (black) texture coordinates.
+   real(c_float),    intent(out) :: uv_fill(4)   !< The fill's (white) texture coordinates.
+   logical                       :: ok           !< The cursor exists.
+   integer(int32)                :: x, y, w, h   !< The cursors' rectangle [pixels].
+   real(c_float)                 :: pos(2)       !< The cursor's place in the texture [pixels].
+
+   offset = 0.0_c_float
+   size_ = 0.0_c_float
+   uv_border = 0.0_c_float
+   uv_fill = 0.0_c_float
+   ok = cursor >= 0_int32 .and. cursor < N_CURSORS .and. iand(at%flags, ATLAS_NO_MOUSE_CURSORS) == 0_int32
+   if (.not. ok) return
+   call atlas_rect(at, at%pack_cursors, x, y, w, h, ok)
+   if (.not. ok) return
+   pos = [CURSOR_DATA(1, cursor) + real(x, c_float), CURSOR_DATA(2, cursor) + real(y, c_float)]
+   size_ = CURSOR_DATA(3:4, cursor)
+   offset = CURSOR_DATA(5:6, cursor)
+   uv_border(1:2) = pos * at%uv_scale
+   uv_border(3:4) = (pos + size_) * at%uv_scale
+   pos(1) = pos(1) + real(CURSOR_W + 1_int32, c_float)
+   uv_fill(1:2) = pos * at%uv_scale
+   uv_fill(3:4) = (pos + size_) * at%uv_scale
+   endfunction atlas_mouse_cursor_tex_data
 
    subroutine atlas_texture(at, tex)
    !< The current texture as a renderer reads it (figure_render's `render_texture`): its pixels in place (the atlas a

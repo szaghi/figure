@@ -28,13 +28,19 @@ program figure_test_ui_settings
 !< and keys FIGURE does not read (an unnamed section, a key of `[figure]`, a key of a window section, another section)
 !< are kept and saved back, the text a fixed point of load and save; Dear ImGui's ini text, a text of another format
 !< version and a missing file are refused with the context unchanged.
+!<
+!< Last (G3, H7), `ClearIniSettings`: an entry of a window that does not exist (`Ghost`) loaded into both (Dear ImGui's
+!< ini text, B's `ui_settings_load`) is in both saves; both cleared (Dear ImGui's `ClearIniSettings`, B's
+!< `ui_settings_clear`), the next saves have no `Ghost`, the live windows' sections (made anew from the windows) equal
+!< Dear ImGui's, and B's entries are only the live saved windows'.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_int8_t, c_loc, c_null_char, &
                                         c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : compiler_options, compiler_version, int32, int64, output_unit
 use figure, only : app_object
 use figure_cimgui, only : im_vec2, igBegin, igBeginChild_Str, igCalcTextSize, igEnd, igEndChild, igGetFontSize,     &
                           igGetFrameCount, igGetIO_Nil, igGetTime, igGetWindowPos, igGetWindowSize, igIsWindowCollapsed, &
-                          igSaveIniSettingsToMemory, igSetNextWindowPos, igSetNextWindowSize
+                          igSaveIniSettingsToMemory, igSetNextWindowPos, igSetNextWindowSize,                    &
+                          igLoadIniSettingsFromMemory
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoDocking, ImGuiWindowFlags_NoSavedSettings, ImGuiChildFlags_Borders, &
                                 ImGuiChildFlags_ResizeY, ImGuiCond_FirstUseEver
 use figure_ui_context
@@ -55,6 +61,11 @@ interface
    real(c_float), value :: x    !< C `float`.
    real(c_float), value :: y    !< C `float`.
    endsubroutine ImGuiIO_AddMousePosEvent
+
+   subroutine igClearIniSettings() bind(C, name='igClearIniSettings')
+   !< ImGui::ClearIniSettings(), imgui_internal.h.
+   implicit none
+   endsubroutine igClearIniSettings
 
    subroutine ImGuiIO_AddMouseButtonEvent(self, button, down) bind(C, name='ImGuiIO_AddMouseButtonEvent')
    !< ImGuiIO::AddMouseButtonEvent, imgui.h.
@@ -110,8 +121,8 @@ character(len=:), allocatable :: child_name  !< Alpha's child window's name.
 real(c_float)              :: snap_pos(2, NW + 1) !< The session's windows (Alpha's child last) at F_CHECK.
 real(c_float)              :: snap_size(2, NW + 1) !< Their full sizes.
 logical                    :: snap_coll(NW + 1)  !< Collapsed.
-logical                    :: test_passed(8) !< Side by side, want flag, ini text, file and string, fresh contexts,
-                                             !< hook, store exactness, kept and refused texts.
+logical                    :: test_passed(9) !< Side by side, want flag, ini text, file and string, fresh contexts,
+                                             !< hook, store exactness, kept and refused texts, ClearIniSettings.
 character(len=16)          :: keep           !< FIGURE_TEST_KEEP.
 logical                    :: minus0         !< The processor writes -0.0 with its sign (ifx: -assume minus0).
 integer(int32)             :: nminus0        !< Negative zeros read back as positive ones (minus0 false).
@@ -157,6 +168,7 @@ do f = 1_int32, NF
 enddo
 call ui_end_frame(ctx)
 call check_hook_file()
+test_passed(9) = clear_checked()
 call app%destroy()
 test_passed(1) = nbad == 0_int32 .and. ncmp > 0_int64 .and. nmoved == 4_int32
 test_passed(2) = nwant_bad == 0_int32 .and. nwant_set > 0_int32
@@ -744,6 +756,67 @@ contains
    endfunction kept_and_refused
 
    ! helpers
+
+   function clear_checked() result(ok)
+   !< `ClearIniSettings` on both sides (G3, H7): a `Ghost` entry loaded, saved, cleared away; the live windows'
+   !< sections equal after the clear; B's entries the live saved windows' only.
+   logical                       :: ok    !< Passed.
+   character(len=*), parameter   :: NL = achar(10) !< Newline.
+   character(len=*), parameter   :: GHOST = '[Window][Ghost]' // NL // 'Pos=11,22' // NL // 'Size=120,80' // NL // &
+                                            'Collapsed=0' // NL // NL !< An entry of no window.
+   character(len=:), allocatable :: gtxt, btxt !< Dear ImGui's text, B's.
+   integer(int32)                :: i, nset0, nlive !< Counter, ini differences before, live saved windows.
+
+   ok = .true.
+   call igLoadIniSettingsFromMemory(GHOST, int(len(GHOST), c_size_t))
+   call ui_settings_load(ctx, GHOST)
+   gtxt = dear_ini()
+   call ui_settings_save(ctx, btxt)
+   if (index(gtxt, '[Window][Ghost]') == 0 .or. index(btxt, '[Window][Ghost]') == 0) then
+      ok = .false.
+      write(output_unit, '(A)') 'ClearIniSettings: the Ghost entry not loaded'
+   endif
+   call igClearIniSettings()
+   call ui_settings_clear(ctx)
+   gtxt = dear_ini()
+   call ui_settings_save(ctx, btxt)
+   if (index(gtxt, '[Window][Ghost]') > 0 .or. index(btxt, '[Window][Ghost]') > 0) then
+      ok = .false.
+      write(output_unit, '(A)') 'ClearIniSettings: the Ghost entry kept'
+   endif
+   nset0 = nset_bad
+   do i = 1_int32, NW - 1_int32
+      call cmp_section(settings_name(trim(NAMES(i))), gtxt, btxt)
+   enddo
+   call cmp_section(child_name, gtxt, btxt)
+   if (nset_bad /= nset0) ok = .false.
+   nlive = 0_int32
+   do i = 1_int32, ctx%n_windows
+      if (iand(ctx%windows(i)%flags, ImGuiWindowFlags_NoSavedSettings) == 0_int32) nlive = nlive + 1_int32
+   enddo
+   if (ctx%n_settings /= nlive) then
+      ok = .false.
+      write(output_unit, '(A,2(1X,I0))') 'ClearIniSettings: B''s entries, live saved windows', ctx%n_settings, nlive
+   endif
+   write(output_unit, '(A,I0,A,L1)') 'figure_test_ui_settings: ClearIniSettings, entries after it ', ctx%n_settings, &
+                                     ', passed ', ok
+   endfunction clear_checked
+
+   function dear_ini() result(gtxt)
+   !< Dear ImGui's ini text (`SaveIniSettingsToMemory`).
+   character(len=:), allocatable   :: gtxt !< Text.
+   type(c_ptr)                     :: p    !< Its characters.
+   character(kind=c_char), pointer :: cs(:) !< ... as an array.
+   integer(c_size_t), target       :: n    !< Its length.
+   integer(int32)                  :: i    !< Counter.
+
+   p = igSaveIniSettingsToMemory(c_loc(n))
+   call c_f_pointer(p, cs, [int(n, int32)])
+   allocate(character(len=int(n, int32)) :: gtxt)
+   do i = 1_int32, int(n, int32)
+      gtxt(i:i) = cs(i)
+   enddo
+   endfunction dear_ini
 
    subroutine cmp_section(name, gtxt, btxt)
    !< One window's settings section, Dear ImGui's against B's (Dear ImGui's session date line dropped).

@@ -74,6 +74,11 @@ module figure_ui_settings
 !< frame), and the frame saves the settings to it `io.IniSavingRate` seconds after a change (figure_ui_window's
 !< `ui_new_frame` through `ctx%settings_save_hook`) instead of setting `want_save_ini`; without a file the program is
 !< told by `want_save_ini` and saves with these procedures when it wants.
+!<
+!< `ui_settings_clear` is Dear ImGui's `ClearIniSettings` (FIGURE's `apply_layout` clears before it loads a layout):
+!< every handler's `ClearAllFn`, the windows' entries (`WindowSettingsHandler_ClearAll`), the tables'
+!< (`TableSettingsHandler_ClearAll`), the dock nodes' with the nodes themselves (`DockSettingsHandler_ClearAll`:
+!< `DockContextClearNodes(0, true)`), and the kept sections and keys (`ctx%settings_extra`, as `SettingsIniData`).
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use finer, only : file_ini
@@ -82,12 +87,13 @@ use figure_ui_window, only : ui_settings_gather, ui_settings_open, ui_settings_a
 use figure_ui_table_core, only : ui_table_settings_create, ui_table_settings_apply_all
 use figure_ui_dock_data, only : ui_dock_node_settings
 use figure_ui_dock, only : ui_dock_settings_count, ui_dock_settings_get, ui_dock_settings_clear, ui_dock_settings_add, &
-                           ui_dock_settings_apply
+                           ui_dock_settings_apply, ui_dock_builder_remove_node_docked_windows,                   &
+                           ui_dock_builder_remove_node_child_nodes
 
 implicit none
 private
 public :: ui_settings_save_file, ui_settings_load_file, ui_settings_save_string, ui_settings_load_string
-public :: ui_settings_set_file
+public :: ui_settings_set_file, ui_settings_clear
 public :: UI_SETTINGS_FORMAT, UI_SETTINGS_ERR_READ, UI_SETTINGS_ERR_FORMAT, UI_SETTINGS_ERR_WRITE
 
 integer(int32), parameter :: UI_SETTINGS_FORMAT = 1_int32     !< The format's version, `[figure] format`.
@@ -160,6 +166,27 @@ contains
    call fini%free()
    if (present(stat)) stat = st
    endsubroutine ui_settings_load_string
+
+   subroutine ui_settings_clear(ctx)
+   !< `ClearIniSettings`: the settings forgotten, the handlers' `ClearAllFn` in Dear ImGui's order: the windows' entries
+   !< (each window's reference to its entry dropped), the tables' (likewise), the dock nodes' settings and the nodes
+   !< (the docked windows undocked, the settings' references cleared); the kept sections and keys too.
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32)                  :: k   !< Window, table.
+
+   ctx%settings_extra = ''
+   do k = 1_int32, ctx%n_windows ! WindowSettingsHandler_ClearAll
+      ctx%windows(k)%settings = 0_int32
+   enddo
+   ctx%n_settings = 0_int32
+   do k = 1_int32, ctx%n_tables ! TableSettingsHandler_ClearAll
+      ctx%tables(k)%settings_offset = -1_int32
+   enddo
+   ctx%n_table_settings = 0_int32
+   call ui_dock_settings_clear(ctx) ! DockSettingsHandler_ClearAll
+   call ui_dock_builder_remove_node_docked_windows(ctx, 0_int32, .true.)
+   call ui_dock_builder_remove_node_child_nodes(ctx, 0_int32)
+   endsubroutine ui_settings_clear
 
    subroutine ui_settings_set_file(ctx, filename, stat)
    !< `io.IniFilename` (FIGURE's `fig_set_ini_file`): the settings file, read now if it exists, then saved by the

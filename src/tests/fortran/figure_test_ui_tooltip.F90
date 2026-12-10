@@ -12,14 +12,16 @@ module figure_test_ui_tooltip_state
 !< items shown when `IsItemHovered(DelayNormal)`, two `SetTooltip` in a frame (the second replacing the first:
 !< `##Tooltip_01`), a disabled button's tooltip (the tooltip re-enabling its items: `BeginDisabledOverrideReenable`);
 !< colour buttons (`ColorButton`'s `ColorTooltip`: with an alpha, `NoAlpha`, `InputHSV`); `TextLinkOpenURL` (its URL's
-!< tooltip, its right click's `Copy Link` menu picked); a button in the display's lower-right corner (its tooltip
+!< tooltip, its right click's `Copy Link` menu picked: the URL copied by both, Dear ImGui's clipboard against the one
+!< B's `ctx%set_clipboard_text` received, G3); a button in the display's lower-right corner (its tooltip
 !< placed above and to the left of the mouse). Each frame `IsItemHovered` is asked with the flags 0, `DelayShort`,
 !< `DelayNormal`, `Stationary`, `ForTooltip`, `DelayNormal | NoSharedDelay` and compared; the mouse rests, moves between
 !< items, and keeps moving (no tooltip while it does).
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_float, c_int, c_loc, c_null_char, c_null_ptr
+use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_int, c_loc, c_null_char, &
+                                        c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, output_unit
 use figure_cimgui, only : im_vec2, im_vec4, igBeginTooltip, igBeginItemTooltip, igEndTooltip, igIsItemHovered,       &
-                          igBeginDisabled, igEndDisabled, igColorButton, igTextLinkOpenURL
+                          igBeginDisabled, igEndDisabled, igColorButton, igTextLinkOpenURL, igGetClipboardText
 use figure_cimgui_enums, only : ImGuiHoveredFlags_DelayShort, ImGuiHoveredFlags_DelayNormal, ImGuiHoveredFlags_Stationary, &
                                 ImGuiHoveredFlags_ForTooltip, ImGuiHoveredFlags_NoSharedDelay, ImGuiColorEditFlags_NoAlpha, &
                                 ImGuiColorEditFlags_InputHSV
@@ -58,6 +60,8 @@ character(len=*), parameter :: URL = 'ftp://example.org/page' !< The link's URL.
 integer(int32)          :: ntip = 0_int32          !< Tooltips begun by the test (both agreeing), all frames.
 integer(int32)          :: nhover(NHF) = 0_int32   !< Frames each IsItemHovered flag was true (both agreeing).
 integer(int32)          :: ncopy = 0_int32         !< `Copy Link` picked.
+integer(int32)          :: ncopy_same = 0_int32    !< ... the clipboards equal to the URL after it (G3).
+character(len=:), allocatable :: clip_b            !< B's clipboard (`ctx%set_clipboard_text`).
 integer(int32)          :: nlog = 0_int32          !< Tooltip frames logged.
 integer(int32)          :: tip_first(16) = 0_int32 !< Per tooltip: the first frame shown.
 integer(int32)          :: tip_count(16) = 0_int32 !< Per tooltip: frames shown.
@@ -70,15 +74,19 @@ contains
    logical        :: ok !< Passed.
    integer(int32) :: k  !< Counter.
 
+   clip_b = ''
+   ctx%set_clipboard_text => set_clipboard_b
    call h_run('figure_test_ui_tooltip', NF, inject, script)
-   write(output_unit, '(A,I0,A,I0)') 'figure_test_ui_tooltip: tooltips begun by the script ', ntip, ', Copy Link ', ncopy
+   write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_tooltip: tooltips begun by the script ', ntip, &
+      ', Copy Link ', ncopy, ', the URL copied on both sides ', ncopy_same
    write(output_unit, '(A,6(1X,I0))') 'figure_test_ui_tooltip: frames hovered (0, DelayShort, DelayNormal, Stationary, ' // &
       'ForTooltip, DelayNormal|NoSharedDelay)', nhover
    do k = 1_int32, size(TIPS, kind=int32)
       write(output_unit, '(3A,I0,A,I0)') 'figure_test_ui_tooltip: tooltip ', trim(TIPS(k)), ' first frame ', tip_first(k), &
          ', frames ', tip_count(k)
    enddo
-   ok = h_summary_line(NF) .and. ntip > 40_int32 .and. ncopy == 1_int32 .and. all(tip_count(1:9) > 0_int32)
+   ok = h_summary_line(NF) .and. ntip > 40_int32 .and. ncopy == 1_int32 .and. all(tip_count(1:9) > 0_int32) .and. &
+        ncopy_same == 1_int32
    ok = ok .and. all(tip_first(1:9) == [13, 36, 69, 82, 102, 122, 135, 148, 186]) .and. &
         all(tip_count(1:9) == [13, 9, 13, 10, 10, 3, 3, 2, 11]) .and. all(nhover == [47, 31, 15, 27, 27, 13])
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
@@ -198,6 +206,9 @@ contains
       call h_pressed('Link', pg, pb)
       call h_status('Link')
       if (copy) ncopy = ncopy + 1_int32
+      if (copy) then
+         if (clip_b == URL .and. dear_clipboard() == URL) ncopy_same = ncopy_same + 1_int32
+      endif
       call record_copy_link()
    endif
    call h_both_end()
@@ -281,6 +292,32 @@ contains
       if (pg .and. pb) nhover(k) = nhover(k) + 1_int32
    enddo
    endsubroutine hovered_flags
+
+   subroutine set_clipboard_b(text)
+   !< B's `Platform_SetClipboardTextFn` here: the text kept.
+   character(len=*), intent(in) :: text !< Text.
+
+   clip_b = text
+   endsubroutine set_clipboard_b
+
+   function dear_clipboard() result(text)
+   !< Dear ImGui's clipboard (`GetClipboardText`: the headless mode's).
+   character(len=:), allocatable   :: text  !< Text.
+   type(c_ptr)                     :: p     !< C string.
+   character(kind=c_char), pointer :: cs(:) !< Its characters.
+   integer(int32)                  :: n     !< Length.
+
+   text = ''
+   p = igGetClipboardText()
+   if (.not. c_associated(p)) return
+   call c_f_pointer(p, cs, [4096])
+   n = 0_int32
+   do while (n < 4096_int32)
+      if (cs(n + 1_int32) == c_null_char) exit
+      n = n + 1_int32
+      text = text // cs(n)
+   enddo
+   endfunction dear_clipboard
 
    subroutine record_copy_link()
    !< The `Copy Link` item's rect recorded when its popup is open (B's window of the link's context popup).

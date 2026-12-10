@@ -37,6 +37,12 @@ module figure_ui_render
 !< `RenderDimmedBackgrounds` (P22: behind the top-most visible modal, its command first in the list of the bottom-most
 !< window of the modal's begin stack) and puts the tooltips after the other windows (their display layer); the keyboard's
 !< window list's dim is P23's.
+!<
+!< G3 (H7) adds the software mouse cursor, `ui_render_mouse_cursor` (`RenderMouseCursor`, from the atlas' cursor pixels
+!< on the foreground list), drawn by `ui_render` when `ctx%mouse_draw_cursor` is set (`io.MouseDrawCursor`), and the
+!< samplers' callbacks around a user image (`ui_fig_texture_sampling`, FIGURE's `fig_texture_sampling` on the current
+!< window's list; `ui_sampler_callback`, the callback's kind for any list): the platform io's
+!< `DrawCallback_SetSamplerFromTex` and `DrawCallback_ResetRenderState`, when registered (`ctx%draw_callbacks`).
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_int32_t, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_NavCursor,          &
@@ -49,9 +55,12 @@ use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_Border, ImGuiCol_BorderS
                                 ImGuiWindowFlags_Tooltip
 use figure_cimgui_enums, only : ImGuiCol_NavWindowingDimBg, ImGuiCol_NavWindowingHighlight, &
                                 ImGuiWindowFlags_NoBringToFrontOnFocus
-use figure_render, only : render_frame, render_texture
+use figure_cimgui_enums, only : ImGuiMouseCursor_None, ImGuiMouseCursor_Arrow, ImGuiMouseCursor_Wait, &
+                                ImGuiMouseCursor_Progress, ImGuiMouseCursor_COUNT
+use figure_render, only : render_frame, render_texture, RENDER_DRAW, RENDER_RESET, RENDER_SAMPLER_FROM_TEXTURE
 use figure_ui_atlas, only : atlas_baked, atlas_char_advance, atlas_find_glyph, atlas_bind_refs, atlas_texture_from_ref, &
-                            ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES, ATLAS_MAX_TEXTURES
+                            atlas_mouse_cursor_tex_data, ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES,             &
+                            ATLAS_MAX_TEXTURES
 use figure_ui_context
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_shared_set_circle_max_error, ui_dl_reset,          &
                                ui_dl_set_pixel_density, ui_dl_push_texture, ui_dl_push_clip_rect, ui_dl_pop_clip_rect, &
@@ -59,7 +68,8 @@ use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_
                                ui_dl_add_convex_poly_filled, ui_dl_add_polyline, ui_dl_path_line_to,                &
                                ui_dl_path_arc_to, ui_dl_path_arc_to_fast, ui_dl_path_fill_convex, ui_dl_path_stroke, &
                                ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add,           &
-                               ui_dl_channels_merge, ui_dl_add_draw_cmd, ui_cmd_buffer
+                               ui_dl_channels_merge, ui_dl_add_draw_cmd, ui_cmd_buffer, ui_dl_pop_texture,          &
+                               ui_dl_add_image, ui_dl_add_callback
 use figure_ui_font, only : text_add, text_size, TEXT_NO_PIXEL_SNAP
 
 implicit none
@@ -71,10 +81,15 @@ public :: ui_render_check_mark, ui_render_rect_filled_in_range_h, ui_render_colo
 public :: ui_render_nav_cursor, ui_calc_rounding_flags_for_rect_in_rect
 public :: ui_setup_draw_shared, ui_sync_atlas, ui_set_font, ui_background_draw_list, ui_foreground_draw_list
 public :: ui_render, ui_texture_of, ui_add_text
+public :: ui_render_mouse_cursor, ui_fig_texture_sampling, ui_sampler_callback
+public :: UI_CURSOR_WHITE, UI_CURSOR_BLACK, UI_CURSOR_SHADOW
 public :: UI_NAV_CURSOR_COMPACT, UI_NAV_CURSOR_ALWAYS_DRAW
 
 integer(int32), parameter :: UI_NAV_CURSOR_COMPACT = 2_int32     !< ImGuiNavRenderCursorFlags_Compact.
 integer(int32), parameter :: UI_NAV_CURSOR_ALWAYS_DRAW = 4_int32 !< ImGuiNavRenderCursorFlags_AlwaysDraw.
+integer(c_int32_t), parameter :: UI_CURSOR_WHITE = -1_c_int32_t          !< IM_COL32_WHITE, the cursor's fill.
+integer(c_int32_t), parameter :: UI_CURSOR_BLACK = -16777216_c_int32_t   !< IM_COL32_BLACK, its border.
+integer(c_int32_t), parameter :: UI_CURSOR_SHADOW = 805306368_c_int32_t  !< IM_COL32(0, 0, 0, 48), its shadow.
 real(c_float),  parameter :: IM_PI = 3.14159265358979323846_c_float !< IM_PI, as a float.
 real(c_float),  parameter :: FLT_EPSILON = epsilon(1.0_c_float)  !< FLT_EPSILON.
 real(c_float),  parameter :: DIR_COS_SIN(2, 0:3) = reshape([-1.0_c_float, 0.0_c_float, 1.0_c_float, 0.0_c_float, &
@@ -89,6 +104,14 @@ interface
    real(c_float), value :: x !< Cosine.
    real(c_float)        :: r !< Angle [radians].
    endfunction c_acosf
+
+   pure function c_fmodf(x, y) result(r) bind(C, name='fmodf')
+   !< C's `fmodf` (`ImFmod`).
+   import :: c_float
+   implicit none
+   real(c_float), value :: x, y !< Dividend, divisor.
+   real(c_float)        :: r    !< Remainder.
+   endfunction c_fmodf
 endinterface
 
 contains
@@ -243,6 +266,83 @@ contains
    ctx%fg_frame = ctx%frame_count
    endsubroutine ui_foreground_draw_list
 
+   subroutine ui_render_mouse_cursor(ctx, base_pos, base_scale, cursor, col_fill, col_border, col_shadow)
+   !< `RenderMouseCursor(base_pos, base_scale, cursor, col_fill, col_border, col_shadow)`: the software cursor's shape
+   !< (`ImGuiMouseCursor_`, out of range: the arrow) from the atlas' cursor pixels, its hot spot at `base_pos`, scaled
+   !< by `base_scale` times the viewport's DPI scale, on the foreground list: two shadows (one and two pixels right),
+   !< the border, the fill; the wait and progress cursors' arc after it, turning with the time (`g.Time`). Nothing when
+   !< the atlas has no cursors or the cursor's box is outside the viewport.
+   type(ui_context),   intent(inout) :: ctx         !< Context.
+   real(c_float),      intent(in)    :: base_pos(2) !< The hot spot [pixels].
+   real(c_float),      intent(in)    :: base_scale  !< Scale (the style's `MouseCursorScale`).
+   integer(int32),     intent(in)    :: cursor      !< Shape (`ImGuiMouseCursor_`).
+   integer(c_int32_t), intent(in)    :: col_fill    !< Fill colour.
+   integer(c_int32_t), intent(in)    :: col_border  !< Border colour.
+   integer(c_int32_t), intent(in)    :: col_shadow  !< Shadow colour.
+   real(c_float)                     :: offset(2), sz(2) !< The cursor's hot spot and size [pixels].
+   real(c_float)                     :: uv_b(4), uv_f(4) !< Its texture coordinates: `uv[0..1]`, `uv[2..3]`.
+   real(c_float)                     :: pos(2)      !< Its upper-left corner [pixels].
+   real(c_float)                     :: scale       !< Scale.
+   real(c_float)                     :: a_min, a_max !< The arc's angles [radians].
+   integer(int32)                    :: mc          !< Shape.
+
+   mc = cursor
+   if (mc <= ImGuiMouseCursor_None .or. mc >= ImGuiMouseCursor_COUNT) mc = ImGuiMouseCursor_Arrow
+   if (.not. atlas_mouse_cursor_tex_data(ctx%atlas, mc, offset, sz, uv_b, uv_f)) return
+   pos = base_pos - offset
+   scale = base_scale * ctx%current_dpi_scale
+   if (.not. (pos(2) < ctx%display_size(2) .and. pos(2) + (sz(2) + 2.0_c_float) * scale > 0.0_c_float .and. &
+              pos(1) < ctx%display_size(1) .and. pos(1) + (sz(1) + 2.0_c_float) * scale > 0.0_c_float)) return
+   call ui_foreground_draw_list(ctx)
+   associate(l => ctx%fg_list)
+   call ui_dl_push_texture(l, ctx%atlas_ref, 0_c_long_long)
+   call ui_dl_add_image(l, ctx%atlas_ref, 0_c_long_long, pos(1) + 1.0_c_float * scale, pos(2) + 0.0_c_float * scale, &
+                        pos(1) + (1.0_c_float + sz(1)) * scale, pos(2) + (0.0_c_float + sz(2)) * scale, &
+                        uv_f(1), uv_f(2), uv_f(3), uv_f(4), col_shadow)
+   call ui_dl_add_image(l, ctx%atlas_ref, 0_c_long_long, pos(1) + 2.0_c_float * scale, pos(2) + 0.0_c_float * scale, &
+                        pos(1) + (2.0_c_float + sz(1)) * scale, pos(2) + (0.0_c_float + sz(2)) * scale, &
+                        uv_f(1), uv_f(2), uv_f(3), uv_f(4), col_shadow)
+   call ui_dl_add_image(l, ctx%atlas_ref, 0_c_long_long, pos(1), pos(2), pos(1) + sz(1) * scale, &
+                        pos(2) + sz(2) * scale, uv_f(1), uv_f(2), uv_f(3), uv_f(4), col_border)
+   call ui_dl_add_image(l, ctx%atlas_ref, 0_c_long_long, pos(1), pos(2), pos(1) + sz(1) * scale, &
+                        pos(2) + sz(2) * scale, uv_b(1), uv_b(2), uv_b(3), uv_b(4), col_fill)
+   if (mc == ImGuiMouseCursor_Wait .or. mc == ImGuiMouseCursor_Progress) then
+      a_min = c_fmodf(real(ctx%io%time, c_float) * 5.0_c_float, 2.0_c_float * IM_PI)
+      a_max = a_min + IM_PI * 1.65_c_float
+      call ui_dl_path_arc_to(l, pos(1) + 14.0_c_float * scale, pos(2) + (-1.0_c_float) * scale, 6.0_c_float * scale, &
+                             a_min, a_max, 0_int32)
+      call ui_dl_path_stroke(l, col_fill, 3.0_c_float * scale, 0_c_int)
+   endif
+   call ui_dl_pop_texture(l)
+   endassociate
+   endsubroutine ui_render_mouse_cursor
+
+   pure function ui_sampler_callback(ctx, from_texture) result(kind)
+   !< The sampler callback FIGURE puts around a user image (`fig_texture_sampling`): the platform io's
+   !< `DrawCallback_SetSamplerFromTex` (`from_texture`: the texture's own filter) or `DrawCallback_ResetRenderState`,
+   !< as figure_render's command kind; `RENDER_DRAW` (none) when the renderer registered none (`ctx%draw_callbacks`).
+   type(ui_context), intent(in) :: ctx          !< Context.
+   logical,          intent(in) :: from_texture !< The texture's own filter (else the renderer's state reset).
+   integer(int32)               :: kind         !< `RENDER_SAMPLER_FROM_TEXTURE`, `RENDER_RESET` or `RENDER_DRAW`.
+
+   kind = merge(RENDER_SAMPLER_FROM_TEXTURE, RENDER_RESET, from_texture)
+   if (.not. ctx%draw_callbacks(kind)) kind = RENDER_DRAW
+   endfunction ui_sampler_callback
+
+   subroutine ui_fig_texture_sampling(ctx, from_texture)
+   !< FIGURE's `fig_texture_sampling(0, from_texture)` (native/figure_native.cpp): around a user image, the sampler
+   !< callback (`ui_sampler_callback`) added to the current window's list (`AddCallback`); nothing without a window or
+   !< a registered callback.
+   type(ui_context), intent(inout) :: ctx          !< Context.
+   logical,          intent(in)    :: from_texture !< The texture's own filter (else the renderer's state reset).
+   integer(int32)                  :: kind         !< The callback's kind.
+
+   if (ctx%current_window <= 0_int32) return
+   kind = ui_sampler_callback(ctx, from_texture)
+   if (kind == RENDER_DRAW) return
+   call ui_dl_add_callback(ctx%windows(ctx%windows(ctx%current_window)%dl_window)%draw_list, kind)
+   endsubroutine ui_fig_texture_sampling
+
    subroutine setup_viewport_list(l, sh, density, tex, display)
    !< `GetViewportBgFgDrawList`'s set-up: reset, pixel density, the atlas' texture, the viewport's clip rectangle.
    type(ui_draw_list),   intent(inout) :: l          !< List.
@@ -260,7 +360,8 @@ contains
    subroutine ui_render(ctx, frame, owners)
    !< `Render()` after `EndFrame`: the frame's draw data (an empty list left out): the background list if used this
    !< frame, the root windows active and visible in display order each followed by its children (`AddWindowToDrawData`,
-   !< recursively, those active and visible), the foreground list if used; `frame%texture_of` is `ui_texture_of`.
+   !< recursively, those active and visible), the software mouse cursor (`io.MouseDrawCursor`), the foreground list if
+   !< used; `frame%texture_of` is `ui_texture_of`.
    type(ui_context),   target, intent(inout)         :: ctx       !< Context (the frame reads its lists in place).
    type(render_frame),         intent(inout)         :: frame     !< Frame.
    integer(int32),             intent(out), optional :: owners(:) !< Each list's window (0: background, -1:
@@ -268,6 +369,7 @@ contains
    integer(int32)                                    :: i, w, n0  !< Counter, window, lists before.
    integer(int32)                                    :: layer     !< Display layer.
    integer(int32)                                    :: top(2)    !< Ctrl+Tab's target and list (P23; 0: none).
+   real(c_float)                                     :: mpos(2)   !< The mouse's position [pixels].
 
    call ui_draw_data_begin(frame, ctx%n_windows + 2_int32, [0.0_c_float, 0.0_c_float], ctx%display_size, ctx%fb_scale)
    frame%texture_of => ui_texture_of
@@ -300,6 +402,11 @@ contains
          call add_window(ctx, frame, w, owners)
       enddo
    enddo
+   if (ctx%mouse_draw_cursor .and. ctx%mouse_cursor /= ImGuiMouseCursor_None) then ! the software cursor
+      mpos = ctx%io%mouse_pos
+      call ui_render_mouse_cursor(ctx, mpos, ctx%style%mouse_cursor_scale, ctx%mouse_cursor, UI_CURSOR_WHITE, &
+                                  UI_CURSOR_BLACK, UI_CURSOR_SHADOW)
+   endif
    if (ctx%fg_frame == ctx%frame_count) then
       n0 = frame%nlists
       call ui_draw_data_add(frame, ctx%fg_list)
@@ -429,7 +536,7 @@ contains
    real(c_float)                      :: clip(4) !< The last command's fields.
    type(c_ptr)                        :: td
    integer(c_long_long)               :: ti
-   integer(int32)                     :: vo, io, ec
+   integer(int32)                     :: vo, io, ec, cb
    integer(int32)                     :: k   !< Counter.
 
    if (c%n < 2_int32) return
@@ -439,6 +546,7 @@ contains
    vo = c%vtx_offset(c%n)
    io = c%idx_offset(c%n)
    ec = c%count(c%n)
+   cb = c%callback(c%n)
    do k = c%n, 2_int32, -1_int32
       c%clip(:, k) = c%clip(:, k - 1_int32)
       c%tex_data(k) = c%tex_data(k - 1_int32)
@@ -446,6 +554,7 @@ contains
       c%vtx_offset(k) = c%vtx_offset(k - 1_int32)
       c%idx_offset(k) = c%idx_offset(k - 1_int32)
       c%count(k) = c%count(k - 1_int32)
+      c%callback(k) = c%callback(k - 1_int32)
    enddo
    c%clip(:, 1) = clip
    c%tex_data(1) = td
@@ -453,6 +562,7 @@ contains
    c%vtx_offset(1) = vo
    c%idx_offset(1) = io
    c%count(1) = ec
+   c%callback(1) = cb
    endsubroutine cmd_last_to_front
 
    pure function color_u32_mul(col, alpha_mul) result(r)

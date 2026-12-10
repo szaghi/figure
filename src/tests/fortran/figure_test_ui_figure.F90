@@ -27,6 +27,8 @@ module figure_test_ui_figure_state
 !< pixel's channel may differ by more than 2. FIGURE_TEST_UI_FIGURE_DUMP=dir writes the pictures of failing frames (and
 !< every tenth).
 !<
+!< The link to a URL is clicked once: the URL B's `TextLinkOpenURL` gives the context's `open_in_shell` (G3, H7) equals
+!< the one Dear ImGui gave the native layer's `Platform_OpenInShellFn` (`test_opened_url`), each opened once.
 !< The link to a URL is hovered for three frames at most: Dear ImGui's tooltip of it (`SetItemTooltip`, P22) needs the
 !< mouse to rest on it longer. The characters Dear ImGui's atlas puts at x = 0 (here `h`, `O`, `8`; see
 !< figure_test_ui_value's header) and `k` differ by 3 levels on their left edge over the list boxes' and the title bars'
@@ -37,6 +39,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real32, real64
 use figure, only : app_object
 use figure_icons, only : ICON_HOME, ICON_FOLDER, ICON_STAR
+use figure_testing, only : test_opened_url
 use figure_c_native, only : fig_set_frame_hook, fig_image_write, fig_splitter, fig_tool_button, fig_drag_range, &
                             fig_list_box, fig_canvas, fig_canvas_event
 use figure_cimgui, only : im_vec2, im_vec4, igBegin, igEnd, igButton, igCalcTextSize, igGetDrawListSharedData, igGetFont, &
@@ -248,6 +251,8 @@ integer(int64)             :: nglyphv = 0_int64 !< Vertices mapped through a gly
 integer(int64)             :: nbigv = 0_int64   !< ... through a glyph of a size other than the font's.
 integer(int64)             :: npix_bad = 0_int64 !< Pixels over the threshold, all frames.
 integer(int64)             :: npix_diff = 0_int64 !< Pixels differing at all, all frames.
+character(len=:), allocatable :: url_b           !< The URL B's link opened (`ctx%open_in_shell`, G3).
+integer(int32)             :: nopen_b = 0_int32  !< Opened by B.
 integer(int32)             :: max_pix = 0_int32 !< Largest channel difference.
 real(c_float)              :: max_tex = 0.0_c_float !< Largest texel difference.
 character(len=64)          :: rec_label(MAXREC) !< Items recorded: labels.
@@ -291,6 +296,7 @@ contains
    !< The test.
    integer(int32) :: f, s !< Frame, status.
    logical        :: ok   !< Passed.
+   character(len=:), allocatable :: url_d !< The URL Dear ImGui's link opened (the native layer's record).
 
    call app%init_headless(W, H)
    do f = 1_int32, 3_int32
@@ -299,6 +305,8 @@ contains
    io_ptr = igGetIO_Nil()
    call c_f_pointer(io_ptr, io_raw, [IO_SIZE])
    call setup()
+   url_b = ''
+   ctx%open_in_shell => open_in_shell_b
    s = int(fig_set_frame_hook(c_funloc(hook)), int32)
    do f = 1_int32, NF
       call inject(f)
@@ -321,7 +329,10 @@ contains
    if (.not. app%next_frame()) error stop 'figure_test_ui_figure: next_frame returned false headless'
    armed = .false.
    s = int(fig_set_frame_hook(c_null_funptr), int32)
+   url_d = test_opened_url()
    call app%destroy()
+   write(output_unit, '(5A,I0)') 'figure_test_ui_figure: URL opened, Dear ImGui "', url_d, '", B "', url_b, '", ', &
+      nopen_b
    write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_figure: frames compared ', nframes, &
       ', lists ', nlists, ', commands ', ncmds, ', vertices ', nvtx, ' (glyphs ', nglyphv, ', of other sizes ', nbigv, &
       '), indices ', nidx
@@ -343,11 +354,21 @@ contains
         any(sh_b /= [150.0_real64, 150.0_real64]) .and. any(ri_b /= [10_int32, 60_int32]) .and. &
         any(rl_b /= [-5_int64, 5000000000_int64]) .and. any(rf_b /= [0.25_real32, 0.75_real32]) .and. &
         any(rd_b /= [-1.5_real64, 2.5_real64]) .and. all(rx_b == [0_int32, 0_int32]) .and. cur_b(1) /= 2_int32 .and. &
-        cur_b(2) >= 0_int32
+        cur_b(2) >= 0_int32 .and. url_b == 'https://example.org/figure' .and. url_d == url_b .and. nopen_b == 1_int32
    write(output_unit, '(A,I0)') 'figure_test_ui_figure: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
    if (.not. ok) error stop 1
    endsubroutine run
+
+   function open_in_shell_b(url) result(opened)
+   !< B's `Platform_OpenInShellFn` here: the URL recorded (as the native layer's in headless mode, which opens nothing).
+   character(len=*), intent(in) :: url    !< URL.
+   logical                      :: opened !< Opened.
+
+   url_b = url
+   nopen_b = nopen_b + 1_int32
+   opened = .true.
+   endfunction open_in_shell_b
 
    ! setup
 

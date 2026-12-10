@@ -105,6 +105,7 @@ use figure_cimgui_core_enums, only : ImGuiButtonFlags_PressedOnClick, ImGuiButto
                                      ImGuiItemFlags_NoWindowHoverableCheck, ImGuiItemFlags_AllowOverlap,                 &
                                      ImGuiItemFlags_NoNavDisableMouseHover, ImGuiItemFlags_NoFocus, ImGuiItemFlags_Default_, &
                                      ImGuiItemFlags_NoMarkEdited, ImGuiButtonFlags_PressedOnDragDropHold
+use figure_render, only : RENDER_RESET, RENDER_SAMPLER_NEAREST
 use figure_ui_hash, only : ui_hash_bytes, ui_hash_str
 use figure_ui_idstack, only : id_stack, ids_get_int, ids_get_str, ids_pop, ids_push_int, ids_push_str, ids_reset, ids_top
 use figure_ui_io, only : io_key_index, io_mouse_pos_valid, io_state, IO_MOUSE_BUTTONS, io_key_routing, io_keys_new_frame
@@ -178,6 +179,7 @@ public :: ui_is_popup_open_id, ui_get_top_most_popup_modal, ui_close_popups_over
 public :: ui_close_current_popup, ui_window_rect_abs_to_rel, ui_push_popup_data
 ! text input (P20: figure_ui_widgets_text, figure_ui_keys)
 public :: ui_get_clipboard_fn, ui_set_clipboard_fn, ui_input_text_new_frame, ui_input_text_end_frame
+public :: ui_open_in_shell_fn
 ! tables (P21, figure_ui_table)
 public :: ui_current_table
 public :: ui_get_top_most_and_visible_popup_modal, ui_find_blocking_modal, ui_bring_window_to_display_behind
@@ -635,6 +637,8 @@ type :: ui_context
    real(c_float)   :: mouse_stationary_timer = 0.0_c_float !< MouseStationaryTimer [s].
    real(c_float)   :: mouse_last_valid_pos(2) = 0.0_c_float !< MouseLastValidPos.
    integer(int32)  :: mouse_cursor = ImGuiMouseCursor_Arrow !< Mouse cursor requested.
+   logical         :: mouse_draw_cursor = .false.          !< io.MouseDrawCursor: `Render` draws the software cursor
+                                                           !< (FIGURE: the recordings with an input script).
    ! navigation (the parts mouse use reaches)
    integer(int32)  :: nav_id = 0_int32                     !< Focused item (`g.NavId`).
    integer(int32)  :: nav_layer = UI_LAYER_MAIN            !< NavLayer.
@@ -720,6 +724,10 @@ type :: ui_context
    type(ui_draw_list) :: fg_list                           !< Main viewport's foreground list.
    integer(int32)  :: bg_frame = -1_int32                  !< Frame the background list was last set up.
    integer(int32)  :: fg_frame = -1_int32                  !< Frame the foreground list was last set up.
+   logical         :: draw_callbacks(RENDER_RESET:RENDER_SAMPLER_NEAREST) = .false. !< The platform io's
+                                                           !< `DrawCallback_ResetRenderState`, `_SetSamplerFromTex`,
+                                                           !< `_SetSamplerLinear`, `_SetSamplerNearest` registered (by
+                                                           !< the renderer; FIGURE's modes register them all).
    ! value widgets (P19, figure_ui_widgets_value)
    real(c_float)   :: drag_current_accum = 0.0_c_float     !< DragCurrentAccum: a drag's delta not yet applied.
    logical         :: drag_current_accum_dirty = .false.   !< DragCurrentAccumDirty.
@@ -798,6 +806,8 @@ type :: ui_context
                                                            !< `sdl3_set_ime_data`).
    procedure(ui_get_clipboard_fn), pointer, nopass :: get_clipboard_text => null() !< Platform_GetClipboardTextFn.
    procedure(ui_set_clipboard_fn), pointer, nopass :: set_clipboard_text => null() !< Platform_SetClipboardTextFn.
+   procedure(ui_open_in_shell_fn), pointer, nopass :: open_in_shell => null() !< Platform_OpenInShellFn (G3: a link's
+                                                           !< URL opened, figure_ui_widgets_figure's `TextLinkOpenURL`).
    ! colour widgets (P19, figure_ui_widgets_color)
    integer(int32)  :: config_color_edit_flags = 311427072_int32 !< io.ConfigColorEditFlags (`DefaultOptions_`).
    integer(int32)  :: color_edit_current_id = 0_int32      !< ColorEditCurrentID: the outermost colour widget's.
@@ -920,6 +930,14 @@ abstract interface
    implicit none
    character(len=*), intent(in) :: text !< Text (UTF-8).
    endsubroutine ui_set_clipboard_fn
+
+   function ui_open_in_shell_fn(url) result(opened)
+   !< The platform's opening of a path or URL (`Platform_OpenInShellFn`: FIGURE's opens it in the system's browser in
+   !< window mode, records it in every mode, sends it to the page in remote mode).
+   implicit none
+   character(len=*), intent(in) :: url    !< Path or URL (UTF-8).
+   logical                      :: opened !< Opened.
+   endfunction ui_open_in_shell_fn
 endinterface
 abstract interface
    subroutine ui_settings_hook_fn(ctx)

@@ -6,22 +6,27 @@ module figure_test_ui_drawlist_lib
 !< case as Dear ImGui resets a viewport's foreground list (`_ResetForNewFrame`, `_SetPixelDensity`, the font atlas
 !< pushed, the display's clip rectangle), its `Flags` then written; B's list (figure_ui_drawlist) is given the same
 !< calls. Each `both_*` draws the same call into both. `finish` compares them: the commands (count, clip rectangle to
-!< the bit, texture, vertex offset, index offset, count), `_VtxCurrentIdx`, the vertices (position and texture
-!< coordinates to the bit, colour) and the indices; a mismatch prints the case, its parameters and the largest
-!< difference. The `ImTextureRef` by value of `AddImageQuad`/`AddImageRounded` (no glue for them) is passed as its two
-!< members, which the x86-64 System V ABI passes in the same two integer registers as the 16-byte struct.
-use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_f_pointer, c_float, c_int, c_int8_t, c_int16_t, &
-                                        c_int32_t, c_int64_t, c_long_long, c_loc, c_null_ptr, c_ptr
+!< the bit, texture, vertex offset, index offset, count, callback), `_VtxCurrentIdx`, the vertices (position and
+!< texture coordinates to the bit, colour) and the indices; a mismatch prints the case, its parameters and the largest
+!< difference. Dear ImGui's callbacks (`AddCallback`) are five functions of this module, one per figure_render kind B
+!< writes (`ui_dl_add_callback`): the samplers' four and a program's own (G3, H7). The `ImTextureRef` by value of
+!< `AddImageQuad`/`AddImageRounded` (no glue for them) is passed as its two members, which the x86-64 System V ABI
+!< passes in the same two integer registers as the 16-byte struct.
+use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_f_pointer, c_float, c_funloc, c_funptr, c_int, &
+                                        c_int8_t, c_int16_t, c_int32_t, c_int64_t, c_intptr_t, c_long_long, c_loc, &
+                                        c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit
+use figure_c_native, only : fig_texture_create, fig_texture_update
 use figure_cimgui, only : im_vec2, im_texture_ref
 use figure_cimgui_core, only : ImDrawList_AddCircle, ImDrawList_AddCircleFilled, ImDrawList_AddConcavePolyFilled, &
                                ImDrawList_AddConvexPolyFilled, ImDrawList_AddImage, ImDrawList_AddLine,            &
                                ImDrawList_AddPolyline, ImDrawList_AddRect, ImDrawList_AddRectFilled,               &
                                ImDrawList_AddRectFilledMultiColor, ImDrawList_AddTriangleFilled,                   &
                                ImDrawList_PopClipRect, ImDrawList_PopTexture, ImDrawList_PushClipRect,             &
-                               ImDrawList_PushTexture
+                               ImDrawList_PushTexture, ImDrawList_AddCallback, figure_ImDrawList_sampler
 use figure_drawlist, only : draw_vert
-use figure_render, only : render_frame
+use figure_render, only : render_frame, RENDER_DRAW, RENDER_RESET, RENDER_SAMPLER_FROM_TEXTURE, RENDER_SAMPLER_LINEAR, &
+                          RENDER_SAMPLER_NEAREST, RENDER_CALLBACK
 use figure_render_cpu, only : cpu_renderer
 use figure_render_imgui, only : render_frame_from_imgui
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_dl_reset, ui_dl_set_pixel_density,   &
@@ -39,7 +44,7 @@ use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_
                                ui_dl_add_circle, ui_dl_add_circle_filled, ui_dl_add_ngon, ui_dl_add_ngon_filled,   &
                                ui_dl_add_ellipse, ui_dl_add_ellipse_filled, ui_dl_add_bezier_cubic,                &
                                ui_dl_add_bezier_quadratic, ui_dl_add_image, ui_dl_add_image_quad,                  &
-                               ui_dl_add_image_rounded, ui_draw_data, UI_TEX_LINES, UI_TEX_CORNERS
+                               ui_dl_add_image_rounded, ui_draw_data, ui_dl_add_callback, UI_TEX_LINES, UI_TEX_CORNERS
 use figure_cimgui_enums, only : ImDrawFlags_AAFill, ImDrawFlags_AALineEnds, ImDrawFlags_AALines, ImDrawFlags_CapSquare, &
                                 ImDrawFlags_Closed, ImDrawFlags_JoinMiter, ImDrawFlags_RoundNone, ImDrawFlags_StrokeCenter, &
                                 ImDrawFlags_StrokeCenterBiased, ImDrawFlags_StrokeInside, ImDrawFlags_StrokeLegacy,     &
@@ -87,7 +92,7 @@ type, bind(C) :: im_cmd
    integer(c_int)     :: vtx_offset !< VtxOffset.
    integer(c_int)     :: idx_offset !< IdxOffset.
    integer(c_int)     :: elem_count !< ElemCount.
-   type(c_ptr)        :: callback   !< UserCallback.
+   type(c_funptr)     :: callback   !< UserCallback.
    type(c_ptr)        :: cb_data    !< UserCallbackData.
    integer(c_int)     :: cb_size    !< UserCallbackDataSize.
    integer(c_int)     :: cb_offset  !< UserCallbackDataOffset.
@@ -500,6 +505,8 @@ type(cpu_renderer), save             :: cpu                !< The CPU renderer.
 logical                              :: picture_wanted = .false. !< The hook compares this frame.
 logical                              :: picture_checked = .false. !< ... it did.
 logical                              :: picture_ok = .false.     !< ... the pictures and draw data are equal.
+integer(int32)                       :: ncallback_frame = 0_int32 !< ... the callback commands of its draw data.
+integer(c_long_long), save           :: user_tex = 0_c_long_long !< A user texture (4 x 3, nearest), headless mode's.
 
 contains
    subroutine setup()
@@ -631,6 +638,7 @@ contains
             if (any(transfer(c(k)%clip, [0_int32]) /= transfer(cb%clip(:, k), [0_int32])) .or. &
                 c(k)%tex_id /= cb%tex_id(k) .or. c(k)%vtx_offset /= cb%vtx_offset(k) .or. &
                 c(k)%idx_offset /= cb%idx_offset(k) .or. c(k)%elem_count /= cb%count(k) .or. &
+                callback_kind(c(k)%callback) /= cb%callback(k) .or. &
                 (c_associated(c(k)%tex_data) .neqv. c_associated(cb%tex_data(k)))) then
                bad_cmd = k
                exit
@@ -674,9 +682,10 @@ contains
       write(output_unit, '(A,5(1X,I0),A,5(1X,I0))') '  cmds vtx idx vtxcur nch, ImGui:', nc, nv, ni, &
          int(hd%vtx_current, int32), 1, ' B:', cb%n, l%dl%nvtx, l%dl%nidx, ui_dl_vtx_current(l), l%nch
       if (bad_cmd > 0_int32) then
-         write(output_unit, '(A,I0,A,3(1X,I0),4(1X,ES12.5),A,3(1X,I0),4(1X,ES12.5))') '  command ', bad_cmd, &
-            ' ImGui:', c(bad_cmd)%vtx_offset, c(bad_cmd)%idx_offset, c(bad_cmd)%elem_count, c(bad_cmd)%clip, ' B:', &
-            cb%vtx_offset(bad_cmd), cb%idx_offset(bad_cmd), cb%count(bad_cmd), cb%clip(:, bad_cmd)
+         write(output_unit, '(A,I0,A,4(1X,I0),4(1X,ES12.5),A,4(1X,I0),4(1X,ES12.5))') '  command ', bad_cmd, &
+            ' ImGui:', c(bad_cmd)%vtx_offset, c(bad_cmd)%idx_offset, c(bad_cmd)%elem_count, &
+            callback_kind(c(bad_cmd)%callback), c(bad_cmd)%clip, ' B:', cb%vtx_offset(bad_cmd), &
+            cb%idx_offset(bad_cmd), cb%count(bad_cmd), cb%callback(bad_cmd), cb%clip(:, bad_cmd)
       endif
       if (bad_idx > 0_int32) write(output_unit, '(A,I0,A,I0,A,I0)') '  index ', bad_idx, ' ImGui ', &
          iand(int(ix(bad_idx), int32), 65535_int32), ' B ', l%dl%idx(bad_idx)
@@ -714,6 +723,7 @@ contains
    call cases_paths()
    call cases_images()
    call cases_state()
+   call cases_callbacks()
    call cases_big()
    endsubroutine run_cases
 
@@ -1437,6 +1447,163 @@ contains
    call ui_dl_add_line(bls(1), o, o + 50.0_c_float, o + 90.0_c_float, o + 70.0_c_float, COL1, 1.0_c_float, 0_c_int)
    endsubroutine draw_both
 
+   subroutine cases_callbacks()
+   !< `AddCallback` (G3, H7: the samplers' callbacks FIGURE puts around a user image): on an empty and on a used
+   !< command, twice in a row, last, before a clip rectangle and a texture change (the empty command after it not merged
+   !< back into the callback), inside channels (a channel's first and last command a callback: never merged, never
+   !< popped, a draw command after the merge), at each pixel density and flag set.
+   integer(int32) :: id, ifs, k !< Counters.
+
+   do id = 1, 3
+      do ifs = 1, 5
+         do k = 1, 5
+            call begin(D(id), fs(ifs), 'AddCallback')
+            write(label, '(A,A,I0)') trim(label), ' kind ', k
+            call both_callback(k)
+            call draw_both(1)
+            call both_callback(mod(k, 5_int32) + 1_int32)
+            call both_callback(k)
+            call draw_both(2)
+            call both_callback(k)
+            call finish()
+         enddo
+         call begin(D(id), fs(ifs), 'AddCallback around the clip and texture stacks')
+         call draw_both(1)
+         call both_callback(2)
+         call ImDrawList_PushClipRect(imref, v2(10.0_c_float, 10.0_c_float), v2(100.0_c_float, 100.0_c_float), &
+                                      logical(.true., c_bool))
+         call ui_dl_push_clip_rect(bls(1), 10.0_c_float, 10.0_c_float, 100.0_c_float, 100.0_c_float, .true.)
+         call both_callback(1)
+         call draw_both(2)
+         call ImDrawList_PopClipRect(imref)
+         call ui_dl_pop_clip_rect(bls(1))
+         call both_callback(3)
+         call ImDrawList_PushTexture(imref, im_texture_ref(c_null_ptr, 77_c_long_long))
+         call ui_dl_push_texture(bls(1), c_null_ptr, 77_c_long_long)
+         call both_callback(4)
+         call draw_both(3)
+         call ImDrawList_PopTexture(imref)
+         call ui_dl_pop_texture(bls(1))
+         call both_callback(1)
+         call ImDrawList_PushClipRect(imref, v2(0.0_c_float, 0.0_c_float), v2(50.0_c_float, 50.0_c_float), &
+                                      logical(.false., c_bool))
+         call ui_dl_push_clip_rect(bls(1), 0.0_c_float, 0.0_c_float, 50.0_c_float, 50.0_c_float, .false.)
+         call ImDrawList_PopClipRect(imref)
+         call ui_dl_pop_clip_rect(bls(1))
+         call draw_both(4)
+         call finish()
+         do k = 1, 4
+            call begin(D(id), fs(ifs), 'AddCallback in channels')
+            write(label, '(A,A,I0)') trim(label), ' layout ', k
+            call draw_both(1)
+            call ImDrawList_ChannelsSplit(imref, 3_c_int)
+            call ui_dl_channels_split(bls(1), 3_int32)
+            call set_channel(1)
+            if (k == 1 .or. k == 3) call both_callback(2)
+            call draw_both(2)
+            if (k >= 2) call both_callback(1)
+            call set_channel(2)
+            if (k /= 2) call both_callback(5)
+            if (k <= 2) call draw_both(3)
+            if (k == 4) call both_callback(3)
+            call set_channel(0)
+            if (k == 3) call both_callback(4)
+            call draw_both(4)
+            call ImDrawList_ChannelsMerge(imref)
+            call ui_dl_channels_merge(bls(1))
+            if (k == 4) call draw_both(5)
+            call finish()
+         enddo
+      enddo
+   enddo
+   endsubroutine cases_callbacks
+
+   subroutine both_callback(k)
+   !< A callback on both lists: Dear ImGui's k-th function of this module, B's k-th kind.
+   integer(int32), intent(in) :: k !< 1 to 5: reset, from the texture, linear, nearest, a program's own.
+
+   select case (k)
+   case (1)
+      call ImDrawList_AddCallback(imref, c_funloc(dlt_cb_reset), c_null_ptr, 0_c_size_t)
+      call ui_dl_add_callback(bls(1), RENDER_RESET)
+   case (2)
+      call ImDrawList_AddCallback(imref, c_funloc(dlt_cb_from_texture), c_null_ptr, 0_c_size_t)
+      call ui_dl_add_callback(bls(1), RENDER_SAMPLER_FROM_TEXTURE)
+   case (3)
+      call ImDrawList_AddCallback(imref, c_funloc(dlt_cb_linear), c_null_ptr, 0_c_size_t)
+      call ui_dl_add_callback(bls(1), RENDER_SAMPLER_LINEAR)
+   case (4)
+      call ImDrawList_AddCallback(imref, c_funloc(dlt_cb_nearest), c_null_ptr, 0_c_size_t)
+      call ui_dl_add_callback(bls(1), RENDER_SAMPLER_NEAREST)
+   case default
+      call ImDrawList_AddCallback(imref, c_funloc(dlt_cb_own), c_null_ptr, 0_c_size_t)
+      call ui_dl_add_callback(bls(1), RENDER_CALLBACK)
+   endselect
+   endsubroutine both_callback
+
+   function callback_kind(f) result(k)
+   !< A Dear ImGui command's callback as B's kind (RENDER_DRAW: none; -1: unknown).
+   type(c_funptr), intent(in) :: f !< `UserCallback`.
+   integer(int32)             :: k !< Kind.
+   integer(c_intptr_t)        :: a !< Its address.
+
+   a = transfer(f, a)
+   k = -1_int32
+   if (a == 0_c_intptr_t) then
+      k = RENDER_DRAW
+   elseif (a == transfer(c_funloc(dlt_cb_reset), a)) then
+      k = RENDER_RESET
+   elseif (a == transfer(c_funloc(dlt_cb_from_texture), a)) then
+      k = RENDER_SAMPLER_FROM_TEXTURE
+   elseif (a == transfer(c_funloc(dlt_cb_linear), a)) then
+      k = RENDER_SAMPLER_LINEAR
+   elseif (a == transfer(c_funloc(dlt_cb_nearest), a)) then
+      k = RENDER_SAMPLER_NEAREST
+   elseif (a == transfer(c_funloc(dlt_cb_own), a)) then
+      k = RENDER_CALLBACK
+   endif
+   endfunction callback_kind
+
+   subroutine dlt_cb_reset(dl, cmd) bind(C)
+   !< A callback standing for the platform io's `DrawCallback_ResetRenderState` (never called).
+   type(c_ptr), value :: dl  !< List.
+   type(c_ptr), value :: cmd !< Command.
+
+   if (c_associated(dl, cmd)) write(output_unit, '(A)') 'dlt_cb_reset'
+   endsubroutine dlt_cb_reset
+
+   subroutine dlt_cb_from_texture(dl, cmd) bind(C)
+   !< A callback standing for `DrawCallback_SetSamplerFromTex` (never called).
+   type(c_ptr), value :: dl  !< List.
+   type(c_ptr), value :: cmd !< Command.
+
+   if (c_associated(dl, cmd)) write(output_unit, '(A)') 'dlt_cb_from_texture'
+   endsubroutine dlt_cb_from_texture
+
+   subroutine dlt_cb_linear(dl, cmd) bind(C)
+   !< A callback standing for `DrawCallback_SetSamplerLinear` (never called).
+   type(c_ptr), value :: dl  !< List.
+   type(c_ptr), value :: cmd !< Command.
+
+   if (c_associated(dl, cmd)) write(output_unit, '(A)') 'dlt_cb_linear'
+   endsubroutine dlt_cb_linear
+
+   subroutine dlt_cb_nearest(dl, cmd) bind(C)
+   !< A callback standing for `DrawCallback_SetSamplerNearest` (never called).
+   type(c_ptr), value :: dl  !< List.
+   type(c_ptr), value :: cmd !< Command.
+
+   if (c_associated(dl, cmd)) write(output_unit, '(A)') 'dlt_cb_nearest'
+   endsubroutine dlt_cb_nearest
+
+   subroutine dlt_cb_own(dl, cmd) bind(C)
+   !< A program's own callback (never called).
+   type(c_ptr), value :: dl  !< List.
+   type(c_ptr), value :: cmd !< Command.
+
+   if (c_associated(dl, cmd)) write(output_unit, '(A)') 'dlt_cb_own'
+   endsubroutine dlt_cb_own
+
    subroutine cases_big()
    !< More than 65535 vertices: the vertex offsets (`ImDrawFlags_UseVtxOffset`), with and without channels; the 16-bit
    !< wrap reached by discs (figure_drawlist's fill), by polylines and by pixel-aligned rounded rectangles (reserved
@@ -1574,10 +1741,38 @@ contains
    call ui_dl_add_image_rounded(bls(1), atlas%TexData, atlas%TexID, 320.0_c_float, 220.0_c_float, 470.0_c_float, &
                                 260.0_c_float, 0.0_c_float, 0.0_c_float, 1.0_c_float, 1.0_c_float, int(z'FFFFFFFF', c_int32_t), &
                                 10.0_c_float, 0_c_int)
+   call user_texture()
+   call figure_ImDrawList_sampler(imref, 1_c_int) ! the platform io's (headless mode registers them)
+   call ui_dl_add_callback(bls(1), RENDER_SAMPLER_FROM_TEXTURE)
+   call ImDrawList_AddImage(imref, im_texture_ref(c_null_ptr, user_tex), v2(10.0_c_float, 300.0_c_float), &
+                            v2(90.0_c_float, 360.0_c_float), v2(0.0_c_float, 0.0_c_float), &
+                            v2(1.0_c_float, 1.0_c_float), int(z'FFFFFFFF', c_int))
+   call ui_dl_add_image(bls(1), c_null_ptr, user_tex, 10.0_c_float, 300.0_c_float, 90.0_c_float, 360.0_c_float, &
+                        0.0_c_float, 0.0_c_float, 1.0_c_float, 1.0_c_float, int(z'FFFFFFFF', c_int32_t))
+   call figure_ImDrawList_sampler(imref, 0_c_int)
+   call ui_dl_add_callback(bls(1), RENDER_RESET)
    call ui_draw_data(fb, bls, 1_int32, [0.0_c_float, 0.0_c_float], [real(W, c_float), real(H, c_float)], &
                      [1.0_c_float, 1.0_c_float])
    picture_wanted = .true.
    endsubroutine compose
+
+   subroutine user_texture()
+   !< A 4 x 3 user texture of nearest filtering (headless mode's copy, which figure_render_cpu reads), drawn scaled up
+   !< between the samplers' callbacks: its texels sharp only when the renderer follows them.
+   integer(int8), target :: rgba(4 * 4 * 3) !< Pixels.
+   integer(int32)        :: k, s            !< Texel, status.
+
+   do k = 0_int32, 11_int32
+      rgba(4 * k + 1) = int(merge(230_int32, 20_int32, mod(k, 2_int32) == 0_int32) - 256_int32 * &
+                            merge(1_int32, 0_int32, mod(k, 2_int32) == 0_int32), int8)
+      rgba(4 * k + 2) = int(20_int32 * k, int8)
+      rgba(4 * k + 3) = int(merge(40_int32, 120_int32, mod(k, 3_int32) == 0_int32), int8)
+      rgba(4 * k + 4) = -1_int8
+   enddo
+   s = int(fig_texture_create(4_c_int, 3_c_int, 0_c_int, user_tex), int32)
+   if (s == 0_int32) s = int(fig_texture_update(user_tex, 4_c_int, 3_c_int, c_loc(rgba)), int32)
+   if (s /= 0_int32) write(output_unit, '(A,I0)') 'the user texture failed: ', s
+   endsubroutine user_texture
 
    subroutine both_rect_filled(x0, y0, x1, y1, col, r, fl)
    !< `AddRectFilled` on both lists.
@@ -1629,10 +1824,12 @@ contains
             endif
             do c = 1_int32, a%ncmd
                if (any(a%clip(:, c) /= b%clip(:, c)) .or. a%vtx_offset(c) /= b%vtx_offset(c) .or. &
-                   a%idx_offset(c) /= b%idx_offset(c) .or. a%count(c) /= b%count(c) .or. a%tex_id(c) /= b%tex_id(c)) then
+                   a%idx_offset(c) /= b%idx_offset(c) .or. a%count(c) /= b%count(c) .or. &
+                   a%tex_id(c) /= b%tex_id(c) .or. a%kind(c) /= b%kind(c)) then
                   same = .false.
-                  write(output_unit, '(A,I0)') 'draw data command differs: ', c
+                  write(output_unit, '(A,I0,2(1X,I0))') 'draw data command differs (kinds): ', c, a%kind(c), b%kind(c)
                endif
+               if (a%kind(c) /= RENDER_DRAW) ncallback_frame = ncallback_frame + 1_int32
             enddo
             ndiff = 0_int32
             do k = 1_int32, size(a%idx)
@@ -1661,9 +1858,9 @@ contains
       if (any(abs(int(rgb_i(3 * k - 2:3 * k), int32) - int(rgb_b(3 * k - 2:3 * k), int32)) > 2_int32)) nbad = nbad + 1_int32
       if (any(rgb_i(3 * k - 2:3 * k) /= rgb_i(1:3))) nvar = nvar + 1_int32
    enddo
-   write(output_unit, '(A,I0,A,I0,A,L1)') 'composed frame: pixels over threshold 2: ', nbad, ', pixels drawn: ', nvar, &
-                                          ', draw data equal: ', same
-   picture_ok = same .and. nbad == 0_int32 .and. nvar > 1000_int32
+   write(output_unit, '(A,I0,A,I0,A,L1,A,I0)') 'composed frame: pixels over threshold 2: ', nbad, &
+      ', pixels drawn: ', nvar, ', draw data equal: ', same, ', sampler callbacks: ', ncallback_frame
+   picture_ok = same .and. nbad == 0_int32 .and. nvar > 1000_int32 .and. ncallback_frame == 2_int32
    endsubroutine frame_hook
 endmodule figure_test_ui_drawlist_lib
 

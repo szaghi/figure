@@ -27,11 +27,12 @@ module figure_ui_widgets_figure
 !<   kept, and whether one more frame is wanted to draw the group in place), `ui_fig_align_next` (the next item of a
 !<   known width moved the same way).
 !<
-!< Not modelled: `TextLinkOpenURL`'s tooltip of the URL (`SetItemTooltip`, P22), its right click's popup (`Copy Link`,
-!< a `MenuItem`: P22) and the URL's opening (`Platform_OpenInShellFn`, the SDL3 backend's: the caller opens it on the
-!< result); the keyboard paths (P23); `fig_canvas`'s texture drawn over the area (the image with the renderer's sampler
-!< callbacks around it); the items' names for paths (`figure_items::name_last`). All act on the context's current
-!< window and return at once when it skips its items.
+!< `TextLinkOpenURL` opens its URL through the context's `open_in_shell` (`Platform_OpenInShellFn`, G3) and copies it
+!< through `set_clipboard_text` (`SetClipboardText`), nothing without them, as Dear ImGui's.
+!<
+!< Not modelled: the keyboard paths (P23); `fig_canvas`'s texture drawn over the area (the image with the renderer's
+!< sampler callbacks around it: figure_ui_render's `ui_fig_texture_sampling`); the items' names for paths
+!< (`figure_items::name_last`). All act on the context's current window and return at once when it skips its items.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_TextLink, ImGuiCol_Separator, ImGuiCol_SeparatorHovered,      &
@@ -172,18 +173,27 @@ contains
    endfunction ui_text_link
 
    function ui_text_link_open_url(ctx, label, url, copy_link) result(pressed)
-   !< `TextLinkOpenURL(label, url)` (`url` absent: the label): the link, true when clicked (the caller then opens the
-   !< URL: Dear ImGui's `Platform_OpenInShellFn`); its tooltip `Open '<url>'` (`SetItemTooltip`, P22); its right click's
-   !< context popup with the item `Copy Link` (`BeginPopupContextItem`, `MenuItem`, P22), `copy_link` true when picked
-   !< (the caller then copies the URL: Dear ImGui's `SetClipboardText`).
+   !< `TextLinkOpenURL(label, url)` (`url` absent: the label): the link, true when clicked, the URL then opened by the
+   !< platform (`ctx%open_in_shell`, Dear ImGui's `Platform_OpenInShellFn`, if set); its tooltip `Open '<url>'`
+   !< (`SetItemTooltip`, P22); its right click's context popup with the item `Copy Link` (`BeginPopupContextItem`,
+   !< `MenuItem`, P22), `copy_link` true when picked, the URL then copied (`SetClipboardText`: `ctx%set_clipboard_text`,
+   !< if set).
    type(ui_context), intent(inout)         :: ctx       !< Context.
    character(len=*), intent(in)            :: label     !< Label.
    character(len=*), intent(in),  optional :: url       !< URL.
    logical,          intent(out), optional :: copy_link !< `Copy Link` picked.
    logical                                 :: pressed   !< Clicked.
    logical                                 :: picked    !< `Copy Link` picked.
+   logical                                 :: opened    !< The platform's result (unused, as Dear ImGui's).
 
    pressed = ui_text_link(ctx, label)
+   if (pressed .and. associated(ctx%open_in_shell)) then
+      if (present(url)) then
+         opened = ctx%open_in_shell(url)
+      else
+         opened = ctx%open_in_shell(label)
+      endif
+   endif
    if (present(url)) then
       call ui_set_item_tooltip(ctx, "Open '" // url // "'")
    else
@@ -192,6 +202,13 @@ contains
    picked = .false.
    if (ui_begin_popup_context_item(ctx)) then
       picked = ui_menu_item(ctx, 'Copy Link###CopyLink')
+      if (picked .and. associated(ctx%set_clipboard_text)) then
+         if (present(url)) then
+            call ctx%set_clipboard_text(url)
+         else
+            call ctx%set_clipboard_text(label)
+         endif
+      endif
       call ui_end_popup(ctx)
    endif
    if (present(copy_link)) copy_link = picked
