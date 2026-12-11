@@ -24,13 +24,14 @@ module figure_plot_colormaps
 !< `cm_generation` counts the edits (a field coloured with a map is coloured again).
 !<
 !< The style's map (`ImPlotStyle::Colormap`, the automatic colours of the plot items): `cm_style_refresh` reads the
-!< line colours of FIGURE's style in effect (`fig_style_lines`, FIGURE's own state, not ImPlot's) when they changed,
+!< line colours of FIGURE's style in effect (figure_style_engine's `style_lines`, FIGURE's own state, not ImPlot's) when they changed,
 !< registers them as a qualitative map (named by its colours, so a style used again reuses it) and makes it current;
 !< none: ImPlot's Deep. `cm_push` and `cm_pop` (`PushColormap`, `PopColormap`) stack the current map. Sums of
 !< products in statements of their own (nvfortran -O2 fuses `a*b + c`, ImPlot's build does not).
 use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
-use figure_c_native, only : fig_style_lines, FIG_OK, FIG_ERR_ARGUMENT, FIG_ERR_FAILED
+use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, FIG_ERR_FAILED
+use figure_style_engine, only : style_lines
 use figure_plot_colormap_files, only : cmf_csv, cmf_paraview
 use figure_plot_colormaps_bundled, only : BUNDLED_COUNT, BUNDLED_NAMES, BUNDLED_SAMPLES, bundled_map
 
@@ -1149,7 +1150,7 @@ contains
    ! the style's map
 
    subroutine cm_style_refresh()
-   !< The style's line colours (`fig_style_lines`) made the current map when they changed: a qualitative map named
+   !< The style's line colours (`style_lines`) made the current map when they changed: a qualitative map named
    !< by them (registered once), or ImPlot's Deep when the style has none (`commit_style`).
    integer(c_int) :: cols(MAX_LINES)  !< Packed colours.
    integer(c_int) :: n, gen, status   !< Their number, generation, status.
@@ -1157,7 +1158,7 @@ contains
    character(len=9 * MAX_LINES + 13) :: name !< Its name.
 
    call init()
-   status = fig_style_lines(cols, int(MAX_LINES, c_int), n, gen)
+   status = style_lines(cols, int(MAX_LINES, c_int), n, gen)
    if (status /= 0_c_int) return
    if (style_read .and. gen == style_gen) return
    style_read = .true.

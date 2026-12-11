@@ -18,8 +18,8 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointe
                                         c_float, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, c_long_long, &
                                         c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_request_frames, &
-                            fig_set_style_parts
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_request_frames
+use figure_style_engine, only : style_set_parts
 use figure_core_app, only : core_app_begin_menu, core_app_begin_popup_modal, core_app_button, &
                             core_app_close_current_popup, core_app_cursor_pos_x, core_app_end_menu, &
                             core_app_end_popup, core_app_font_size, core_app_frame_padding_x, core_app_has_context, &
@@ -610,9 +610,7 @@ contains
          enddo
          if (style_any(style)) then ! a style FIGURE no longer knows is skipped
             s = style
-            if (fig_set_style_parts(s%name, len(s%name, c_int), s%look, len(s%look, c_int), s%palette, &
-                                    len(s%palette, c_int), s%auto_dark, len(s%auto_dark, c_int), s%auto_light, &
-                                    len(s%auto_light, c_int), s%lines, len(s%lines, c_int)) /= FIG_OK) then
+            if (style_set_parts(s%name, s%look, s%palette, s%auto_dark, s%auto_light, s%lines) /= FIG_OK) then
                call style_clear(style)
             else
                style = s

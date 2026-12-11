@@ -24,8 +24,8 @@ use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int, c_loc, c_null_
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused, figure_scope_open, &
                         figure_scope_refused, SCOPE_FONT, SCOPE_STYLE_COLOR, SCOPE_STYLE_VAR
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_pop_font, fig_pop_style, fig_push_font, fig_push_style_color,      &
-                            fig_push_style_var, fig_show_style_editor, fig_style_color, fig_style_var
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_pop_font, fig_push_font, fig_show_style_editor
+use figure_style_engine, only : style_color, style_pop, style_push_color, style_push_var, style_var
 
 implicit none
 private
@@ -107,7 +107,7 @@ contains
    endif
    c = 1.0_c_float
    c(1:size(rgba)) = real(rgba, c_float)
-   call figure_check(fig_push_style_color(lib, name, len_trim(name, c_int), c), stat)
+   call figure_check(style_push_color(lib, name(1:len_trim(name)), c), stat)
    endsubroutine push_color
 
    subroutine push_color_hex(lib, who, name, color, stat)
@@ -138,7 +138,7 @@ contains
    real(c_double)                          :: v(2)      !< Values, C kind.
 
    v = real(values, c_double) ! (named: a converted array actual is a heap temporary on nvfortran, #16 S5)
-   call figure_check(fig_push_style_var(lib, name, len_trim(name, c_int), v, n), stat)
+   call figure_check(style_push_var(lib, name(1:len_trim(name)), v, n), stat)
    endsubroutine push_var
 
    subroutine pop(vars, n, stat)
@@ -150,7 +150,7 @@ contains
 
    k = 1_c_int
    if (present(n)) k = int(n, c_int)
-   call figure_check(fig_pop_style(vars, k), stat)
+   call figure_check(style_pop(vars, k), stat)
    endsubroutine pop
 
    recursive subroutine ig_push_style_color_hex(name, color, stat)
@@ -509,7 +509,7 @@ contains
    endif
    c = 1.0_c_float
    c(1:size(rgba)) = real(rgba, c_float)
-   call figure_check(fig_style_color(lib, name, len_trim(name, c_int), 1_c_int, c), stat)
+   call figure_check(style_color(lib, name(1:len_trim(name)), 1_c_int, c), stat)
    endsubroutine set_color
 
    subroutine set_color_hex(lib, who, name, color, stat)
@@ -539,7 +539,7 @@ contains
    real(c_float)                           :: c(4)    !< C components.
 
    c = 0.0_c_float
-   call figure_check(fig_style_color(lib, name, len_trim(name, c_int), 0_c_int, c), stat)
+   call figure_check(style_color(lib, name(1:len_trim(name)), 0_c_int, c), stat)
    rgba = real(c, real64)
    endsubroutine get_color
 
@@ -619,7 +619,7 @@ contains
 
    v = real(values, c_double)
    count = n
-   call figure_check(fig_style_var(lib, name, len_trim(name, c_int), 1_c_int, v, count), stat)
+   call figure_check(style_var(lib, name(1:len_trim(name)), 1_c_int, v, count), stat)
    endsubroutine set_var
 
    subroutine get_var(lib, name, values, n, stat)
@@ -634,7 +634,7 @@ contains
 
    v = 0.0_c_double
    count = 0_c_int
-   call figure_check(fig_style_var(lib, name, len_trim(name, c_int), 0_c_int, v, count), stat)
+   call figure_check(style_var(lib, name(1:len_trim(name)), 0_c_int, v, count), stat)
    values = real(v, real64)
    n = int(count, int32)
    endsubroutine get_var

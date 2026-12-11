@@ -21,14 +21,14 @@ use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_flag, ieee_set_flag
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_content_scale, fig_end_frame, fig_init, &
-                            fig_init_headless, fig_init_remote, fig_load_style, fig_request_frames, fig_save_style,   &
+                            fig_init_headless, fig_init_remote, fig_request_frames,                                  &
                             fig_set_font, fig_set_lazy, fig_set_remote_compress,       &
                             fig_add_fallback_font,                                                                      &
                             fig_set_remote_lossy,                                                                       &
                             fig_set_remote_fps, fig_set_remote_token, fig_remote_token, &
                             fig_shutdown, fig_set_confirm_quit, fig_quit_requested, fig_quit, fig_app_wake, &
                             fig_set_title, fig_title, fig_save_image, &
-                            fig_image_result, fig_set_style_parts, fig_palette_color, &
+                            fig_image_result, &
                             fig_frame_options, fig_set_icon_rgba, fig_set_icon_glyph, fig_notify,              &
                             fig_notification_count, fig_notification_get, fig_dropped, &
                             fig_dropped_path
@@ -41,6 +41,7 @@ use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIAN
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
 use figure_hub_leaves, only : hub_attach
+use figure_style_engine, only : style_attach, style_load, style_palette_color, style_save, style_set_parts
 use figure_scope_record, only : sc_attach, sc_report, sc_set_checks
 use figure_remote, only : remote_install
 use figure_renderer, only : renderer_install
@@ -154,6 +155,7 @@ contains
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
+   call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
    if (status == FIG_OK .and. present(ini_file)) status = core_set_ini_file(ini_file)
@@ -179,6 +181,7 @@ contains
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
+   call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    if (status == FIG_OK) status = fig_init_headless(int(width, c_int), int(height, c_int))
    call figure_check(status, stat)
@@ -328,6 +331,7 @@ contains
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
+   call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
@@ -487,9 +491,8 @@ contains
                                                           !< `'seal-light'`).
 
    if (figure_refused('app%set_style', stat)) return ! a task does not draw
-   call figure_check(fig_set_style_parts(opt(name), opt_len(name), opt(look), opt_len(look), opt(palette),      &
-                                         opt_len(palette), opt(auto_dark), opt_len(auto_dark), opt(auto_light), &
-                                         opt_len(auto_light), opt(lines), opt_len(lines)), stat)
+   call figure_check(style_set_parts(opt_trim(name), opt_trim(look), opt_trim(palette), opt_trim(auto_dark), &
+                                     opt_trim(auto_light), opt_trim(lines)), stat)
    endsubroutine set_style
 
    recursive subroutine palette_color(self, role, rgba, stat)
@@ -508,7 +511,7 @@ contains
    rgba = 0.0_real64
    if (figure_refused('app%palette_color', stat)) return ! a task does not draw
    c = 0.0_c_float
-   call figure_check(fig_palette_color(role, len_trim(role, c_int), c), stat)
+   call figure_check(style_palette_color(role(1:len_trim(role)), c), stat)
    rgba = real(c, real64)
    endsubroutine palette_color
 
@@ -644,7 +647,7 @@ contains
                                                     !< malformed (the message gives the line).
 
    if (figure_refused('app%load_style', stat)) return ! a task does not draw
-   call figure_check(fig_load_style(file, len_trim(file, c_int)), stat)
+   call figure_check(style_load(file(1:len_trim(file))), stat)
    endsubroutine load_style
 
    recursive subroutine save_style(self, file, stat)
@@ -656,7 +659,7 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status: `FIG_ERR_FAILED` if it cannot be written.
 
    if (figure_refused('app%save_style', stat)) return ! a task does not draw
-   call figure_check(fig_save_style(file, len_trim(file, c_int)), stat)
+   call figure_check(style_save(file(1:len_trim(file))), stat)
    endsubroutine save_style
 
    recursive subroutine set_docking(self, enabled, stat)
@@ -1579,12 +1582,12 @@ contains
    if (present(value)) f = merge(1_c_int, 0_c_int, value)
    endfunction flag
 
-   pure function opt_len(s) result(n)
-   !< The length of an optional name without its trailing blanks (a padded array's element), 0 when absent.
+   pure function opt_trim(s) result(v)
+   !< An optional name without its trailing blanks, or '' when absent (not given).
    character(len=*), intent(in), optional :: s !< String.
-   integer(c_int)                         :: n !< Length [bytes].
+   character(len=:), allocatable          :: v !< Value.
 
-   n = 0_c_int
-   if (present(s)) n = len_trim(s, c_int)
-   endfunction opt_len
+   v = ''
+   if (present(s)) v = trim(s)
+   endfunction opt_trim
 endmodule figure_app

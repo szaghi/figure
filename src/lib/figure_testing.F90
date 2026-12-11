@@ -24,7 +24,7 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_fail, figure_last_error
 use figure_core_query, only : core_drawn_extent, core_popup_rect, core_test_glyph, core_window_rect
 use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_mouse_button, fig_input_mouse_pos, &
-                            fig_input_next_frame, fig_input_quit, fig_input_system_theme, fig_input_text, &
+                            fig_input_next_frame, fig_input_quit, fig_input_text, &
                             fig_input_wheel, fig_frame_hit, fig_frame_rect, &
                             fig_frame_state, fig_notification_rect, fig_notification_alpha, &
                             fig_input_drop, &
@@ -32,6 +32,7 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
                             fig_menu_click, fig_test_run, fig_test_capture
 use figure_hub_leaves, only : hub_error_set
+use figure_style_engine, only : style_input_system_theme
 use figure_canvas_layer, only : cv_drawn_extent_layer
 use figure_image_files, only : img_write
 use figure_imgui, only : ig_item_rect
@@ -130,11 +131,11 @@ contains
 
    select case (theme)
    case ('system')
-      call figure_check(fig_input_system_theme(0_c_int), stat)
+      call figure_check(style_input_system_theme(0_c_int), stat)
    case ('light')
-      call figure_check(fig_input_system_theme(1_c_int), stat)
+      call figure_check(style_input_system_theme(1_c_int), stat)
    case ('dark')
-      call figure_check(fig_input_system_theme(2_c_int), stat)
+      call figure_check(style_input_system_theme(2_c_int), stat)
    case default
       call figure_fail(FIG_ERR_ARGUMENT, "test_system_theme: theme is 'light', 'dark' or 'system'", stat)
    endselect

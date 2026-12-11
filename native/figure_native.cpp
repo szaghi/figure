@@ -1158,6 +1158,14 @@ void infer_roles(const ImVec4 *colors, color_t roles[ROLE_COUNT]) {
    roles[ROLE_ERROR] = color_t{213.0f / 255.0f, 94.0f / 255.0f, 0.0f, 1.0f};
 }
 
+// The Fortran path's style engine (szaghi/figure#15 G3, H3: src/paths/fortran/hub/figure_style_engine.F90,
+// fig_set_style_hooks, registered by app%init*): the initial style of a new context and the handling of a change of the
+// system's light or dark setting are its (it returns 1 when the style changed); the derived state the loop reads (the
+// window's background, the roles, the title bar) it hands over through fig_style_state, a theme's font goes through
+// fig_style_font. NULL (the current path) keeps this file's engine. Current-path-only, deleted by P27.
+std::atomic<void (*)(void)> hook_style_initial{nullptr};
+std::atomic<int (*)(void)>  hook_style_system{nullptr};
+
 // The system's dark setting: a test's (fig_input_system_theme), else SDL's in window mode; unknown counts as dark.
 bool system_is_dark() {
    if (st.system_theme > 0) return st.system_theme == 2;
@@ -1555,6 +1563,10 @@ bool apply_style(const std::string &name, std::string &err, const std::string &l
 // The system's light or dark setting changed: a palette "auto" in effect is chosen again (the geometry and the line
 // palette of the last set_style are kept; colours changed by name are not).
 void system_theme_changed() {
+   if (const auto hook = hook_style_system.load()) { // the Fortran path's engine
+      if (hook()) frames_at_least(3);
+      return;
+   }
    if (st.palette != "auto") return;
    style_build_t b = current_build();
    figure_theme::theme_t t;
@@ -1785,6 +1797,10 @@ bool save_style_file(const std::string &path, std::string &err) {
 // The style at initialisation: "seal", or the one named by the environment variable FIGURE_STYLE (a program's own
 // set_style call comes later and wins). An unknown name is reported and ignored.
 void apply_initial_style() {
+   if (const auto hook = hook_style_initial.load()) { // the Fortran path's engine
+      hook();
+      return;
+   }
    std::string err;
    if (!apply_style("seal", err)) std::fprintf(stderr, "figure: the default style: %s\n", err.c_str());
    const char *v = std::getenv("FIGURE_STYLE");
@@ -2600,6 +2616,74 @@ int fig_input_system_theme(int theme) {
    st.system_theme = theme == 0 ? -1 : theme;
    st.system_theme_changed = true;
    return FIG_OK;
+   FIG_CATCH
+}
+
+void fig_set_style_hooks(void (*initial)(void), int (*system_changed)(void)) {
+   hook_style_initial = initial;
+   hook_style_system = system_changed;
+}
+
+int fig_style_state(int set, float *clear, float *roles, int *has_roles, float *title_bar) {
+   FIG_TRY
+   if (set) {
+      for (int i = 0; i < 3; ++i) st.clear[i] = clear[i];
+      for (int r = 0; r < ROLE_COUNT; ++r)
+         st.roles[r] = color_t{roles[4 * r], roles[4 * r + 1], roles[4 * r + 2], roles[4 * r + 3]};
+      st.has_roles = *has_roles != 0;
+      st.title_bar = *title_bar;
+      ++st.implot_style_generation;
+      if (st.m == mode::remote) figure_remote::set_background(st.clear[0], st.clear[1], st.clear[2]);
+      return FIG_OK;
+   }
+   for (int i = 0; i < 3; ++i) clear[i] = st.clear[i];
+   for (int r = 0; r < ROLE_COUNT; ++r) {
+      roles[4 * r] = st.roles[r].r;
+      roles[4 * r + 1] = st.roles[r].g;
+      roles[4 * r + 2] = st.roles[r].b;
+      roles[4 * r + 3] = st.roles[r].a;
+   }
+   *has_roles = st.has_roles ? 1 : 0;
+   *title_bar = st.title_bar;
+   return FIG_OK;
+   FIG_CATCH
+}
+
+int fig_style_system_dark(void) { return system_is_dark() ? 1 : 0; }
+
+void fig_style_implot(fig_pstyle_color_fn *color, fig_pstyle_var_fn *var, fig_pstyle_push_fn *push,
+                      fig_pstyle_pop_fn *pop, fig_pstyle_theme_fn *theme,
+                      void (**lines)(const char *cmap_name, const unsigned int *keys, int n)) {
+   const bool on = fig_implot != nullptr;
+   *color = on ? fig_implot->style.color : nullptr;
+   *var = on ? fig_implot->style.var : nullptr;
+   *push = on ? fig_implot->style.push : nullptr;
+   *pop = on ? fig_implot->style.pop : nullptr;
+   *theme = on ? fig_implot->style.theme : nullptr;
+   *lines = on ? fig_implot->lines : nullptr;
+}
+
+int fig_style_font(int op, const char *name, int name_len, char *out, int cap, int *out_len) {
+   FIG_TRY
+   std::string text;
+   int         status = FIG_OK;
+   if (op == 2) {
+      text = st.font;
+   } else {
+      const std::string n(name, name_len > 0 ? static_cast<size_t>(name_len) : 0);
+      std::string err;
+      ImFont *f = get_font(n, err);
+      if (!f) {
+         text = err;
+         status = FIG_ERR_ARGUMENT;
+      } else if (op == 1) {
+         ImGui::GetIO().FontDefault = f;
+         st.font = n;
+      }
+   }
+   *out_len = static_cast<int>(text.size());
+   if (cap > 0) std::memcpy(out, text.data(), std::min(text.size(), static_cast<size_t>(cap)));
+   return status;
    FIG_CATCH
 }
 

@@ -581,6 +581,26 @@ void   fig_set_scope_hooks(void (*begin)(void), void (*end)(void), void (*reset)
 void   fig_set_hub_hooks(void (*set_error)(const char *msg, int msg_len), const char *(*get_error)(int *len),
                          double (*time)(void), int (*frame_hit)(const float *geom, float x, float y),
                          int (*key_by_name)(const char *name, int name_len));
+/* The Fortran path's style engine (szaghi/figure#15 G3, H3; src/paths/fortran/hub/figure_style_engine.F90, registered
+ * by app%init*): the hub calls initial for the initial style of a new context (in place of its own "seal" and
+ * FIGURE_STYLE) and system_changed for a change of the system's light or dark setting (1: the style changed, a few
+ * frames follow); NULL (the current path) restores the hub's own engine. The engine hands the hub's loop the derived
+ * state it reads through fig_style_state (set 1: the window's background, 12 roles' RGBA, whether they are a
+ * palette's, FIGURE's title bar's height [logical pixels]; set 0 reads them back), asks the system's dark setting as the
+ * hub sees it (fig_style_system_dark: a test's, else SDL's in window mode; 1 dark) and goes through the hub's font
+ * registry for a theme's font (fig_style_font: op 0 load, `out` the error and FIG_ERR_ARGUMENT on a failure; 1 load
+ * and make it the default; 2 the default font's name into `out`; `out_len` the text's length, `cap` bytes written at
+ * most). Where ImPlot's side is linked (fig_implot: the current path, and the Fortran path's side-by-side tests whose
+ * reference modules link it), fig_style_implot gives its style store and its line colormap's setter (all NULL
+ * otherwise), which the engine changes as this file's each_store does. Current-path-only entries, deleted with the
+ * hub's loop (P27). */
+void   fig_set_style_hooks(void (*initial)(void), int (*system_changed)(void));
+int    fig_style_state(int set, float *clear, float *roles, int *has_roles, float *title_bar);
+int    fig_style_system_dark(void);
+int    fig_style_font(int op, const char *name, int name_len, char *out, int cap, int *out_len);
+void   fig_style_implot(fig_pstyle_color_fn *color, fig_pstyle_var_fn *var, fig_pstyle_push_fn *push,
+                        fig_pstyle_pop_fn *pop, fig_pstyle_theme_fn *theme,
+                        void (**lines)(const char *cmap_name, const unsigned int *keys, int n));
 /* The hub's own leaves, without the hooks, for the Fortran path's side-by-side test and the current path's seam:
  * fig_frame_hit_at the hit-test class (SDL_HitTestResult) of (x, y) for a geometry packed as valid, width, height,
  * border, maximized, then the 7 parts' x0, y0, x1, y1 (bar, icon, menus, title, minimize, maximize, close: 33 floats);

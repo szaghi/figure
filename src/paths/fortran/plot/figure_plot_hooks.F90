@@ -27,6 +27,7 @@ use figure_plot_frame, only : pf_plot_state, pf_tick_label
 use figure_plot_style, only : ps_color_named, ps_field, ps_pop_color, ps_pop_var, ps_push_named, ps_reset, ps_theme, &
                               ps_var_named
 use figure_plot_style_editor, only : pse_draw
+use figure_style_engine, only : style_plot_store
 use figure_plot3d_style, only : pf3_pop_style_color, pf3_pop_style_var, ps3_color_named, ps3_push_named, ps3_reset, &
                                 ps3_var_named
 
@@ -59,11 +60,13 @@ integer(int32), parameter :: NAME_MAX = 64_int32 !< A style name's length at mos
 contains
    subroutine plot_native_install()
    !< Install the path's plot hooks in the native layer, before the app's contexts are made: the plots' styles (ImPlot's
-   !< and ImPlot3D's defaults, as a new context has them).
+   !< and ImPlot3D's defaults, as a new context has them), read and changed by the hub's C++ (`ps_sync`'s readings, the
+   !< style editor) and, called directly, by the Fortran style engine (figure_style_engine).
    call ps_reset()
    call ps3_reset()
    call fig_plot_style_hooks(c_funloc(style_color), c_funloc(style_var), c_funloc(style_push), c_funloc(style_pop), &
                              c_funloc(style_theme), c_funloc(style_field), c_funloc(style_editor))
+   call style_plot_store(style_color, style_var, style_push, style_pop, style_theme, style_field) ! the style engine's
    endsubroutine plot_native_install
 
    function style_color(lib, name, name_len, mode, rgba) result(status) bind(C)

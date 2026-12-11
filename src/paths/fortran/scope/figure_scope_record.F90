@@ -17,9 +17,9 @@ module figure_scope_record
 !< Fortran path links no ImPlot (G2); its plots are the Fortran plot frames', through the hooks of `sc_plot_hooks`.
 use, intrinsic :: iso_c_binding, only : c_associated, c_f_procpointer, c_funloc, c_funptr, c_int, c_intptr_t, &
                                         c_null_funptr, c_ptr, c_short
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_pop_style, &
-                            fig_scope_plot_hooks, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_scope_plot_hooks, fig_set_last_error
 use figure_core_widgets, only : core_align_end
+use figure_style_engine, only : style_pop
 use figure_core_scope, only : core_stack_sizes, core_current_tab_bar, core_current_table, core_scope_asserts,   &
                               core_scope_end, core_scope_errors, core_scope_in_frame, core_stack_sizes_recover, &
                               core_stack_sizes_store, CORE_DOCK_BUILDER_FINISH, CORE_END_CHILD, CORE_END_DISABLED,  &
@@ -778,9 +778,9 @@ contains
    case (K_FONT)
       call core_scope_end(CORE_POP_FONT, 0_c_int)
    case (K_STYLE_COLOR)
-      status = fig_pop_style(0_c_int, 1_c_int)
+      status = style_pop(0_c_int, 1_c_int)
    case (K_STYLE_VAR)
-      status = fig_pop_style(1_c_int, 1_c_int)
+      status = style_pop(1_c_int, 1_c_int)
    case (K_GROUP)
       call core_scope_end(CORE_END_GROUP, 0_c_int)
    case (K_ALIGN)
