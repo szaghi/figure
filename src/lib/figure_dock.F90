@@ -28,12 +28,13 @@ module figure_dock
 !<
 !< Dock ids are Dear ImGui's ImGuiID (unsigned 32-bit), carried in `integer(int32)`: compare and pass them, do not do
 !< arithmetic on them.
-use, intrinsic :: iso_c_binding, only : c_double, c_int
+use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_scope_open, figure_scope_refused, &
                         SCOPE_DOCK_LAYOUT
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_dock_id, fig_dock_layout_begin, fig_dock_layout_end, &
-                            fig_dock_space, fig_dock_split, fig_dock_window, fig_window_dock
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_core_dock, only : core_dock_id, core_dock_layout_begin, core_dock_layout_end, core_dock_space, core_dock_split, &
+                             core_dock_window, core_window_dock
 use figure_cimgui, only : igSetNextWindowDockID
 use figure_cimgui_enums, only : ImGuiCond_Always, ImGuiCond_FirstUseEver, ImGuiDir_Down, ImGuiDir_Left, ImGuiDir_Right, &
                                 ImGuiDir_Up, ImGuiDockNodeFlags_None
@@ -49,7 +50,7 @@ contains
    character(len=*), intent(in) :: name !< Name.
    integer(int32)               :: id   !< Dock id.
 
-   id = int(fig_dock_id(name, len(name, c_int)), int32)
+   id = int(core_dock_id(name), int32)
    endfunction ig_dock_id
 
    recursive subroutine ig_dock_space(id, flags, stat)
@@ -63,7 +64,7 @@ contains
    if (figure_draw_refused('ig_dock_space', stat)) return ! a task does not draw
    f = ImGuiDockNodeFlags_None
    if (present(flags)) f = int(flags, c_int)
-   call figure_check(fig_dock_space(int(id, c_int), f), stat)
+   call figure_check(core_dock_space(int(id, c_int), f), stat)
    endsubroutine ig_dock_space
 
    recursive function ig_dock_layout_begin(id, stat) result(needed)
@@ -74,13 +75,10 @@ contains
    integer(int32), intent(in)            :: id     !< Dock id.
    integer(int32), intent(out), optional :: stat   !< Status: `FIG_ERR_STATE` outside a frame or with docking off.
    logical                               :: needed !< Build the layout now.
-   integer(c_int)                        :: n      !< 1: needed.
 
    needed = .false.
    if (figure_draw_refused('ig_dock_layout_begin', stat)) return ! a task does not draw
-   n = 0_c_int
-   call figure_check(fig_dock_layout_begin(int(id, c_int), n), stat)
-   needed = n == 1_c_int
+   call figure_check(core_dock_layout_begin(int(id, c_int), needed), stat)
    call figure_scope_open(SCOPE_DOCK_LAYOUT, 'ig_dock_layout_begin', '', needed, id)
    endfunction ig_dock_layout_begin
 
@@ -115,9 +113,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, "ig_dock_split: direction must be 'left', 'right', 'up' or 'down'", stat)
       return
    endselect
-   a = 0_c_int
-   b = 0_c_int
-   call figure_check(fig_dock_split(int(id, c_int), dir, real(fraction, c_double), a, b), stat)
+   call figure_check(core_dock_split(int(id, c_int), dir, fraction, a, b), stat)
    id_at_dir = int(a, int32)
    id_other = int(b, int32)
    endsubroutine ig_dock_split
@@ -129,7 +125,7 @@ contains
    integer(int32),   intent(out), optional :: stat !< Status.
 
    if (figure_draw_refused('ig_dock_window', stat)) return ! a task does not draw
-   call figure_check(fig_dock_window(name, len(name, c_int), int(id, c_int)), stat)
+   call figure_check(core_dock_window(name, int(id, c_int)), stat)
    endsubroutine ig_dock_window
 
    recursive subroutine ig_dock_layout_end(id, stat)
@@ -138,7 +134,7 @@ contains
    integer(int32), intent(out), optional :: stat !< Status.
 
    if (figure_scope_refused(SCOPE_DOCK_LAYOUT, 'ig_dock_layout_end', stat=stat)) return ! a task, no frame, not innermost
-   call figure_check(fig_dock_layout_end(int(id, c_int)), stat)
+   call figure_check(core_dock_layout_end(int(id, c_int)), stat)
    endsubroutine ig_dock_layout_end
 
    recursive subroutine ig_window_dock(id, docked)
@@ -146,16 +142,12 @@ contains
    integer(int32), intent(out) :: id     !< Dock node.
    logical,        intent(out) :: docked !< The window is docked.
    integer(c_int)              :: i      !< Node.
-   integer(c_int)              :: d      !< 1: docked.
 
    id = 0_int32
    docked = .false.
    if (figure_draw_refused('ig_window_dock')) return ! a task does not draw
-   i = 0_c_int
-   d = 0_c_int
-   if (fig_window_dock(i, d) /= FIG_OK) continue ! cannot fail inside a window
+   if (core_window_dock(i, docked) /= FIG_OK) continue ! cannot fail inside a window
    id = int(i, int32)
-   docked = d == 1_c_int
    endsubroutine ig_window_dock
 
    recursive subroutine ig_set_next_window_dock(id, always)

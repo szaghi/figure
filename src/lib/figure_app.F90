@@ -22,16 +22,17 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real3
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_content_scale, fig_end_frame, fig_init, &
                             fig_init_headless, fig_init_remote, fig_load_style, fig_request_frames, fig_save_style,   &
-                            fig_set_docking, fig_set_font, fig_set_ini_file, fig_set_lazy, fig_set_remote_compress,       &
+                            fig_set_font, fig_set_lazy, fig_set_remote_compress,       &
                             fig_add_fallback_font,                                                                      &
                             fig_set_remote_lossy,                                                                       &
                             fig_set_remote_fps, fig_set_remote_token, fig_remote_token, &
                             fig_shutdown, fig_set_confirm_quit, fig_quit_requested, fig_quit, fig_app_wake, &
                             fig_set_title, fig_title, fig_save_image, &
-                            fig_image_result, fig_save_layout, fig_load_layout, fig_set_style_parts, fig_palette_color, &
+                            fig_image_result, fig_set_style_parts, fig_palette_color, &
                             fig_frame_options, fig_set_icon_rgba, fig_set_icon_glyph, fig_notify,              &
                             fig_notification_count, fig_notification_get, fig_dropped, &
                             fig_dropped_path
+use figure_core_dock, only : core_load_layout, core_save_layout, core_set_docking, core_set_ini_file
 use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_layout_reset, ap_layout_switch, &
                              ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &
                              ap_set_size_limits, ap_view_menu, ap_window_add, ap_window_set_visible,          &
@@ -155,7 +156,7 @@ contains
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
-   if (status == FIG_OK .and. present(ini_file)) status = fig_set_ini_file(ini_file, len(ini_file, c_int))
+   if (status == FIG_OK .and. present(ini_file)) status = core_set_ini_file(ini_file)
    call figure_check(status, stat)
    endsubroutine init
 
@@ -666,7 +667,7 @@ contains
    integer(int32),    intent(out), optional :: stat    !< Status: `FIG_ERR_STATE` before `init*`.
 
    if (figure_refused('app%set_docking', stat)) return ! a task does not draw
-   call figure_check(fig_set_docking(merge(1_c_int, 0_c_int, enabled)), stat)
+   call figure_check(core_set_docking(enabled), stat)
    endsubroutine set_docking
 
    recursive subroutine request_frames(self, n)
@@ -963,9 +964,9 @@ contains
 
    if (figure_refused('app%save_layout', stat)) return ! a task does not draw
    if (present(comment)) then
-      call figure_check(fig_save_layout(path, len(path, c_int), comment, len(comment, c_int)), stat)
+      call figure_check(core_save_layout(path, comment), stat)
    else
-      call figure_check(fig_save_layout(path, len(path, c_int), '', 0_c_int), stat)
+      call figure_check(core_save_layout(path, ''), stat)
    endif
    endsubroutine save_layout
 
@@ -980,7 +981,7 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status.
 
    if (figure_refused('app%load_layout', stat)) return ! a task does not draw
-   call figure_check(fig_load_layout(path, len(path, c_int)), stat)
+   call figure_check(core_load_layout(path), stat)
    endsubroutine load_layout
 
    recursive subroutine add_window(self, name, visible, closable, in_view_menu, remember, stat)

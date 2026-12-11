@@ -21,7 +21,8 @@ use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail, format_refused, FORMAT_INTEGER, &
                         FORMAT_REAL
-use figure_c_native, only : fig_drag_range, fig_list_box, FIG_ERR_ARGUMENT, FIG_OK
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_core_widgets, only : core_drag_range, core_list_box
 use figure_cimgui, only : igDragScalar, igDragScalarN, igInputScalar, igInputScalarN, igRadioButton_Bool, igSliderAngle, &
                           igSliderScalar, igSliderScalarN
 use figure_cimgui_enums, only : ImGuiDataType_Double, ImGuiDataType_Float, ImGuiDataType_S32, ImGuiDataType_S64,    &
@@ -132,19 +133,19 @@ contains
    integer(int32),   intent(out), optional :: stat     !< Status.
    logical                                 :: changed  !< An item was picked this frame.
    integer(c_int)                          :: c        !< 0-based index of the chosen item, -1 none.
-   real(c_double)                          :: h        !< Height [pixels].
+   real(real64)                            :: h        !< Height [pixels].
 
    changed = .false.
    if (figure_draw_refused('ig_list_box', stat)) return ! a task does not draw
-   h = 0.0_c_double
+   h = 0.0_real64
    if (present(height)) then
       if (.not. real_range('ig_list_box', height, 0.0_real64, .true., .false., real(HALF_R32, real64), .false., stat, &
           'height')) return
-      h = real(height, c_double)
+      h = height
    endif
    c = -1_c_int
    if (current >= 1_int32 .and. current <= size(items, kind=int32)) c = int(current - 1_int32, c_int)
-   changed = fig_list_box(cstr(label), c, items, len(items, kind=c_int), size(items, kind=c_int), h) == 1_c_int
+   changed = core_list_box(label, c, items, h)
    if (changed) current = int(c, int32) + 1_int32
    call figure_check(FIG_OK, stat)
    endfunction ig_list_box
@@ -1188,8 +1189,8 @@ contains
    if (.not. c_format('ig_drag_range', k, format, fmt, stat)) return
    pfmt = c_null_ptr
    if (allocated(fmt)) pfmt = c_loc(fmt)
-   changed = fig_drag_range(cstr(label), k%dtype, plo, phi, s, pvmin, pvmax, pfmt, &
-                            ior(ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_ClampZeroRange)) == 1_c_int
+   changed = core_drag_range(label, k%dtype, plo, phi, s, pvmin, pvmax, pfmt, &
+                             ior(ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_ClampZeroRange))
    call figure_check(FIG_OK, stat)
    endfunction range_core
 

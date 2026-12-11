@@ -21,17 +21,17 @@ module figure_group
 !< Widgets repeated on every row need an id scope per row (`ig_push_id(row)`) or distinct labels.
 !< A sortable table reports the order the user asks (`ig_table_sort`); the program sorts its rows (widgets.md,
 !< "Tables").
-use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_double, c_float, c_int, c_loc, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_bool, c_float, c_int, c_loc, c_null_ptr, c_ptr
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail, figure_scope_open, figure_scope_refused, &
                         figure_usage_error,                                                                         &
                         SCOPE_ALIGN, SCOPE_CHILD, SCOPE_DISABLED, SCOPE_GROUP, SCOPE_ID, SCOPE_TAB, SCOPE_TAB_BAR,      &
                         SCOPE_TABLE, SCOPE_TREE, SCOPE_MULTI_SELECT
-use figure_c_native, only : fig_align_begin, fig_align_end, fig_align_next, fig_clipper_begin, fig_clipper_delete, &
-                            fig_clipper_new, fig_clipper_step, fig_table_column_enabled, fig_table_hovered_column, &
-                            fig_table_row_color, fig_table_sort, FIG_ERR_ARGUMENT, FIG_OK, &
-                            fig_multi_select_begin, fig_multi_select_end, fig_clipper_include
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_multi_select_begin, fig_multi_select_end
+use figure_core_widgets, only : core_align_begin, core_align_end, core_align_next, core_clipper, core_clipper_active,   &
+                                core_clipper_begin, core_clipper_end, core_clipper_include, core_clipper_step,         &
+                                core_table_column_enabled, core_table_hovered_column, core_table_row_color, core_table_sort
 use figure_imgui, only : item_index_refused
 use figure_cimgui_enums, only : ImGuiMultiSelectFlags_SingleSelect, ImGuiMultiSelectFlags_BoxSelect1d, &
                                 ImGuiMultiSelectFlags_ClearOnEscape, ImGuiMultiSelectFlags_NoSelectAll
@@ -75,7 +75,7 @@ type :: list_clipper_object
    real(real64)            :: item_height = 0.0_real64 !< Row pitch [pixels]: given to `begin` or measured on the
                                                        !< first row (0 until known); row `i` starts `(i - 1) *
                                                        !< item_height` below the list's top (`ig_scroll_to_pos`).
-   type(c_ptr),    private :: p = c_null_ptr   !< Dear ImGui's clipper.
+   type(core_clipper), private :: clip         !< The core's clipper.
    contains
       procedure, pass(self) :: begin => clipper_begin !< Start: the number of rows.
       procedure, pass(self) :: step => clipper_step   !< The next rows to draw: false at the end.
@@ -113,19 +113,17 @@ contains
    integer(int32),             intent(in)           :: count       !< Rows.
    real(real64),               intent(in), optional :: item_height !< Row height.
    integer(int32),             intent(in), optional :: keep        !< A row always drawn (from 1; 0 none).
-   real(c_double)                                   :: h           !< C copy.
+   real(real64)                                     :: h           !< Row height given (<= 0: measured).
 
    if (figure_draw_refused('list_clipper_object%begin')) return ! a task does not draw
-   if (c_associated(self%p)) call fig_clipper_delete(self%p)
-   self%p = fig_clipper_new()
-   h = -1.0_c_double
+   h = -1.0_real64
    if (present(item_height)) then
-      h = real(item_height, c_double)
+      h = item_height
       self%item_height = item_height
    endif
-   call fig_clipper_begin(self%p, int(max(count, 0_int32), c_int), h)
+   call core_clipper_begin(self%clip, int(max(count, 0_int32), c_int), h)
    if (present(keep)) then
-      if (keep >= 1_int32 .and. keep <= count) call fig_clipper_include(self%p, int(keep, c_int) - 1_c_int)
+      if (keep >= 1_int32 .and. keep <= count) call core_clipper_include(self%clip, int(keep, c_int) - 1_c_int)
    endif
    self%first = 1_int32
    self%last = 0_int32
@@ -135,21 +133,20 @@ contains
    !< The next rows to draw, `self%first` to `self%last`: true while there are some (false: the clipper ended).
    class(list_clipper_object), intent(inout) :: self  !< Clipper.
    logical                                   :: more  !< Draw first..last.
-   integer(c_int)                            :: f, l  !< C copies.
-   real(c_double)                            :: h     !< C copy of the row height.
+   integer(c_int)                            :: f, l  !< First and last rows.
+   real(real64)                              :: h     !< Row height (0: not known yet).
 
    more = .false.
    if (figure_draw_refused('list_clipper_object%step')) return ! a task does not draw
    more = .false.
-   if (.not. c_associated(self%p)) return
-   more = fig_clipper_step(self%p, f, l, h) == 1_c_int
-   if (h > 0.0_c_double) self%item_height = real(h, real64)
+   if (.not. core_clipper_active(self%clip)) return
+   more = core_clipper_step(self%clip, f, l, h)
+   if (h > 0.0_real64) self%item_height = h
    if (more) then
       self%first = int(f, int32)
       self%last = int(l, int32)
    else
-      call fig_clipper_delete(self%p)
-      self%p = c_null_ptr
+      call core_clipper_end(self%clip)
    endif
    endfunction clipper_step
 
@@ -286,8 +283,7 @@ contains
    !< A clipper going out of scope: freed.
    type(list_clipper_object), intent(inout) :: self !< Clipper.
 
-   if (c_associated(self%p)) call fig_clipper_delete(self%p)
-   self%p = c_null_ptr
+   call core_clipper_end(self%clip)
    endsubroutine clipper_final
 
    recursive function ig_begin_child(id, width, height, border) result(visible)
@@ -637,22 +633,22 @@ contains
    integer(int32), intent(out), optional :: stat       !< Status.
    logical                               :: changed    !< A new order is asked on this frame.
    integer(c_int)                        :: c          !< Column.
-   integer(c_int)                        :: d          !< Descending.
-   integer(c_int)                        :: ch         !< Changed.
+   logical                               :: d          !< Descending.
+   logical                               :: ch         !< Changed.
    integer(c_int)                        :: code       !< Native answer.
 
    changed = .false.
    column = 0_int32
    descending = .false.
    if (figure_draw_refused('ig_table_sort', stat)) return ! a task does not draw
-   code = fig_table_sort(c, d, ch)
+   code = core_table_sort(c, d, ch)
    if (code /= 0_c_int) then
       call table_refused('ig_table_sort', code, 0_int32, 'sortable', stat)
       return
    endif
    column = int(c, int32)
-   descending = d /= 0_c_int
-   changed = ch /= 0_c_int
+   descending = d
+   changed = ch
    if (present(stat)) stat = FIG_OK
    endfunction ig_table_sort
 
@@ -666,7 +662,7 @@ contains
    real(real64),   intent(in)            :: rgba(:) !< Colour, `[r, g, b(, a)]` in [0, 1].
    integer(int32), intent(in),  optional :: cell    !< Column of the cell (default: the whole row).
    integer(int32), intent(out), optional :: stat    !< Status.
-   real(c_double)                        :: c(4)    !< Colour, RGBA.
+   real(real64)                          :: c(4)    !< Colour, RGBA.
    integer(c_int)                        :: col     !< 0 the row, else the cell.
    integer(c_int)                        :: code    !< Native answer.
    integer(int32)                        :: i       !< Component.
@@ -686,11 +682,11 @@ contains
          return
       endif
    enddo
-   c = 1.0_c_double
-   c(1:size(rgba)) = real(rgba, c_double)
+   c = 1.0_real64
+   c(1:size(rgba)) = rgba
    col = 0_c_int
    if (present(cell)) col = int(cell, c_int)
-   code = fig_table_row_color(c, col)
+   code = core_table_row_color(c, col)
    if (code /= 0_c_int) then
       call table_refused('ig_table_row_color', code, int(col, int32), '', stat)
       return
@@ -709,7 +705,7 @@ contains
 
    column = 0_int32
    if (figure_draw_refused('ig_table_hovered_column', stat)) return ! a task does not draw
-   code = fig_table_hovered_column(c)
+   code = core_table_hovered_column(c)
    if (code /= 0_c_int) then
       call table_refused('ig_table_hovered_column', code, 0_int32, '', stat)
       return
@@ -729,7 +725,7 @@ contains
    integer(c_int)                        :: code    !< Native answer.
 
    if (figure_draw_refused('ig_table_column_enabled', stat)) return ! a task does not draw
-   code = fig_table_column_enabled(int(column, c_int), merge(1_c_int, 0_c_int, enabled))
+   code = core_table_column_enabled(int(column, c_int), enabled)
    if (code /= 0_c_int) then
       call table_refused('ig_table_column_enabled', code, column, 'hideable', stat)
       return
@@ -836,7 +832,7 @@ contains
 
    if (figure_draw_refused('ig_align_begin', stat)) return ! a task does not draw
    w = align_where(where)
-   s = fig_align_begin(id, len(id, c_int), w)
+   s = core_align_begin(id, w)
    if (s /= FIG_OK) then
       call figure_check(s, stat)
       return
@@ -853,7 +849,7 @@ contains
    recursive subroutine ig_align_end()
    !< End the group begun by the last `ig_align_begin`; its width is kept for the next frame.
    if (figure_scope_refused(SCOPE_ALIGN, 'ig_align_end')) return ! a task, no frame, or not the innermost scope
-   call fig_align_end()
+   call core_align_end()
    endsubroutine ig_align_end
 
    recursive subroutine ig_align_next(width, where, stat)
@@ -883,7 +879,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, 'ig_align_next: width '//trim(text)//' is negative', stat)
       return
    endif
-   call fig_align_next(real(width, c_double), w)
+   call core_align_next(width, w)
    if (present(stat)) stat = FIG_OK
    endsubroutine ig_align_next
 

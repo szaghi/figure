@@ -29,8 +29,8 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointe
                                         c_int, c_int32_t, c_int64_t, c_loc, c_long, c_null_char, c_null_funptr,    &
                                         c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_clipper_begin,             &
-                            fig_clipper_delete, fig_clipper_new, fig_clipper_step, fig_palette_color, fig_table_sort
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_palette_color
+use figure_core_widgets, only : core_clipper, core_clipper_begin, core_clipper_end, core_clipper_step, core_table_sort
 use figure_cimgui, only : im_vec2, im_vec4, igAlignTextToFramePadding, igBeginChild_Str, igBeginCombo,               &
                           igBeginDisabled, igBeginPopupModal, igBeginTable, igButton, igCalcTextSize, igCheckbox,  &
                           igCloseCurrentPopup, igEndChild, igEndCombo, igEndDisabled, igEndPopup, igEndTable,      &
@@ -1571,11 +1571,13 @@ contains
    type(im_vec4)                  :: ic     !< An icon's colour.
    type(im_vec4), pointer         :: dis    !< The disabled text colour.
    integer(c_int)                 :: text   !< The text colour.
-   integer(c_int)                 :: col_ix, column, descending, changed, code !< Column, sort state.
+   integer(c_int)                 :: col_ix, column, code !< Column, sort key, native answer.
+   logical                        :: descending, changed !< Sort state.
    integer                        :: go_to, choose, r, i !< Entries acted on, row, entry.
-   integer(c_int)                 :: first, last, more !< Rows in view.
+   integer(c_int)                 :: first, last !< Rows in view.
+   logical                        :: more   !< Rows to draw.
    real(real64)                   :: item_h !< Row height (not used).
-   type(c_ptr)                    :: clip   !< The clipper.
+   type(core_clipper)             :: clip   !< The clipper.
    type(c_ptr)                    :: dl     !< The window's draw list.
    type(im_vec2)                  :: at     !< A row's top left.
    logical                        :: off    !< A file, choosing a folder.
@@ -1601,21 +1603,20 @@ contains
       call igTableHeader(os_cstr(os_from_c(igTableGetColumnName_Int(col_ix))))
       call part(trim(KEYS(col_ix + 1)))
    enddo
-   code = fig_table_sort(column, descending, changed)
-   if (code == 0_c_int .and. changed == 1_c_int .and. column > 0_c_int) then
+   code = core_table_sort(column, descending, changed)
+   if (code == 0_c_int .and. changed .and. column > 0_c_int) then
       b%sort_column = int(column) - 1
-      b%descending = descending == 1_c_int
+      b%descending = descending
       call apply_view(b)
    endif
    accent = role('accent')
    text = igGetColorU32_Col(ImGuiCol_Text, 1.0_c_float)
    go_to = 0
    choose = 0
-   clip = fig_clipper_new() ! only the rows in view are drawn: folders of many thousand files
-   call fig_clipper_begin(clip, int(b%nshown, c_int), -1.0_real64)
+   call core_clipper_begin(clip, int(b%nshown, c_int), -1.0_real64) ! only the rows in view: folders of many files
    do
-      more = fig_clipper_step(clip, first, last, item_h)
-      if (more == 0_c_int) exit
+      more = core_clipper_step(clip, first, last, item_h)
+      if (.not. more) exit
       do r = int(first), int(last)
          i = b%shown(r)
          off = b%kind == 2 .and. .not. b%all(i)%folder ! choosing a folder: the files are shown, not chosen
@@ -1674,7 +1675,7 @@ contains
          call igPopID()
       enddo
    enddo
-   call fig_clipper_delete(clip)
+   call core_clipper_end(clip)
    call igEndTable()
    if (go_to > 0) then
       entered = go(b, join(b%folder, b%all(go_to)%name))

@@ -189,3 +189,26 @@ Item paths (G3 H8):
   `ui_items_list`), the name and the tooltip of the last item (`ui_items_name`, `ui_items_name_last`, called by
   `ui_fig_tool_button`, `ui_items_tooltip_last`), recording on or off
   (`ui_items_record`, `ui_items_reset`, `ui_items_frame_begin` between `ui_render` and `ui_new_frame`).
+
+The hub's own logic (G3 H2):
+- `figure_ui_hub`: the entries of `native/figure_native.cpp` that add logic of their own over Dear ImGui's calls,
+  over B's procedures, as the counterparts of the core's seam (`src/paths/imgui/core/`: figure_core_widgets,
+  figure_core_query, figure_core_dock, whose implementation A calls the hub's entries): the clipper as the hub hands
+  it out (`ui_fig_clipper_step`: rows from 1 and the measured height; `ui_fig_clipper_end`: `End` when left early);
+  the current table's queries with the hub's codes (`ui_fig_table_sort`, `ui_fig_table_row_color`,
+  `ui_fig_table_column_enabled`, `ui_fig_table_hovered_column`); the last item's status in one call
+  (`ui_fig_last_item`) and marked edited; the multi-line field over a text the caller owns, a text set while it is
+  edited reloaded keeping the selection (`ui_fig_input_text_multiline`); the tests' queries (`ui_fig_popup_rect`,
+  `ui_fig_window_rect`, `ui_fig_drawn_extent`, `ui_fig_test_glyph` with its FNV-1a hash); layouts with the program's
+  comment lines and the section check in K8's format (`ui_fig_save_layout`, `ui_fig_load_layout`,
+  `ui_fig_apply_layout`). The seam's other procedures are plain calls on B's side: `core_set_docking`
+  (`ui_dock_enable`), `core_dock_id` (figure_ui_hash's `ImHashStr`), `core_dock_space` and `core_dock_layout_begin`
+  (`ui_fig_dock_space`, `ui_fig_dock_layout_begin`), `core_dock_split`, `core_dock_window`, `core_dock_layout_end`
+  (the dock builder's), `core_window_dock` (`ui_get_window_dock_id`, `ui_is_window_docked`), `core_begin_side_bar`
+  (`ui_begin_viewport_side_bar`), `core_set_ini_file` (`ui_settings_set_file`), `core_clipper_begin` and
+  `core_clipper_include` (figure_ui_clipper's), `core_shortcut`, `core_set_next_item_shortcut` (`ui_fig_shortcut`,
+  `ui_fig_set_next_item_shortcut`), `core_drag_range`, `core_list_box`, `core_tool_button`, `core_align_*`
+  (figure_ui_widgets_figure's `ui_fig_*`), `core_input_text` (`ui_input_text`, `ui_input_text_with_hint`),
+  `core_set_clipboard`, `core_get_clipboard` (`ui_set_clipboard_text`, `ui_get_clipboard_text`),
+  `core_image_sampling` (`ui_fig_texture_sampling`). Side by side with the hub on Dear ImGui:
+  `src/tests/fortran/figure_test_ui_hub.F90`.

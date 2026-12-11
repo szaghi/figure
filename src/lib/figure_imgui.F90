@@ -11,16 +11,18 @@ module figure_imgui
 !< frame it is clicked, `ig_checkbox` is true when it changed the value). Values are ordinary Fortran
 !< variables, updated in place: no handles, no callbacks, no `target` requirements (the C `bool*` of a checkbox is a
 !< local copy, written back).
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_f_pointer, c_float, c_int, c_loc, c_long_long, &
+use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_loc, c_long_long, &
                                         c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : cstr, cstr_fix, CSTR_ROOM, figure_check, figure_draw_refused, figure_fail, figure_refused, &
                         figure_scope_open, figure_scope_refused, figure_usage_error, SCOPE_ITEM_WIDTH, SCOPE_TOOLTIP, &
                         SCOPE_WINDOW
-use figure_c_native, only : fig_begin_side_bar, fig_texture_sampling, fig_tool_button, fig_widget_input_text, &
-                            fig_text_get, fig_text_length, fig_text_release, fig_text_set, fig_widget_input_text_multiline, &
-                            fig_get_clipboard, fig_set_clipboard, fig_item_status, fig_last_item, fig_mark_last_item_edited, &
+use figure_core_dock, only : core_begin_side_bar
+use figure_core_widgets, only : core_get_clipboard, core_image_sampling, core_input_text, core_input_text_multiline, &
+                                core_item_status, core_last_item, core_mark_last_item_edited, core_set_clipboard, &
+                                core_tool_button
+use figure_c_native, only : fig_text_get, fig_text_length, fig_text_release, fig_text_set, &
                             fig_items_tooltip, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, &
                             fig_dnd_source, fig_dnd_target, fig_dnd_payload, fig_dnd_dragging, &
                             fig_multi_select_item
@@ -160,7 +162,7 @@ contains
    case default
       s = 0_c_int
    endselect
-   visible = fig_begin_side_bar(name, len(name, c_int), s, real(size, c_double)) == 1_c_int
+   visible = core_begin_side_bar(name, s, size)
    call figure_scope_open(SCOPE_WINDOW, 'ig_begin_side_bar', name, visible)
    endfunction ig_begin_side_bar
 
@@ -239,20 +241,23 @@ contains
    logical,          intent(in), optional :: selected !< The one shown (default false).
    real(real64),     intent(in), optional :: accent(3) !< Accent colour.
    logical                                :: clicked  !< Clicked this frame.
-   real(c_double)                         :: w, h, acc(4) !< C copies.
-   integer(c_int)                         :: sel      !< C copy of `selected`.
+   real(real64)                           :: w, h, acc(4) !< Width, height, accent (acc(4) < 0: the style's).
+   logical                                :: sel      !< Selected.
 
    clicked = .false.
    if (figure_draw_refused('ig_tool_button')) return ! a task does not draw
-   w = 0.0_c_double
-   h = 0.0_c_double
-   if (present(width)) w = real(width, c_double)
-   if (present(height)) h = real(height, c_double)
-   sel = 0_c_int
-   if (present(selected)) sel = merge(1_c_int, 0_c_int, selected)
-   acc = [0.0_c_double, 0.0_c_double, 0.0_c_double, -1.0_c_double]
-   if (present(accent)) acc = [real(accent, c_double), 1.0_c_double]
-   clicked = fig_tool_button(label, len(label, c_int), icon, len(icon, c_int), w, h, sel, acc) == 1_c_int
+   w = 0.0_real64
+   h = 0.0_real64
+   if (present(width)) w = width
+   if (present(height)) h = height
+   sel = .false.
+   if (present(selected)) sel = selected
+   acc = [0.0_real64, 0.0_real64, 0.0_real64, -1.0_real64]
+   if (present(accent)) then
+      acc(1:3) = accent
+      acc(4) = 1.0_real64
+   endif
+   clicked = core_tool_button(label, icon, w, h, sel, acc)
    endfunction ig_tool_button
 
    recursive function ig_text_size(text) result(extent)
@@ -320,10 +325,9 @@ contains
    f = 0_c_int
    if (present(flags)) f = int(flags, c_int)
    if (present(hint)) then
-      changed = fig_widget_input_text(label, len(label, c_int), hint, len(hint, c_int), buf, size(buf, kind=c_int), &
-                                      f) == 1_c_int
+      changed = core_input_text(label, hint, buf, f)
    else
-      changed = fig_widget_input_text(label, len(label, c_int), '', 0_c_int, buf, size(buf, kind=c_int), f) == 1_c_int
+      changed = core_input_text(label, '', buf, f)
    endif
    if (.not. changed) return
    value = ''
@@ -350,16 +354,16 @@ contains
    logical,                  intent(in), optional :: tab_input !< Tab inserts a tab (default false).
    integer(int32),           intent(in), optional :: flags     !< More `ImGuiInputTextFlags_*` (default none).
    logical                                        :: changed   !< Edited this frame.
-   real(c_double)                                 :: w         !< Width.
-   real(c_double)                                 :: h         !< Height.
+   real(real64)                                   :: w         !< Width.
+   real(real64)                                   :: h         !< Height.
    integer(c_int)                                 :: f         !< Flags.
 
    changed = .false.
    if (figure_draw_refused('ig_input_text_multiline')) return ! a task does not draw
-   w = 0.0_c_double
-   if (present(width)) w = real(width, c_double)
-   h = 0.0_c_double
-   if (present(height)) h = real(height, c_double)
+   w = 0.0_real64
+   if (present(width)) w = width
+   h = 0.0_real64
+   if (present(height)) h = height
    f = 0_c_int
    if (present(flags)) f = int(flags, c_int)
    if (present(read_only)) then
@@ -368,7 +372,7 @@ contains
    if (present(tab_input)) then
       if (tab_input) f = ior(f, ImGuiInputTextFlags_AllowTabInput)
    endif
-   changed = fig_widget_input_text_multiline(buffer%id, label, len(label, c_int), w, h, f) == 1_c_int
+   changed = core_input_text_multiline(buffer%id, label, w, h, f)
    endfunction ig_input_text_multiline
 
    recursive subroutine ig_set_clipboard(text, stat)
@@ -381,7 +385,7 @@ contains
    integer(int32),   intent(out), optional :: stat !< Status.
 
    if (figure_refused('ig_set_clipboard', stat)) return ! a task does not reach Dear ImGui
-   call figure_check(fig_set_clipboard(text, len(text, c_int)), stat)
+   call figure_check(core_set_clipboard(text), stat)
    endsubroutine ig_set_clipboard
 
    recursive function ig_get_clipboard() result(text)
@@ -389,18 +393,18 @@ contains
    !< headless mode; in remote mode the program's own, which a paste in the page (ctrl+v, cmd+v) sets from the
    !< browser's clipboard first. `''` before `init*`, for an empty clipboard, or from a task.
    character(len=:), allocatable :: text !< Text.
-   integer(c_long_long)          :: n    !< Bytes asked.
-   integer(c_long_long)          :: got  !< The text's length when copied.
+   integer(int64)                :: n    !< Bytes asked.
+   integer(int64)                :: got  !< The text's length when copied.
    character(len=1)              :: probe !< A buffer for the length alone.
 
    if (figure_refused('ig_get_clipboard')) then ! a task does not reach Dear ImGui
       text = ''
       return
    endif
-   n = fig_get_clipboard(probe, 0_c_long_long)
+   n = core_get_clipboard(probe)
    do ! another program may change the clipboard between the two calls: copy again while it is longer than asked
       allocate(character(len=n) :: text)
-      got = fig_get_clipboard(text, n)
+      got = core_get_clipboard(text)
       if (got <= n) exit
       deallocate(text)
       n = got
@@ -577,7 +581,7 @@ contains
       call igPopID()
    enddo
    call igEndCombo()
-   if (changed) call fig_mark_last_item_edited() ! as Dear ImGui's Combo: ig_last_item reports the pick as an edit
+   if (changed) call core_mark_last_item_edited() ! as Dear ImGui's Combo: ig_last_item reports the pick as an edit
    endfunction ig_combo
 
    recursive subroutine ig_tooltip(text)
@@ -1085,12 +1089,12 @@ contains
    !< "the last item", the snapshot does not change. Event states are true on one frame. The same in window, headless
    !< and remote mode. No frame open or a task: all false (a usage error, reported by `app%next_frame`).
    type(item_status_object) :: s      !< Status of the item.
-   type(fig_item_status)    :: c      !< C copy.
+   type(core_item_status)   :: c      !< The core's status.
    integer(c_int)           :: status !< Status of the call.
 
    s = item_status_object()
    if (figure_draw_refused('ig_last_item')) return ! a task does not draw
-   status = fig_last_item(c)
+   status = core_last_item(c)
    call figure_check(status)
    if (status /= FIG_OK) return
    s%hovered = c%hovered /= 0_c_int
@@ -1333,9 +1337,9 @@ contains
    extent = im_vec2(real(tex%width(), c_float), real(tex%height(), c_float))
    if (present(width)) extent%x = real(width, c_float)
    if (present(height)) extent%y = real(height, c_float)
-   call fig_texture_sampling(0_c_int, 1_c_int) ! the texture's own filter (nearest unless created smooth)
+   call core_image_sampling(.true.) ! the texture's own filter (nearest unless created smooth)
    call igImage(texture_ref(tex), extent, im_vec2(0.0_c_float, 0.0_c_float), im_vec2(1.0_c_float, 1.0_c_float))
-   call fig_texture_sampling(0_c_int, 0_c_int)
+   call core_image_sampling(.false.)
    endsubroutine ig_image
    recursive function item_index_refused(who, index, stat) result(refused)
    !< Give the next item its index (from 1) in the multi-selection open; true, reported, when none is open

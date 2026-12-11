@@ -24,7 +24,8 @@ use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_int, c_loc, c_null_cha
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_base, only : cstr, cstr_fix, CSTR_ROOM, figure_check, figure_draw_refused, figure_fail, figure_scope_open, &
                         figure_scope_refused, SCOPE_MAIN_MENU_BAR, SCOPE_MENU, SCOPE_MENU_BAR, SCOPE_POPUP
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_set_next_item_shortcut, fig_shortcut
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_core_widgets, only : core_set_next_item_shortcut, core_shortcut
 use figure_cimgui, only : igBeginMainMenuBar, igBeginMenu, igBeginMenuBar, igEndMainMenuBar, igEndMenu, igEndMenuBar, &
                           igMenuItem_BoolPtr, igBeginPopup, igBeginPopupModal,         &
                           igCloseCurrentPopup, igEndPopup, igOpenPopup_Str, igBeginPopupContextItem,          &
@@ -167,22 +168,19 @@ contains
    logical,          intent(in),  optional :: repeat  !< Fire again while the chord is held (default false: once).
    integer(int32),   intent(out), optional :: stat    !< Status.
    logical                                 :: pressed !< Pressed this frame.
-   integer(c_int)                          :: rep     !< C copy of `repeat`.
-   integer(c_int)                          :: fired   !< 1 when it fired.
+   logical                                 :: rep     !< `repeat`, default false.
    integer(c_int)                          :: status  !< Status of the call.
 
    pressed = .false.
    if (figure_draw_refused('ig_shortcut', stat)) return ! a task does not draw
-   rep = 0_c_int
-   if (present(repeat)) rep = merge(1_c_int, 0_c_int, repeat)
-   fired = 0_c_int
+   rep = .false.
+   if (present(repeat)) rep = repeat
    if (present(scope)) then
-      status = fig_shortcut(keys, len(keys, c_int), scope, len(scope, c_int), rep, fired)
+      status = core_shortcut(keys, scope, rep, pressed)
    else
-      status = fig_shortcut(keys, len(keys, c_int), 'focused', 7_c_int, rep, fired)
+      status = core_shortcut(keys, 'focused', rep, pressed)
    endif
    call figure_check(status, stat)
-   pressed = fired /= 0_c_int
    endfunction ig_shortcut
 
    recursive subroutine ig_set_next_item_shortcut(keys, scope, stat)
@@ -200,9 +198,9 @@ contains
 
    if (figure_draw_refused('ig_set_next_item_shortcut', stat)) return ! a task does not draw
    if (present(scope)) then
-      status = fig_set_next_item_shortcut(keys, len(keys, c_int), scope, len(scope, c_int))
+      status = core_set_next_item_shortcut(keys, scope)
    else
-      status = fig_set_next_item_shortcut(keys, len(keys, c_int), 'focused', 7_c_int)
+      status = core_set_next_item_shortcut(keys, 'focused')
    endif
    call figure_check(status, stat)
    endsubroutine ig_set_next_item_shortcut

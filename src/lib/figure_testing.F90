@@ -19,15 +19,16 @@ module figure_testing
 !<
 !< Coordinates are display pixels, as `ig_item_rect` and `test_window_rect` give them. Works in every mode; with
 !< `app%init_headless` no window, display or GPU is needed, so tests run in CI as is.
-use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_loc, c_long_long
+use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_loc, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_fail, figure_last_error
+use figure_core_query, only : core_drawn_extent, core_popup_rect, core_test_glyph, core_window_rect
 use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_mouse_button, fig_input_mouse_pos, &
                             fig_input_next_frame, fig_input_quit, fig_input_system_theme, fig_input_text, &
-                            fig_input_wheel, fig_window_rect, fig_frame_hit, fig_frame_rect, &
-                            fig_frame_state, fig_notification_rect, fig_notification_alpha, fig_drawn_extent, &
+                            fig_input_wheel, fig_frame_hit, fig_frame_rect, &
+                            fig_frame_state, fig_notification_rect, fig_notification_alpha, &
                             fig_input_drop, &
-                            fig_popup_rect, fig_opened_url, fig_test_glyph, fig_items_record, &
+                            fig_opened_url, fig_items_record, &
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
                             fig_menu_click, fig_test_run, fig_test_capture
 use figure_hub_leaves, only : hub_error_set
@@ -257,16 +258,15 @@ contains
    integer(int32),   intent(out), optional :: stat  !< Status: `FIG_ERR_ARGUMENT` for an unknown colour,
                                                     !< `FIG_ERR_STATE` outside a window.
    real(c_float)                           :: r(4)  !< Native rectangle.
-   integer(c_int)                          :: f     !< Found flag.
+   logical                                 :: f     !< Something was drawn in it.
 
    r = 0.0_c_float
-   f = 0_c_int
-   call figure_check(fig_drawn_extent(color, len(color, c_int), r, f), stat)
+   call figure_check(core_drawn_extent(color, r, f), stat)
    xmin = real(r(1), real64)
    ymin = real(r(2), real64)
    xmax = real(r(3), real64)
    ymax = real(r(4), real64)
-   if (present(found)) found = f == 1_c_int
+   if (present(found)) found = f
    endsubroutine test_drawn_extent_name
 
    subroutine test_drawn_extent_rgba(color, xmin, ymin, xmax, ymax, found, stat, layer, vertices)
@@ -536,17 +536,16 @@ contains
    logical,          intent(out), optional :: found !< The window exists (else the rectangle is zero).
    integer(int32),   intent(out), optional :: stat  !< Status.
    real(c_float)                           :: r(4)  !< Rectangle.
-   integer(c_int)                          :: f     !< 1: found.
+   logical                                 :: f     !< Found.
 
    r = 0.0_c_float
-   f = 0_c_int
-   call figure_check(fig_window_rect(name, len(name, c_int), r, f), stat)
-   if (f /= 1_c_int) r = 0.0_c_float
+   call figure_check(core_window_rect(name, r, f), stat)
+   if (.not. f) r = 0.0_c_float
    xmin = real(r(1), real64)
    ymin = real(r(2), real64)
    xmax = real(r(3), real64)
    ymax = real(r(4), real64)
-   if (present(found)) found = f == 1_c_int
+   if (present(found)) found = f
    endsubroutine test_window_rect
 
    subroutine test_glyph(text, font, source, pixels, width, height, checksum, stat)
@@ -566,25 +565,17 @@ contains
                                                                     !< `FIG_ERR_ARGUMENT` for not one character or
                                                                     !< not a font, `FIG_ERR_FAILED` for a file that
                                                                     !< cannot be read.
-   character(kind=c_char, len=64)                       :: buf      !< Source name.
+   character(len=64)                                    :: buf      !< Source name.
    integer(c_int)                                       :: n        !< Its length.
-   integer(c_long_long)                                 :: px       !< Pixels.
-   integer(c_long_long)                                 :: sum      !< Checksum.
-   real(c_double)                                       :: w        !< Advance.
-   real(c_double)                                       :: h        !< Height.
+   integer(int64)                                       :: sum      !< Checksum.
+   real(real64)                                         :: w        !< Advance.
+   real(real64)                                         :: h        !< Height.
 
-   n = 0_c_int
-   px = 0_c_long_long
-   sum = 0_c_long_long
-   w = 0.0_c_double
-   h = 0.0_c_double
-   call figure_check(fig_test_glyph(text, len(text, c_int), font, len_trim(font, c_int), buf, len(buf, c_int), n, px, &
-                                    w, h, sum), stat)
+   call figure_check(core_test_glyph(text, trim(font), buf, n, pixels, w, h, sum), stat)
    source = buf(1:max(0_c_int, min(n, len(buf, c_int))))
-   pixels = int(px, int64)
-   if (present(width)) width = real(w, real64)
-   if (present(height)) height = real(h, real64)
-   if (present(checksum)) checksum = int(sum, int64)
+   if (present(width)) width = w
+   if (present(height)) height = h
+   if (present(checksum)) checksum = sum
    endsubroutine test_glyph
 
    subroutine test_popup_rect(xmin, ymin, xmax, ymax, found, stat)
@@ -597,17 +588,16 @@ contains
    logical,        intent(out), optional :: found !< A popup is open.
    integer(int32), intent(out), optional :: stat  !< Status: `FIG_ERR_STATE` before `init*`.
    real(c_float)                         :: r(4)  !< Rectangle.
-   integer(c_int)                        :: f     !< 1: found.
+   logical                               :: f     !< Found.
 
    r = 0.0_c_float
-   f = 0_c_int
-   call figure_check(fig_popup_rect(r, f), stat)
-   if (f /= 1_c_int) r = 0.0_c_float
+   call figure_check(core_popup_rect(r, f), stat)
+   if (.not. f) r = 0.0_c_float
    xmin = real(r(1), real64)
    ymin = real(r(2), real64)
    xmax = real(r(3), real64)
    ymax = real(r(4), real64)
-   if (present(found)) found = f == 1_c_int
+   if (present(found)) found = f
    endsubroutine test_popup_rect
 
    function test_opened_url() result(url)
