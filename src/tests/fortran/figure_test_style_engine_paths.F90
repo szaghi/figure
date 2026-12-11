@@ -506,9 +506,10 @@ contains
    logical, intent(inout) :: flag !< Outcome.
    type(ui_style)         :: s    !< The style.
    real(c_double)         :: d(2) !< C++'s values.
+   real(c_double)         :: e(2) !< The engine's.
    real(c_float)          :: c(4) !< C++'s colour.
    real(c_float)          :: w(2) !< Fortran's.
-   integer(c_int)         :: n, st !< Count, status.
+   integer(c_int)         :: n, m, st !< Counts, status.
    integer(int32)         :: i    !< Field.
 
    if (imgui_style_size() /= 1380_c_size_t) call mismatch(flag, 'mirror size '//itoa(int(imgui_style_size())))
@@ -535,6 +536,11 @@ contains
       if (st /= FIG_OK .or. real(d(1), c_float) /= w(1)) call mismatch(flag, 'mirror field '//trim(style_var_name(i)))
       if (style_var_kind(i) == UI_STYLE_VEC2 .and. real(d(2), c_float) /= w(2)) &
          call mismatch(flag, 'mirror field '//trim(style_var_name(i))//' y')
+      e = -1.0_c_double ! the engine's read of the same field (one field copied from the live style), to the bit
+      m = 0_c_int
+      st = style_var(0_c_int, trim(style_var_name(i)), 0_c_int, e, m)
+      if (st /= FIG_OK .or. m /= n .or. any(transfer(e, 0_int64, 2) /= transfer(d, 0_int64, 2))) &
+         call mismatch(flag, 'engine read field '//trim(style_var_name(i)))
    enddo
    do i = 0_int32, UI_COL_COUNT - 1_int32
       c = -1.0_c_float

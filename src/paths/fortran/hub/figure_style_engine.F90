@@ -66,7 +66,7 @@ use figure_hub_types, only : LIST_IMGUI_COLORS, LIST_IMGUI_VARS, LIST_IMPLOT_COL
                              THEME_KIND_THEMES, theme_color, theme_def, theme_entry, theme_reset
 use figure_font_registry, only : font_style
 use figure_hub_format, only : short_float
-use figure_style_imgui, only : imgui_style_get, imgui_style_put
+use figure_style_imgui, only : imgui_style_get, imgui_style_get_field, imgui_style_put
 use figure_ui_style, only : style_color_index, style_color_name, style_colors_classic, style_colors_dark, &
                             style_colors_light, style_get_var, style_scale_all_sizes, style_set_var, style_var_index, &
                             style_var_kind, style_var_name, ui_style, UI_COL_COUNT, UI_STYLE_BOOL, UI_STYLE_FLOAT, &
@@ -297,6 +297,7 @@ integer(int32)                 :: n_colors = 0_int32  !< Colour pushes held.
 integer(int32)                 :: n_vars = 0_int32    !< Variable pushes held.
 ! The plots' style store (figure_plot_hooks' procedures over figure_plot_style and figure_plot3d_style)
 type(ui_style), save           :: fresh_style        !< A new `ImGuiStyle` (the components' defaults).
+type(ui_style), save           :: peek               !< A field read by name (`style_var`): one field current.
 procedure(pstyle_color_fn), pointer :: p_color => null() !< Colour by name.
 procedure(pstyle_var_fn),   pointer :: p_var => null()   !< Variable by name.
 procedure(pstyle_push_fn),  pointer :: p_push => null()  !< Push.
@@ -759,9 +760,9 @@ contains
    real(c_double),   intent(inout) :: values(2) !< Values.
    integer(c_int),   intent(inout) :: count     !< Their number.
    integer(c_int)                  :: status    !< Status.
-   type(ui_style)                  :: s         !< The style in effect.
    integer(int32)                  :: i, ncomp  !< Field, its values.
    integer(c_int)                  :: c         !< A copy of `count`.
+   logical                         :: live      !< A context.
 
    if (not_initialized(status)) return
    if ((lib /= 0_c_int .and. lib /= 1_c_int) .and. .not. (lib == 2_c_int .and. set == 0_c_int)) then
@@ -801,13 +802,13 @@ contains
       endif
       return
    endif
-   call imgui_style_get(s)
    if (set /= 0_c_int) then
-      call field_put(s, i, values(1:ncomp))
-      call imgui_style_put(s)
-   else
+      call var_put(i, values(1:ncomp))
+   else ! one field into `peek`: not a local ui_style (default-initialized at each call), not the whole style
       count = ncomp
-      call field_get(s, i, values)
+      call imgui_style_get_field(peek, i, live)
+      if (.not. live) peek = fresh_style ! no context: the defaults
+      call field_get(peek, i, values)
    endif
    endfunction style_var
 
@@ -888,6 +889,17 @@ contains
    if (name(len(name):len(name)) == ' ') return ! B's lookup pads with blanks; the C++ compares exactly
    i = style_var_index(name)
    endfunction field_index
+
+   subroutine var_put(i, v)
+   !< A field of the live style set from doubles (`field_put`).
+   integer(int32), intent(in) :: i    !< Field.
+   real(c_double), intent(in) :: v(:) !< Values (1 or 2).
+   type(ui_style)             :: s    !< The style in effect.
+
+   call imgui_style_get(s)
+   call field_put(s, i, v)
+   call imgui_style_put(s)
+   endsubroutine var_put
 
    subroutine field_get(s, i, v)
    !< A field's values as the C++ reads them into doubles (a float, a pair, a bool 0 or 1, an int exactly); a single

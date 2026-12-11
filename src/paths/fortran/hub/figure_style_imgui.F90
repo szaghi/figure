@@ -5,11 +5,11 @@ module figure_style_imgui
 !< szaghi/figure#15 G3 (the hub map's H3). The Fortran path's style engine (figure_style_engine) computes on a plain
 !< Fortran value, implementation B's `ui_style` (figure_ui_style: `ImGuiStyle` field by field, bit for bit); this module
 !< is the one place it meets Dear ImGui's own style while the core is A: `imgui_style_get` copies the live style
-!< (cimgui's `igGetStyle`) into a `ui_style`, `imgui_style_put` copies a `ui_style` into it. `imgui_style_c` mirrors
-!< `ImGuiStyle` (imgui.h, FIGURE's vendored 1.93.2 WIP docking, `IMGUI_DISABLE_OBSOLETE_FUNCTIONS`) as an interoperable
-!< type, whose layout is C's by the standard: `imgui_style_size` gives its size for the tests, which check it and the
-!< offsets against Dear ImGui's API. At the switch of the core (H9) the two procedures become `s = ctx%style` and
-!< `ctx%style = s`. No procedure allocates.
+!< (cimgui's `igGetStyle`) into a `ui_style`, `imgui_style_get_field` only one field of it (a read by name, per frame
+!< in the plots), `imgui_style_put` copies a `ui_style` into it. `imgui_style_c` mirrors `ImGuiStyle` (imgui.h,
+!< FIGURE's vendored 1.93.2 WIP docking, `IMGUI_DISABLE_OBSOLETE_FUNCTIONS`) as an interoperable type, whose layout is
+!< C's by the standard: `imgui_style_size` gives its size for the tests, which check it and the offsets against Dear ImGui's API. At the switch of the core (H9) the procedures become `s = ctx%style`, the one
+!< field's copy from `ctx%style` and `ctx%style = s`. No procedure allocates.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_f_pointer, c_float, c_int, c_ptr, c_size_t, c_sizeof
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_cimgui, only : igGetStyle
@@ -17,7 +17,7 @@ use figure_ui_style, only : ui_style, UI_COL_COUNT
 
 implicit none
 private
-public :: imgui_style_c, imgui_style_get, imgui_style_put, imgui_style_size
+public :: imgui_style_c, imgui_style_get, imgui_style_get_field, imgui_style_put, imgui_style_size
 
 type, bind(C) :: imgui_style_c
    !< `ImGuiStyle`, member by member in imgui.h's order (`ImVec2` as two floats, `bool` as `c_bool`, `ImGuiDir` and
@@ -203,6 +203,172 @@ contains
    s%main_scale = p%main_scale
    s%next_frame_font_size_base = p%next_frame_font_size_base
    endsubroutine imgui_style_get
+
+   subroutine imgui_style_get_field(s, i, live)
+   !< The field of index `i` (`style_var_index`'s, 1 to `UI_STYLE_VARS`) of the live style into `s`, as
+   !< `imgui_style_get` copies it, the other fields untouched: a by-name read copies one field, not the whole style.
+   !< `s` untouched without a context or for an index out of range; `live` tells whether there is a context.
+   type(ui_style), intent(inout) :: s    !< Style.
+   integer(int32), intent(in)    :: i    !< Field.
+   logical,        intent(out)   :: live !< A context (the live style read).
+   type(imgui_style_c), pointer  :: p    !< The live style.
+   type(c_ptr)                   :: cp   !< Its address.
+
+   cp = igGetStyle()
+   live = c_associated(cp)
+   if (.not. live) return
+   call c_f_pointer(cp, p)
+   select case (i)
+   case (1)
+      s%alpha = p%alpha
+   case (2)
+      s%disabled_alpha = p%disabled_alpha
+   case (3)
+      s%window_padding = p%window_padding
+   case (4)
+      s%window_rounding = p%window_rounding
+   case (5)
+      s%window_border_size = p%window_border_size
+   case (6)
+      s%window_border_hover_padding = p%window_border_hover_padding
+   case (7)
+      s%window_min_size = p%window_min_size
+   case (8)
+      s%window_title_align = p%window_title_align
+   case (9)
+      s%window_menu_button_position = int(p%window_menu_button_position, int32)
+   case (10)
+      s%child_rounding = p%child_rounding
+   case (11)
+      s%child_border_size = p%child_border_size
+   case (12)
+      s%popup_rounding = p%popup_rounding
+   case (13)
+      s%popup_border_size = p%popup_border_size
+   case (14)
+      s%frame_padding = p%frame_padding
+   case (15)
+      s%frame_rounding = p%frame_rounding
+   case (16)
+      s%frame_border_size = p%frame_border_size
+   case (17)
+      s%item_spacing = p%item_spacing
+   case (18)
+      s%item_inner_spacing = p%item_inner_spacing
+   case (19)
+      s%cell_padding = p%cell_padding
+   case (20)
+      s%touch_extra_padding = p%touch_extra_padding
+   case (21)
+      s%indent_spacing = p%indent_spacing
+   case (22)
+      s%columns_min_spacing = p%columns_min_spacing
+   case (23)
+      s%scrollbar_size = p%scrollbar_size
+   case (24)
+      s%scrollbar_rounding = p%scrollbar_rounding
+   case (25)
+      s%scrollbar_padding = p%scrollbar_padding
+   case (26)
+      s%grab_min_size = p%grab_min_size
+   case (27)
+      s%grab_rounding = p%grab_rounding
+   case (28)
+      s%log_slider_deadzone = p%log_slider_deadzone
+   case (29)
+      s%image_rounding = p%image_rounding
+   case (30)
+      s%image_border_size = p%image_border_size
+   case (31)
+      s%tab_rounding = p%tab_rounding
+   case (32)
+      s%tab_border_size = p%tab_border_size
+   case (33)
+      s%tab_min_width_base = p%tab_min_width_base
+   case (34)
+      s%tab_min_width_shrink = p%tab_min_width_shrink
+   case (35)
+      s%tab_close_button_min_width_selected = p%tab_close_button_min_width_selected
+   case (36)
+      s%tab_close_button_min_width_unselected = p%tab_close_button_min_width_unselected
+   case (37)
+      s%tab_bar_border_size = p%tab_bar_border_size
+   case (38)
+      s%tab_bar_overline_size = p%tab_bar_overline_size
+   case (39)
+      s%table_angled_headers_angle = p%table_angled_headers_angle
+   case (40)
+      s%table_angled_headers_text_align = p%table_angled_headers_text_align
+   case (41)
+      s%tree_lines_flags = int(p%tree_lines_flags, int32)
+   case (42)
+      s%tree_lines_size = p%tree_lines_size
+   case (43)
+      s%tree_lines_rounding = p%tree_lines_rounding
+   case (44)
+      s%menu_item_rounding = p%menu_item_rounding
+   case (45)
+      s%selectable_rounding = p%selectable_rounding
+   case (46)
+      s%drag_drop_target_rounding = p%drag_drop_target_rounding
+   case (47)
+      s%drag_drop_target_border_size = p%drag_drop_target_border_size
+   case (48)
+      s%drag_drop_target_padding = p%drag_drop_target_padding
+   case (49)
+      s%color_marker_size = p%color_marker_size
+   case (50)
+      s%color_button_position = int(p%color_button_position, int32)
+   case (51)
+      s%button_text_align = p%button_text_align
+   case (52)
+      s%selectable_text_align = p%selectable_text_align
+   case (53)
+      s%input_text_cursor_size = p%input_text_cursor_size
+   case (54)
+      s%separator_size = p%separator_size
+   case (55)
+      s%separator_text_border_size = p%separator_text_border_size
+   case (56)
+      s%separator_text_align = p%separator_text_align
+   case (57)
+      s%separator_text_padding = p%separator_text_padding
+   case (58)
+      s%display_window_padding = p%display_window_padding
+   case (59)
+      s%display_safe_area_padding = p%display_safe_area_padding
+   case (60)
+      s%docking_node_has_close_button = logical(p%docking_node_has_close_button)
+   case (61)
+      s%docking_separator_size = p%docking_separator_size
+   case (62)
+      s%mouse_cursor_scale = p%mouse_cursor_scale
+   case (63)
+      s%symbol_arrow_size_factor = p%symbol_arrow_size_factor
+   case (64)
+      s%symbol_arrow_thickness_factor = p%symbol_arrow_thickness_factor
+   case (65)
+      s%anti_aliased_lines = logical(p%anti_aliased_lines)
+   case (66)
+      s%anti_aliased_line_ends = logical(p%anti_aliased_line_ends)
+   case (67)
+      s%anti_aliased_fill = logical(p%anti_aliased_fill)
+   case (68)
+      s%curve_tessellation_max_error = p%curve_tessellation_max_error
+   case (69)
+      s%circle_tessellation_max_error = p%circle_tessellation_max_error
+   case (70)
+      s%hover_stationary_delay = p%hover_stationary_delay
+   case (71)
+      s%hover_delay_short = p%hover_delay_short
+   case (72)
+      s%hover_delay_normal = p%hover_delay_normal
+   case (73)
+      s%hover_flags_for_tooltip_mouse = int(p%hover_flags_for_tooltip_mouse, int32)
+   case (74)
+      s%hover_flags_for_tooltip_nav = int(p%hover_flags_for_tooltip_nav, int32)
+   endselect
+   endsubroutine imgui_style_get_field
 
    subroutine imgui_style_put(s)
    !< `s` made the live style (`ImGui::GetStyle() = s`); nothing without a context.

@@ -254,6 +254,7 @@ integer(int32), parameter :: VAR_KINDS(UI_STYLE_VARS) = [ &
    UI_STYLE_BOOL, UI_STYLE_FLOAT, UI_STYLE_FLOAT, UI_STYLE_FLOAT, UI_STYLE_FLOAT, UI_STYLE_FLOAT, &
    UI_STYLE_INT, UI_STYLE_INT  &
    ] !< Field kinds (`UI_STYLE_*`), the same order.
+integer(int32), parameter :: VAR_LENS(UI_STYLE_VARS) = len_trim(VAR_NAMES) !< Their names' lengths.
 character(len=UI_STYLE_NAME_LEN), parameter :: COL_NAMES(0:UI_COL_COUNT - 1) = [character(len=UI_STYLE_NAME_LEN) :: &
    'Text', &
    'TextDisabled', &
@@ -319,6 +320,7 @@ character(len=UI_STYLE_NAME_LEN), parameter :: COL_NAMES(0:UI_COL_COUNT - 1) = [
    'NavWindowingDimBg', &
    'ModalWindowDimBg'  &
    ] !< Colour names (`GetStyleColorName`), by `ImGuiCol_` value.
+integer(int32), parameter :: COL_LENS(0:UI_COL_COUNT - 1) = len_trim(COL_NAMES) !< Their lengths.
 
 type :: ui_style
    !< Dear ImGui's `ImGuiStyle`, field by field (imgui.h order); defaults: `ImGuiStyle::ImGuiStyle()`.
@@ -986,13 +988,16 @@ contains
    !< `WindowPadding`, `Alpha`, ...); 0 if unknown.
    character(len=*), intent(in) :: name !< Field name.
    integer(int32)               :: i    !< Index, 0 if unknown.
+   integer(int32)               :: n    !< Its length without trailing blanks.
 
-   if (len_trim(name) > UI_STYLE_NAME_LEN) then
+   n = len_trim(name)
+   if (n > UI_STYLE_NAME_LEN) then
       i = 0_int32
       return
    endif
-   do i = 1_int32, UI_STYLE_VARS
-      if (VAR_NAMES(i) == name) return
+   do i = 1_int32, UI_STYLE_VARS ! `VAR_NAMES(i) == name` (blank-padded), comparing only names of its length
+      if (VAR_LENS(i) /= n) cycle
+      if (VAR_NAMES(i)(1:n) == name(1:n)) return
    enddo
    i = 0_int32
    endfunction style_var_index
@@ -1340,13 +1345,16 @@ contains
    !< unknown.
    character(len=*), intent(in) :: name !< Colour name.
    integer(int32)               :: i    !< `ImGuiCol_` value, -1 if unknown.
+   integer(int32)               :: n    !< Its length without trailing blanks.
 
-   if (len_trim(name) > UI_STYLE_NAME_LEN) then
+   n = len_trim(name)
+   if (n > UI_STYLE_NAME_LEN) then
       i = -1_int32
       return
    endif
-   do i = 0_int32, UI_COL_COUNT - 1_int32
-      if (COL_NAMES(i) == name) return
+   do i = 0_int32, UI_COL_COUNT - 1_int32 ! `COL_NAMES(i) == name` (blank-padded), comparing only names of its length
+      if (COL_LENS(i) /= n) cycle
+      if (COL_NAMES(i)(1:n) == name(1:n)) return
    enddo
    i = -1_int32
    endfunction style_color_index
