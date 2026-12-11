@@ -18,12 +18,13 @@ module figure_os_sdl
 !<
 !< Besides the interfaces: `os_fail` (the native layer's last error and a status, as the C++'s `fail`), `os_cstr` (a
 !< NUL-terminated copy), `os_from_c` (a C string as Fortran text), `os_sdl_error` (SDL_GetError's text), `os_errno`
-!< and `os_strerror`, `os_wake` (native's fig_wake, from any thread), `os_begin_thread` and `os_end_thread` (SDL's
-!< thread start's C runtime hooks).
+!< and `os_strerror`, `os_wake` (figure_hub_state's `hub_wake`: native's fig_wake while the C++ loop runs; from any
+!< thread), `os_begin_thread` and `os_end_thread` (SDL's thread start's C runtime hooks).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
                                         c_int32_t, c_int64_t, c_long, c_null_char, c_null_funptr, c_ptr, c_short,   &
                                         c_size_t
 use figure_c_native, only : fig_set_last_error
+use figure_hub_state, only : hub_wake
 
 implicit none
 private
@@ -211,11 +212,6 @@ integer(c_int),   parameter :: C_SC_OPEN_MAX = 4_c_int              !< _SC_OPEN_
 #endif
 
 interface
-   ! ---- FIGURE's native layer ----------------------------------------------------------------------------------------
-   subroutine fig_wake() bind(C, name='fig_wake')
-   !< Make a lazy frame loop draw the next frame at once; any thread.
-   endsubroutine fig_wake
-
    ! ---- SDL: errors, time --------------------------------------------------------------------------------------------
    function SDL_GetError() result(msg) bind(C, name='SDL_GetError')
    !< The calling thread's last SDL error (NUL-terminated).
@@ -1010,9 +1006,9 @@ contains
    endfunction os_strerror
 
    recursive subroutine os_wake()
-   !< Wake the frame loop (native's fig_wake); any thread.
+   !< Wake the frame loop (native's fig_wake, figure_hub_state's `hub_wake`); any thread.
 
-   call fig_wake()
+   call hub_wake()
    endsubroutine os_wake
 
    recursive function os_begin_thread() result(f)

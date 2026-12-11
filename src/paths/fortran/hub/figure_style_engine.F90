@@ -19,11 +19,13 @@ module figure_style_engine
 !< - the parsed themes and the bundled sources are figure_hub_leaves' (the TOML subset, the contrast check, the line
 !<   palettes, the role names, the bundled themes, looks and palettes);
 !< - the derived state the hub's frame loop still reads (the window's clear colour, the roles, FIGURE's title bar's
-!<   height) is handed to it at each commit (`fig_style_state`), the font a theme names is loaded and made the default
-!<   by the path's font registry (figure_font_registry's `font_style`), the hub calls this module for the initial style and for a change of
-!<   the system's light or dark setting (`fig_set_style_hooks`, registered by `style_attach`), and the system's
-!<   setting in window mode is SDL's as the hub reads it (`fig_style_system_dark`): current-path-only C entries until
-!<   the loop is Fortran (H4, H5), deleted by P27;
+!<   height) is handed to it at each commit (`fig_style_state`), and to the Fortran loop's state (figure_hub_state's
+!<   `hub_style_put`), the font a theme names is loaded and made the default by the path's font registry
+!<   (figure_font_registry's `font_style`), the hub calls this module for the initial style and for a change of the
+!<   system's light or dark setting (`fig_set_style_hooks`, registered by `style_attach`; the Fortran loop calls
+!<   `initial_hook` and `system_hook` directly), and the system's setting in window mode is SDL's as the hub reads it
+!<   (`fig_style_system_dark`): current-path-only C entries until the loop is Fortran (H4, H5), deleted by P27; the
+!<   mode, the content scale and a test's system setting are figure_hub_state's (the hub's while its loop runs);
 !< - save_style's numbers are figure_hub_format's `short_float` (the hub's `%.*g` and `strtof` loop, byte for byte).
 !<
 !< Scoped pushes keep one stack per kind (colours, variables), each entry tagged with its library: Dear ImGui's value
@@ -33,8 +35,8 @@ module figure_style_engine
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funloc, c_funptr, &
                                         c_int, c_int32_t, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_content_scale, &
-                            fig_input_system_theme, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_set_last_error
+use figure_hub_state, only : hub_content_scale, hub_input_system_theme, hub_mode, hub_style_put
 use figure_cimgui_enums, only : ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_Button, ImGuiCol_ButtonActive, &
                                 ImGuiCol_ButtonHovered, ImGuiCol_CheckMark, ImGuiCol_CheckboxSelectedBg, &
                                 ImGuiCol_ChildBg, ImGuiCol_DockingEmptyBg, ImGuiCol_DockingPreview, &
@@ -79,6 +81,7 @@ public :: style_set_parts, style_palette_color, style_lines, style_input_system_
 public :: style_push_color, style_push_var, style_pop, style_color, style_var
 public :: pstyle_color_fn, pstyle_var_fn, pstyle_push_fn, pstyle_pop_fn, pstyle_theme_fn, pstyle_field_fn
 public :: pstyle_lines_fn
+public :: initial_hook, system_hook
 
 real(c_float), parameter :: DEFAULT_FONT_SIZE = 15.0_c_float !< figure_native.cpp's DEFAULT_FONT_SIZE.
 character(len=1), parameter :: LF = achar(10)                !< A line's end.
@@ -242,13 +245,6 @@ interface
    type(c_funptr), intent(out) :: theme !< A theme's step.
    type(c_funptr), intent(out) :: lines !< The lines' colormap.
    endsubroutine fig_style_implot
-
-   function fig_mode() result(m) bind(C, name='fig_mode')
-   !< The mode: 0 none, 1 window, 2 headless, 3 remote.
-   import :: c_int
-   implicit none
-   integer(c_int) :: m !< Mode.
-   endfunction fig_mode
 
    subroutine fig_app_style_parts(name, name_len, look, look_len, palette, palette_len, auto_dark, auto_dark_len, &
                                   auto_light, auto_light_len, lines, lines_len) bind(C, name='fig_app_style_parts')
@@ -515,7 +511,7 @@ contains
    endif
    call ensure_state()
    st_system_theme = merge(-1_c_int, theme, theme == 0_c_int)
-   status = fig_input_system_theme(theme) ! the hub's loop: its own copy and the change flagged for the next frame
+   status = hub_input_system_theme(theme) ! the loop: its own copy and the change flagged for the next frame
    endfunction style_input_system_theme
 
    function style_load(path) result(status)
@@ -820,7 +816,7 @@ contains
    logical                     :: refused !< Not initialized.
 
    status = FIG_OK
-   refused = fig_mode() == 0_c_int
+   refused = hub_mode() == 0_c_int
    if (refused) status = fail(FIG_ERR_STATE, 'figure is not initialized')
    if (.not. refused) call ensure_state()
    endfunction not_initialized
@@ -1123,7 +1119,7 @@ contains
    !< The display's content scale (`st.scale`).
    real(c_float) :: scale !< Scale.
 
-   scale = real(fig_content_scale(), c_float)
+   scale = real(hub_content_scale(), c_float)
    endfunction content_scale
 
    function system_is_dark() result(dark)
@@ -1132,7 +1128,7 @@ contains
 
    if (st_system_theme > 0_c_int) then
       dark = st_system_theme == 2_c_int
-   elseif (fig_mode() == 1_c_int) then
+   elseif (hub_mode() == 1_c_int) then
       dark = fig_style_system_dark() /= 0_c_int
    else
       dark = .true.
@@ -1578,6 +1574,7 @@ contains
    has_roles = merge(1_c_int, 0_c_int, st_has_roles)
    title_bar = st_title_bar
    st = fig_style_state(1_c_int, clear, roles, has_roles, title_bar)
+   call hub_style_put(st_clear, st_roles, st_has_roles, st_title_bar) ! the Fortran loop's copy
    endsubroutine commit_style
 
    function builtin_theme(name, t, err) result(found)

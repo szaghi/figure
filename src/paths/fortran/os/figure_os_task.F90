@@ -15,7 +15,7 @@ module figure_os_task
 !< The registry is a list of handles (`id`) to records allocated one by one (a record never moves while its thread
 !< reads it), guarded by an SDL mutex. The native frame loop and the native drawing entry points reach it through
 !< the hooks this module registers at its first task (fig_set_task_hooks): busy (the capture's wait), on a worker,
-!< refuse.
+!< refuse; the Fortran frame loop (H4) asks `tasks_busy` directly.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_f_procpointer,      &
                                         c_funloc, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, c_null_funptr,     &
                                         c_null_ptr, c_ptr
@@ -32,6 +32,7 @@ implicit none
 private
 public :: os_task_cancel, os_task_cancelled, os_task_fail, os_task_finish, os_task_refuse, os_task_release
 public :: os_task_report, os_task_start, os_task_state
+public :: tasks_busy
 
 interface
    subroutine task_entry(arg) bind(C)

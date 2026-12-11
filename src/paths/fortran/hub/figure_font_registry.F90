@@ -23,6 +23,8 @@ module figure_font_registry
 !< One registry over the one atlas: the hub, still C++, asks this one for every font by name through the hooks
 !< `font_attach` registers (`fig_set_font_hooks`, at `app%init*`): the context's first font, a theme's of the hub's
 !< own engine, test_glyph's, Markdown's adoption, the fallbacks at the frame's start, the clear at the context's end.
+!< The Fortran frame loop (H4) calls the context's font, the fallbacks and the clear directly (`font_context`,
+!< `font_fallbacks`, `font_clear`).
 !< The fonts are kept in the order of their names, as the C++'s `std::map` (the fallbacks are merged into them in that
 !< order). Every procedure is `recursive`; the registry is the main thread's, as Dear ImGui's atlas.
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_funloc, c_funptr, &
@@ -33,6 +35,7 @@ use figure_core_fonts, only : core_font_add_default_bitmap, core_font_add_ttf, c
                               core_font_source, core_font_source_set, core_font_sources
 use figure_core_layout, only : cl_pop_font, cl_push_font
 use figure_core_scope, only : core_scope_in_frame
+use figure_hub_state, only : hub_mode
 use figure_font_bytes, only : FONT_LUCIDE, FONT_NOTO_MATH, FONT_PLEX_MONO, FONT_PLEX_SANS, font_bytes
 use figure_style_imgui, only : imgui_style_get, imgui_style_put
 use figure_ui_style, only : ui_style
@@ -42,6 +45,7 @@ use figure_ui_stb, only : fig_stbtt_font_offset, fig_stbtt_fontinfo_size, fig_st
 implicit none
 private
 public :: font_attach, font_set, font_add_fallback, font_push, font_pop, font_style
+public :: font_context, font_fallbacks, font_clear
 
 real(c_float),  parameter :: DEFAULT_FONT_SIZE = 15.0_c_float !< The size the interface is drawn at [logical pixels].
 real(c_float),  parameter :: PROGGY_FONT_SIZE = 13.0_c_float  !< Dear ImGui's bitmap font, sharp at this size only.
@@ -86,13 +90,6 @@ interface
    type(c_funptr), value :: style        !< `fig_style_font`.
    type(c_funptr), value :: add_fallback !< `fig_add_fallback_font`.
    endsubroutine fig_set_font_hooks
-
-   function fig_mode() result(m) bind(C, name='fig_mode')
-   !< The mode: 0 none, 1 window, 2 headless, 3 remote.
-   import :: c_int
-   implicit none
-   integer(c_int) :: m !< Mode.
-   endfunction fig_mode
 
    function c_fopen(path, mode) result(file) bind(C, name='fopen')
    !< C's `fopen`.
@@ -140,7 +137,7 @@ contains
    type(c_ptr)                  :: f      !< The font.
    type(ui_style)               :: s      !< Dear ImGui's style.
 
-   if (fig_mode() == 0_c_int) then
+   if (hub_mode() == 0_c_int) then
       status = fail(FIG_ERR_STATE, 'figure is not initialized')
       return
    endif
@@ -175,7 +172,7 @@ contains
    integer(c_int8_t), allocatable, target :: bytes(:) !< The file's bytes.
    integer(int32)                 :: k      !< Counter.
 
-   if (fig_mode() == 0_c_int) then
+   if (hub_mode() == 0_c_int) then
       status = fail(FIG_ERR_STATE, 'app%add_fallback_font: figure is not initialized')
       return
    endif
@@ -277,6 +274,29 @@ contains
    out_len = len(text, c_int)
    if (len(text) > 0) out(1:min(len(text), len(out))) = text(1:min(len(text), len(out)))
    endfunction font_style
+
+   ! the Fortran frame loop's direct calls (H4), the hooks' work
+
+   recursive subroutine font_context()
+   !< A new context's font (`create_contexts`): 'plex-sans' loaded and made the default; on a failure Dear ImGui's
+   !< stays, as the hub's.
+   character(len=256) :: text   !< A message (not used).
+   integer(c_int)     :: n      !< Its length.
+   integer(c_int)     :: status !< Status (not used).
+
+   text = ''
+   status = font_style(1_c_int, DEFAULT_FONT, text, n)
+   endsubroutine font_context
+
+   recursive subroutine font_fallbacks()
+   !< The frame's start (`apply_fallbacks`): the fallbacks added inside the last frame, merged.
+   call apply_fallbacks()
+   endsubroutine font_fallbacks
+
+   recursive subroutine font_clear()
+   !< The context's end (`destroy_contexts`): the fonts (the atlas') and the program's fallbacks forgotten.
+   call clear()
+   endsubroutine font_clear
 
    ! the hooks the hub calls
 

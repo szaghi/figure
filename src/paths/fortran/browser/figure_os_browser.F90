@@ -9,7 +9,8 @@ module figure_os_browser
 !< **The browser** (`app%open_file_browser`, `save_file_browser`, `prefer='figure'`): a modal drawn by FIGURE in Dear
 !< ImGui at the end of each frame, so it works the same in window, remote and headless modes. The native frame loop
 !< draws it through the hook registered at the first browser (fig_set_file_browser_hooks: draw, at the place of the
-!< frame where the C++ browser is drawn, and reset, at init and shutdown). It draws through the Fortran path's Dear
+!< frame where the C++ browser is drawn, and reset, at init and shutdown); the Fortran frame loop (H4) calls them
+!< directly (`browser_draw`, `browser_reset`). It draws through the Fortran path's Dear
 !< ImGui calls (figure_cimgui, figure_cimgui_core, figure_c_native's clipper and sort glue) with the C++ browser's
 !< calls in its order, its sizes in single precision as the C++ computes them, so its draw lists are the C++
 !< browser's to the bit (figure_test_os_browser). The folder is read with SDL's filesystem API when entered and when
@@ -32,6 +33,7 @@ use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_core_widgets, only : core_clipper, core_clipper_begin, core_clipper_end, core_clipper_step, core_table_sort
 use figure_style_engine, only : style_palette_color
+use figure_hub_state, only : hub_capture_on, hub_mode, hub_window_handle
 use figure_cimgui, only : im_vec2, im_vec4, igAlignTextToFramePadding, igBeginChild_Str, igBeginCombo,               &
                           igBeginDisabled, igBeginPopupModal, igBeginTable, igButton, igCalcTextSize, igCheckbox,  &
                           igCloseCurrentPopup, igEndChild, igEndCombo, igEndDisabled, igEndPopup, igEndTable,      &
@@ -68,6 +70,7 @@ implicit none
 private
 public :: os_file_browser, os_file_browser_get, os_file_browser_rect, os_file_browser_settings, os_file_dialog
 public :: os_file_dialog_result
+public :: browser_draw, browser_reset
 
 ! Lucide glyphs of the bundled icon font (src/lib/figure_icons.F90 names them ICON_*), as UTF-8
 character(len=*), parameter :: I_FOLDER     = char(238)//char(131)//char(151) !< ICON_FOLDER, U+E0D7.
@@ -201,27 +204,6 @@ interface
    type(c_funptr), value :: draw  !< void draw(void).
    type(c_funptr), value :: reset !< void reset(int init, int keep).
    endsubroutine fig_set_file_browser_hooks
-
-   function fig_mode() result(m) bind(C, name='fig_mode')
-   !< The mode: 0 none, 1 window, 2 headless, 3 remote.
-   import :: c_int
-   implicit none
-   integer(c_int) :: m !< Mode.
-   endfunction fig_mode
-
-   function fig_capture_on() result(on) bind(C, name='fig_capture_on')
-   !< 1 while a capture (FIGURE_CAPTURE) runs.
-   import :: c_int
-   implicit none
-   integer(c_int) :: on !< 1: a capture.
-   endfunction fig_capture_on
-
-   function fig_window_handle() result(w) bind(C, name='fig_window_handle')
-   !< The SDL window (NULL but in window mode).
-   import :: c_ptr
-   implicit none
-   type(c_ptr) :: w !< SDL_Window.
-   endfunction fig_window_handle
 
    function igInputTextWithHint(label, hint, buf, buf_size, flags, callback, user_data) result(res) &
             bind(C, name='igInputTextWithHint')
@@ -756,7 +738,7 @@ contains
    !< The recent folders go to SDL's preferences (window and remote modes; not a capture).
    logical :: yes !< Persistent.
 
-   yes = (fig_mode() == 1_c_int .and. fig_capture_on() == 0_c_int) .or. fig_mode() == 3_c_int
+   yes = (hub_mode() == 1_c_int .and. .not. hub_capture_on()) .or. hub_mode() == 3_c_int
    endfunction persist
 
    recursive function settings_path() result(p)
@@ -1968,7 +1950,7 @@ contains
 
    recursive subroutine browser_reset(init, keep) bind(C, name='figure_os_browser_browser_reset')
    !< fig_file_browser_reset (init and shutdown): the browsers, answers, parts and recent folders forgotten.
-   integer(c_int), value :: init !< 1 at an init (not used: the mode is fig_mode's).
+   integer(c_int), value :: init !< 1 at an init (not used: the mode is hub_mode's).
    integer(c_int), value :: keep !< 1 when the recent folders persist (not used: persist()).
 
    nbrowsers = 0
@@ -2016,7 +1998,7 @@ contains
          return
       endif
    endif
-   if (fig_mode() == 0_c_int) then
+   if (hub_mode() == 0_c_int) then
       status = os_fail(FIG_ERR_STATE, 'file browser: figure is not initialized')
       return
    endif
@@ -2318,7 +2300,7 @@ contains
    type(dialog_filter), pointer       :: fp(:)       !< The filters.
    character(kind=c_char), pointer    :: loc(:)      !< The default location.
 
-   if (fig_mode() /= 1_c_int) then
+   if (hub_mode() /= 1_c_int) then
       status = os_fail(FIG_ERR_STATE, 'file dialogs need a window: in remote and headless modes ask for the path '// &
                        'in a field')
       return
@@ -2406,13 +2388,13 @@ contains
    if (n > 0) fl = c_loc(fp)
    select case (kind)
    case (0_c_int)
-      call SDL_ShowOpenFileDialog(c_funloc(dialog_done), c_loc(d), fig_window_handle(), fl, int(n, c_int),       &
+      call SDL_ShowOpenFileDialog(c_funloc(dialog_done), c_loc(d), hub_window_handle(), fl, int(n, c_int),       &
                                   c_loc(loc), .false._c_bool)
    case (1_c_int)
-      call SDL_ShowSaveFileDialog(c_funloc(dialog_done), c_loc(d), fig_window_handle(), fl, int(n, c_int),       &
+      call SDL_ShowSaveFileDialog(c_funloc(dialog_done), c_loc(d), hub_window_handle(), fl, int(n, c_int),       &
                                   c_loc(loc))
    case default
-      call SDL_ShowOpenFolderDialog(c_funloc(dialog_done), c_loc(d), fig_window_handle(), c_loc(loc),    &
+      call SDL_ShowOpenFolderDialog(c_funloc(dialog_done), c_loc(d), hub_window_handle(), c_loc(loc),    &
                                     .false._c_bool)
    endselect
    status = FIG_OK

@@ -20,7 +20,7 @@ use figure_render_imgui, only : render_frame_from_imgui
 
 implicit none
 private
-public :: renderer_install
+public :: renderer_install, renderer_cpu_picture
 
 type(cpu_renderer), save :: cpu    !< The CPU renderer.
 type(gl3_renderer), save :: gl     !< The OpenGL 3 renderer.
@@ -48,10 +48,23 @@ contains
 
    if (width <= 0_c_int .or. height <= 0_c_int) return
    call c_f_pointer(rgb, pixels, [3 * int(width, int32) * int(height, int32)])
-   call render_frame_from_imgui(frame)
-   cpu%threads = int(threads, int32)
-   call cpu%render(frame, int(width, int32), int(height, int32), clear, pixels)
+   call renderer_cpu_picture(int(width, int32), int(height, int32), clear, pixels, int(threads, int32))
    endsubroutine cpu_frame
+
+   subroutine renderer_cpu_picture(width, height, clear, rgb, threads)
+   !< The CPU picture of the frame just rendered (after `ImGui::Render`), drawn by the CPU renderer: the native layer's
+   !< (`cpu_frame`) and the Fortran frame loop's (H4, called directly).
+   integer(int32), intent(in)    :: width    !< Picture's width [pixels].
+   integer(int32), intent(in)    :: height   !< Picture's height [pixels].
+   real(c_float),  intent(in)    :: clear(3) !< Clear colour.
+   integer(int8),  intent(inout) :: rgb(:)   !< Picture: 3 * width * height bytes, RGB, rows from the top.
+   integer(int32), intent(in)    :: threads  !< Threads (0: the renderer's default, `FIGURE_RENDER_THREADS`).
+
+   if (width <= 0_int32 .or. height <= 0_int32) return
+   call render_frame_from_imgui(frame)
+   cpu%threads = threads
+   call cpu%render(frame, width, height, clear, rgb)
+   endsubroutine renderer_cpu_picture
 
    function gl_init(glsl, glsl_len) result(ok) bind(C)
    !< A window's OpenGL 3 renderer started, its context current (the backend's Init): 1, or 0 when it cannot.

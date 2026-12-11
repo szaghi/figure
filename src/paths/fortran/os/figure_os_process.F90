@@ -24,7 +24,8 @@ module figure_os_process
 !< The registry is a list of handles (`id`) to records allocated one by one (a record never moves while its reader
 !< thread uses it), guarded by an SDL mutex; each record has its own (SDL's mutexes are recursive). Lock order: the
 !< registry's, then a record's. The native frame loop reaches the registry through the hooks this module registers at
-!< its first process (fig_set_process_hooks): busy (the capture's wait) and shutdown.
+!< its first process (fig_set_process_hooks): busy (the capture's wait) and shutdown; the Fortran frame loop (H4)
+!< calls them directly (`processes_busy`, `processes_shutdown`).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
                                         c_int32_t, c_int64_t, c_loc, c_long, c_long_long, c_null_char,             &
                                         c_null_funptr, c_null_ptr, c_ptr, c_size_t
@@ -35,6 +36,7 @@ use stringifor, only : string
 implicit none
 private
 public :: os_process_info, os_process_kill, os_process_pending, os_process_release, os_process_start, os_process_take
+public :: processes_busy, processes_shutdown
 
 interface
    subroutine fig_set_process_hooks(busy, shutdown) bind(C, name='fig_set_process_hooks')

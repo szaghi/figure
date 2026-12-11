@@ -9,7 +9,8 @@ module figure_app_layer
 !< the window's geometry and size limits). The preferences file is the same bytes. The hub (still C++) reaches this
 !< layer through the hooks `ap_attach` registers (`fig_set_app_hooks`, before `fig_init*`): the frame's begin (the
 !< periodic save), the boxes drawn, a dock space's rebuild, the style kept and forgotten, the shutdown; the native
-!< layer's own state then stays idle. Everything runs on the frame loop's thread (the public entry points refuse a
+!< layer's own state then stays idle; the Fortran frame loop (H4) calls `hook_frame_begin`, `hook_draw` and
+!< `hook_shutdown` directly. Everything runs on the frame loop's thread (the public entry points refuse a
 !< task); every procedure is `recursive` all the same, as the rest of the path's seams.
 !<
 !< The maps of the C++ (`std::map` of text, iterated in byte order) are sorted lists here (`text_map`), in the same
@@ -18,8 +19,9 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointe
                                         c_float, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, c_long_long, &
                                         c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_request_frames
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_style_engine, only : style_set_parts
+use figure_hub_state, only : hub_capture_on, hub_mode, hub_request_frames, hub_window_handle
 use figure_core_app, only : core_app_begin_menu, core_app_begin_popup_modal, core_app_button, &
                             core_app_close_current_popup, core_app_cursor_pos_x, core_app_end_menu, &
                             core_app_end_popup, core_app_font_size, core_app_frame_padding_x, core_app_has_context, &
@@ -40,6 +42,7 @@ private
 public :: ap_attach, ap_window_add, ap_window_visible, ap_window_set_visible, ap_window_open_flag, ap_view_menu
 public :: ap_layout_add, ap_layout_switch, ap_layout_reset, ap_layout_current, ap_prefs_open, ap_prefs_file
 public :: ap_pref_set, ap_pref_get, ap_message_box, ap_splitter, ap_set_size_limits
+public :: hook_frame_begin, hook_draw, hook_shutdown
 
 real(real64), parameter :: SAVE_PERIOD = 30.0_real64 !< Seconds of frame time between two saves (when changed).
 integer(c_int64_t), parameter :: SDL_WINDOW_FULLSCREEN = int(z'1', c_int64_t)  !< SDL_WINDOW_FULLSCREEN.
@@ -118,27 +121,6 @@ interface
    type(c_funptr), value :: style_forget   !< `void style_forget(void)`.
    type(c_funptr), value :: shutdown       !< `void shutdown(void)`.
    endsubroutine fig_set_app_hooks
-
-   function fig_mode() result(m) bind(C, name='fig_mode')
-   !< The mode: 0 none, 1 window, 2 headless, 3 remote.
-   import :: c_int
-   implicit none
-   integer(c_int) :: m !< Mode.
-   endfunction fig_mode
-
-   function fig_window_handle() result(w) bind(C, name='fig_window_handle')
-   !< The SDL window (window mode), or NULL.
-   import :: c_ptr
-   implicit none
-   type(c_ptr) :: w !< SDL_Window*.
-   endfunction fig_window_handle
-
-   function fig_capture_on() result(on) bind(C, name='fig_capture_on')
-   !< 1 while a capture (FIGURE_CAPTURE) runs.
-   import :: c_int
-   implicit none
-   integer(c_int) :: on !< 1: on.
-   endfunction fig_capture_on
 
    subroutine fig_layout_text(t, n) bind(C, name='fig_layout_text')
    !< Dear ImGui's settings text of a layout, applied before the next frame.
@@ -419,7 +401,7 @@ contains
       return
    endif
    windows(k)%w%visible = logical(visible, c_bool)
-   call fig_request_frames(3_c_int)
+   call hub_request_frames(3_c_int)
    status = FIG_OK
    endfunction ap_window_set_visible
 
@@ -453,7 +435,7 @@ contains
    do k = 1, nw
       if (.not. windows(k)%w%in_menu) cycle
       if (core_app_menu_check(visible_part(windows(k)%w%name), c_loc(windows(k)%w%visible))) &
-         call fig_request_frames(3_c_int)
+         call hub_request_frames(3_c_int)
       any = .true.
    enddo
    if (nl > 0) then
@@ -597,10 +579,10 @@ contains
    prefs_name = name
    if (len(file) > 0) then
       prefs_path = file
-   elseif (fig_mode() /= 2_c_int) then ! headless: memory only, unless a file is named
+   elseif (hub_mode() /= 2_c_int) then ! headless: memory only, unless a file is named
       prefs_path = default_path(name)
    endif
-   if (fig_capture_on() /= 0_c_int) prefs_path = '' ! a recording reads nothing of the user's
+   if (hub_capture_on()) prefs_path = '' ! a recording reads nothing of the user's
    prefs_open = .true.
    kept = prefs ! the run's own, set before the file was opened, win
    if (len(prefs_path) > 0) then
@@ -762,7 +744,7 @@ contains
    boxes(nb)%body = body
    boxes(nb)%buttons = b
    boxes(nb)%chosen = 0
-   call fig_request_frames(3_c_int)
+   call hub_request_frames(3_c_int)
    endfunction ap_message_box
 
    recursive function ap_splitter(id, vertical, sizes, min_size, changed) result(status)
@@ -798,8 +780,8 @@ contains
       return
    endif
    status = FIG_OK
-   if (fig_mode() /= 1_c_int) return ! headless and remote: no window to limit
-   win = fig_window_handle()
+   if (hub_mode() /= 1_c_int) return ! headless and remote: no window to limit
+   win = hub_window_handle()
    if (.not. SDL_SetWindowMinimumSize(win, int(min_w, c_int), int(min_h, c_int))) then
       status = os_fail(FIG_ERR_FAILED, 'app%set_size_limits: '//os_sdl_error())
    elseif (.not. SDL_SetWindowMaximumSize(win, int(max_w, c_int), int(max_h, c_int))) then
@@ -966,7 +948,7 @@ contains
       rebuild(1:nd) = dock_roots(1:nd)
    endif
    nr = nd
-   call fig_request_frames(3_c_int)
+   call hub_request_frames(3_c_int)
    endsubroutine rebuild_all
 
    ! ---- preferences --------------------------------------------------------------------------------------------------
@@ -1057,7 +1039,7 @@ contains
    character(len=:), allocatable :: err !< Failure.
 
    if (.not. prefs_open .or. len(prefs_path) == 0) return
-   if (fig_capture_on() /= 0_c_int) return
+   if (hub_capture_on()) return
    t = prefs_text()
    if (same(t, last_written)) return
    if (write_atomic(prefs_path, t, err)) then
@@ -1216,8 +1198,8 @@ contains
    integer(c_int64_t) :: f          !< Its flags.
    integer(c_int)     :: x, y, w, h !< Position, size.
 
-   if (fig_mode() /= 1_c_int) return
-   win = fig_window_handle()
+   if (hub_mode() /= 1_c_int) return
+   win = hub_window_handle()
    if (.not. c_associated(win)) return
    f = SDL_GetWindowFlags(win)
    geometry%maximized = iand(f, SDL_WINDOW_MAXIMIZED) /= 0_c_int64_t
@@ -1243,8 +1225,8 @@ contains
    logical                     :: on_display !< The position is on one.
    integer                     :: i          !< Display.
 
-   if (fig_mode() /= 1_c_int .or. .not. geometry%has) return
-   win = fig_window_handle()
+   if (hub_mode() /= 1_c_int .or. .not. geometry%has) return
+   win = hub_window_handle()
    if (.not. c_associated(win)) return
    if (SDL_SetWindowSize(win, geometry%w, geometry%h)) continue
    count = 0_c_int
@@ -1324,7 +1306,7 @@ contains
    name = box_name(i)
    if (.not. core_app_popup_open(name)) then
       call core_app_open_popup(name)
-      call fig_request_frames(3_c_int) ! a box sizes itself over its first frames
+      call hub_request_frames(3_c_int) ! a box sizes itself over its first frames
    endif
    call core_app_work_rect(x, y, w, h)
    step = 2.0_c_float * core_app_font_size() * real(i - 1, c_float) ! each box below and right of the last
@@ -1383,7 +1365,7 @@ contains
       endif
    enddo
    nb = j
-   if (any) call fig_request_frames(3_c_int) ! the answer is read on the next frame
+   if (any) call hub_request_frames(3_c_int) ! the answer is read on the next frame
    endsubroutine draw_boxes
 
    ! ---- texts --------------------------------------------------------------------------------------------------------
@@ -1757,6 +1739,6 @@ contains
    !< fig_init* was called (the mode is not 0).
    logical :: yes !< Initialized.
 
-   yes = fig_mode() /= 0_c_int
+   yes = hub_mode() /= 0_c_int
    endfunction initialized
 endmodule figure_app_layer

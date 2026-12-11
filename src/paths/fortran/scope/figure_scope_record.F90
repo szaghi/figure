@@ -7,7 +7,8 @@ module figure_scope_record
 !< in Fortran over figure_core_scope (Dear ImGui's stacks, error recovery and ends) and the Fortran tasks
 !< (`os_task_refuse`). The hub's frame begin, frame end and reset (still C++) reach this record through the hooks
 !< `sc_attach` registers (`fig_set_scope_hooks`, before the first frame: `app%init*`); native/figure_scope.cpp's own
-!< record then stays idle.
+!< record then stays idle. The Fortran frame loop (H4) calls them directly (`sc_frame_begin`, `sc_frame_end`,
+!< `sc_reset`).
 !<
 !< Every begin/end and push/pop pair FIGURE wraps registers here: a begin (after Dear ImGui's own) opens an entry (its
 !< kind, the Fortran procedure, its label, what the begin returned, and the sizes of Dear ImGui's stacks it left); an
@@ -34,6 +35,7 @@ implicit none
 private
 public :: sc_attach, sc_set_checks, sc_checks, sc_draw_refuse, sc_usage_error, sc_open, sc_close, sc_report
 public :: sc_plot_hooks
+public :: sc_frame_begin, sc_frame_end, sc_reset
 
 ! Kinds: figure_base's SCOPE_* (native/figure_scope.cpp's kind_t), the same values.
 integer(c_int), parameter :: K_WINDOW        = 1_c_int !< SCOPE_WINDOW.
@@ -207,7 +209,7 @@ contains
    again = .not. attached
    if (present(force)) again = again .or. force
    if (.not. again) return
-   call fig_set_scope_hooks(c_funloc(frame_begin), c_funloc(frame_end), c_funloc(record_reset))
+   call fig_set_scope_hooks(c_funloc(sc_frame_begin), c_funloc(sc_frame_end), c_funloc(sc_reset))
    attached = .true.
    endsubroutine sc_attach
 
@@ -457,7 +459,7 @@ contains
    endsubroutine sc_plot_hooks
 
    ! ---- the hub's hooks ----------------------------------------------------------------------------------------------
-   recursive subroutine frame_begin() bind(C)
+   recursive subroutine sc_frame_begin() bind(C)
    !< The frame's begin (after NewFrame and FIGURE's own bar): the errors made between frames kept for the report, the
    !< record emptied, Dear ImGui's error recovery set up for the mode, the stack sizes kept.
    integer :: k !< Kind.
@@ -470,9 +472,9 @@ contains
    enddo
    call core_scope_errors(mode == CHECKS_ABORT, c_funloc(on_imgui_error)) ! 'abort': Dear ImGui's assertions stay
    call take_sizes(base)
-   endsubroutine frame_begin
+   endsubroutine sc_frame_begin
 
-   recursive subroutine frame_end() bind(C)
+   recursive subroutine sc_frame_end() bind(C)
    !< The frame's end (before it is rendered): what is still open reported and closed, newest first; raw leftovers
    !< recovered.
    character(len=:), allocatable :: left !< Dear ImGui's stacks grown.
@@ -489,9 +491,9 @@ contains
       call recover_to(base)
    endif
    call move_errors()
-   endsubroutine frame_end
+   endsubroutine sc_frame_end
 
-   recursive subroutine record_reset() bind(C)
+   recursive subroutine sc_reset() bind(C)
    !< The record forgotten, the mode back to 'report' (fig_shutdown).
    integer :: k !< Kind.
 
@@ -505,7 +507,7 @@ contains
    do k = 1, K_COUNT - 1
       last_false(k)%valid = .false.
    enddo
-   endsubroutine record_reset
+   endsubroutine sc_reset
 
    recursive subroutine on_imgui_error(ctx, user_data, msg) bind(C)
    !< Dear ImGui's error callback (an error it detects itself: raw calls FIGURE does not see).

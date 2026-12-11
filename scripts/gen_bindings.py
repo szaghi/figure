@@ -130,6 +130,8 @@ CORE_FUNCTIONS = (
     # H4 text: the multi-line field over a text its caller owns, grown by its resize callback (#15 G3 H4,
     # figure_core_widgets' core_input_text_multiline_owned)
     "igInputTextMultiline",
+    # H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications
+    # H4 loop (#15 G3): figure_core_loop, the headless frame loop
 )
 CORE_ENUMS = ("ImGuiButtonFlagsPrivate_", "ImGuiItemFlagsPrivate_")
 # callback types bound as procedure pointers (`type(c_funptr), value`) in the selected modules
@@ -379,6 +381,10 @@ void figure_input_text_resized(ImGuiInputTextCallbackData* d, char* buf, int buf
 void figure_input_text_reload(unsigned int id) noexcept {
    if (ImGuiInputTextState* s = ImGui::GetInputTextState(id)) s->ReloadUserBufAndKeepSelection();
 }
+
+// H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications.
+
+// H4 loop (#15 G3): figure_core_loop, the headless frame loop.
 """
 
 CORE_INTERFACES = [
@@ -672,6 +678,8 @@ CORE_INTERFACES = [
     '   implicit none',
     "   integer(c_int), value :: id !< C `ImGuiID` (its bits).",
     '   endsubroutine figure_input_text_reload',
+    # H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications
+    # H4 loop (#15 G3): figure_core_loop, the headless frame loop
 ]
 
 LIBRARIES = [

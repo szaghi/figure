@@ -280,4 +280,8 @@ void figure_input_text_reload(unsigned int id) noexcept {
    if (ImGuiInputTextState* s = ImGui::GetInputTextState(id)) s->ReloadUserBufAndKeepSelection();
 }
 
+// H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications.
+
+// H4 loop (#15 G3): figure_core_loop, the headless frame loop.
+
 } // extern "C"
