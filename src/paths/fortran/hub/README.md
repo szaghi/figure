@@ -66,6 +66,17 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `core_begin_window`, `core_end_window`, `core_color_edit4`, `core_drag_float` added for it), no figure_cimgui call;
   a frame allocates nothing. figure_core reads a style variable through the engine (`core_style_var`), not through
   figure_style, which uses this seam.
+- `figure_hub_text` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_text_set`,
+  `fig_text_get`, `fig_text_length`, `fig_text_release` and `fig_widget_input_text_multiline`): the text buffers of
+  `text_buffer_object` in Fortran (the hub map's H4), figure_native.cpp's `text_buffers`, `text_next_id`,
+  `text_resize` and its field, behind `text_set`, `text_get` (a subroutine), `text_length`, `text_release` and
+  `text_input_multiline` with the C++'s arguments, statuses and message. One record per handle (figure_core_widgets'
+  `core_text_owned`) in a slot indexed by the handle; handles from 1, never reused; CRLF folded, the text cut at a
+  NUL, 2 GiB refused. The field is figure_core_widgets' `core_input_text_multiline_owned` (A: `InputTextMultiline`
+  with `CallbackResize` through a `bind(C)` Fortran callback growing the bytes ×1.5, and the glue
+  `figure_input_text_reload`; B: figure_ui_hub's `ui_fig_input_text_multiline`). One SDL mutex, made at the first use
+  through SDL's atomic pointer, guards the handles and the texts, held across the field's edit as the hub holds its
+  own. figure_imgui's `text_buffer_object` and `ig_input_text_multiline` use this seam on both paths.
 
 The hub, still C++ and running every frame on the Fortran path, reaches these through hooks that `hub_attach`
 registers (`fig_set_hub_hooks` in figure_native.cpp, `fig_set_theme_hooks` in figure_theme.cpp: current-path C++ that
@@ -120,5 +131,14 @@ FIGURE_STYLE, and a sweep of save_style's numbers.
 size and a colour typed (the filter leaving the rows that hold it), Save; the same changes made through the public API
 give the same colours and sizes and the same saved file, to the byte; the editor as first shown against a committed
 golden through the CPU renderer (the same picture on gnu, nvf and ifx); the status outside a frame, the close button,
-and no allocation in a frame. The public tests
+and no allocation in a frame.
+`src/tests/fortran/figure_test_hub_text_paths.F90` runs the same scripts through the hub's C++ store (`fig_text_*`,
+`fig_widget_input_text_multiline`) and through `figure_hub_text`, and compares the logs line by line: the store's
+operations byte for byte (handles made, reused never, CRLF, lone CR, NUL bytes, every byte value, 1 MiB, releases,
+unknown handles, 2 GiB refused with its message); two headless lifecycles of the hub's loop, each store with its field,
+with typing past the capacity, Enter, a paste of 3000 bytes, undo and redo, a set while the field is edited, select
+all, a read-only field, a field made by its draw (the draw data's hash, the edited flags and the texts per frame); and
+tasks setting and reading texts while frames draw a shared one active (no torn read, each task's last set kept).
+Dear ImGui does not support a set while a read-only field is active (its reload reads the state's text, which
+read-only mode never fills), on either store: the test leaves it out. The public tests
 (`figure_test_themes`, `figure_test_errors`, `figure_test_frame`, `figure_test_app`, ...) run on both paths.

@@ -17,8 +17,9 @@ module figure_core_widgets
 !< - FIGURE's widgets of the native layer: a range of two drags (`core_drag_range`), a list box of blank-padded strings
 !<   (`core_list_box`), the workspace button (`core_tool_button`), the aligned groups (`core_align_begin`,
 !<   `core_align_end`, `core_align_next`), the text fields (`core_input_text` over the caller's buffer,
-!<   `core_input_text_multiline` over a text buffer of the native layer, a text set while it is edited reloaded with its
-!<   selection kept);
+!<   `core_input_text_multiline_owned` over a text its caller owns, a `core_text_owned`: grown ×1.5 by the field's
+!<   resize callback as the text grows, a text set while it is edited reloaded with its selection and undo kept, as
+!<   the hub's `fig_widget_input_text_multiline` does over its text buffers, szaghi/figure#15 G3 H4);
 !< - the item drawn last: its status in one call (`core_last_item`, `core_item_status`), marked edited
 !<   (`core_mark_last_item_edited`);
 !< - the clipboard (`core_set_clipboard`, `core_get_clipboard`) and the samplers' callbacks around a user image in the
@@ -29,15 +30,19 @@ module figure_core_widgets
 !< copied with one). Kept beside figure_core (one module per subject, as figure_core_scope): implementation B of the
 !< core provides the same names when the Fortran path moves to it (figure_ui_hub's `ui_fig_*` for the native layer's
 !< own logic, B's general procedures for the rest: README.md of src/paths/fortran/core).
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_float, c_int, c_long_long, c_null_char, &
-                                        c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, &
+                                        c_loc, c_long_long, c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
+use figure_cimgui, only : igGetID_Str, im_vec2
+use figure_cimgui_core, only : figure_input_text_reload, figure_input_text_resize_args, figure_input_text_resized, &
+                               igGetActiveID, igInputTextMultiline
+use figure_cimgui_enums, only : ImGuiInputTextFlags_CallbackResize
 use figure_c_native, only : fig_align_begin, fig_align_end, fig_align_next, fig_clipper_begin, fig_clipper_delete,   &
                             fig_clipper_include, fig_clipper_new, fig_clipper_step, fig_drag_range,                  &
                             fig_get_clipboard, fig_item_status, fig_last_item, fig_list_box, fig_mark_last_item_edited, &
                             fig_set_clipboard, fig_set_next_item_shortcut, fig_shortcut, fig_table_column_enabled,   &
                             fig_table_hovered_column, fig_table_row_color, fig_table_sort, fig_texture_sampling,     &
-                            fig_tool_button, fig_widget_input_text, fig_widget_input_text_multiline
+                            fig_tool_button, fig_widget_input_text
 
 implicit none
 private
@@ -46,7 +51,7 @@ public :: core_clipper_active
 public :: core_table_sort, core_table_row_color, core_table_column_enabled, core_table_hovered_column
 public :: core_shortcut, core_set_next_item_shortcut
 public :: core_drag_range, core_list_box, core_tool_button, core_align_begin, core_align_end, core_align_next
-public :: core_input_text, core_input_text_multiline
+public :: core_input_text, core_input_text_multiline_owned, core_text_owned
 public :: core_item_status, core_last_item, core_mark_last_item_edited
 public :: core_set_clipboard, core_get_clipboard, core_image_sampling
 
@@ -72,6 +77,17 @@ type, bind(C) :: core_item_status
    integer(c_int) :: double_clicked(3) = 0_c_int      !< Double-clicked over the item, per button.
    real(c_double) :: rect(4) = 0.0_c_double           !< x, y, width, height [pixels].
 endtype core_item_status
+
+type :: core_text_owned
+   !< A multi-line field's text, owned by the caller (the hub's `text_buffer_t`): `bytes(1:len)` and a NUL, in `bytes`
+   !< whose whole size is the capacity the field is given, so that it edits in place and asks its resize callback for
+   !< more (grown ×1.5, not by the byte); `gen` counts the caller's sets, `shown` is the `gen` the field drew last (a
+   !< field being edited reloads a text set since). Unallocated `bytes`: an empty text (one NUL at the first draw).
+   character(kind=c_char), allocatable :: bytes(:)           !< The text, NUL-terminated; its size the capacity.
+   integer(int64)                      :: len = 0_int64      !< The text's length [bytes].
+   integer(int64)                      :: gen = 0_int64      !< Sets so far.
+   integer(int64)                      :: shown = 0_int64    !< `gen` when the field drew last.
+endtype core_text_owned
 
 character(kind=c_char) :: zbuf(ZCAP) !< A label, NUL-terminated (the module's buffer).
 
@@ -315,20 +331,103 @@ contains
                                   flags) == 1_c_int
    endfunction core_input_text
 
-   recursive function core_input_text_multiline(id, label, width, height, flags) result(edited)
-   !< A multi-line text field over the text buffer `id` (0, or unknown: a new, empty one, its handle returned), growing
-   !< as the text grows; a text set since it was drawn last reloaded while it is edited, its selection and undo kept.
-   !< `width`, `height` [pixels] (0 the defaults). True when the user edited it this frame.
-   integer(c_int),   intent(inout) :: id     !< Text buffer.
-   character(len=*), intent(in)    :: label  !< Label.
-   real(real64),     intent(in)    :: width  !< Width.
-   real(real64),     intent(in)    :: height !< Height.
-   integer(c_int),   intent(in)    :: flags  !< ImGuiInputTextFlags.
-   logical                         :: edited !< Edited this frame.
+   recursive function core_input_text_multiline_owned(label, store, width, height, flags) result(edited)
+   !< A multi-line text field (`InputTextMultiline`) over `store`, a text its caller owns, grown by the field's resize
+   !< callback as the text grows; a text set since the field was drawn last (`gen` /= `shown`) reloaded while it is
+   !< edited, its selection and undo history kept. `width`, `height` [pixels] (0 the defaults). True when the user
+   !< edited it this frame (`store%len` then the text's new length). `store` must stay where it is during the call (a
+   !< target: the callback reaches it by address). The hub's `fig_widget_input_text_multiline` after its lookup.
+   character(len=*),      intent(in)            :: label  !< Label (also the ID; up to a NUL, as a C string).
+   type(core_text_owned), intent(inout), target :: store  !< The text.
+   real(real64),          intent(in)            :: width  !< Width.
+   real(real64),          intent(in)            :: height !< Height.
+   integer(c_int),        intent(in)            :: flags  !< ImGuiInputTextFlags.
+   logical                                      :: edited !< Edited this frame.
+   character(kind=c_char), allocatable          :: long(:) !< A label longer than the module's buffer.
 
-   edited = fig_widget_input_text_multiline(id, label, len(label, c_int), real(width, c_double), &
-                                            real(height, c_double), flags) == 1_c_int
-   endfunction core_input_text_multiline
+   if (.not. allocated(store%bytes)) then ! the hub's text_buffer_t: one NUL, no text
+      allocate(store%bytes(1))
+      store%bytes(1) = c_null_char
+      store%len = 0_int64
+   endif
+   if (len(label) < ZCAP) then
+      call to_zbuf(label)
+      edited = owned_field(zbuf, store, width, height, flags)
+   else
+      call to_long(label, long)
+      edited = owned_field(long, store, width, height, flags)
+   endif
+   endfunction core_input_text_multiline_owned
+
+   recursive function owned_field(z, store, width, height, flags) result(edited)
+   !< `core_input_text_multiline_owned` with its label NUL-terminated.
+   character(kind=c_char), intent(in)            :: z(:)   !< Label, NUL-terminated.
+   type(core_text_owned),  intent(inout), target :: store  !< The text.
+   real(real64),           intent(in)            :: width  !< Width.
+   real(real64),           intent(in)            :: height !< Height.
+   integer(c_int),         intent(in)            :: flags  !< ImGuiInputTextFlags.
+   logical                                       :: edited !< Edited this frame.
+   integer(c_int)                                :: wid    !< The field's ID.
+   integer(int64)                                :: k      !< Byte.
+
+   if (store%gen /= store%shown) then ! a set since the last draw: a field being edited shows it (its undo kept)
+      wid = igGetID_Str(z)
+      if (igGetActiveID() == wid) call figure_input_text_reload(wid)
+      store%shown = store%gen
+   endif
+   edited = igInputTextMultiline(z, bytes_address(store%bytes), int(size(store%bytes, kind=int64), c_size_t),  &
+                                 im_vec2(real(width, c_float), real(height, c_float)),                      &
+                                 ior(flags, ImGuiInputTextFlags_CallbackResize), c_funloc(owned_resize), &
+                                 c_loc(store))
+   if (edited) then ! strlen
+      store%len = size(store%bytes, kind=int64)
+      do k = 1_int64, size(store%bytes, kind=int64)
+         if (store%bytes(k) == c_null_char) then
+            store%len = k - 1_int64
+            exit
+         endif
+      enddo
+   endif
+   endfunction owned_field
+
+   recursive function owned_resize(data) result(res) bind(C)
+   !< The field's resize request (the hub's `text_resize`): the text is growing past the capacity (`BufSize` at least
+   !< its new length + 1), or has a new length (every edit applied). The bytes grow geometrically (as std::vector's
+   !< resize: to the larger of the size asked and 1.5 times the size, the new bytes NUL), not by the byte.
+   type(c_ptr), value                  :: data     !< C `ImGuiInputTextCallbackData*`.
+   integer(c_int)                      :: res      !< 0.
+   type(core_text_owned), pointer      :: store    !< The text (`UserData`).
+   type(c_ptr)                         :: user     !< `UserData`.
+   integer(c_int)                      :: event    !< `EventFlag`.
+   integer(c_int)                      :: buf_size !< `BufSize`.
+   integer(c_int)                      :: text_len !< `BufTextLen`.
+   integer(int64)                      :: have     !< The capacity [bytes].
+   character(kind=c_char), allocatable :: room(:)  !< The bytes, grown.
+
+   res = 0_c_int
+   user = figure_input_text_resize_args(data, event, buf_size, text_len)
+   if (event /= ImGuiInputTextFlags_CallbackResize) return
+   call c_f_pointer(user, store)
+   have = size(store%bytes, kind=int64)
+   if (int(buf_size, int64) > have) then
+      allocate(room(max(int(buf_size, int64), have + have / 2_int64)))
+      room(1:have) = store%bytes
+      room(have + 1_int64:) = c_null_char
+      call move_alloc(room, store%bytes)
+   endif
+   store%len = int(text_len, int64)
+   call figure_input_text_resized(data, bytes_address(store%bytes), &
+                                  int(min(size(store%bytes, kind=int64), int(huge(0_c_int), int64)), c_int))
+   endfunction owned_resize
+
+   recursive function bytes_address(bytes) result(p)
+   !< The address of a text's bytes (the actual argument a component of a pointer's target: nvfortran 26.9 refuses
+   !< `c_loc` of it through the pointer, S-0468).
+   character(kind=c_char), target, intent(in) :: bytes(:) !< The bytes.
+   type(c_ptr)                                 :: p        !< Their address.
+
+   p = c_loc(bytes(1))
+   endfunction bytes_address
 
    ! the item drawn last
 

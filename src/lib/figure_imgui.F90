@@ -11,7 +11,7 @@ module figure_imgui
 !< frame it is clicked, `ig_checkbox` is true when it changed the value). Values are ordinary Fortran
 !< variables, updated in place: no handles, no callbacks, no `target` requirements (the C `bool*` of a checkbox is a
 !< local copy, written back).
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_loc, c_long_long, &
+use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_loc, &
                                         c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
@@ -19,13 +19,13 @@ use figure_base, only : cstr, cstr_fix, CSTR_ROOM, figure_check, figure_draw_ref
                         figure_scope_open, figure_scope_refused, figure_usage_error, SCOPE_ITEM_WIDTH, SCOPE_TOOLTIP, &
                         SCOPE_WINDOW
 use figure_core_dock, only : core_begin_side_bar
-use figure_core_widgets, only : core_get_clipboard, core_image_sampling, core_input_text, core_input_text_multiline, &
+use figure_core_widgets, only : core_get_clipboard, core_image_sampling, core_input_text, &
                                 core_item_status, core_last_item, core_mark_last_item_edited, core_set_clipboard, &
                                 core_tool_button
-use figure_c_native, only : fig_text_get, fig_text_length, fig_text_release, fig_text_set, &
-                            fig_items_tooltip, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, &
+use figure_c_native, only : fig_items_tooltip, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, &
                             fig_dnd_source, fig_dnd_target, fig_dnd_payload, fig_dnd_dragging, &
                             fig_multi_select_item
+use figure_hub_text, only : text_get, text_input_multiline, text_length, text_release, text_set
 use figure_texture, only : texture_object, texture_ref
 use figure_app_layer, only : ap_splitter, ap_window_open_flag
 use figure_cimgui, only : igGetTime, igProgressBar, &
@@ -71,8 +71,9 @@ public :: ig_begin_tooltip, ig_begin_item_tooltip, ig_end_tooltip, ig_text_link,
 
 type :: text_buffer_object
    !< Text of any length, edited by `ig_input_text_multiline`: a file shown or edited as text, notes, a read-only view.
-   !< The text is kept by FIGURE's native layer, which grows it while the user types or pastes (no capacity to choose,
-   !< no copy per frame); `set` replaces it, `text` returns a copy. Lines end with LF (`set` turns CRLF into LF).
+   !< The text is kept by FIGURE's hub (figure_hub_text), which grows it while the user types or pastes (no capacity
+   !< to choose, no copy per frame); `set` replaces it, `text` returns a copy. Lines end with LF (`set` turns CRLF into
+   !< LF).
    !< Usable before `init*` and from a task (it draws nothing). Not to be copied: the copy would share the text, and
    !< the first of the two to end would take it away from the other.
    integer(c_int), private :: id = 0_c_int !< Native handle (0: no text yet, an empty one).
@@ -372,7 +373,7 @@ contains
    if (present(tab_input)) then
       if (tab_input) f = ior(f, ImGuiInputTextFlags_AllowTabInput)
    endif
-   changed = core_input_text_multiline(buffer%id, label, w, h, f)
+   changed = text_input_multiline(buffer%id, label, w, h, f)
    endfunction ig_input_text_multiline
 
    recursive subroutine ig_set_clipboard(text, stat)
@@ -421,25 +422,15 @@ contains
    character(len=*),          intent(in)            :: text !< New text.
    integer(int32),            intent(out), optional :: stat !< Status.
 
-   call figure_check(fig_text_set(self%id, text, len(text, c_long_long)), stat)
+   call figure_check(text_set(self%id, text), stat)
    endsubroutine text_buffer_set
 
    recursive function text_buffer_text(self) result(text)
    !< A copy of the text (`''` before any `set` or edit).
    class(text_buffer_object), intent(in) :: self !< Buffer.
    character(len=:), allocatable         :: text !< The text.
-   integer(c_long_long)                  :: n    !< Bytes asked.
-   integer(c_long_long)                  :: got  !< The text's length when copied.
 
-   n = fig_text_length(self%id)
-   do ! the text may change between the two calls (a task's set): copy again while it is longer than asked
-      allocate(character(len=n) :: text)
-      got = fig_text_get(self%id, text, n)
-      if (got <= n) exit
-      deallocate(text)
-      n = got
-   enddo
-   if (got < n) text = text(1:got)
+   call text_get(self%id, text)
    endfunction text_buffer_text
 
    recursive function text_buffer_length(self) result(length)
@@ -447,14 +438,14 @@ contains
    class(text_buffer_object), intent(in) :: self   !< Buffer.
    integer(int64)                        :: length !< Length [bytes].
 
-   length = int(fig_text_length(self%id), int64)
+   length = text_length(self%id)
    endfunction text_buffer_length
 
    recursive subroutine text_buffer_final(self)
    !< The buffer ends: its text is released.
    type(text_buffer_object), intent(inout) :: self !< Buffer.
 
-   if (self%id /= 0_c_int) call fig_text_release(self%id)
+   if (self%id /= 0_c_int) call text_release(self%id)
    self%id = 0_c_int
    endsubroutine text_buffer_final
 

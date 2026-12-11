@@ -263,4 +263,21 @@ void figure_ImDrawData_callback(const ImDrawData* dd, int l, int c) noexcept {
    if (cmd->UserCallback != NULL) cmd->UserCallback(dl, cmd);
 }
 
+// H4 text (#15 G3 H4, figure_core_widgets' core_input_text_multiline_owned): a multi-line field's resize callback in
+// Fortran reads its arguments (the event, BufSize, BufTextLen; the result: UserData) and gives back the buffer, grown,
+// and its size (Buf, BufSize), so that ImGuiInputTextCallbackData's layout (bools, ImWchar) is never mirrored; a text
+// set while its field is edited is reloaded, the selection and the undo history kept (the hub's text buffers).
+void* figure_input_text_resize_args(const ImGuiInputTextCallbackData* d, int* event, int* buf_size,
+                                    int* text_len) noexcept {
+   *event = d->EventFlag, *buf_size = d->BufSize, *text_len = d->BufTextLen;
+   return d->UserData;
+}
+void figure_input_text_resized(ImGuiInputTextCallbackData* d, char* buf, int buf_size) noexcept {
+   d->Buf = buf;
+   d->BufSize = buf_size;
+}
+void figure_input_text_reload(unsigned int id) noexcept {
+   if (ImGuiInputTextState* s = ImGui::GetInputTextState(id)) s->ReloadUserBufAndKeepSelection();
+}
+
 } // extern "C"

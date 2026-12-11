@@ -127,10 +127,13 @@ CORE_FUNCTIONS = (
     "igDockBuilderFinish", "igErrorRecoveryStoreState", "igErrorRecoveryTryToRecoverState",  # the scope record, #15 G3
     "igErrorRecoveryTryToRecoverWindowState", "igGetCurrentTabBar", "igGetCurrentTable",
     "igSplitterBehavior",  # the application layer's splitter, #15 G3 (figure_core_app)
+    # H4 text: the multi-line field over a text its caller owns, grown by its resize callback (#15 G3 H4,
+    # figure_core_widgets' core_input_text_multiline_owned)
+    "igInputTextMultiline",
 )
 CORE_ENUMS = ("ImGuiButtonFlagsPrivate_", "ImGuiItemFlagsPrivate_")
 # callback types bound as procedure pointers (`type(c_funptr), value`) in the selected modules
-FUNPTRS = {"ImDrawCallback"}
+FUNPTRS = {"ImDrawCallback", "ImGuiInputTextCallback"}
 # figure_core's access to an ImDrawList that no C API function gives (#15 P8, implementation A): appending a batch of
 # vertices and indices built in Fortran, and the shared data its primitives read. Written into the glue with the
 # selected library's functions; bound in figure_cimgui_core.
@@ -358,6 +361,23 @@ void figure_ImDrawData_callback(const ImDrawData* dd, int l, int c) noexcept {
    const ImDrawList* dl = dd->CmdLists[l];
    const ImDrawCmd* cmd = &dl->CmdBuffer[c];
    if (cmd->UserCallback != NULL) cmd->UserCallback(dl, cmd);
+}
+
+// H4 text (#15 G3 H4, figure_core_widgets' core_input_text_multiline_owned): a multi-line field's resize callback in
+// Fortran reads its arguments (the event, BufSize, BufTextLen; the result: UserData) and gives back the buffer, grown,
+// and its size (Buf, BufSize), so that ImGuiInputTextCallbackData's layout (bools, ImWchar) is never mirrored; a text
+// set while its field is edited is reloaded, the selection and the undo history kept (the hub's text buffers).
+void* figure_input_text_resize_args(const ImGuiInputTextCallbackData* d, int* event, int* buf_size,
+                                    int* text_len) noexcept {
+   *event = d->EventFlag, *buf_size = d->BufSize, *text_len = d->BufTextLen;
+   return d->UserData;
+}
+void figure_input_text_resized(ImGuiInputTextCallbackData* d, char* buf, int buf_size) noexcept {
+   d->Buf = buf;
+   d->BufSize = buf_size;
+}
+void figure_input_text_reload(unsigned int id) noexcept {
+   if (ImGuiInputTextState* s = ImGui::GetInputTextState(id)) s->ReloadUserBufAndKeepSelection();
 }
 """
 
@@ -620,6 +640,38 @@ CORE_INTERFACES = [
     '   integer(c_int), value :: l  !< List, 0-based.',
     '   integer(c_int), value :: c  !< Command, 0-based.',
     '   endsubroutine figure_ImDrawData_callback',
+    # H4 text
+    '',
+    '   function figure_input_text_resize_args(data, event, buf_size, text_len) result(res) &',
+    "      bind(C, name='figure_input_text_resize_args')",
+    "   !< A text field's callback arguments: the event, the buffer's size and the text's length; the result its user",
+    "   !< data (CORE_GLUE in scripts/gen_bindings.py).",
+    '   import :: c_int, c_ptr',
+    '   implicit none',
+    "   type(c_ptr),    value       :: data     !< C `const ImGuiInputTextCallbackData*`.",
+    "   integer(c_int), intent(out) :: event    !< `EventFlag` (ImGuiInputTextFlags_Callback*).",
+    "   integer(c_int), intent(out) :: buf_size !< `BufSize`: the room asked, NUL included [bytes].",
+    "   integer(c_int), intent(out) :: text_len !< `BufTextLen` [bytes].",
+    "   type(c_ptr)                 :: res      !< `UserData`.",
+    '   endfunction figure_input_text_resize_args',
+    '',
+    "   subroutine figure_input_text_resized(data, buf, buf_size) bind(C, name='figure_input_text_resized')",
+    "   !< A resize callback's answer: the buffer and its size (CORE_GLUE in scripts/gen_bindings.py).",
+    '   import :: c_int, c_ptr',
+    '   implicit none',
+    "   type(c_ptr),    value :: data     !< C `ImGuiInputTextCallbackData*`.",
+    "   type(c_ptr),    value :: buf      !< `Buf`: the buffer, grown.",
+    "   integer(c_int), value :: buf_size !< `BufSize` [bytes].",
+    '   endsubroutine figure_input_text_resized',
+    '',
+    "   subroutine figure_input_text_reload(id) bind(C, name='figure_input_text_reload')",
+    "   !< The active text field `id` reloads its buffer, its selection and undo history kept",
+    "   !< (`GetInputTextState(id)->ReloadUserBufAndKeepSelection()`; nothing when it is not active; CORE_GLUE in",
+    "   !< scripts/gen_bindings.py).",
+    '   import :: c_int',
+    '   implicit none',
+    "   integer(c_int), value :: id !< C `ImGuiID` (its bits).",
+    '   endsubroutine figure_input_text_reload',
 ]
 
 LIBRARIES = [
