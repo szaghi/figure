@@ -494,10 +494,18 @@ The built-in styles' theme files: [`seal`](https://github.com/szaghi/figure/blob
 |---|---|
 | `app%load_style(file [, stat])` | apply a theme file; `FIG_ERR_FAILED` if it cannot be read, `FIG_ERR_ARGUMENT` if it is malformed (the message gives file and line) |
 | `app%save_style(file [, stat])` | write the style in effect as a theme file: its look and palette (or its base), background and line colours, and every colour and variable that differs from what they give, including the changes made by name or in the style editor |
-| `ig_show_style_editor([open] [, stat])` | Dear ImGui's and ImPlot's own style editors in a window, "Style editor": every colour and size, live; inside a frame (outside one: `FIG_ERR_STATE`) |
+| `ig_show_style_editor([open] [, stat])` | a style editor in a window, "Style editor": every colour and size, live (Dear ImGui's and ImPlot's own editors; FIGURE's on the Fortran path); inside a frame (outside one: `FIG_ERR_STATE`) |
 
 `ig_show_style_editor` opens Dear ImGui's and ImPlot's style editors in a window of their own: every colour and size
 changes the interface live, and `app%save_style` keeps the result as a theme file that `app%load_style` reads back.
+
+A program built on the Fortran path ([#15](https://github.com/szaghi/figure/issues/15), the `-fortran` build modes) shows
+FIGURE's own, smaller editor in the same window, with the same arguments and statuses. At the top, the style's parts as
+combos, "Theme", "Look", "Palette" and "Lines", each applied alone as `app%set_style` applies it; then "File" and
+"Save", which writes the style in effect there as `app%save_style` does and shows the outcome. Under the header "Dear
+ImGui", a "Filter" (any part of a name, in either case) and two tabs: "Sizes", every number and pair of `ImGuiStyle` as a
+drag, and "Colors", every `ImGuiCol_` colour as a colour edit with its alpha, by the names of
+[Colours and variables by name](#colours-and-variables-by-name). Under "ImPlot", the plots' style editor.
 
 `FIGURE_STYLE` also takes a file: a value with a `/` or ending in `.toml` is loaded as a theme
 (`FIGURE_STYLE=./my-theme.toml exe/examples/figure_hello`).

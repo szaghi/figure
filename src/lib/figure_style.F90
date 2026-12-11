@@ -20,13 +20,14 @@ module figure_style
 !<
 !< Colours are given as `'#rrggbb'` or `'#rrggbbaa'`, or as `[r, g, b]` / `[r, g, b, a]` in [0, 1]. Variables in
 !< pixels hold the values Dear ImGui uses, already multiplied by the display's content scale (`app%content_scale()`).
-use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int, c_loc, c_null_ptr
+use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused, figure_scope_open, &
                         figure_scope_refused, SCOPE_FONT, SCOPE_STYLE_COLOR, SCOPE_STYLE_VAR
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_show_style_editor
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_font_registry, only : font_pop, font_push
 use figure_style_engine, only : style_color, style_pop, style_push_color, style_push_var, style_var
+use figure_style_editor, only : style_editor_show
 
 implicit none
 private
@@ -409,21 +410,18 @@ contains
    endsubroutine ip3_pop_style_var
 
    recursive subroutine ig_show_style_editor(open, stat)
-   !< Dear ImGui's and ImPlot's style editors, in a window titled "Style editor": every colour and size, live; with
-   !< `open`, the window has a close button that sets it false. Keep the result as a theme file with `app%save_style`.
+   !< A style editor, in a window titled "Style editor": every colour and size, live; with `open`, the window has a
+   !< close button that sets it false. Keep the result as a theme file with `app%save_style`. The current path shows
+   !< Dear ImGui's and ImPlot's own editors; the Fortran path FIGURE's (the parts as combos, the colours and sizes by
+   !< name, a Save button, and the plots' editor): styles.md, "Load, tune and save".
    logical,        intent(inout), optional :: open !< Window open.
    integer(int32), intent(out),   optional :: stat !< Status: `FIG_ERR_STATE` outside a frame.
-   integer(c_int), target                  :: o    !< C copy of `open`.
 
    if (figure_draw_refused('ig_show_style_editor', stat)) return ! a task does not draw
    if (present(open)) then
       if (.not. open) return
-      o = merge(1_c_int, 0_c_int, open)
-      call figure_check(fig_show_style_editor(c_loc(o)), stat)
-      open = o == 1_c_int
-   else
-      call figure_check(fig_show_style_editor(c_null_ptr), stat)
    endif
+   call figure_check(style_editor_show(open), stat)
    endsubroutine ig_show_style_editor
 
    recursive subroutine ig_push_font(font, size, stat)

@@ -895,7 +895,13 @@ contains
    character(len=*), intent(in) :: label !< Label.
    logical                      :: open  !< Open.
 
-   open = logical(igCollapsingHeader_TreeNodeFlags(label//c_null_char, 0_c_int))
+   if (len(label) <= BUF_LEN) then ! no temporary: a frame's headers allocate nothing
+      buf(1:len(label)) = label
+      buf(len(label) + 1:len(label) + 1) = c_null_char
+      open = logical(igCollapsingHeader_TreeNodeFlags(buf, 0_c_int))
+   else
+      open = logical(igCollapsingHeader_TreeNodeFlags(label//c_null_char, 0_c_int))
+   endif
    endfunction cl_collapsing_header
 
    subroutine cl_set_next_item_open(open, cond)
@@ -1427,7 +1433,13 @@ contains
    character(len=*), intent(in) :: id   !< ID.
    logical                      :: open !< Open.
 
-   open = logical(igBeginTabBar(id//c_null_char, 0_c_int))
+   if (len(id) <= BUF_LEN) then ! no temporary
+      buf(1:len(id)) = id
+      buf(len(id) + 1:len(id) + 1) = c_null_char
+      open = logical(igBeginTabBar(buf, 0_c_int))
+   else
+      open = logical(igBeginTabBar(id//c_null_char, 0_c_int))
+   endif
    endfunction cl_begin_tab_bar
 
    subroutine cl_end_tab_bar()
@@ -1440,7 +1452,13 @@ contains
    character(len=*), intent(in) :: label !< Label.
    logical                      :: open  !< Selected.
 
-   open = logical(igBeginTabItem(label//c_null_char, c_null_ptr, 0_c_int))
+   if (len(label) <= BUF_LEN) then ! no temporary
+      buf(1:len(label)) = label
+      buf(len(label) + 1:len(label) + 1) = c_null_char
+      open = logical(igBeginTabItem(buf, c_null_ptr, 0_c_int))
+   else
+      open = logical(igBeginTabItem(label//c_null_char, c_null_ptr, 0_c_int))
+   endif
    endfunction cl_begin_tab_item
 
    subroutine cl_end_tab_item()

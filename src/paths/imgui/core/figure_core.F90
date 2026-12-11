@@ -61,6 +61,13 @@ module figure_core
 !<   (`core_window_id`) and `core_mouse_drag_delta`'s optional lock threshold (0: the travel since the click on the
 !<   release frame too); it uses the canvas's `core_has_context`, `core_item_deactivated`, `core_set_item_key_owner`
 !<   and `core_invisible_button`'s button flags as well.
+!< - szaghi/figure#15 G3 H7, FIGURE's style editor (src/paths/fortran/hub/figure_style_editor.F90): a window of its own
+!<   with an optional close button (`core_begin_window`, `core_end_window`), a colour edited with its alpha
+!<   (`core_color_edit4`: `ColorEdit4`) and the number or pair of a style's field dragged as floats
+!<   (`core_drag_float`: `DragFloat` and `DragFloat2`, `DragScalar` and `DragScalarN` of `ImGuiDataType_Float`); it
+!<   uses the Markdown renderer's collapsing headers, tab bars (both copy their labels into its buffer: no temporary),
+!<   combos' selectables and item widths, figure_core_widgets' `core_input_text` and figure_core_scope's
+!<   `core_scope_in_frame` as well.
 !<
 !< The draw list is built in Fortran (figure_drawlist, the first piece of block E) and appended to the window's Dear
 !< ImGui list by `core_draw_end`: the primitives figure_drawlist tessellates (filled rectangles without rounding,
@@ -92,7 +99,8 @@ use figure_cimgui, only : im_rect, im_texture_ref, im_vec2, im_vec4, igCalcTextS
 use figure_cimgui, only : igGetBackgroundDrawList, igGetCurrentContext, igGetForegroundDrawList_ViewportPtr,              &
                           igGetItemRectMax, igIsItemDeactivated, igSetItemKeyOwner_Nil
 use figure_cimgui_core, only : figure_io_clicked_pos, figure_ImDrawList_sampler, igGetCurrentWindowRead
-use figure_cimgui_enums, only : ImDrawFlags_Closed, ImGuiDataType_Double_ => ImGuiDataType_Double
+use figure_cimgui_enums, only : ImDrawFlags_Closed, ImGuiDataType_Double_ => ImGuiDataType_Double, &
+                                ImGuiDataType_Float_ => ImGuiDataType_Float
 use figure_cimgui_core, only : figure_io_input, igPushOverrideID, igSetKeyOwner,                                         &
                                figure_ImDrawList_append, figure_ImDrawList_reserve, figure_ImDrawList_shared,               &
                                figure_ImDrawList_unreserve, igButtonBehavior, igGetActiveID,                                &
@@ -102,9 +110,10 @@ use figure_cimgui_core, only : figure_io_input, igPushOverrideID, igSetKeyOwner,
                                ImDrawList_PushClipRect, igBeginPopupEx, igOpenPopupEx, &
                                igGetStyleVarInfo,              &
                                ImDrawList_PushTexture, ImDrawList_PopTexture
-use figure_style, only : ig_get_style_var
+use figure_style_engine, only : style_var
 use figure_cimgui_core, only : ImDrawList_AddConcavePolyFilled, igArrowButtonEx
 use figure_cimgui, only : igBeginCombo, igEndCombo
+use figure_cimgui, only : igBegin, igColorEdit4, igDragScalarN, igEnd
 use figure_c_native, only : fig_window_skip_items
 use figure_drawlist, only : dl_prims
 use figure_cimgui, only : igBeginChild_ID, igBeginDisabled, igBeginGroup, igButton, igColorEdit3, igDummy, igEndChild,  &
@@ -153,6 +162,7 @@ public :: core_run_reserve, core_run_unreserve, core_run_vtx_current
 public :: CORE_LAYER_WINDOW, CORE_LAYER_FOREGROUND, CORE_LAYER_BACKGROUND, core_draw_vertices  ! szaghi/figure#15 G3
 public :: core_has_context, core_has_window, core_set_item_key_owner, core_item_deactivated, core_item_rect_max
 public :: core_mouse_clicked_pos
+public :: core_begin_window, core_end_window, core_color_edit4, core_drag_float ! G3 H7
 
 integer(int32), parameter :: BUF_LEN = 4096_int32 !< Text copied into the module's buffer up to this length.
 integer(int32), parameter :: CORE_LAYER_WINDOW = 1_int32     !< The current window's draw list.
@@ -703,9 +713,15 @@ contains
    character(len=*), intent(in)  :: name      !< Name.
    real(real64),     intent(out) :: values(2) !< Values.
    integer(int32),   intent(out) :: n         !< 1 or 2 (0: unknown).
-   integer(int32)                :: s         !< Status (an unknown name: n = 0).
+   real(c_double)                :: v(2)      !< C values.
+   integer(c_int)                :: c         !< Their number.
+   integer(c_int)                :: s         !< Status (an unknown name: n = 0).
 
-   call ig_get_style_var(name, values, n, s)
+   v = 0.0_c_double ! the style engine's reading, as ig_get_style_var's (not through it: figure_style uses this core)
+   c = 0_c_int
+   s = style_var(0_c_int, name(1:len_trim(name)), 0_c_int, v, c)
+   values = real(v, real64)
+   n = int(c, int32)
    endsubroutine core_style_var
 
    pure function core_color(r, g, b, a) result(col)
@@ -1181,6 +1197,86 @@ contains
    call to_buf(label(1:min(len(label), BUF_LEN)))
    changed = logical(igColorEdit3(buf, c_loc(rgb), int(flags, c_int)))
    endfunction core_color_edit3
+
+   ! FIGURE's style editor (szaghi/figure#15 G3 H7)
+
+   function core_begin_window(name, open) result(visible)
+   !< `Begin(name, p_open, 0)`: a window; with `open`, a close button that sets it false. `core_end_window` after it,
+   !< whatever the result.
+   character(len=*), intent(in)              :: name    !< Title (and ID).
+   logical,          intent(inout), optional :: open    !< Open (absent: no close button).
+   logical                                   :: visible !< Not collapsed nor clipped: its items are to be drawn.
+   logical(c_bool), target                   :: o       !< C copy of `open`.
+
+   call to_buf(name(1:min(len(name), BUF_LEN)))
+   if (present(open)) then
+      o = logical(open, c_bool)
+      visible = logical(igBegin(buf, c_loc(o), 0_c_int))
+      open = logical(o)
+   else
+      visible = logical(igBegin(buf, c_null_ptr, 0_c_int))
+   endif
+   endfunction core_begin_window
+
+   subroutine core_end_window()
+   !< `End` (after `core_begin_window`, whatever it returned).
+
+   call igEnd()
+   endsubroutine core_end_window
+
+   function core_color_edit4(label, rgba, flags) result(changed)
+   !< `ColorEdit4(label, rgba, flags)`.
+   character(len=*),      intent(in)    :: label   !< Label.
+   real(real32), target,  intent(inout) :: rgba(4) !< Colour (as floats).
+   integer(int32),        intent(in)    :: flags   !< `ImGuiColorEditFlags`.
+   logical                              :: changed !< Changed.
+
+   call to_buf(label(1:min(len(label), BUF_LEN)))
+   changed = logical(igColorEdit4(buf, c_loc(rgba), int(flags, c_int)))
+   endfunction core_color_edit4
+
+   function core_drag_float(label, n, v, speed, vmin, vmax, format, flags) result(changed)
+   !< `n` floats dragged on one line, each in [vmin, vmax]: `DragFloat` (`DragScalar` of `ImGuiDataType_Float`) for one,
+   !< `DragFloat2`, ... (`DragScalarN`) for more.
+   character(len=*), intent(in)            :: label   !< Label.
+   integer(int32),   intent(in)            :: n       !< Components.
+   real(real32),     intent(inout), target :: v(n)    !< Values.
+   real(real32),     intent(in)            :: speed   !< Speed [per pixel].
+   real(real32),     intent(in)            :: vmin    !< Minimum.
+   real(real32),     intent(in)            :: vmax    !< Maximum.
+   character(len=*), intent(in)            :: format  !< printf format.
+   integer(int32),   intent(in)            :: flags   !< `ImGuiSliderFlags`.
+   logical                                 :: changed !< Changed.
+   real(c_float), target                   :: cmin, cmax !< C copies of the bounds.
+   character(kind=c_char, len=:), allocatable, target :: cfmt   !< Format, NUL-terminated (a long label and format).
+   character(kind=c_char, len=:), allocatable         :: clabel !< Label, NUL-terminated (...).
+   integer(int32)                          :: nl      !< The label's length.
+
+   cmin = vmin
+   cmax = vmax
+   nl = len(label, kind=int32)
+   if (nl + len(format, kind=int32) + 1_int32 <= BUF_LEN) then ! both in the buffer, one after the other
+      call to_buf(label)
+      call to_buf(format, nl + 2_int32)
+      if (n == 1_int32) then
+         changed = logical(igDragScalar(buf, ImGuiDataType_Float_, c_loc(v), speed, c_loc(cmin), c_loc(cmax), &
+                                        c_loc(buf(nl + 2_int32:nl + 2_int32)), int(flags, c_int)))
+      else
+         changed = logical(igDragScalarN(buf, ImGuiDataType_Float_, c_loc(v), int(n, c_int), speed, c_loc(cmin), &
+                                         c_loc(cmax), c_loc(buf(nl + 2_int32:nl + 2_int32)), int(flags, c_int)))
+      endif
+   else
+      cfmt = format//c_null_char
+      clabel = label//c_null_char
+      if (n == 1_int32) then
+         changed = logical(igDragScalar(clabel, ImGuiDataType_Float_, c_loc(v), speed, c_loc(cmin), c_loc(cmax), &
+                                        c_loc(cfmt), int(flags, c_int)))
+      else
+         changed = logical(igDragScalarN(clabel, ImGuiDataType_Float_, c_loc(v), int(n, c_int), speed, c_loc(cmin), &
+                                         c_loc(cmax), c_loc(cfmt), int(flags, c_int)))
+      endif
+   endif
+   endfunction core_drag_float
 
    function core_storage_int(id, default) result(v)
    !< An integer kept in the current window's storage (`GetStateStorage()->GetInt(id, default)`).

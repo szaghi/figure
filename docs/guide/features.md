@@ -291,7 +291,7 @@ Details: [Docking](docking).
 | `ig_get_style_color(name, rgba [, stat])`, `ip_get_style_color(...)` | a colour by name ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
 | `ig_set_style_var(name, value [, stat])`, `ip_set_style_var(...)` | a style variable by name (number, pair, logical, integer) ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
 | `ig_get_style_var(name, values, n [, stat])`, `ip_get_style_var(...)` | a style variable by name ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
-| `ig_show_style_editor([open] [, stat])` | Dear ImGui's and ImPlot's style editors, in a window ([Styles](styles#load-tune-and-save)) <!-- visual --> |
+| `ig_show_style_editor([open] [, stat])` | Dear ImGui's and ImPlot's style editors, in a window; FIGURE's on the Fortran path ([Styles](styles#load-tune-and-save)) <!-- visual --> |
 | `ig_push_font(font [, size] [, stat])`, `ig_pop_font([stat])` | another font (`'plex-mono'` for columns that line up) or size for a block of widgets ([Fonts](styles#fonts)) |
 | `ig_push_style_color(name, color [, stat])`, `ig_pop_style_color([n] [, stat])` | a colour for a block of widgets ([Styles](styles#changes-for-a-block)) <!-- visual --> |
 | `ip_push_style_color(name, color [, stat])`, `ip_pop_style_color([n] [, stat])` | a colour for a block of plots ([Styles](styles#changes-for-a-block)) <!-- visual --> |

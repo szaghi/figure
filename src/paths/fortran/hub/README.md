@@ -56,6 +56,16 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   the clear at the context's end. Current-path-only C entries, deleted with the hub's loop (P27).
 - `figure_style_imgui`: the commit into Dear ImGui while the core is A: `ImGuiStyle` mirrored as an interoperable
   type, read into and written from a `ui_style` through cimgui's `igGetStyle` (at the core's switch, `ctx%style`).
+- `figure_style_editor` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_show_style_editor`,
+  Dear ImGui's and ImPlot's `ShowStyleEditor`): what `ig_show_style_editor` shows on this path, FIGURE's own editor
+  (the hub map's H0 b) in the same window "Style editor", with the same argument, statuses and messages. The style's
+  parts as combos applied through `style_set_parts`; a file's name and "Save" through `style_save`; under "Dear ImGui" a
+  filter and the tabs "Sizes" (the float and pair fields of `ImGuiStyle`, drags) and "Colors" (the `ImGuiCol_`
+  colours, colour edits), read and set by name through `style_var` and `style_color`; under "ImPlot" the plots' store's
+  editor (figure_plot_style_editor's `pse_draw`, called directly). Its widgets are figure_core's (A's
+  `core_begin_window`, `core_end_window`, `core_color_edit4`, `core_drag_float` added for it), no figure_cimgui call;
+  a frame allocates nothing. figure_core reads a style variable through the engine (`core_style_var`), not through
+  figure_style, which uses this seam.
 
 The hub, still C++ and running every frame on the Fortran path, reaches these through hooks that `hub_attach`
 registers (`fig_set_hub_hooks` in figure_native.cpp, `fig_set_theme_hooks` in figure_theme.cpp: current-path C++ that
@@ -105,5 +115,10 @@ state, the roles, the line colours and their generation, the default font, statu
 save, to the byte: every theme, look, palette and line palette by parts on a dark and a light system, every bundled
 source and written theme file loaded (and its saved file loaded back), every field and colour by name read and set,
 pushes and pops across the three libraries, a system theme change handled at the next frame, the initial style with
-FIGURE_STYLE, and a sweep of save_style's numbers. The public tests
+FIGURE_STYLE, and a sweep of save_style's numbers.
+`src/tests/fortran/figure_test_style_editor.F90` drives the editor by item paths: the parts chosen in the combos, a
+size and a colour typed (the filter leaving the rows that hold it), Save; the same changes made through the public API
+give the same colours and sizes and the same saved file, to the byte; the editor as first shown against a committed
+golden through the CPU renderer (the same picture on gnu, nvf and ifx); the status outside a frame, the close button,
+and no allocation in a frame. The public tests
 (`figure_test_themes`, `figure_test_errors`, `figure_test_frame`, `figure_test_app`, ...) run on both paths.
