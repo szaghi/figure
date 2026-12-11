@@ -2,3 +2,9 @@
 # scripts/gen_remote_page.py (the Fortran server's figure_remote_page.F90, checked by scripts/check_sync.py): LF in
 # every checkout, so a Windows checkout (core.autocrlf) gives both servers, and the check, the same bytes
 native/figure_remote_client.html text eol=lf
+# the bundled themes, looks and palettes are embedded byte for byte by native/CMakeLists.txt (the C++ hub) and by
+# scripts/gen_hub_themes.py (the Fortran path's figure_hub_themes.F90, checked by scripts/check_sync.py, which refuses
+# carriage returns): LF in every checkout, as for the remote client page
+themes/*.toml text eol=lf
+themes/looks/*.toml text eol=lf
+themes/palettes/*.toml text eol=lf
