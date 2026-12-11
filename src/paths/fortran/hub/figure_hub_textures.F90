@@ -14,7 +14,7 @@ module figure_hub_textures
 !< The registry is an `allocatable, target` module array, a texture's pixels an allocatable component of its element:
 !< the renderer gets their address with `c_loc` of the element's component (nvfortran's S-0468 forbids it through a
 !< pointer component). Main thread only (a task is refused, as the C++ refuses it); every procedure is `recursive`.
-use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_loc, c_long_long, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_int, c_loc, c_long_long, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int8, int64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_cpu_texture, fig_texture_create, &
                             fig_texture_destroy, fig_texture_update
@@ -40,6 +40,19 @@ endtype texture_t
 type(texture_t), allocatable, target, save :: tex(:)                     !< The textures (tex(1:ntex)).
 integer,                              save :: ntex = 0                   !< Textures.
 integer(c_long_long),                 save :: next_id = 1_c_long_long    !< `next_headless_texture`.
+
+interface
+   function c_memcpy(dst, src, n) result(res) bind(C, name='memcpy')
+   !< C's `memcpy`: a texture's pixels copied once, as the C++'s std::copy does (an array assignment from a pointer to
+   !< the registry's target may be made through a temporary: twice the copy and an allocation the size of the
+   !< texture, every update).
+   import :: c_ptr, c_size_t
+   type(c_ptr),       value :: dst !< Destination.
+   type(c_ptr),       value :: src !< Source.
+   integer(c_size_t), value :: n   !< Bytes.
+   type(c_ptr)              :: res !< `dst`.
+   endfunction c_memcpy
+endinterface
 
 contains
    recursive function loop_texture_create(width, height, smooth, id) result(status)
@@ -211,7 +224,7 @@ contains
    integer(c_int),       intent(in) :: height !< Height [pixels].
    type(c_ptr),          intent(in) :: rgba   !< Pixels.
    integer(c_int)                   :: status !< Status.
-   integer(int8), pointer           :: src(:) !< The caller's pixels.
+   type(c_ptr)                      :: copied !< memcpy's result (unused).
    integer                          :: k      !< Texture.
 
    if (os_task_refuse('texture_object%update', 21_c_int) /= 0_c_int) then ! a task does not draw
@@ -231,8 +244,7 @@ contains
       status = os_fail(FIG_ERR_ARGUMENT, 'pixel array size differs from the texture size')
       return
    endif
-   call c_f_pointer(rgba, src, [size(tex(k)%rgba)])
-   tex(k)%rgba(:) = src(:)
+   if (size(tex(k)%rgba) > 0) copied = c_memcpy(c_loc(tex(k)%rgba), rgba, size(tex(k)%rgba, kind=c_size_t))
    status = FIG_OK
    endfunction update
 
