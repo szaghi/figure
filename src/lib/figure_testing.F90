@@ -31,6 +31,7 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_opened_url, fig_items_record, &
                             fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
                             fig_menu_click, fig_test_run, fig_test_capture
+use figure_hub_frame, only : frame_hit, frame_rect, frame_state, notification_alpha, notification_rect
 use figure_hub_leaves, only : hub_error_set
 use figure_style_engine, only : style_input_system_theme
 use figure_canvas_layer, only : cv_drawn_extent_layer
@@ -155,7 +156,7 @@ contains
       'resize-left'] !< Class names, by SDL_HitTestResult.
    integer(c_int)                :: h   !< Native class.
 
-   call figure_check(fig_frame_hit(real(x, c_float), real(y, c_float), h))
+   call figure_check(frame_hit(real(x, c_float), real(y, c_float), h))
    hit = trim(NAMES(max(0_c_int, min(9_c_int, h))))
    endfunction test_frame_hit
 
@@ -193,7 +194,7 @@ contains
    case default
       p = -1_c_int
    endselect
-   call figure_check(fig_frame_rect(p, r, f), stat)
+   call figure_check(frame_rect(p, r, f), stat)
    x0 = real(r(1), real64)
    y0 = real(r(2), real64)
    x1 = real(r(3), real64)
@@ -212,7 +213,7 @@ contains
 
    mn = 0_c_int
    mx = 0_c_int
-   call figure_check(fig_frame_state(mn, mx), stat)
+   call figure_check(frame_state(mn, mx), stat)
    minimized = mn /= 0_c_int
    maximized = mx /= 0_c_int
    endsubroutine test_frame_state
@@ -234,10 +235,10 @@ contains
    integer(c_int)                        :: f     !< Found flag.
 
    r = 0.0_c_float
-   if (fig_notification_rect(int(index, c_int), r, f) /= 0_c_int) f = 0_c_int
+   if (notification_rect(int(index, c_int), r, f) /= 0_c_int) f = 0_c_int
    if (present(alpha)) then
       a = 0.0_c_float
-      if (fig_notification_alpha(int(index, c_int), a) /= 0_c_int) a = 0.0_c_float
+      if (notification_alpha(int(index, c_int), a) /= 0_c_int) a = 0.0_c_float
       alpha = real(a, real64)
    endif
    xmin = real(r(1), real64)

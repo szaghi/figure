@@ -41,6 +41,8 @@ use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_re
 use figure_plot_hooks, only : plot_native_install
 use figure_font_registry, only : font_add_fallback, font_attach, font_set
 use figure_hub_leaves, only : hub_attach
+use figure_hub_frame, only : frame_set_icon_glyph, frame_set_icon_rgba, hub_notify => notify, notification_count, &
+                             notification_get
 use figure_style_engine, only : style_attach, style_load, style_palette_color, style_save, style_set_parts
 use figure_scope_record, only : sc_attach, sc_report, sc_set_checks
 use figure_remote, only : remote_install
@@ -239,7 +241,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, 'set_icon: the image is rgba(4, width, height)', stat)
       return
    endif
-   call figure_check(fig_set_icon_rgba(c_loc(image), int(size(image, 2), c_int), int(size(image, 3), c_int)), stat)
+   call figure_check(frame_set_icon_rgba(c_loc(image), int(size(image, 2), c_int), int(size(image, 3), c_int)), stat)
    endsubroutine set_icon_image
 
    recursive subroutine set_icon_glyph(self, icon, stat)
@@ -254,7 +256,7 @@ contains
                                                     !< where the system has no window icons (the title bar's is set).
 
    if (figure_refused('app%set_icon', stat)) return ! a task does not draw
-   call figure_check(fig_set_icon_glyph(icon, len(icon, c_int)), stat)
+   call figure_check(frame_set_icon_glyph(icon), stat)
    endsubroutine set_icon_glyph
 
    recursive subroutine init_remote(self, port, host, width, height, port_used, quiet, max_fps, compress, lossy, token, url, stat)
@@ -559,7 +561,7 @@ contains
    endif
    s = 5.0_c_double
    if (present(seconds)) s = real(seconds, c_double)
-   call figure_check(fig_notify(text, len(text, c_int), k, icon, len(icon, c_int), s), stat)
+   call figure_check(hub_notify(text, k, icon, s), stat)
    endsubroutine notify
 
    recursive subroutine notifications(self, list, kinds, shown)
@@ -580,10 +582,10 @@ contains
       if (present(shown)) allocate(shown(0))
       return
    endif
-   if (fig_notification_count(n) /= FIG_OK) n = 0_c_int
+   if (notification_count(n) /= FIG_OK) n = 0_c_int
    longest = 0_c_int
    do i = 1_c_int, n
-      if (fig_notification_get(i, buf, 0_c_int, l, k, sh) == FIG_OK) longest = max(longest, min(l, len(buf, c_int)))
+      if (notification_get(i, buf(1:0), l, k, sh) == FIG_OK) longest = max(longest, min(l, len(buf, c_int)))
    enddo
    allocate(character(len=longest) :: list(n))
    if (present(kinds)) allocate(kinds(n))
@@ -592,7 +594,7 @@ contains
       l = 0_c_int
       k = 0_c_int
       sh = 0_c_int
-      if (fig_notification_get(i, buf, len(buf, c_int), l, k, sh) /= FIG_OK) cycle
+      if (notification_get(i, buf, l, k, sh) /= FIG_OK) cycle
       list(i) = buf(1:min(l, len(buf, c_int)))
       if (present(kinds)) kinds(i) = NAMES(k)
       if (present(shown)) shown(i) = sh == 1_c_int

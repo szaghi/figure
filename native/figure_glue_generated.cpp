@@ -280,7 +280,43 @@ void figure_input_text_reload(unsigned int id) noexcept {
    if (ImGuiInputTextState* s = ImGui::GetInputTextState(id)) s->ReloadUserBufAndKeepSelection();
 }
 
-// H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications.
+// H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications. The bar opened first in the frame at
+// its height (the hub's frame_bar_begin: Dear ImGui's main menu bar, or, taller, its side bar with the menu bar's
+// offset and padding so that the menus stay centred, the NoSavedSettings flag cleared as BeginMainMenuBar clears it);
+// a window's size limits (SetNextWindowSizeConstraints without a callback); the largest alpha of the current window's
+// vertices (the notifications' fade, as the hub measures it).
+int figure_main_menu_bar_begin(float h) noexcept {
+   const float menu = ImGui::GetFrameHeight();
+   if (h <= menu) return ImGui::BeginMainMenuBar() ? 1 : 0;
+   ImGuiContext& g = *ImGui::GetCurrentContext();
+   ImGuiViewportP* vp = (ImGuiViewportP*)(void*)ImGui::GetMainViewport();
+   ImGui::SetCurrentViewport(NULL, vp);
+   const float extra = ImFloor(0.5f * (h - menu));
+   g.NextWindowData.MenuBarOffsetMinVal =
+      ImVec2(g.Style.DisplaySafeAreaPadding.x, ImMax(g.Style.DisplaySafeAreaPadding.y - g.Style.FramePadding.y, 0.0f) + extra);
+   const float pad = ImMax(0.0f, 0.5f * (h - g.NextWindowData.MenuBarOffsetMinVal.y - g.FontSize));
+   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(g.Style.FramePadding.x, pad));
+   const bool open = ImGui::BeginViewportSideBar("##MainMenuBar", vp, ImGuiDir_Up, h,
+                                                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings |
+                                                    ImGuiWindowFlags_MenuBar);
+   ImGui::PopStyleVar();
+   g.NextWindowData.MenuBarOffsetMinVal = ImVec2(0.0f, 0.0f);
+   if (!open) {
+      ImGui::End();
+      return 0;
+   }
+   g.CurrentWindow->Flags &= ~ImGuiWindowFlags_NoSavedSettings;
+   ImGui::BeginMenuBar();
+   return 1;
+}
+void figure_next_window_size_constraints(float min_w, float min_h, float max_w, float max_h) noexcept {
+   ImGui::SetNextWindowSizeConstraints(ImVec2(min_w, min_h), ImVec2(max_w, max_h));
+}
+int figure_window_max_vertex_alpha(void) noexcept {
+   unsigned int top = 0;
+   for (const ImDrawVert& v : ImGui::GetWindowDrawList()->VtxBuffer) top = ImMax(top, (v.col >> IM_COL32_A_SHIFT) & 0xFFu);
+   return (int)top;
+}
 
 // H4 loop (#15 G3): figure_core_loop, the headless frame loop.
 

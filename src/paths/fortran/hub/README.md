@@ -77,6 +77,23 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `figure_input_text_reload`; B: figure_ui_hub's `ui_fig_input_text_multiline`). One SDL mutex, made at the first use
   through SDL's atomic pointer, guards the handles and the texts, held across the field's edit as the hub holds its
   own. figure_imgui's `text_buffer_object` and `ig_input_text_multiline` use this seam on both paths.
+- `figure_hub_frame` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_set_icon_rgba`,
+  `fig_set_icon_glyph`, `fig_frame_hit`, `fig_frame_rect`, `fig_frame_state`, `fig_notify`, `fig_notification_count`,
+  `fig_notification_get`, `fig_notification_alpha` and `fig_notification_rect`): the window frame's content in Fortran
+  (the hub map's H4), figure_native.cpp's `frame_bar_open`, `frame_bar_close` (the title bar of
+  `decorations='figure'`: its height, the icon, the title between the menus and the buttons, the buttons' shapes and
+  actions, the double-click, the geometry the hit test reads), `draw_notifications` and the icon's checks, behind
+  those entries with the C++'s arguments, statuses and messages. The notifications are a ring of the last 100, each
+  text and icon kept NUL-terminated, drawn with no allocation (their windows' names built with a hand-written integer
+  conversion, their rectangles and alphas in preallocated arrays). Minimize and maximize act on a window, else they
+  are recorded; close is figure_hub_state's `hub_quit_click`. The Fortran loop owns the frame between `frame_init` and
+  `frame_reset` and draws it with `frame_bar_open`, `frame_bar_close` and `frame_notes_draw` (path-only); outside
+  them every entry is the hub's, so `figure_app` (`set_icon`, `notify`, `notifications`) and `figure_testing` (the
+  frame and notification queries), which use this seam on both paths, behave as before while the C++ loop runs. Its
+  Dear ImGui calls are figure_core's, the new ones in figure_core_frame (A: the bar's begin at its height, a glue
+  function as the hub's, its reopening and end, the current window's rectangle, the display's size, a clipped text, a
+  window with flags and its size limits, a NUL-terminated text item, the window's largest vertex alpha). The icon
+  rendered for the system (`SDL_SetWindowIcon`) is the window mode's (H5).
 
 The hub, still C++ and running every frame on the Fortran path, reaches these through hooks that `hub_attach`
 registers (`fig_set_hub_hooks` in figure_native.cpp, `fig_set_theme_hooks` in figure_theme.cpp: current-path C++ that
@@ -140,5 +157,15 @@ with typing past the capacity, Enter, a paste of 3000 bytes, undo and redo, a se
 all, a read-only field, a field made by its draw (the draw data's hash, the edited flags and the texts per frame); and
 tasks setting and reading texts while frames draw a shared one active (no torn read, each task's last set kept).
 Dear ImGui does not support a set while a read-only field is active (its reload reads the state's text, which
-read-only mode never fills), on either store: the test leaves it out. The public tests
+read-only mode never fills), on either store: the test leaves it out.
+`src/tests/fortran/figure_test_hub_frame_paths.F90` runs three scenarios twice on the hub's C++ loop, with the hub's
+frame (`decorations='figure'`) and with `figure_hub_frame` (`frame_init` after a `decorations='native'` init, the bar
+opened first in each frame, closed and the notifications drawn last), and compares the logs line by line: every
+frame's draw data hashed in the hub's frame hook, the bar's rectangles, minimized and maximized, every notification's
+rectangle and alpha, the hit test on a grid, `test_capture`'s files byte for byte; the dark style's inferred roles and
+a palette's, the buttons on either side, a look's TitleBarHeight, buttons hovered, maximize and the restore shape, a
+double-click on the bar, minimize, close as a request and as the end of the loop; the four kinds, the fade and the
+frames `test_run` draws for it, a dismissal, the last 100 of 105; the icon refused headless and, for a window's program
+captured headless, a glyph and an image in the bar and every check's message. The Fortran frame's calls allocate
+nothing in steady frames. The public tests
 (`figure_test_themes`, `figure_test_errors`, `figure_test_frame`, `figure_test_app`, ...) run on both paths.
