@@ -275,45 +275,37 @@ foreach(colormap_file ${FIGURE_COLORMAP_FILES})
 endforeach()
 string(APPEND FIGURE_COLORMAPS_INC "};\n")
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/figure_colormaps.inc "${FIGURE_COLORMAPS_INC}")
-# The bundled fonts (third_party/fonts), embedded as byte arrays: IBM Plex Sans (OFL-1.1), the default font of the
-# interface, IBM Plex Mono (OFL-1.1), the monospace one, and the Lucide icons (ISC), merged into every text font.
-set(FIGURE_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/IBMPlexSans-Regular.ttf)
-# IBM Plex Sans Bold, Italic and Bold Italic (OFL-1.1): Markdown's emphasis (figure_markdown.cpp)
-set(FIGURE_BOLD_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/IBMPlexSans-Bold.ttf)
-set(FIGURE_ITALIC_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/IBMPlexSans-Italic.ttf)
-set(FIGURE_BOLD_ITALIC_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/IBMPlexSans-BoldItalic.ttf)
-set(FIGURE_MONO_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/IBMPlexMono-Regular.ttf)
-set(FIGURE_ICON_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/lucide.ttf)
-# Noto Sans Math (OFL-1.1): the fallback merged into every text font after Plex and Lucide (Greek, the operators)
-set(FIGURE_MATH_FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/NotoSansMath-Regular.ttf)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${FIGURE_FONT_FILE} ${FIGURE_MONO_FONT_FILE}
-             ${FIGURE_ICON_FONT_FILE} ${FIGURE_MATH_FONT_FILE} ${FIGURE_BOLD_FONT_FILE} ${FIGURE_ITALIC_FONT_FILE}
-             ${FIGURE_BOLD_ITALIC_FONT_FILE})
-file(READ ${FIGURE_FONT_FILE} FIGURE_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_FONT_BYTES "${FIGURE_FONT_HEX}")
-file(READ ${FIGURE_MONO_FONT_FILE} FIGURE_MONO_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_MONO_FONT_BYTES "${FIGURE_MONO_FONT_HEX}")
-file(READ ${FIGURE_ICON_FONT_FILE} FIGURE_ICON_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_ICON_FONT_BYTES "${FIGURE_ICON_FONT_HEX}")
-file(READ ${FIGURE_MATH_FONT_FILE} FIGURE_MATH_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_MATH_FONT_BYTES "${FIGURE_MATH_FONT_HEX}")
-file(READ ${FIGURE_BOLD_FONT_FILE} FIGURE_BOLD_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_BOLD_FONT_BYTES "${FIGURE_BOLD_FONT_HEX}")
-file(READ ${FIGURE_ITALIC_FONT_FILE} FIGURE_ITALIC_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_ITALIC_FONT_BYTES "${FIGURE_ITALIC_FONT_HEX}")
-file(READ ${FIGURE_BOLD_ITALIC_FONT_FILE} FIGURE_BOLD_ITALIC_FONT_HEX HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIGURE_BOLD_ITALIC_FONT_BYTES "${FIGURE_BOLD_ITALIC_FONT_HEX}")
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/figure_font.inc
-     "// generated from third_party/fonts/{IBMPlexSans-Regular,IBMPlexMono-Regular,lucide,NotoSansMath-Regular}.ttf\n"
-     "// and third_party/fonts/IBMPlexSans-{Bold,Italic,BoldItalic}.ttf\n"
-     "// by native/CMakeLists.txt\n"
-     "static const unsigned char plex_sans_ttf[] = {${FIGURE_FONT_BYTES}};\n"
-     "static const unsigned char plex_mono_ttf[] = {${FIGURE_MONO_FONT_BYTES}};\n"
-     "static const unsigned char lucide_ttf[] = {${FIGURE_ICON_FONT_BYTES}};\n"
-     "static const unsigned char noto_math_ttf[] = {${FIGURE_MATH_FONT_BYTES}};\n"
-     "static const unsigned char plex_sans_bold_ttf[] = {${FIGURE_BOLD_FONT_BYTES}};\n"
-     "static const unsigned char plex_sans_italic_ttf[] = {${FIGURE_ITALIC_FONT_BYTES}};\n"
-     "static const unsigned char plex_sans_bold_italic_ttf[] = {${FIGURE_BOLD_ITALIC_FONT_BYTES}};\n")
+# The bundled fonts (third_party/fonts) as one generated C data file, figure_font_data.c (szaghi/figure#15 G3, H0 a):
+# each font's bytes, then figure_font_data[] (each font's first byte) and figure_font_size[] (its size), in the order
+# of native/figure_font_data.h, which declares them. Data only: the hub hands the bytes to Dear ImGui, the Fortran path
+# binds the same arrays (src/lib/figure_font_bytes.F90). scripts/fpm_package.py writes the same text. The fonts: IBM
+# Plex Sans Regular, Bold, Italic, Bold Italic (OFL-1.1; the interface's font, Markdown's emphasis), IBM Plex Mono
+# (OFL-1.1, the monospace one), Lucide (ISC, the icons merged into every text font) and Noto Sans Math (OFL-1.1, the
+# fallback merged after them: Greek, the operators). Rewritten only when its text changes (a 2.6 MB file to compile).
+set(FIGURE_FONTS IBMPlexSans-Regular IBMPlexSans-Bold IBMPlexSans-Italic IBMPlexSans-BoldItalic IBMPlexMono-Regular
+                 lucide NotoSansMath-Regular)
+set(FIGURE_FONT_DATA "// generated from third_party/fonts by native/CMakeLists.txt or scripts/fpm_package.py (the same text)\n")
+string(APPEND FIGURE_FONT_DATA "#include \"figure_font_data.h\"\n")
+set(FIGURE_FONT_PTRS "")
+set(FIGURE_FONT_SIZES "")
+set(font_k 0)
+foreach(font ${FIGURE_FONTS})
+   set(font_file ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/${font}.ttf)
+   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${font_file})
+   file(READ ${font_file} font_hex HEX)
+   string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_bytes "${font_hex}")
+   string(APPEND FIGURE_FONT_DATA "// ${font}.ttf\nstatic const unsigned char font${font_k}[] = {${font_bytes}};\n")
+   string(APPEND FIGURE_FONT_PTRS "font${font_k}, ")
+   string(APPEND FIGURE_FONT_SIZES "(int)sizeof(font${font_k}), ")
+   math(EXPR font_k "${font_k} + 1")
+endforeach()
+# 64-byte aligned: ifx emits the Fortran side's bind(C) arrays as commons aligned to 32 (ld warns at a smaller one)
+string(APPEND FIGURE_FONT_DATA "_Alignas(64) const unsigned char *const figure_font_data[FIGURE_FONT_COUNT] = {${FIGURE_FONT_PTRS}};\n")
+string(APPEND FIGURE_FONT_DATA "_Alignas(64) const int figure_font_size[FIGURE_FONT_COUNT] = {${FIGURE_FONT_SIZES}};\n")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c.new "${FIGURE_FONT_DATA}")
+file(COPY_FILE ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c.new ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c
+     ONLY_IF_DIFFERENT)
+target_sources(figure_native PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c)
 target_include_directories(figure_native PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 if(WIN32)
    target_link_libraries(figure_native PUBLIC ws2_32)

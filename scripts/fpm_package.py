@@ -10,7 +10,8 @@ native layer itself, next to the Fortran library:
   compile (each one's ``src=`` directories, fobos' ``$EXCLUDE`` left out: FUNDAL's MPI handler), copied from where
   ``fobis fetch`` put them (fobos' ``deps_dir``, src/third_party), with their MIT licence;
 - ``src/native/``: FIGURE's C++ glue (native/), with the files CMake generates at configure time (the browser page,
-  the themes, the colormaps and the font, embedded) written here by the same rules;
+  the themes, the colormaps embedded, and the fonts' data file figure_font_data.c) written here by the same
+  rules;
 - ``src/cimgui/`` (with ``imgui/``), ``src/cimplot/`` (with ``implot/``), ``src/cimplot3d/``, ``src/miniz/``: the pinned
   third-party sources, copied from CMake's fetched tree (build/native/_deps, so run scripts/build_native.sh first), only the files FIGURE
   compiles, Dear ImGui with FIGURE's one-line patches (native/patches/imgui-*.patch, as native/CMakeLists.txt applies them); Dear ImGui's ``imconfig.h`` carries the three settings CMake passes as definitions and its
@@ -88,7 +89,7 @@ NATIVE_FILES = [
     "figure_files.cpp", "figure_dnd.cpp", "figure_plot_links.cpp", "figure_select.cpp", "figure_plot3d_pick.cpp", "figure_app.cpp",
     "figure_remote.cpp", "figure_image.cpp", "figure_image.h", "figure_items.cpp", "figure_items.h",
     "figure_swrast.cpp", "figure_swrast.h", "figure_editor.cpp", "figure_plot3d.cpp",
-    "figure_markdown.cpp", "figure_fonts.h", "figure_rich_md_stb.h",
+    "figure_markdown.cpp", "figure_fonts.h", "figure_font_data.h", "figure_rich_md_stb.h",
     "figure_colormap.cpp", "figure_field.cpp", "figure_view3d.cpp", "figure_view3d.h",
     "figure_remote.h", "figure_theme.cpp", "figure_theme.h", "figure_style.h", "figure_glue_generated.cpp", "figure_style_generated.cpp",
     "figure_glue_generated_plot.cpp", "figure_glue_generated_layout.cpp", "figure_implot_glue.cpp", "figure_plot_backend.h",
@@ -303,18 +304,26 @@ def cmake_embeds(out: Path) -> None:
         text += f'   {{"{t.stem}", R"FIGURECMAP({t.read_text()})FIGURECMAP"}},\n'
     text += "};\n"
     (out / "figure_colormaps.inc").write_text(text)
-    text = (
-        "// generated from third_party/fonts/{IBMPlexSans-Regular,IBMPlexMono-Regular,lucide,NotoSansMath-Regular}.ttf"
-        " and third_party/fonts/IBMPlexSans-{Bold,Italic,BoldItalic}.ttf by scripts/fpm_package.py\n"
-    )
-    for array, ttf in (("plex_sans_ttf", "IBMPlexSans-Regular.ttf"), ("plex_mono_ttf", "IBMPlexMono-Regular.ttf"),
-                       ("lucide_ttf", "lucide.ttf"), ("noto_math_ttf", "NotoSansMath-Regular.ttf"),
-                       ("plex_sans_bold_ttf", "IBMPlexSans-Bold.ttf"), ("plex_sans_italic_ttf", "IBMPlexSans-Italic.ttf"),
-                       ("plex_sans_bold_italic_ttf", "IBMPlexSans-BoldItalic.ttf")):
-        font = (ROOT / "third_party" / "fonts" / ttf).read_bytes()
-        rows = [",".join(f"0x{b:02x}" for b in font[i : i + 32]) for i in range(0, len(font), 32)]
-        text += f"static const unsigned char {array}[] = {{\n" + ",\n".join(rows) + "};\n"
-    (out / "figure_font.inc").write_text(text)
+    (out / "figure_font_data.c").write_text(font_data_text())
+
+
+# The bundled fonts, in native/figure_font_data.h's order (native/CMakeLists.txt's FIGURE_FONTS)
+FONTS = ["IBMPlexSans-Regular", "IBMPlexSans-Bold", "IBMPlexSans-Italic", "IBMPlexSans-BoldItalic", "IBMPlexMono-Regular",
+         "lucide", "NotoSansMath-Regular"]  # fmt: skip
+
+
+def font_data_text() -> str:
+    """figure_font_data.c, the bundled fonts' bytes (szaghi/figure#15 G3, H0 a): the text native/CMakeLists.txt writes."""
+    text = "// generated from third_party/fonts by native/CMakeLists.txt or scripts/fpm_package.py (the same text)\n"
+    text += '#include "figure_font_data.h"\n'
+    for k, font in enumerate(FONTS):
+        data = (ROOT / "third_party" / "fonts" / f"{font}.ttf").read_bytes()
+        text += f"// {font}.ttf\nstatic const unsigned char font{k}[] = {{" + "".join(f"0x{b:02x}," for b in data) + "};\n"
+    ptrs = "".join(f"font{k}, " for k in range(len(FONTS)))
+    sizes = "".join(f"(int)sizeof(font{k}), " for k in range(len(FONTS)))
+    text += f"_Alignas(64) const unsigned char *const figure_font_data[FIGURE_FONT_COUNT] = {{{ptrs}}};\n"
+    text += f"_Alignas(64) const int figure_font_size[FIGURE_FONT_COUNT] = {{{sizes}}};\n"
+    return text
 
 
 def main(argv: list[str]) -> int:

@@ -1,0 +1,62 @@
+!< figure_font_bytes, FIGURE's bundled fonts' bytes as Fortran sees them: the generated C data file's, not a copy.
+module figure_font_bytes
+!< figure_font_bytes, FIGURE's bundled fonts' bytes as Fortran sees them: the generated C data file's, not a copy.
+!<
+!< The bytes of third_party/fonts live in `figure_font_data.c`, a data-only C file written at build time by
+!< native/CMakeLists.txt and scripts/fpm_package.py, the same text (szaghi/figure#15 G3, H0 a; its declarations are
+!< native/figure_font_data.h). Its two arrays, each font's first byte and its size, are bound here as `bind(C)`
+!< variables. gfortran, nvfortran and ifx emit such a variable as a common symbol, which the C file's definition
+!< resolves: the linker takes the file's archive member for it, and the C file aligns its arrays to 64 bytes (ifx's
+!< commons ask 32). The hub (native/figure_native.cpp) hands Dear ImGui the same bytes, so both read one copy.
+use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_int8_t, c_ptr
+use, intrinsic :: iso_fortran_env, only : int32
+
+implicit none
+private
+public :: FONT_PLEX_SANS, FONT_PLEX_SANS_BOLD, FONT_PLEX_SANS_ITALIC, FONT_PLEX_SANS_BOLD_ITALIC, FONT_PLEX_MONO, &
+          FONT_LUCIDE, FONT_NOTO_MATH, FONT_COUNT, FONT_KEYS
+public :: font_bytes, font_index
+
+! The fonts: figure_font_data.h's FIGURE_FONT_* plus one
+integer(int32), parameter :: FONT_PLEX_SANS = 1_int32             !< IBM Plex Sans Regular (OFL-1.1).
+integer(int32), parameter :: FONT_PLEX_SANS_BOLD = 2_int32        !< IBM Plex Sans Bold (OFL-1.1).
+integer(int32), parameter :: FONT_PLEX_SANS_ITALIC = 3_int32      !< IBM Plex Sans Italic (OFL-1.1).
+integer(int32), parameter :: FONT_PLEX_SANS_BOLD_ITALIC = 4_int32 !< IBM Plex Sans Bold Italic (OFL-1.1).
+integer(int32), parameter :: FONT_PLEX_MONO = 5_int32             !< IBM Plex Mono Regular (OFL-1.1).
+integer(int32), parameter :: FONT_LUCIDE = 6_int32                !< Lucide, the icons (ISC).
+integer(int32), parameter :: FONT_NOTO_MATH = 7_int32             !< Noto Sans Math, the fallback (OFL-1.1).
+integer(int32), parameter :: FONT_COUNT = 7_int32                 !< Fonts (figure_font_data.h's FIGURE_FONT_COUNT).
+character(len=*), parameter :: FONT_KEYS(FONT_COUNT) = [character(len=21) :: 'plex-sans', 'plex-sans-bold', &
+                                                        'plex-sans-italic', 'plex-sans-bold-italic', 'plex-mono', &
+                                                        'lucide', 'noto-math'] !< Their names (the hub's, figure_fonts.h).
+
+type(c_ptr),    bind(C, name='figure_font_data'), protected :: font_data(FONT_COUNT) !< Each font's first byte.
+integer(c_int), bind(C, name='figure_font_size'), protected :: font_size(FONT_COUNT) !< Its size [bytes].
+
+contains
+   function font_bytes(font) result(bytes)
+   !< A bundled font's bytes: a pointer into the C file's static data (read only, never deallocated); unassociated
+   !< for a number out of 1 to `FONT_COUNT`.
+   integer(int32), intent(in) :: font     !< The font (`FONT_*`).
+   integer(c_int8_t), pointer :: bytes(:) !< Its bytes.
+
+   bytes => null()
+   if (font < 1_int32 .or. font > FONT_COUNT) return
+   call c_f_pointer(font_data(font), bytes, [int(font_size(font), int32)])
+   endfunction font_bytes
+
+   pure function font_index(key) result(font)
+   !< A bundled font by name (`FONT_KEYS`: 'plex-sans', 'plex-mono', ...); 0 for another name.
+   character(len=*), intent(in) :: key  !< Name.
+   integer(int32)                :: font !< The font (`FONT_*`), or 0.
+   integer(int32)                :: k    !< Counter.
+
+   font = 0_int32
+   do k = 1_int32, FONT_COUNT
+      if (key == trim(FONT_KEYS(k))) then
+         font = k
+         return
+      endif
+   enddo
+   endfunction font_index
+endmodule figure_font_bytes

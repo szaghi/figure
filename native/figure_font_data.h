@@ -1,0 +1,32 @@
+// FIGURE's bundled fonts (third_party/fonts): their bytes, in a C data file generated at build time
+// (figure_font_data.c, written by native/CMakeLists.txt and by scripts/fpm_package.py, the same text). Data only: the
+// hub (figure_native.cpp) hands these bytes to Dear ImGui and the Fortran path binds the same two arrays
+// (src/lib/figure_font_data.F90), so both see one copy (szaghi/figure#15 G3, H0 a).
+#ifndef FIGURE_FONT_DATA_H
+#define FIGURE_FONT_DATA_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// The fonts, in the order of the arrays (src/lib/figure_font_data.F90's FONT_* are these plus one).
+enum figure_font_index {
+   FIGURE_FONT_PLEX_SANS = 0,             // IBM Plex Sans Regular (OFL-1.1)
+   FIGURE_FONT_PLEX_SANS_BOLD = 1,        // IBM Plex Sans Bold (OFL-1.1): Markdown's emphasis
+   FIGURE_FONT_PLEX_SANS_ITALIC = 2,      // IBM Plex Sans Italic (OFL-1.1)
+   FIGURE_FONT_PLEX_SANS_BOLD_ITALIC = 3, // IBM Plex Sans Bold Italic (OFL-1.1)
+   FIGURE_FONT_PLEX_MONO = 4,             // IBM Plex Mono Regular (OFL-1.1)
+   FIGURE_FONT_LUCIDE = 5,                // Lucide (ISC): the icons
+   FIGURE_FONT_NOTO_MATH = 6,             // Noto Sans Math (OFL-1.1): the fallback merged into every text font
+   FIGURE_FONT_COUNT = 7
+};
+
+// Each font's first byte and its size in bytes (static, read only).
+extern const unsigned char *const figure_font_data[FIGURE_FONT_COUNT];
+extern const int figure_font_size[FIGURE_FONT_COUNT];
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

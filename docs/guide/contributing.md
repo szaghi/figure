@@ -75,7 +75,9 @@ the repository. The same rule run locally writes them into `docs/guide`.
   (`native/figure_*.cpp`), how many of the path's programs link it and the entry points its Fortran sources bind there;
   the side-by-side tests are counted apart. CI reports it; with `--strict` it fails on any unit, which is G3's
   condition. The C files of K1 in `native/` (`figure_stb_truetype.c`, `figure_stb_image.c`,
-  `figure_stb_image_write.c`) are not counted.
+  `figure_stb_image_write.c`) are not counted, nor is `figure_font_data.c`, the bundled fonts' bytes as data only,
+  generated at build time (by `native/CMakeLists.txt`, and by `scripts/fpm_package.py` for the fpm package) and read
+  by both the hub and the Fortran path (`src/lib/figure_font_bytes.F90`).
 - **Pinned versions.** cimgui, cimplot and SDL3 are a matched set: do not bump one alone.
 - **Tests grow with bindings.** Every new widget or plot item gets a headless check driven by synthetic input, as in
   `src/tests/figure_test_headless.F90`.

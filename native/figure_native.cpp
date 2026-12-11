@@ -1,6 +1,7 @@
 // FIGURE native glue: SDL3 window + OpenGL3 renderer + Dear ImGui/ImPlot contexts, behind the C ABI of figure_native.h.
 #include "figure_native.h"
 #include "figure_plot_backend.h"
+#include "figure_font_data.h" // the bundled fonts' bytes (third_party/fonts)
 #include "figure_fonts.h"
 #include "figure_image.h"
 #include "figure_items.h"
@@ -755,9 +756,10 @@ void pictures_write(const ImGuiIO &io, const unsigned char *rgb, int fw, int fh)
    }
 }
 
-// plex_sans_ttf[], plex_mono_ttf[]: IBM Plex Sans and Plex Mono Regular (OFL-1.1); lucide_ttf[]: Lucide (ISC); from
-// third_party/fonts
-#include "figure_font.inc"
+// A bundled font's bytes and size (k: FIGURE_FONT_*): figure_font_data.c, generated at build time, data only, also
+// bound by the Fortran path (src/lib/figure_font_bytes.F90; szaghi/figure#15 G3, H0 a)
+const unsigned char *bundled_bytes(int k) { return figure_font_data[k]; }
+int bundled_size(int k) { return figure_font_size[k]; }
 
 constexpr float DEFAULT_FONT_SIZE = 15.0f; // logical pixels: the size the interface is drawn at
 constexpr float PROGGY_FONT_SIZE = 13.0f;  // logical pixels: Dear ImGui's bitmap font, drawn sharp at this size only
@@ -775,8 +777,8 @@ bool merge_icons(ImFont *dst, float ref_size) {
    // capitals of IBM Plex Sans (measured at 15 and 32 pixels) and nearly so on Proggy's
    cfg.GlyphOffset.y = 0.23f * ref_size;
    std::snprintf(cfg.Name, sizeof(cfg.Name), "Lucide");
-   return ImGui::GetIO().Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(lucide_ttf),
-                                                     static_cast<int>(sizeof(lucide_ttf)), ref_size, &cfg) != nullptr;
+   return ImGui::GetIO().Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(bundled_bytes(FIGURE_FONT_LUCIDE)),
+                                                     bundled_size(FIGURE_FONT_LUCIDE), ref_size, &cfg) != nullptr;
 }
 
 // A font's em in pixels per pixel of the size Dear ImGui draws it at: Dear ImGui sizes a font by its height from
@@ -812,7 +814,8 @@ bool merge_fallback(ImFont *dst, const unsigned char *data, int size, const char
 
 // The fallbacks of a text font, in order: Noto Sans Math (bundled), then the program's own.
 bool merge_fallbacks(ImFont *dst, std::string &err) {
-   if (!merge_fallback(dst, noto_math_ttf, static_cast<int>(sizeof(noto_math_ttf)), "Noto Sans Math")) {
+   const int math = FIGURE_FONT_NOTO_MATH;
+   if (!merge_fallback(dst, bundled_bytes(math), bundled_size(math), "Noto Sans Math")) {
       err = "cannot merge the fallback font Noto Sans Math";
       return false;
    }
@@ -865,16 +868,16 @@ ImFont *get_font(const std::string &name, std::string &err) {
    cfg.GlyphMaxAdvanceX = 1.0e30f;
    ImFont *f = nullptr;
    float ref_size = DEFAULT_FONT_SIZE;
-   float em = em_per_size(plex_sans_ttf); // proggy, a bitmap font, takes Plex Sans's
+   float em = em_per_size(bundled_bytes(FIGURE_FONT_PLEX_SANS)); // proggy, a bitmap font, takes Plex Sans's
    if (name == "plex-sans") {
       std::snprintf(cfg.Name, sizeof(cfg.Name), "IBM Plex Sans");
-      f = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(plex_sans_ttf), static_cast<int>(sizeof(plex_sans_ttf)),
-                                         DEFAULT_FONT_SIZE, &cfg);
+      f = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(bundled_bytes(FIGURE_FONT_PLEX_SANS)),
+                                         bundled_size(FIGURE_FONT_PLEX_SANS), DEFAULT_FONT_SIZE, &cfg);
    } else if (name == "plex-mono") {
       std::snprintf(cfg.Name, sizeof(cfg.Name), "IBM Plex Mono");
-      f = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(plex_mono_ttf), static_cast<int>(sizeof(plex_mono_ttf)),
-                                         DEFAULT_FONT_SIZE, &cfg);
-      em = em_per_size(plex_mono_ttf);
+      f = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(bundled_bytes(FIGURE_FONT_PLEX_MONO)),
+                                         bundled_size(FIGURE_FONT_PLEX_MONO), DEFAULT_FONT_SIZE, &cfg);
+      em = em_per_size(bundled_bytes(FIGURE_FONT_PLEX_MONO));
    } else if (name == "proggy") {
       ImFontConfig bitmap;
       bitmap.GlyphMaxAdvanceX = cfg.GlyphMaxAdvanceX;
@@ -2102,7 +2105,8 @@ bool render_icon_glyph(const std::string &utf8, int size, std::vector<unsigned c
       return false;
    }
    stbtt_fontinfo font;
-   if (!stbtt_InitFont(&font, lucide_ttf, stbtt_GetFontOffsetForIndex(lucide_ttf, 0))) {
+   const unsigned char *lucide = bundled_bytes(FIGURE_FONT_LUCIDE);
+   if (!stbtt_InitFont(&font, lucide, stbtt_GetFontOffsetForIndex(lucide, 0))) {
       err = "set_icon: the icon font cannot be read";
       return false;
    }
@@ -4972,20 +4976,19 @@ namespace figure_fonts {
 bool bytes(const std::string &name, const unsigned char *&data, int &size) {
    struct entry {
       const char *name;
-      const unsigned char *data;
-      int size;
+      int font;
    };
    static const entry table[] = {
-      {"plex-sans", plex_sans_ttf, static_cast<int>(sizeof(plex_sans_ttf))},
-      {"plex-sans-bold", plex_sans_bold_ttf, static_cast<int>(sizeof(plex_sans_bold_ttf))},
-      {"plex-sans-italic", plex_sans_italic_ttf, static_cast<int>(sizeof(plex_sans_italic_ttf))},
-      {"plex-sans-bold-italic", plex_sans_bold_italic_ttf, static_cast<int>(sizeof(plex_sans_bold_italic_ttf))},
-      {"plex-mono", plex_mono_ttf, static_cast<int>(sizeof(plex_mono_ttf))},
+      {"plex-sans", FIGURE_FONT_PLEX_SANS},
+      {"plex-sans-bold", FIGURE_FONT_PLEX_SANS_BOLD},
+      {"plex-sans-italic", FIGURE_FONT_PLEX_SANS_ITALIC},
+      {"plex-sans-bold-italic", FIGURE_FONT_PLEX_SANS_BOLD_ITALIC},
+      {"plex-mono", FIGURE_FONT_PLEX_MONO},
    };
    for (const entry &e : table)
       if (name == e.name) {
-         data = e.data;
-         size = e.size;
+         data = bundled_bytes(e.font);
+         size = bundled_size(e.font);
          return true;
       }
    return false;
