@@ -854,9 +854,58 @@ bool read_font_file(const std::string &name, std::vector<unsigned char> &data, s
    return true;
 }
 
+// The Fortran path's font registry (szaghi/figure#15 G3, H3: src/paths/fortran/hub/figure_font_registry.F90,
+// fig_set_font_hooks, registered by app%init*): one registry over the one atlas. Hooked, every font this file asks for
+// by name (the context's first, a theme's, test_glyph's, set_font's, push_font's) is the registry's (get: the font, or
+// null with the message in err), so are Markdown's fonts made by figure_markdown.cpp (adopt: 1, or 0 with err), the
+// program's fallbacks (add_fallback: fig_add_fallback_font's status; fallbacks: those added inside the last frame
+// merged), the default font's name (style: fig_style_font's ops) and the clear at the context's end (clear). This
+// file's registry stays for the fonts asked while no hook is set. NULL (the current path) keeps this file's registry.
+// Current-path-only, deleted by P27.
+std::atomic<void *(*)(const char *, int, char *, int, int *)>                       hook_font_get{nullptr};
+std::atomic<int (*)(void *, const char *, int, const char *, int, char *, int, int *)> hook_font_adopt{nullptr};
+std::atomic<void (*)(void)>                                                          hook_font_fallbacks{nullptr};
+std::atomic<void (*)(void)>                                                          hook_font_clear{nullptr};
+std::atomic<int (*)(int, const char *, int, char *, int, int *)>                     hook_font_style{nullptr};
+std::atomic<int (*)(const char *, int)>                                              hook_font_add_fallback{nullptr};
+
+// A message handed back by a hook through a buffer of `cap` bytes: the text, at most cap bytes of its `len`.
+std::string hook_text(const char *buf, int cap, int len) {
+   return std::string(buf, static_cast<size_t>(std::max(0, std::min(len, cap))));
+}
+
+// Make a font the default under its name: the registry's (the Fortran path's when hooked).
+void make_default_font(ImFont *f, const std::string &name) {
+   if (const auto hook = hook_font_style.load()) {
+      int n = 0;
+      hook(1, name.data(), static_cast<int>(name.size()), nullptr, 0, &n);
+      return;
+   }
+   ImGui::GetIO().FontDefault = f;
+   st.font = name;
+}
+
+// The default font's name: the registry's (the Fortran path's when hooked).
+std::string default_font_name() {
+   if (const auto hook = hook_font_style.load()) {
+      char buf[4096];
+      int n = 0;
+      hook(2, "", 0, buf, static_cast<int>(sizeof(buf)), &n);
+      return hook_text(buf, static_cast<int>(sizeof(buf)), n);
+   }
+   return st.font;
+}
+
 // A font by name ("plex-sans", "plex-mono", "proggy") or TTF path, loaded on first use into this context's atlas,
 // with the icons and the fallbacks merged; null with err.
 ImFont *get_font(const std::string &name, std::string &err) {
+   if (const auto hook = hook_font_get.load()) { // the Fortran path's registry
+      char buf[4096];
+      int n = 0;
+      void *f = hook(name.data(), static_cast<int>(name.size()), buf, static_cast<int>(sizeof(buf)), &n);
+      if (!f) err = hook_text(buf, static_cast<int>(sizeof(buf)), n);
+      return static_cast<ImFont *>(f);
+   }
    const auto found = st.fonts.find(name);
    if (found != st.fonts.end()) return found->second;
    ImGuiIO &io = ImGui::GetIO();
@@ -926,13 +975,14 @@ void create_contexts() {
    ImGui::StyleColorsDark();
    // The bundled font at 15 logical pixels (Dear ImGui's own is a 13-pixel bitmap font: set_font('proggy'))
    std::string err;
-   if (ImFont *f = get_font("plex-sans", err)) io.FontDefault = f;
+   if (ImFont *f = get_font("plex-sans", err)) make_default_font(f, "plex-sans");
    ImGui::GetStyle().FontSizeBase = DEFAULT_FONT_SIZE;
    st.font = "plex-sans";
    figure_items::reset(); // no item recorded yet; recording as test_record_items last asked (on by default)
 }
 
 void destroy_contexts() {
+   if (const auto hook = hook_font_clear.load()) hook(); // the Fortran path's registry: its fonts are the atlas's too
    st.fonts.clear(); // the fonts belong to the context's atlas
    st.font_data.clear();
    st.font_em.clear();
@@ -1462,10 +1512,7 @@ void commit_style(style_build_t &b, const figure_theme::theme_t *t = nullptr) {
    for (int r = 0; r < ROLE_COUNT; ++r) st.roles[r] = b.roles[r];
    if (t && !t->auto_dark.empty()) st.auto_dark = t->auto_dark;
    if (t && !t->auto_light.empty()) st.auto_light = t->auto_light;
-   if (b.font) {
-      ImGui::GetIO().FontDefault = b.font;
-      st.font = b.font_name;
-   }
+   if (b.font) make_default_font(b.font, b.font_name);
    if (st.m == mode::remote) figure_remote::set_background(b.clear[0], b.clear[1], b.clear[2]);
 }
 
@@ -1664,7 +1711,8 @@ bool save_style_file(const std::string &path, std::string &err) {
    if (!st.palette.empty() && !custom) out += "palette = \"" + st.palette + "\"\n";
    if (st.palette == "auto")
       out += "auto_dark = \"" + st.auto_dark + "\"\nauto_light = \"" + st.auto_light + "\"\n";
-   if (st.font != "plex-sans") out += "font = \"" + st.font + "\"\n";
+   const std::string font = default_font_name();
+   if (font != "plex-sans") out += "font = \"" + font + "\"\n";
    if (cur.FontSizeBase != DEFAULT_FONT_SIZE) out += "font_size = " + short_float(cur.FontSizeBase) + "\n";
    out += "background = " + theme_color(ImVec4(st.clear[0], st.clear[1], st.clear[2], 1.0f)) + "\n";
    // name map: ImPlot::GetColormapSize, ImPlot::GetColormapColor, ImPlot::GetStyleColorName
@@ -2624,6 +2672,20 @@ void fig_set_style_hooks(void (*initial)(void), int (*system_changed)(void)) {
    hook_style_system = system_changed;
 }
 
+void fig_set_font_hooks(void *(*get)(const char *name, int name_len, char *err, int cap, int *err_len),
+                        int (*adopt)(void *font, const char *key, int key_len, const char *label, int label_len,
+                                     char *err, int cap, int *err_len),
+                        void (*fallbacks)(void), void (*clear)(void),
+                        int (*style)(int op, const char *name, int name_len, char *out, int cap, int *out_len),
+                        int (*add_fallback)(const char *path, int path_len)) {
+   hook_font_get = get;
+   hook_font_adopt = adopt;
+   hook_font_fallbacks = fallbacks;
+   hook_font_clear = clear;
+   hook_font_style = style;
+   hook_font_add_fallback = add_fallback;
+}
+
 int fig_style_state(int set, float *clear, float *roles, int *has_roles, float *title_bar) {
    FIG_TRY
    if (set) {
@@ -2665,6 +2727,7 @@ void fig_style_implot(fig_pstyle_color_fn *color, fig_pstyle_var_fn *var, fig_ps
 
 int fig_style_font(int op, const char *name, int name_len, char *out, int cap, int *out_len) {
    FIG_TRY
+   if (const auto hook = hook_font_style.load()) return hook(op, name, name_len, out, cap, out_len); // the Fortran path's
    std::string text;
    int         status = FIG_OK;
    if (op == 2) {
@@ -2926,8 +2989,7 @@ int fig_set_font(const char *name, int name_len, double size) {
    std::string err;
    ImFont *f = get_font(n, err);
    if (!f) return fail(err.rfind("cannot read", 0) == 0 ? FIG_ERR_FAILED : FIG_ERR_ARGUMENT, "set_font: " + err);
-   ImGui::GetIO().FontDefault = f;
-   st.font = n;
+   make_default_font(f, n);
    if (size > 0.0) {
       // Dear ImGui (1.92) takes the base size at the next NewFrame from _NextFrameFontSizeBase when set, as its own
       // style editor does: a FontSizeBase written alone between frames does not reach the next frame.
@@ -2939,7 +3001,8 @@ int fig_set_font(const char *name, int name_len, double size) {
 }
 
 // The fallbacks added since the last merge, into every font loaded so far (those loaded later get them in
-// get_font): between frames, as Dear ImGui wants a font changed (a merge discards the font's baked glyphs).
+// get_font): between frames, as Dear ImGui wants a font changed (a merge discards the font's baked glyphs). Then the
+// Fortran path's registry's, when hooked.
 static void apply_fallbacks() {
    for (; st.fallbacks_merged < st.fallbacks.size(); ++st.fallbacks_merged) {
       const auto &fb = st.fallbacks[st.fallbacks_merged];
@@ -2947,10 +3010,12 @@ static void apply_fallbacks() {
       for (const auto &f : st.fonts) // checked by fig_add_fallback_font: a font, and room for its source
          merge_fallback(f.second, fb.second.data(), static_cast<int>(fb.second.size()), base.c_str());
    }
+   if (const auto hook = hook_font_fallbacks.load()) hook();
 }
 
 int fig_add_fallback_font(const char *path, int path_len) {
    FIG_TRY
+   if (const auto hook = hook_font_add_fallback.load()) return hook(path, path_len); // the Fortran path's registry
    if (st.m == mode::none) return fail(FIG_ERR_STATE, "app%add_fallback_font: figure is not initialized");
    const std::string p(path, path_len > 0 ? static_cast<size_t>(path_len) : 0);
    for (const auto &fb : st.fallbacks)
@@ -5079,6 +5144,14 @@ bool bytes(const std::string &name, const unsigned char *&data, int &size) {
 }
 
 bool adopt(ImFont *f, const std::string &key, const char *label, std::string &err) {
+   if (const auto hook = hook_font_adopt.load()) { // the Fortran path's registry
+      char buf[4096];
+      int n = 0;
+      const int ok = hook(f, key.data(), static_cast<int>(key.size()), label, label ? static_cast<int>(std::strlen(label)) : -1,
+                          buf, static_cast<int>(sizeof(buf)), &n);
+      if (!ok) err = hook_text(buf, static_cast<int>(sizeof(buf)), n);
+      return ok != 0;
+   }
    if (!f || f->Sources.Size == 0) {
       err = "cannot load the font " + key;
       return false;

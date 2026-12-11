@@ -587,14 +587,28 @@ void   fig_set_hub_hooks(void (*set_error)(const char *msg, int msg_len), const 
  * frames follow); NULL (the current path) restores the hub's own engine. The engine hands the hub's loop the derived
  * state it reads through fig_style_state (set 1: the window's background, 12 roles' RGBA, whether they are a
  * palette's, FIGURE's title bar's height [logical pixels]; set 0 reads them back), asks the system's dark setting as the
- * hub sees it (fig_style_system_dark: a test's, else SDL's in window mode; 1 dark) and goes through the hub's font
- * registry for a theme's font (fig_style_font: op 0 load, `out` the error and FIG_ERR_ARGUMENT on a failure; 1 load
- * and make it the default; 2 the default font's name into `out`; `out_len` the text's length, `cap` bytes written at
- * most). Where ImPlot's side is linked (fig_implot: the current path, and the Fortran path's side-by-side tests whose
+ * hub sees it (fig_style_system_dark: a test's, else SDL's in window mode; 1 dark). The hub's font registry gives a
+ * theme's font (fig_style_font: op 0 load, `out` the error and FIG_ERR_ARGUMENT on a failure; 1 load and make it the
+ * default; 2 the default font's name into `out`; `out_len` the text's length, `cap` bytes written at most): the
+ * Fortran path's registry when its hooks are set (fig_set_font_hooks), which its engine calls directly. Where ImPlot's side is linked (fig_implot: the current path, and the Fortran path's side-by-side tests whose
  * reference modules link it), fig_style_implot gives its style store and its line colormap's setter (all NULL
  * otherwise), which the engine changes as this file's each_store does. Current-path-only entries, deleted with the
  * hub's loop (P27). */
 void   fig_set_style_hooks(void (*initial)(void), int (*system_changed)(void));
+/* The Fortran path's font registry (szaghi/figure#15 G3, H3; src/paths/fortran/hub/figure_font_registry.F90,
+ * registered by app%init*): one registry over the one atlas. The hub's fonts by name go to get (the font, or NULL with
+ * the message in err: at most cap bytes written, err_len the message's length); Markdown's fonts made by
+ * figure_markdown.cpp to adopt (key and label, label_len -1 for none: 1, or 0 with err); fig_add_fallback_font to
+ * add_fallback (its status); the fallbacks added inside a frame are merged by fallbacks at the next frame's start; the
+ * default font's name is style's (fig_style_font's ops, which fig_style_font hands over); clear forgets the fonts at
+ * the context's end. NULL (the current path) restores the hub's own registry. Current-path-only, deleted with the
+ * hub's loop (P27). */
+void   fig_set_font_hooks(void *(*get)(const char *name, int name_len, char *err, int cap, int *err_len),
+                          int (*adopt)(void *font, const char *key, int key_len, const char *label, int label_len,
+                                       char *err, int cap, int *err_len),
+                          void (*fallbacks)(void), void (*clear)(void),
+                          int (*style)(int op, const char *name, int name_len, char *out, int cap, int *out_len),
+                          int (*add_fallback)(const char *path, int path_len));
 int    fig_style_state(int set, float *clear, float *roles, int *has_roles, float *title_bar);
 int    fig_style_system_dark(void);
 int    fig_style_font(int op, const char *name, int name_len, char *out, int cap, int *out_len);

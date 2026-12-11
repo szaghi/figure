@@ -20,7 +20,7 @@ module figure_style_engine
 !<   palettes, the role names, the bundled themes, looks and palettes);
 !< - the derived state the hub's frame loop still reads (the window's clear colour, the roles, FIGURE's title bar's
 !<   height) is handed to it at each commit (`fig_style_state`), the font a theme names is loaded and made the default
-!<   by the hub's font registry (`fig_style_font`), the hub calls this module for the initial style and for a change of
+!<   by the path's font registry (figure_font_registry's `font_style`), the hub calls this module for the initial style and for a change of
 !<   the system's light or dark setting (`fig_set_style_hooks`, registered by `style_attach`), and the system's
 !<   setting in window mode is SDL's as the hub reads it (`fig_style_system_dark`): current-path-only C entries until
 !<   the loop is Fortran (H4, H5), deleted by P27;
@@ -64,6 +64,7 @@ use figure_hub_types, only : LIST_IMGUI_COLORS, LIST_IMGUI_VARS, LIST_IMPLOT_COL
                              ROLE_RAISED_SURFACE, ROLE_SELECTION, ROLE_SUCCESS, ROLE_SURFACE, ROLE_TEXT, &
                              ROLE_TEXT_ON_ACCENT, ROLE_WARNING, THEME_KIND_LOOKS, THEME_KIND_PALETTES, &
                              THEME_KIND_THEMES, theme_color, theme_def, theme_entry, theme_reset
+use figure_font_registry, only : font_style
 use figure_hub_format, only : short_float
 use figure_style_imgui, only : imgui_style_get, imgui_style_put
 use figure_ui_style, only : style_color_index, style_color_name, style_colors_classic, style_colors_dark, &
@@ -229,20 +230,6 @@ interface
    implicit none
    integer(c_int) :: dark !< 1 dark.
    endfunction fig_style_system_dark
-
-   function fig_style_font(op, name, name_len, out, cap, out_len) result(status) bind(C, name='fig_style_font')
-   !< The hub's font registry for a theme's font: op 0 load (`out` the error), 1 load and make the default, 2 the
-   !< default font's name into `out`.
-   import :: c_char, c_int
-   implicit none
-   integer(c_int),         value       :: op      !< Operation.
-   character(kind=c_char), intent(in)  :: name(*) !< Font name or path.
-   integer(c_int),         value       :: name_len !< Its length.
-   character(kind=c_char), intent(out) :: out(*)  !< Text out.
-   integer(c_int),         value       :: cap     !< Its room.
-   integer(c_int),         intent(out) :: out_len !< Its length (may exceed cap).
-   integer(c_int)                      :: status  !< FIG_OK, FIG_ERR_ARGUMENT.
-   endfunction fig_style_font
 
    subroutine fig_style_implot(color, var, push, pop, theme, lines) bind(C, name='fig_style_implot')
    !< ImPlot's style store and line colormap setter where its side is linked (all NULL otherwise).
@@ -1481,7 +1468,7 @@ contains
    endif
    if (t%has_background) b%clear = [t%background%r, t%background%g, t%background%b]
    if (len(t%font) > 0) then
-      if (fig_style_font(0_c_int, t%font, len(t%font, c_int), out, len(out, c_int), n) /= FIG_OK) then
+      if (font_style(0_c_int, t%font, out, n) /= FIG_OK) then
          err = where//': '//out(1:min(int(n), len(out)))
          return
       endif
@@ -1570,7 +1557,7 @@ contains
       if (len(t%auto_dark) > 0) st_auto_dark = t%auto_dark
       if (len(t%auto_light) > 0) st_auto_light = t%auto_light
    endif
-   if (b%font) st = fig_style_font(1_c_int, b%font_name, len(b%font_name, c_int), out, 0_c_int, n)
+   if (b%font) st = font_style(1_c_int, b%font_name, out, n)
    ! the hub's loop: the window's background (and the remote page's), the roles, the title bar
    clear = st_clear
    do k = 0_int32, ROLE_COUNT - 1_int32
@@ -2078,7 +2065,7 @@ contains
    if (len(st_palette) > 0 .and. .not. custom) out = out//'palette = "'//st_palette//'"'//LF
    if (st_palette == 'auto') out = out//'auto_dark = "'//st_auto_dark//'"'//LF//'auto_light = "'//st_auto_light// &
                                    '"'//LF
-   fstatus = fig_style_font(2_c_int, ' ', 0_c_int, font, len(font, c_int), flen)
+   fstatus = font_style(2_c_int, '', font, flen)
    fname = font(1:max(0, min(int(flen), len(font))))
    if (.not. (len(fname) == 9 .and. fname == 'plex-sans')) out = out//'font = "'//fname//'"'//LF
    if (cur%font_size_base /= DEFAULT_FONT_SIZE) out = out//'font_size = '//short_float(cur%font_size_base)//LF

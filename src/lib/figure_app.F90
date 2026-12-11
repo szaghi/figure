@@ -22,8 +22,7 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real3
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_content_scale, fig_end_frame, fig_init, &
                             fig_init_headless, fig_init_remote, fig_request_frames,                                  &
-                            fig_set_font, fig_set_lazy, fig_set_remote_compress,       &
-                            fig_add_fallback_font,                                                                      &
+                            fig_set_lazy, fig_set_remote_compress,                                                     &
                             fig_set_remote_lossy,                                                                       &
                             fig_set_remote_fps, fig_set_remote_token, fig_remote_token, &
                             fig_shutdown, fig_set_confirm_quit, fig_quit_requested, fig_quit, fig_app_wake, &
@@ -40,6 +39,7 @@ use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_lay
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
+use figure_font_registry, only : font_add_fallback, font_attach, font_set
 use figure_hub_leaves, only : hub_attach
 use figure_style_engine, only : style_attach, style_load, style_palette_color, style_save, style_set_parts
 use figure_scope_record, only : sc_attach, sc_report, sc_set_checks
@@ -156,6 +156,7 @@ contains
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
+   call font_attach() ! the path's font registry: the hub's fonts by name (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
    if (status == FIG_OK .and. present(ini_file)) status = core_set_ini_file(ini_file)
@@ -182,6 +183,7 @@ contains
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
+   call font_attach() ! the path's font registry: the hub's fonts by name (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    if (status == FIG_OK) status = fig_init_headless(int(width, c_int), int(height, c_int))
    call figure_check(status, stat)
@@ -618,7 +620,7 @@ contains
       endif
       s = real(size, c_double)
    endif
-   call figure_check(fig_set_font(font, len_trim(font, c_int), s), stat)
+   call figure_check(font_set(font(1:len_trim(font)), s), stat)
    endsubroutine set_font
 
    recursive subroutine add_fallback_font(self, file, stat)
@@ -635,7 +637,7 @@ contains
                                                     !< `FIG_ERR_STATE` before `init*` or inside a frame.
 
    if (figure_refused('app%add_fallback_font', stat)) return ! a task does not draw
-   call figure_check(fig_add_fallback_font(file, len_trim(file, c_int)), stat)
+   call figure_check(font_add_fallback(file(1:len_trim(file))), stat)
    endsubroutine add_fallback_font
 
    recursive subroutine load_style(self, file, stat)

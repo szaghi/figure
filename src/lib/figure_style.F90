@@ -24,7 +24,8 @@ use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int, c_loc, c_null_
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused, figure_scope_open, &
                         figure_scope_refused, SCOPE_FONT, SCOPE_STYLE_COLOR, SCOPE_STYLE_VAR
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_pop_font, fig_push_font, fig_show_style_editor
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_show_style_editor
+use figure_font_registry, only : font_pop, font_push
 use figure_style_engine, only : style_color, style_pop, style_push_color, style_push_var, style_var
 
 implicit none
@@ -443,7 +444,7 @@ contains
       endif
       s = real(size, c_double)
    endif
-   st = fig_push_font(font, len_trim(font, c_int), s)
+   st = font_push(font(1:len_trim(font)), s)
    if (st == FIG_OK) call figure_scope_open(SCOPE_FONT, 'ig_push_font', trim(font))
    call figure_check(st, stat)
    endsubroutine ig_push_font
@@ -453,7 +454,7 @@ contains
    integer(int32), intent(out), optional :: stat !< Status.
 
    if (figure_scope_refused(SCOPE_FONT, 'ig_pop_font', stat=stat)) return ! a task, no frame, or no push open
-   call figure_check(fig_pop_font(), stat)
+   call figure_check(font_pop(), stat)
    endsubroutine ig_pop_font
 
    pure subroutine hex_color(text, rgba, ok)

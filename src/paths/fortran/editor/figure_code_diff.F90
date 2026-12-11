@@ -11,7 +11,8 @@ module figure_code_diff
 !< added and removed, as `code_diff_lines` reports them).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_pop_font, fig_push_font, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_set_last_error
+use figure_font_registry, only : font_pop, font_push
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiCol_ChildBg, ImGuiInputFlags_Repeat, ImGuiKey_DownArrow, &
                                 ImGuiKey_End, ImGuiKey_Home, ImGuiKey_LeftArrow, ImGuiKey_PageDown, ImGuiKey_PageUp,      &
                                 ImGuiKey_RightArrow, ImGuiKey_UpArrow, ImGuiMod_Ctrl, ImGuiStyleVar_ItemSpacing,          &
@@ -950,10 +951,10 @@ contains
          v%palette_base = pal
          v%palette_alpha = -1.0_c_float
       endif
-      status = fig_push_font(FONT_NAME, len(FONT_NAME, c_int), 0.0_c_double)
+      status = font_push(FONT_NAME, 0.0_c_double)
       if (status /= FIG_OK) return
       call view_render(v, label, real(width, c_float), real(height, c_float))
-      status = fig_pop_font()
+      status = font_pop()
    endassociate
    ! forget the views no longer drawn
    j = 1_int32

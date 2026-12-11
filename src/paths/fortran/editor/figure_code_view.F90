@@ -18,7 +18,8 @@ module figure_code_view
 !< (a closer of the wrong kind drops the last pair recorded, as the fork's `pop_back` does).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_pop_font, fig_push_font
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_font_registry, only : font_pop, font_push
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiCol_ChildBg, ImGuiCol_FrameBg, ImGuiCol_PopupBg, &
                                 ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_TextSelectedBg, ImGuiCol_WindowBg, &
                                 ImGuiStyleVar_ItemSpacing, ImGuiWindowFlags_HorizontalScrollbar, ImGuiWindowFlags_NoMove, &
@@ -2767,7 +2768,7 @@ contains
       e%palette_base = p
       e%palette_alpha = -1.0_c_float
    endif
-   status = fig_push_font(FONT, len(FONT, c_int), 0.0_c_double)
+   status = font_push(FONT, 0.0_c_double)
    if (status /= FIG_OK) return
    if (id_len <= len(idb)) then
       do k = 1_int32, int(id_len, int32)
@@ -2777,7 +2778,7 @@ contains
    else
       call render(e, str(id, int(id_len, int64)), real(width, c_float), real(height, c_float), ch)
    endif
-   status = fig_pop_font()
+   status = font_pop()
    call ct_item_rect(e%rect(1), e%rect(2), e%rect(3), e%rect(4))
    e%drawn = .true.
    if (ch) changed = 1_c_int

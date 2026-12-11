@@ -40,10 +40,20 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   is computed on implementation B's `ui_style` and committed whole; the scoped pushes of the three libraries share one
   stack per kind, each entry tagged with its library. The plots' style store is called directly (`style_plot_store`,
   installed by figure_plot_hooks). The hub's loop still reads the window's background, the roles and the title bar
-  (handed over at each commit through `fig_style_state`), still owns the fonts (a theme's font through
-  `fig_style_font`) and SDL's system theme (`fig_style_system_dark`), and calls this engine for the initial style and a
-  change of the system's setting (`fig_set_style_hooks`, registered by `style_attach` at `app%init*`): current-path-only
-  C entries that go with the hub's loop.
+  (handed over at each commit through `fig_style_state`) and SDL's system theme (`fig_style_system_dark`), and calls
+  this engine for the initial style and a change of the system's setting (`fig_set_style_hooks`, registered by
+  `style_attach` at `app%init*`): current-path-only C entries that go with the hub's loop. A theme's font is loaded
+  and made the default by `figure_font_registry` (`font_style`).
+- `figure_font_registry` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's entries `fig_set_font`,
+  `fig_add_fallback_font`, `fig_push_font`, `fig_pop_font`, `fig_style_font`): the hub's font registry in Fortran,
+  figure_native.cpp's `get_font`, `merge_icons`, `em_per_size` (over figure_ui_stb), `merge_fallback`,
+  `merge_fallbacks`, `read_font_file` (C's stdio), `apply_fallbacks` and `figure_fonts::adopt`, behind its entries
+  (`font_set`, `font_add_fallback`, `font_push`, `font_pop`, `font_style`) with the C++'s arguments, statuses and
+  messages, over the core's atlas calls (figure_core_fonts; `cl_push_font`, `cl_pop_font`). One registry over the one
+  atlas: the hub, still C++, asks it for every font by name through `fig_set_font_hooks` (registered by `font_attach`
+  at `app%init*`): the context's first font, a theme's of the hub's own engine, test_glyph's, Markdown's fonts made by
+  figure_markdown.cpp (adopted), the program's fallbacks and their merge at a frame's start, the default font's name,
+  the clear at the context's end. Current-path-only C entries, deleted with the hub's loop (P27).
 - `figure_style_imgui`: the commit into Dear ImGui while the core is A: `ImGuiStyle` mirrored as an interoperable
   type, read into and written from a `ui_style` through cimgui's `igGetStyle` (at the core's switch, `ctx%style`).
 
@@ -80,6 +90,14 @@ for several sizes, borders and states; the two clocks in step, then one clock ho
 running through the hooks; the last error across tasks; a headless app with the frame (the hub's hit test on its own
 geometry against the Fortran's) and every bundled style, look, palette and theme file applied, loaded and saved with
 the hooks NULL and set (the same roles, colours, variables, messages and saved file).
+`src/tests/fortran/figure_test_font_registry_paths.F90` runs each font operation through the hub's C++ registry (its
+entries with the font hooks NULL) and through `figure_font_registry`, on one atlas, and compares the fonts each makes
+(every source's `ImFontConfig` field by its bits, the bytes by their font or hash, the font's own fields), the
+statuses, the messages, the default font and its name and the base sizes: set_font by every name, files, refused
+names and sizes, before init; the program's fallbacks from 1 to 13 (16 sources a font), refused files, the 14th, two
+added inside a frame and merged at the next one; push and pop sequences and their refusals; `fig_test_glyph` over a
+sample of ASCII, Latin-1, Greek, Lucide, Noto Sans Math and a fallback's glyphs in six fonts; a theme's font by
+`fig_style_font`'s ops; Markdown's five fonts adopted in two applications.
 `src/tests/fortran/figure_test_style_engine_paths.F90` runs each style operation through the hub's C++ entry and, from
 the same state, through `figure_style_engine`, and compares Dear ImGui's whole `ImGuiStyle` by its bits (through
 `figure_style_imgui`'s mirror, itself checked against the C++'s field table), the plots' stores, the hub's derived

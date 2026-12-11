@@ -212,3 +212,14 @@ The hub's own logic (G3 H2):
   `core_set_clipboard`, `core_get_clipboard` (`ui_set_clipboard_text`, `ui_get_clipboard_text`),
   `core_image_sampling` (`ui_fig_texture_sampling`). Side by side with the hub on Dear ImGui:
   `src/tests/fortran/figure_test_ui_hub.F90`.
+
+The hub's font registry (G3 H3): the core's seam module `figure_core_fonts` (`src/paths/imgui/core/`, implementation A
+over cimgui) is what the Fortran path's registry (`src/paths/fortran/hub/figure_font_registry.F90`) asks of the font
+atlas. B's counterparts are figure_ui_atlas's: `core_font_add_ttf` (`atlas_add_font` with a `font_config` carrying
+`name`, `size_pixels`, `merge_mode` and `dst_font` for a further source, `glyph_offset(2)`, `glyph_max_advance_x`; the
+bytes not owned: B copies them into its `font_source`), `core_font_add_default_bitmap`
+(`atlas_add_font_default_bitmap` with `size_pixels` and `glyph_max_advance_x`), `core_font_sources`,
+`core_font_source` and `core_font_source_set` (a `font_face`'s sources: their `size_pixels`, bytes,
+`glyph_max_advance_x` and `name`), `core_font_default` and `core_font_set_default` (the context's default font). The
+pushes are figure_core_layout's `cl_push_font` and `cl_pop_font` (`ui_push_font`, `ui_pop_font`). The configurations
+both atlases build from the same sources are compared by `src/tests/fortran/figure_test_ui_font.F90`.
