@@ -843,10 +843,14 @@ bool read_font_file(const std::string &name, std::vector<unsigned char> &data, s
    size_t n;
    while ((n = std::fread(buf, 1, sizeof(buf), in)) > 0) data.insert(data.end(), buf, buf + n);
    std::fclose(in);
-   // TrueType (00 01 00 00, "true") or OpenType with TrueType or CFF outlines ("OTTO"): Dear ImGui reads them
-   const bool ttf = data.size() > 12 && ((data[0] == 0 && data[1] == 1 && data[2] == 0 && data[3] == 0) ||
-                                         std::memcmp(data.data(), "true", 4) == 0 ||
-                                         std::memcmp(data.data(), "OTTO", 4) == 0);
+   // TrueType (00 01 00 00, "true") or OpenType with TrueType or CFF outlines ("OTTO"): Dear ImGui reads them. Over 100
+   // bytes, as AddFontFromMemoryTTF asserts: a shorter file with a font's tag would have stb_truetype read its table
+   // directory past the end of the data (szaghi/figure#15 G3, H4 night: CI's nvf job read it as a font and asserted);
+   // the table directory the header declares (12 bytes and 16 a table) within the data, for the same reason
+   const bool ttf = data.size() > 100 && ((data[0] == 0 && data[1] == 1 && data[2] == 0 && data[3] == 0) ||
+                                          std::memcmp(data.data(), "true", 4) == 0 ||
+                                          std::memcmp(data.data(), "OTTO", 4) == 0) &&
+                    12 + 16 * ((static_cast<size_t>(data[4]) << 8) | data[5]) <= data.size();
    if (!ttf) {
       err = name + " is not a TrueType or OpenType font";
       return false;

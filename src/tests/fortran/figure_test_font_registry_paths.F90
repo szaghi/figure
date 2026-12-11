@@ -127,6 +127,7 @@ character(len=*), parameter :: FONTS = 'third_party/fonts/'           !< The bun
 character(len=*), parameter :: STEM = 'figure_test_font_registry_paths_' !< Files written here.
 character(len=*), parameter :: LONG = STEM//'a_font_file_named_well_past_thirty_nine_bytes.ttf' !< A long name.
 character(len=*), parameter :: JUNK = STEM//'junk.ttf'                !< "true" and junk: not a font stb reads.
+character(len=*), parameter :: JUNK_LONG = STEM//'junk_long.ttf'      !< The same over 100 bytes: 1799 tables declared.
 integer(int32),   parameter :: NFB = 16_int32                         !< Fallback files written.
 integer(int32),   parameter :: SECTIONS = 6_int32                     !< Sections.
 character(len=*), parameter :: SECTION_NAMES(SECTIONS) = [character(len=20) :: 'set_font', 'fallbacks', &
@@ -397,6 +398,7 @@ contains
    call run_fallback(flag, STEM//'missing.ttf')
    call run_fallback(flag, FONTS//'LICENSE-Lucide.txt')
    call run_fallback(flag, JUNK)
+   call run_fallback(flag, JUNK_LONG)
    call run_fallback(flag, '')
    do i = 1_int32, 5_int32
       call run_fallback(flag, fallback_file(i))
@@ -804,6 +806,11 @@ contains
    b(1:4) = [116_c_int8_t, 114_c_int8_t, 117_c_int8_t, 101_c_int8_t] ! "true"
    call write_bytes(JUNK, b)
    deallocate(b)
+   allocate(b(200))
+   b = 7_c_int8_t
+   b(1:4) = [116_c_int8_t, 114_c_int8_t, 117_c_int8_t, 101_c_int8_t] ! "true", then 0x0707 tables
+   call write_bytes(JUNK_LONG, b)
+   deallocate(b)
    endsubroutine write_files
 
    subroutine delete_files()
@@ -815,6 +822,7 @@ contains
    enddo
    call delete(LONG)
    call delete(JUNK)
+   call delete(JUNK_LONG)
    endsubroutine delete_files
 
    subroutine copy_file(from, to)

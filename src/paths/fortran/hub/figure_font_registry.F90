@@ -593,9 +593,16 @@ contains
    closed = c_fclose(file)
    allocate(bytes(n))
    bytes(1:n) = buf(1:n)
-   ! TrueType (00 01 00 00, "true") or OpenType with TrueType or CFF outlines ("OTTO"): Dear ImGui reads them
-   if (n > 12_c_size_t) ok = (bytes(1) == 0_c_int8_t .and. bytes(2) == 1_c_int8_t .and. bytes(3) == 0_c_int8_t .and. &
-                              bytes(4) == 0_c_int8_t) .or. magic(bytes, 'true') .or. magic(bytes, 'OTTO')
+   ! TrueType (00 01 00 00, "true") or OpenType with TrueType or CFF outlines ("OTTO"): Dear ImGui reads them. Over 100
+   ! bytes, as AddFontFromMemoryTTF asserts: a shorter file with a font's tag would have stb_truetype read its table
+   ! directory past the end of the data; the table directory the header declares (12 bytes and 16 a table) within the
+   ! data, for the same reason
+   if (n > 100_c_size_t) then
+      ok = (bytes(1) == 0_c_int8_t .and. bytes(2) == 1_c_int8_t .and. bytes(3) == 0_c_int8_t .and. &
+            bytes(4) == 0_c_int8_t) .or. magic(bytes, 'true') .or. magic(bytes, 'OTTO')
+      if (ok) ok = 12_c_size_t + 16_c_size_t * (256_c_size_t * iand(int(bytes(5), c_size_t), 255_c_size_t) + &
+                                                iand(int(bytes(6), c_size_t), 255_c_size_t)) <= n
+   endif
    if (.not. ok) err = name//' is not a TrueType or OpenType font'
    endfunction read_font_file
 
