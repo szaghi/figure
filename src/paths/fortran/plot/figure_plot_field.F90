@@ -4,10 +4,10 @@ module figure_plot_field
 !<
 !< szaghi/figure#15 P11, group (d). What native/figure_field.cpp does for `ip_field_image` on the current path, for the
 !< Fortran plot frame: a real32 or real64 matrix coloured into an RGBA texture (FIGURE's own texture API,
-!< `fig_texture_create`/`update`/`destroy`, path-independent), cached by the item's ID and coloured again only when
-!< the program says the values changed or the array (address, shape, kind), the range, the colormap, the scale or the
-!< NaN colour differ from the last colouring; an entry not drawn for IDLE_SECONDS is released (`field_sweep`, from the
-!< next field drawn). The colours are figure_field.cpp's, bit for bit:
+!< figure_hub_textures' `loop_texture_create`/`update`/`destroy`, the frame loop's on either path), cached by the
+!< item's ID and coloured again only when the program says the values changed or the array (address, shape, kind),
+!< the range, the colormap, the scale or the NaN colour differ from the last colouring; an entry not drawn for
+!< IDLE_SECONDS is released (`field_sweep`, from the next field drawn). The colours are figure_field.cpp's, bit for bit:
 !<
 !< - t = (s(v) - s(lo)) / (s(hi) - s(lo)), s the scale (identity, log10, 2 asinh(v/2): C's, bound), v clamped to
 !<   [lo, hi] first; the colour the colormap's at t (`LerpTable`: figure_plot_colormaps' `cm_sample`); non-finite
@@ -24,6 +24,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_double, c_int, c_long_lo
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : figure_time
 use figure_c_native, only : fig_texture_create, fig_texture_destroy, fig_texture_update
+use figure_hub_textures, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_core, only : core_time
 use figure_plot_colormaps, only : cm_generation, cm_lookup, cm_sample
 
@@ -140,9 +141,9 @@ contains
          t0 = figure_time()
          n = nx * ny
          if (e%tex == 0_c_long_long .or. e%nx /= nx .or. e%ny /= ny) then
-            if (e%tex /= 0_c_long_long) call fig_texture_destroy(e%tex)
+            if (e%tex /= 0_c_long_long) call loop_texture_destroy(e%tex)
             e%tex = 0_c_long_long
-            st = int(fig_texture_create(int(nx, c_int), int(ny, c_int), 0_c_int, e%tex), int32)
+            st = int(loop_texture_create(int(nx, c_int), int(ny, c_int), 0_c_int, e%tex), int32)
             if (st /= 0_int32) then
                e%used = .false.
                stat = st
@@ -195,7 +196,7 @@ contains
          else
             call colour_r64(f64, e, n)
          endif
-         st = int(fig_texture_update(e%tex, int(nx, c_int), int(ny, c_int), c_loc(rgba)), int32)
+         st = int(loop_texture_update(e%tex, int(nx, c_int), int(ny, c_int), c_loc(rgba)), int32)
          if (st /= 0_int32) then
             stat = st
             return
@@ -220,7 +221,7 @@ contains
    do k = 1_int32, size(cache, kind=int32)
       if (.not. cache(k)%used) cycle
       if (now - cache(k)%last_time <= IDLE_SECONDS) cycle
-      if (cache(k)%tex /= 0_c_long_long) call fig_texture_destroy(cache(k)%tex)
+      if (cache(k)%tex /= 0_c_long_long) call loop_texture_destroy(cache(k)%tex)
       call entry_reset(cache(k))
    enddo
    endsubroutine field_sweep

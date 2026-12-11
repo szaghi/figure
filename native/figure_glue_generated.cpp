@@ -319,5 +319,59 @@ int figure_window_max_vertex_alpha(void) noexcept {
 }
 
 // H4 loop (#15 G3): figure_core_loop, the headless frame loop.
+// What the loop sets in Dear ImGui's context that no C API function gives: a new context's io (create_contexts: keyboard
+// navigation and docking on, no ini file, the dark colours) and its base font size; the display's size, the frame's
+// time and Dear ImGui's own cursor; a headless back end's flags (RendererHasTextures, RendererHasVtxOffset); the
+// platform's functions of a headless loop (the clipboard's two, the links' opener, the four samplers' callbacks); the
+// view the pictures read (DisplaySize, DisplayFramebufferScale); the input events queued and not yet handled
+// (InputEventsQueue.Size, 0 without a context); the textures' requests acknowledged without a GPU, as a back end would
+// (an atlas page's id: its UniqueID with the top bit set, never a user texture's).
+void figure_loop_io_defaults(void) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
+   io.IniFilename = NULL;
+   ImGui::StyleColorsDark();
+}
+void figure_loop_font_size_base(float size) noexcept { ImGui::GetStyle().FontSizeBase = size; }
+void figure_loop_io_display_size(float width, float height) noexcept {
+   ImGui::GetIO().DisplaySize = ImVec2(width, height);
+}
+void figure_loop_io_backend_headless(void) noexcept {
+   ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures | ImGuiBackendFlags_RendererHasVtxOffset;
+}
+void figure_loop_io_delta_time(float dt) noexcept { ImGui::GetIO().DeltaTime = dt; }
+void figure_loop_io_mouse_draw_cursor(int on) noexcept { ImGui::GetIO().MouseDrawCursor = on != 0; }
+void figure_loop_io_view(float* view) noexcept {
+   const ImGuiIO& io = ImGui::GetIO();
+   view[0] = io.DisplaySize.x, view[1] = io.DisplaySize.y;
+   view[2] = io.DisplayFramebufferScale.x, view[3] = io.DisplayFramebufferScale.y;
+}
+int figure_loop_io_queued(void) noexcept {
+   const ImGuiContext* g = ImGui::GetCurrentContext();
+   return g != NULL ? g->InputEventsQueue.Size : 0;
+}
+void figure_loop_platform(void (*set_clipboard)(ImGuiContext*, const char*), const char* (*get_clipboard)(ImGuiContext*),
+                          bool (*open_in_shell)(ImGuiContext*, const char*), ImDrawCallback from_texture,
+                          ImDrawCallback reset, ImDrawCallback linear, ImDrawCallback nearest) noexcept {
+   ImGuiPlatformIO& pio = ImGui::GetPlatformIO();
+   pio.Platform_SetClipboardTextFn = set_clipboard;
+   pio.Platform_GetClipboardTextFn = get_clipboard;
+   pio.Platform_OpenInShellFn = open_in_shell;
+   pio.DrawCallback_SetSamplerFromTex = from_texture;
+   pio.DrawCallback_ResetRenderState = reset;
+   pio.DrawCallback_SetSamplerLinear = linear;
+   pio.DrawCallback_SetSamplerNearest = nearest;
+}
+void figure_loop_textures_ack(void) noexcept {
+   for (ImTextureData* t : ImGui::GetPlatformIO().Textures) {
+      if (t->Status == ImTextureStatus_WantCreate || t->Status == ImTextureStatus_WantUpdates) {
+         t->SetTexID((ImTextureID)(0x8000000000000000ull | (unsigned int)t->UniqueID));
+         t->SetStatus(ImTextureStatus_OK);
+      } else if (t->Status == ImTextureStatus_WantDestroy) {
+         t->SetTexID(ImTextureID_Invalid);
+         t->SetStatus(ImTextureStatus_Destroyed);
+      }
+   }
+}
 
 } // extern "C"

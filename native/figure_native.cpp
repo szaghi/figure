@@ -79,6 +79,16 @@ std::atomic<double (*)(void)>                        hook_time{nullptr};
 std::atomic<int (*)(const float *, float, float)>    hook_frame_hit{nullptr};
 std::atomic<int (*)(const char *, int)>              hook_key_by_name{nullptr};
 
+// The Fortran path's headless frame loop (szaghi/figure#15 G3, H4: src/paths/fortran/hub/figure_hub_loop.F90,
+// fig_set_loop_hooks, registered by its init, NULL again at its shutdown): while it runs, the frames this file still
+// asks for (fig_load_layout, fig_layout_text, fig_align_end) and the textures made through this file's entries
+// (figure_view3d.cpp) are its own. NULL (the current path, this file's loop) keeps this file's. Temporary: they go
+// with this file's loop (P27).
+std::atomic<void (*)(int)>                                                 hook_loop_frames{nullptr};
+std::atomic<int (*)(int, int, int, unsigned long long *)>                  hook_loop_texture_create{nullptr};
+std::atomic<int (*)(unsigned long long, int, int, const unsigned char *)> hook_loop_texture_update{nullptr};
+std::atomic<void (*)(unsigned long long)>                                  hook_loop_texture_destroy{nullptr};
+
 // The calling thread's last error (the Fortran path's when hooked).
 std::string last_error_text() {
    int n = 0;
@@ -307,6 +317,10 @@ struct state_t {
 // At least n more frames, from any thread: a compare-and-swap maximum, so that concurrent requests keep the largest
 // and an event never lowers a request.
 void frames_at_least(int n) {
+   if (const auto hook = hook_loop_frames.load()) { // the Fortran path's loop runs: its frames
+      hook(n);
+      return;
+   }
    int cur = st.frames_left.load();
    while (n > cur && !st.frames_left.compare_exchange_weak(cur, n)) {
    }
@@ -3524,6 +3538,7 @@ void fig_shutdown(void) {
 
 int fig_texture_create(int width, int height, int smooth, unsigned long long *id) {
    FIG_TRY
+   if (const auto hook = hook_loop_texture_create.load()) return hook(width, height, smooth, id); // the Fortran loop's
    if (fig_task_refuse("texture_object%init", 19)) return FIG_ERR_STATE; // a task does not draw
    *id = 0;
    if (st.m == mode::none) return fail(FIG_ERR_STATE, "figure is not initialized");
@@ -3558,6 +3573,7 @@ int fig_texture_create(int width, int height, int smooth, unsigned long long *id
 
 int fig_texture_update(unsigned long long id, int width, int height, const unsigned char *rgba) {
    FIG_TRY
+   if (const auto hook = hook_loop_texture_update.load()) return hook(id, width, height, rgba); // the Fortran loop's
    if (fig_task_refuse("texture_object%update", 21)) return FIG_ERR_STATE; // a task does not draw
    if (st.m == mode::none) return fail(FIG_ERR_STATE, "figure is not initialized");
    const auto t = st.textures.find(id);
@@ -3615,6 +3631,10 @@ void fig_texture_sampling(int plot, int from_texture) {
 }
 
 void fig_texture_destroy(unsigned long long id) {
+   if (const auto hook = hook_loop_texture_destroy.load()) { // the Fortran loop's
+      hook(id);
+      return;
+   }
    try {
       const auto t = st.textures.find(id);
       if (t == st.textures.end()) return;
@@ -5120,6 +5140,72 @@ void fig_layout_text(const char *text, long long len) {
    layout_pending.assign(text, len > 0 ? static_cast<size_t>(len) : 0);
    layout_due = true;
    frames_at_least(3);
+}
+
+// ---- The Fortran path's headless loop (szaghi/figure#15 G3, H4) ----------------------------------------------------
+// Temporary entries, deleted with this file's loop (P27). While src/paths/fortran/hub/figure_hub_loop.F90 runs a
+// headless session, the entries of this file still reached (implementation A's seam: docking, layouts, the ini file,
+// test_glyph, the alignment) read the state it mirrors here (fig_loop_mirror: the mode, a frame open, the capture; mode
+// 0 forgets the session as fig_shutdown's end does, nothing else done); its frames ask this file for the layout a
+// fig_load_layout left pending, run the lists of the parts linked where referenced (figure_on_frame_end,
+// figure_on_shutdown), call the frame hook and read the render threads a test set; figure_items' frame and reset.
+
+extern "C" void fig_loop_mirror(int m, int in_frame, int capture_on) {
+   if (m == 0) {
+      st = state_t{};
+      cap = capture_t{};
+      img = image_request_t{};
+      test_capture_path.clear();
+      render_threads = 0;
+      return;
+   }
+   st.m = m == 1 ? mode::window : (m == 2 ? mode::headless : mode::remote);
+   st.in_frame = in_frame != 0;
+   cap.on = capture_on != 0;
+}
+
+extern "C" void fig_set_loop_hooks(void (*frames)(int), int (*texture_create)(int, int, int, unsigned long long *),
+                                   int (*texture_update)(unsigned long long, int, int, const unsigned char *),
+                                   void (*texture_destroy)(unsigned long long)) {
+   hook_loop_frames = frames;
+   hook_loop_texture_create = texture_create;
+   hook_loop_texture_update = texture_update;
+   hook_loop_texture_destroy = texture_destroy;
+}
+
+extern "C" void fig_apply_layout(void) {
+   try {
+      apply_layout();
+   } catch (...) {
+   }
+}
+
+extern "C" void fig_hub_on_frame_end(void) {
+   for (void (*fn)() : frame_end_fns()) fn();
+}
+
+extern "C" void fig_hub_on_shutdown(void) {
+   for (void (*fn)() : shutdown_fns()) fn();
+}
+
+extern "C" void fig_call_frame_hook(int width, int height, const float *clear) {
+   if (frame_hook) frame_hook(width, height, clear);
+}
+
+extern "C" int fig_render_threads_value(void) { return render_threads; }
+
+extern "C" void fig_items_frame_begin(void) {
+   try {
+      figure_items::frame_begin();
+   } catch (...) {
+   }
+}
+
+extern "C" void fig_items_reset(void) {
+   try {
+      figure_items::reset();
+   } catch (...) {
+   }
 }
 
 // ---- Fonts for the other native files (figure_fonts.h) --------------------------------------------------------------

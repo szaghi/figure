@@ -14,6 +14,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_poin
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64
 use figure_c_native, only : fig_texture_create, fig_texture_destroy, fig_texture_update, FIG_ERR_ARGUMENT, &
                             FIG_ERR_STATE, FIG_OK
+use figure_hub_textures, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_cimgui_enums, only : ImGuiButtonFlags_MouseButtonLeft, ImGuiButtonFlags_MouseButtonMiddle, &
                                 ImGuiButtonFlags_MouseButtonRight, ImGuiCol_WindowBg, ImGuiKey_MouseWheelX, &
                                 ImGuiKey_MouseWheelY, ImGuiMod_Shift
@@ -148,8 +149,8 @@ contains
    do i = 1_int32, nviews
       if (views(i)%handle /= handle) cycle
       associate(v => views(i)%v)
-         if (v%tex_full /= 0_int64) call fig_texture_destroy(int(v%tex_full, c_long_long))
-         if (v%tex_half /= 0_int64) call fig_texture_destroy(int(v%tex_half, c_long_long))
+         if (v%tex_full /= 0_int64) call loop_texture_destroy(int(v%tex_full, c_long_long))
+         if (v%tex_half /= 0_int64) call loop_texture_destroy(int(v%tex_half, c_long_long))
          do k = 1_int32, v%nmesh
             deallocate(v%meshes(k)%m)
          enddo
@@ -1044,12 +1045,12 @@ contains
 
    status = FIG_OK
    if (id /= 0_int64 .and. tw == w .and. th == h) return
-   if (id /= 0_int64) call fig_texture_destroy(int(id, c_long_long))
+   if (id /= 0_int64) call loop_texture_destroy(int(id, c_long_long))
    id = 0_int64
    tw = 0_int32
    th = 0_int32
    t = 0_c_long_long
-   status = fig_texture_create(int(w, c_int), int(h, c_int), smooth, t)
+   status = loop_texture_create(int(w, c_int), int(h, c_int), smooth, t)
    id = int(t, int64)
    if (status /= FIG_OK) return
    tw = w
@@ -1062,7 +1063,7 @@ contains
    integer(int8),  intent(in), target :: px(:)  !< Pixels, RGBA.
    integer(c_int)                     :: status !< Status.
 
-   status = fig_texture_update(int(tex, c_long_long), int(w, c_int), int(h, c_int), c_loc(px))
+   status = loop_texture_update(int(tex, c_long_long), int(w, c_int), int(h, c_int), c_loc(px))
    endfunction upload
    pure subroutine pick_none(p)
    !< No pick (component by component: nvfortran 26.9 left `point` partly set when assigned `v3_pick()`).

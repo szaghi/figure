@@ -33,6 +33,9 @@ use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_m
                             fig_menu_click, fig_test_run, fig_test_capture
 use figure_hub_frame, only : frame_hit, frame_rect, frame_state, notification_alpha, notification_rect
 use figure_hub_leaves, only : hub_error_set
+use figure_hub_loop, only : loop_input_drop, loop_input_key, loop_input_mouse_button, loop_input_mouse_pos,          &
+                            loop_input_next_frame, loop_input_quit, loop_input_text, loop_input_wheel, loop_item_click, &
+                            loop_item_type, loop_menu_click, loop_opened_url, loop_test_capture, loop_test_run
 use figure_style_engine, only : style_input_system_theme
 use figure_canvas_layer, only : cv_drawn_extent_layer
 use figure_image_files, only : img_write
@@ -70,7 +73,7 @@ contains
    !< queued before it. For sequences that must not share a frame (a drag: press, move, release).
    integer(int32), intent(out), optional :: stat !< Status.
 
-   call figure_check(fig_input_next_frame(), stat)
+   call figure_check(loop_input_next_frame(), stat)
    endsubroutine test_next_frame
 
    subroutine test_plot_tick(axis, index, label, count, stat)
@@ -119,7 +122,7 @@ contains
    !< `app%set_confirm_quit(.true.)`, `app%quit_requested()` returns `.true.`.
    integer(int32), intent(out), optional :: stat !< Status: `FIG_ERR_STATE` before `init*`.
 
-   call figure_check(fig_input_quit(), stat)
+   call figure_check(loop_input_quit(), stat)
    endsubroutine test_quit
 
    subroutine test_system_theme(theme, stat)
@@ -413,7 +416,7 @@ contains
    real(real64),   intent(in)            :: y    !< Ordinate [pixels].
    integer(int32), intent(out), optional :: stat !< Status: `FIG_ERR_STATE` before `init*`.
 
-   call figure_check(fig_input_mouse_pos(real(x, c_float), real(y, c_float)), stat)
+   call figure_check(loop_input_mouse_pos(real(x, c_float), real(y, c_float)), stat)
    endsubroutine test_mouse_move
 
    subroutine test_mouse_button(down, button, stat)
@@ -427,7 +430,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, "test_mouse_button: button must be 'left', 'right' or 'middle'", stat)
       return
    endif
-   call figure_check(fig_input_mouse_button(b, merge(1_c_int, 0_c_int, down)), stat)
+   call figure_check(loop_input_mouse_button(b, merge(1_c_int, 0_c_int, down)), stat)
    endsubroutine test_mouse_button
 
    subroutine test_click(x, y, button, stat)
@@ -443,11 +446,11 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, "test_click: button must be 'left', 'right' or 'middle'", stat)
       return
    endif
-   call figure_check(fig_input_mouse_pos(real(x, c_float), real(y, c_float)), stat)
-   call figure_check(fig_input_next_frame(), stat) ! the pointer rests one frame on the item: items that may overlap
-   call figure_check(fig_input_next_frame(), stat) ! (tabs) take a press only once hovered in the frame before
-   call figure_check(fig_input_mouse_button(b, 1_c_int), stat)
-   call figure_check(fig_input_mouse_button(b, 0_c_int), stat)
+   call figure_check(loop_input_mouse_pos(real(x, c_float), real(y, c_float)), stat)
+   call figure_check(loop_input_next_frame(), stat) ! the pointer rests one frame on the item: items that may overlap
+   call figure_check(loop_input_next_frame(), stat) ! (tabs) take a press only once hovered in the frame before
+   call figure_check(loop_input_mouse_button(b, 1_c_int), stat)
+   call figure_check(loop_input_mouse_button(b, 0_c_int), stat)
    endsubroutine test_click
 
    subroutine test_drag(x0, y0, x1, y1, stat)
@@ -458,14 +461,14 @@ contains
    real(real64),   intent(in)            :: y1   !< End ordinate [pixels].
    integer(int32), intent(out), optional :: stat !< Status.
 
-   call figure_check(fig_input_mouse_pos(real(x0, c_float), real(y0, c_float)), stat)
-   call figure_check(fig_input_next_frame(), stat) ! the pointer rests one frame on the item before the press, as in
-   call figure_check(fig_input_next_frame(), stat) ! test_click
-   call figure_check(fig_input_mouse_button(0_c_int, 1_c_int), stat)
-   call figure_check(fig_input_next_frame(), stat) ! the press is seen at the start before the mouse moves
-   call figure_check(fig_input_mouse_pos(real(x1, c_float), real(y1, c_float)), stat)
-   call figure_check(fig_input_next_frame(), stat) ! the move is seen with the button still down
-   call figure_check(fig_input_mouse_button(0_c_int, 0_c_int), stat)
+   call figure_check(loop_input_mouse_pos(real(x0, c_float), real(y0, c_float)), stat)
+   call figure_check(loop_input_next_frame(), stat) ! the pointer rests one frame on the item before the press, as in
+   call figure_check(loop_input_next_frame(), stat) ! test_click
+   call figure_check(loop_input_mouse_button(0_c_int, 1_c_int), stat)
+   call figure_check(loop_input_next_frame(), stat) ! the press is seen at the start before the mouse moves
+   call figure_check(loop_input_mouse_pos(real(x1, c_float), real(y1, c_float)), stat)
+   call figure_check(loop_input_next_frame(), stat) ! the move is seen with the button still down
+   call figure_check(loop_input_mouse_button(0_c_int, 0_c_int), stat)
    endsubroutine test_drag
 
    subroutine test_wheel(dy, dx, stat)
@@ -477,7 +480,7 @@ contains
 
    h = 0.0_c_float
    if (present(dx)) h = real(dx, c_float)
-   call figure_check(fig_input_wheel(h, real(dy, c_float)), stat)
+   call figure_check(loop_input_wheel(h, real(dy, c_float)), stat)
    endsubroutine test_wheel
 
    subroutine test_key(name, down, stat)
@@ -491,10 +494,10 @@ contains
    integer(int32),   intent(out), optional :: stat !< Status: `FIG_ERR_ARGUMENT` for an unknown name.
 
    if (present(down)) then
-      call figure_check(fig_input_key(name, len(name, c_int), merge(1_c_int, 0_c_int, down)), stat)
+      call figure_check(loop_input_key(name, merge(1_c_int, 0_c_int, down)), stat)
    else
-      call figure_check(fig_input_key(name, len(name, c_int), 1_c_int), stat)
-      call figure_check(fig_input_key(name, len(name, c_int), 0_c_int), stat)
+      call figure_check(loop_input_key(name, 1_c_int), stat)
+      call figure_check(loop_input_key(name, 0_c_int), stat)
    endif
    endsubroutine test_key
 
@@ -503,7 +506,7 @@ contains
    character(len=*), intent(in)            :: text !< Characters.
    integer(int32),   intent(out), optional :: stat !< Status.
 
-   call figure_check(fig_input_text(text, len(text, c_int)), stat)
+   call figure_check(loop_input_text(text), stat)
    endsubroutine test_type
 
    subroutine test_drop(paths, x, y, stat)
@@ -521,7 +524,7 @@ contains
       return
    endif
    do k = 1_int32, size(paths, kind=int32)
-      call figure_check(fig_input_drop(paths(k), len_trim(paths(k), c_int), real(x, c_float), real(y, c_float)), stat)
+      call figure_check(loop_input_drop(paths(k)(1:len_trim(paths(k))), real(x, c_float), real(y, c_float)), stat)
       if (present(stat)) then
          if (stat /= 0_int32) return
       endif
@@ -607,11 +610,11 @@ contains
    !< a test reads here what a window would have opened; `''` before any such click (and after each `init*`).
    character(len=:), allocatable :: url   !< The URL.
    integer(c_long_long)          :: n     !< Its length [bytes].
-   character(len=1)              :: probe !< A buffer for the length alone.
+   character(len=0)              :: probe !< A buffer for the length alone.
 
-   n = fig_opened_url(probe, 0_c_long_long)
+   n = loop_opened_url(probe)
    allocate(character(len=n) :: url)
-   if (n > 0_c_long_long) n = fig_opened_url(url, n)
+   if (n > 0_c_long_long) n = loop_opened_url(url)
    endfunction test_opened_url
 
    function test_plot_copies() result(copies)
@@ -752,7 +755,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, "test_item_click: button must be 'left', 'right' or 'middle'", stat)
       return
    endif
-   call figure_check(fig_item_click(path, len_trim(path, c_int), b), stat)
+   call figure_check(loop_item_click(path(1:len_trim(path)), b), stat)
    endsubroutine test_item_click
 
    subroutine test_item_type_text(path, text, stat)
@@ -763,7 +766,7 @@ contains
    integer(int32),   intent(out), optional :: stat !< Status: as `test_item_click`'s, and `FIG_ERR_ARGUMENT` for an
                                                    !< item that takes no typed text.
 
-   call figure_check(fig_item_type(path, len_trim(path, c_int), text, len(text, c_int)), stat)
+   call figure_check(loop_item_type(path(1:len_trim(path)), text), stat)
    endsubroutine test_item_type_text
 
    function test_item_checked(path, stat) result(checked)
@@ -818,7 +821,7 @@ contains
    character(len=*), intent(in)            :: path !< Path.
    integer(int32),   intent(out), optional :: stat !< Status: as `test_item_click`'s for the first menu.
 
-   call figure_check(fig_menu_click(path, len_trim(path, c_int)), stat)
+   call figure_check(loop_menu_click(path(1:len_trim(path))), stat)
    endsubroutine test_menu_click
 
    function test_run(max_frames, stat) result(more)
@@ -834,7 +837,7 @@ contains
    integer(c_int)                        :: m          !< More flag.
 
    m = 0_c_int
-   call figure_check(fig_test_run(int(max_frames, c_int), m), stat)
+   call figure_check(loop_test_run(int(max_frames, c_int), m), stat)
    more = m == 1_c_int
    endfunction test_run
 
@@ -865,7 +868,7 @@ contains
    integer(int32),   intent(out), optional :: stat !< Status: `FIG_ERR_STATE` with no frame open, `FIG_ERR_ARGUMENT`
                                                    !< for an empty name.
 
-   call figure_check(fig_test_capture(path, len_trim(path, c_int)), stat)
+   call figure_check(loop_test_capture(path(1:len_trim(path))), stat)
    endsubroutine test_capture
 
    function test_compare_image(path, golden, threshold, max_failed, masks, failed, stat) result(equal)

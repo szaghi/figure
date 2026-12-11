@@ -133,6 +133,8 @@ CORE_FUNCTIONS = (
     # H4 frame (#15 G3): figure_core_frame, FIGURE's title bar and notifications
     "ImDrawList_AddText_FontPtr",  # the title, clipped between the menus and the buttons
     # H4 loop (#15 G3): figure_core_loop, the headless frame loop
+    "ImGuiIO_AddInputCharactersUTF8", "ImGuiIO_AddKeyEvent", "ImGuiIO_AddMouseButtonEvent", "ImGuiIO_AddMousePosEvent",
+    "ImGuiIO_AddMouseWheelEvent",
 )
 CORE_ENUMS = ("ImGuiButtonFlagsPrivate_", "ImGuiItemFlagsPrivate_")
 # callback types bound as procedure pointers (`type(c_funptr), value`) in the selected modules
@@ -422,6 +424,60 @@ int figure_window_max_vertex_alpha(void) noexcept {
 }
 
 // H4 loop (#15 G3): figure_core_loop, the headless frame loop.
+// What the loop sets in Dear ImGui's context that no C API function gives: a new context's io (create_contexts: keyboard
+// navigation and docking on, no ini file, the dark colours) and its base font size; the display's size, the frame's
+// time and Dear ImGui's own cursor; a headless back end's flags (RendererHasTextures, RendererHasVtxOffset); the
+// platform's functions of a headless loop (the clipboard's two, the links' opener, the four samplers' callbacks); the
+// view the pictures read (DisplaySize, DisplayFramebufferScale); the input events queued and not yet handled
+// (InputEventsQueue.Size, 0 without a context); the textures' requests acknowledged without a GPU, as a back end would
+// (an atlas page's id: its UniqueID with the top bit set, never a user texture's).
+void figure_loop_io_defaults(void) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
+   io.IniFilename = NULL;
+   ImGui::StyleColorsDark();
+}
+void figure_loop_font_size_base(float size) noexcept { ImGui::GetStyle().FontSizeBase = size; }
+void figure_loop_io_display_size(float width, float height) noexcept {
+   ImGui::GetIO().DisplaySize = ImVec2(width, height);
+}
+void figure_loop_io_backend_headless(void) noexcept {
+   ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures | ImGuiBackendFlags_RendererHasVtxOffset;
+}
+void figure_loop_io_delta_time(float dt) noexcept { ImGui::GetIO().DeltaTime = dt; }
+void figure_loop_io_mouse_draw_cursor(int on) noexcept { ImGui::GetIO().MouseDrawCursor = on != 0; }
+void figure_loop_io_view(float* view) noexcept {
+   const ImGuiIO& io = ImGui::GetIO();
+   view[0] = io.DisplaySize.x, view[1] = io.DisplaySize.y;
+   view[2] = io.DisplayFramebufferScale.x, view[3] = io.DisplayFramebufferScale.y;
+}
+int figure_loop_io_queued(void) noexcept {
+   const ImGuiContext* g = ImGui::GetCurrentContext();
+   return g != NULL ? g->InputEventsQueue.Size : 0;
+}
+void figure_loop_platform(void (*set_clipboard)(ImGuiContext*, const char*), const char* (*get_clipboard)(ImGuiContext*),
+                          bool (*open_in_shell)(ImGuiContext*, const char*), ImDrawCallback from_texture,
+                          ImDrawCallback reset, ImDrawCallback linear, ImDrawCallback nearest) noexcept {
+   ImGuiPlatformIO& pio = ImGui::GetPlatformIO();
+   pio.Platform_SetClipboardTextFn = set_clipboard;
+   pio.Platform_GetClipboardTextFn = get_clipboard;
+   pio.Platform_OpenInShellFn = open_in_shell;
+   pio.DrawCallback_SetSamplerFromTex = from_texture;
+   pio.DrawCallback_ResetRenderState = reset;
+   pio.DrawCallback_SetSamplerLinear = linear;
+   pio.DrawCallback_SetSamplerNearest = nearest;
+}
+void figure_loop_textures_ack(void) noexcept {
+   for (ImTextureData* t : ImGui::GetPlatformIO().Textures) {
+      if (t->Status == ImTextureStatus_WantCreate || t->Status == ImTextureStatus_WantUpdates) {
+         t->SetTexID((ImTextureID)(0x8000000000000000ull | (unsigned int)t->UniqueID));
+         t->SetStatus(ImTextureStatus_OK);
+      } else if (t->Status == ImTextureStatus_WantDestroy) {
+         t->SetTexID(ImTextureID_Invalid);
+         t->SetStatus(ImTextureStatus_Destroyed);
+      }
+   }
+}
 """
 
 CORE_INTERFACES = [
@@ -743,6 +799,76 @@ CORE_INTERFACES = [
     "   integer(c_int) :: res !< Alpha byte.",
     '   endfunction figure_window_max_vertex_alpha',
     # H4 loop (#15 G3): figure_core_loop, the headless frame loop
+    '',
+    "   subroutine figure_loop_io_defaults() bind(C, name='figure_loop_io_defaults')",
+    "   !< A new context's io: keyboard navigation and docking on, no ini file, the dark colours (CORE_GLUE in",
+    "   !< scripts/gen_bindings.py).",
+    '   endsubroutine figure_loop_io_defaults',
+    '',
+    "   subroutine figure_loop_font_size_base(size) bind(C, name='figure_loop_font_size_base')",
+    "   !< The style's base font size (`FontSizeBase`) [pixels].",
+    '   import :: c_float',
+    '   implicit none',
+    "   real(c_float), value :: size !< Size [pixels].",
+    '   endsubroutine figure_loop_font_size_base',
+    '',
+    "   subroutine figure_loop_io_display_size(width, height) bind(C, name='figure_loop_io_display_size')",
+    "   !< The display's size (`io.DisplaySize`) [pixels].",
+    '   import :: c_float',
+    '   implicit none',
+    "   real(c_float), value :: width  !< Width [pixels].",
+    "   real(c_float), value :: height !< Height [pixels].",
+    '   endsubroutine figure_loop_io_display_size',
+    '',
+    "   subroutine figure_loop_io_backend_headless() bind(C, name='figure_loop_io_backend_headless')",
+    "   !< A headless back end's flags: RendererHasTextures, RendererHasVtxOffset.",
+    '   endsubroutine figure_loop_io_backend_headless',
+    '',
+    "   subroutine figure_loop_io_delta_time(dt) bind(C, name='figure_loop_io_delta_time')",
+    "   !< The frame's time (`io.DeltaTime`) [s].",
+    '   import :: c_float',
+    '   implicit none',
+    "   real(c_float), value :: dt !< Time [s].",
+    '   endsubroutine figure_loop_io_delta_time',
+    '',
+    "   subroutine figure_loop_io_mouse_draw_cursor(on) bind(C, name='figure_loop_io_mouse_draw_cursor')",
+    "   !< Dear ImGui draws its own mouse cursor (`io.MouseDrawCursor`).",
+    '   import :: c_int',
+    '   implicit none',
+    "   integer(c_int), value :: on !< 1 on, 0 off.",
+    '   endsubroutine figure_loop_io_mouse_draw_cursor',
+    '',
+    "   subroutine figure_loop_io_view(view) bind(C, name='figure_loop_io_view')",
+    "   !< The display's size and its frame buffer's scale (`io.DisplaySize`, `io.DisplayFramebufferScale`).",
+    '   import :: c_float',
+    '   implicit none',
+    "   real(c_float), intent(out) :: view(4) !< Width, height [pixels], x and y scale.",
+    '   endsubroutine figure_loop_io_view',
+    '',
+    "   function figure_loop_io_queued() result(res) bind(C, name='figure_loop_io_queued')",
+    "   !< The input events queued and not yet handled (`InputEventsQueue.Size`; 0 without a context).",
+    '   import :: c_int',
+    '   implicit none',
+    "   integer(c_int) :: res !< Events.",
+    '   endfunction figure_loop_io_queued',
+    '',
+    "   subroutine figure_loop_platform(set_clipboard, get_clipboard, open_in_shell, from_texture, reset, linear, &",
+    "                                   nearest) bind(C, name='figure_loop_platform')",
+    "   !< The platform's functions of a headless loop: the clipboard's two, the links' opener, the samplers' callbacks.",
+    '   import :: c_funptr',
+    '   implicit none',
+    "   type(c_funptr), value :: set_clipboard !< `Platform_SetClipboardTextFn`.",
+    "   type(c_funptr), value :: get_clipboard !< `Platform_GetClipboardTextFn`.",
+    "   type(c_funptr), value :: open_in_shell !< `Platform_OpenInShellFn`.",
+    "   type(c_funptr), value :: from_texture  !< `DrawCallback_SetSamplerFromTex`.",
+    "   type(c_funptr), value :: reset         !< `DrawCallback_ResetRenderState`.",
+    "   type(c_funptr), value :: linear        !< `DrawCallback_SetSamplerLinear`.",
+    "   type(c_funptr), value :: nearest       !< `DrawCallback_SetSamplerNearest`.",
+    '   endsubroutine figure_loop_platform',
+    '',
+    "   subroutine figure_loop_textures_ack() bind(C, name='figure_loop_textures_ack')",
+    "   !< The textures' requests acknowledged without a GPU, as a back end would.",
+    '   endsubroutine figure_loop_textures_ack',
 ]
 
 LIBRARIES = [

@@ -94,6 +94,40 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   function as the hub's, its reopening and end, the current window's rectangle, the display's size, a clipped text, a
   window with flags and its size limits, a NUL-terminated text item, the window's largest vertex alpha). The icon
   rendered for the system (`SDL_SetWindowIcon`) is the window mode's (H5).
+- `figure_hub_loop` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_init*`,
+  `fig_begin_frame`, `fig_end_frame`, `fig_shutdown`, its small state, pictures, textures, drops and synthetic input):
+  the frame loop in headless mode in Fortran (the hub map's H4), figure_native.cpp's `fig_init_headless` (with
+  `create_contexts`), `fig_init`'s FIGURE_CAPTURE_HEADLESS redirect, `fig_begin_frame`, `fig_end_frame` and
+  `fig_shutdown` in the C++'s order, step by step, with its statuses and messages; `cpu_pictures`, `image_write` and
+  `pictures_write` (the CPU renderer's picture drawn once a frame for the capture, save_image and test_capture, its
+  bytes kept between frames); the headless clipboard, the link opener and the four samplers' callbacks as `bind(C)`
+  procedures. Every entry answers from the Fortran state while this loop runs (`hub_loop_active`) and calls the hub's
+  C entry otherwise, so that a caller rerouted here behaves as before under the C++ loop (window and remote modes,
+  H5 and H6). The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the
+  application layer, the file browser, the style engine, the font registry, the processes, the renderer). While it
+  runs, the hub's entries still reached through implementation A see its mode, frame and capture through
+  `fig_loop_mirror`, and forward their frames and textures here through `fig_set_loop_hooks`; the hub's lists of the
+  parts linked where referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`), the pending layout
+  (`fig_apply_layout`), the test's frame hook (`fig_call_frame_hook`), its render threads
+  (`fig_render_threads_value`) and figure_items' frame (`fig_items_frame_begin`, `fig_items_reset`) are temporary C
+  entries P27 deletes with the hub's loop. Dear ImGui is reached through A's figure_core_loop (B's counterparts named
+  there). FIGURE's title bar and the notifications (H4's S2) are not drawn by this loop yet. figure_app (lazy, quit,
+  title, drops, pictures, frame options), figure_testing (input, items, test_run, test_capture, the link opened),
+  figure_texture and figure_player use this seam on both paths; `app%init*`, `next_frame` and `destroy` still call the
+  hub until the switch.
+- `figure_hub_textures`: the program's textures of the Fortran loop (`st.textures`, `fig_texture_create`,
+  `fig_texture_update`, `fig_texture_destroy`, `cpu_texture`), below the seam because the CPU renderer reads them
+  (figure_render_imgui's `texture_of`) and the loop calls the renderer; ids from 1 within a session, the pixels
+  transparent until the first update, an `allocatable, target` registry (the renderer takes `c_loc` of an element's
+  component). figure_plot_field and figure_view3d_native use it directly.
+- `figure_hub_input`: the loop's synthetic input (`st.test_input`, `apply_test_input`, `fig_input_*`, `fig_item_click`,
+  `fig_item_type`, `fig_menu_click` with its waiting actions and `resolve_action`, `fig_test_run`, the drops), the
+  items found through A's `core_item_find` (`fig_item_find`; a waiting action keeps the thread's last error as it was),
+  `figure_items::split` in Fortran.
+- `figure_hub_capture`: the frame capture (`capture_t`, FIGURE_CAPTURE*, the input script, `capture_hold`, the PPM and
+  atlas PGM files): the environment read by C's `getenv`, `strtod` and `strtol`; the script by C's `fgets` (a line
+  longer than 1023 bytes read, and counted, as several) and parsed as the C++'s `sscanf` does, through C's `strtol`
+  and `strtof` and the `%15s`, `%1023s`, `%7s` and `%n` rules written out; its messages written whole on descriptor 2.
 
 The hub, still C++ and running every frame on the Fortran path, reaches these through hooks that `hub_attach`
 registers (`fig_set_hub_hooks` in figure_native.cpp, `fig_set_theme_hooks` in figure_theme.cpp: current-path C++ that
@@ -167,5 +201,16 @@ a palette's, the buttons on either side, a look's TitleBarHeight, buttons hovere
 double-click on the bar, minimize, close as a request and as the end of the loop; the four kinds, the fade and the
 frames `test_run` draws for it, a dismissal, the last 100 of 105; the icon refused headless and, for a window's program
 captured headless, a glyph and an image in the bar and every check's message. The Fortran frame's calls allocate
-nothing in steady frames. The public tests
+nothing in steady frames.
+
+`src/tests/fortran/figure_test_hub_loop_paths.F90` runs the same sessions through the hub's C++ loop
+(figure_hub_loop_ref, the current path's seam under another name) and through `figure_hub_loop`, both drawing with the
+Fortran CPU renderer, and compares the logs line by line, the files byte for byte and what each writes on standard
+error (descriptor 2 redirected): init's and the frame options' errors, the title, textures made, updated, refused and
+destroyed, test_capture's and save_image's PNG (an empty rectangle, one outside the window, the outcome reported
+once), every input kind and key name (unknown ones refused), drops, item clicks and typing with their failures, menu
+clicks waiting level by level and failing after 20 frames, test_run's limits, a link opened, quit with and without
+confirmation, begin and end out of order, the draw data's hash and the test's frame hook every frame; a capture
+(FPS, FROM, FRAMES, ATLAS, a script with every event, comments, malformed lines, a line longer than fgets' buffer,
+waits on a busy task) to its PPM and PGM files; a window's program captured headless. The public tests
 (`figure_test_themes`, `figure_test_errors`, `figure_test_frame`, `figure_test_app`, ...) run on both paths.

@@ -40,6 +40,9 @@ use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIAN
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
 use figure_font_registry, only : font_add_fallback, font_attach, font_set
+use figure_hub_loop, only : loop_app_wake, loop_content_scale, loop_dropped, loop_dropped_path, loop_frame_options, &
+                            loop_image_result, loop_quit, loop_quit_requested, loop_request_frames, loop_save_image, &
+                            loop_set_confirm_quit, loop_set_lazy, loop_set_title, loop_title
 use figure_hub_leaves, only : hub_attach
 use figure_hub_frame, only : frame_set_icon_glyph, frame_set_icon_rgba, hub_notify => notify, notification_count, &
                              notification_get
@@ -221,7 +224,7 @@ contains
          b = -1_c_int
       endselect
    endif
-   status = fig_frame_options(d, b)
+   status = loop_frame_options(d, b)
    endfunction frame_options
 
    recursive subroutine set_icon_image(self, image, stat)
@@ -457,7 +460,7 @@ contains
 
    w = 0.5_c_double
    if (present(max_wait)) w = real(max_wait, c_double)
-   call fig_set_lazy(merge(1_c_int, 0_c_int, enabled), w)
+   call loop_set_lazy(enabled, w)
    endsubroutine set_lazy
 
    recursive subroutine set_style(self, name, lines, stat, look, palette, auto_dark, auto_light)
@@ -685,7 +688,7 @@ contains
    class(app_object), intent(inout) :: self !< Application.
    integer(int32),    intent(in)    :: n    !< Frames.
 
-   call fig_request_frames(int(n, c_int))
+   call loop_request_frames(int(n, c_int))
    endsubroutine request_frames
 
    recursive subroutine wake(self)
@@ -695,7 +698,7 @@ contains
    !< not wait. Never refused: a task may call it. Before `init*` it does nothing.
    class(app_object), intent(in) :: self !< Application.
 
-   call fig_app_wake()
+   call loop_app_wake()
    endsubroutine wake
 
    recursive subroutine set_confirm_quit(self, enabled)
@@ -705,7 +708,7 @@ contains
    class(app_object), intent(inout) :: self    !< Application.
    logical,           intent(in)    :: enabled !< Ask first.
 
-   call fig_set_confirm_quit(merge(1_c_int, 0_c_int, enabled))
+   call loop_set_confirm_quit(enabled)
    endsubroutine set_confirm_quit
 
    recursive function quit_requested(self) result(requested)
@@ -715,7 +718,7 @@ contains
    class(app_object), intent(inout) :: self      !< Application.
    logical                          :: requested !< Requested.
 
-   requested = fig_quit_requested() == 1_c_int
+   requested = loop_quit_requested()
    endfunction quit_requested
 
    recursive function dropped(self, paths, x, y, stat) result(any_dropped)
@@ -739,13 +742,13 @@ contains
    integer(c_int)                                       :: longest     !< The longest path [bytes].
    integer(c_int)                                       :: m           !< A path's length [bytes].
    real(c_float)                                        :: px, py      !< Point of the drop.
-   character(len=1)                                     :: probe       !< A buffer for a length alone.
+   character(len=0)                                     :: probe       !< A buffer for a length alone.
 
    n = 0_c_int
    px = 0.0_c_float
    py = 0.0_c_float
    if (.not. figure_refused('app%dropped', stat)) then
-      if (fig_dropped(n, px, py) /= FIG_OK) then
+      if (loop_dropped(n, px, py) /= FIG_OK) then
          n = 0_c_int
          if (present(stat)) stat = int(FIG_ERR_STATE, int32)
       elseif (present(stat)) then
@@ -754,12 +757,12 @@ contains
    endif
    longest = 0_c_int
    do i = 1_c_int, n
-      longest = max(longest, fig_dropped_path(i, probe, 0_c_int))
+      longest = max(longest, loop_dropped_path(i, probe))
    enddo
    allocate(character(len=longest) :: paths(n))
    do i = 1_c_int, n
       paths(i) = ''
-      m = fig_dropped_path(i, paths(i), longest)
+      m = loop_dropped_path(i, paths(i))
    enddo
    if (present(x)) x = real(px, real64)
    if (present(y)) y = real(py, real64)
@@ -772,7 +775,7 @@ contains
    !< once.
    class(app_object), intent(inout) :: self !< Application.
 
-   call fig_quit()
+   call loop_quit()
    endsubroutine quit
 
    recursive subroutine set_title(self, text, stat)
@@ -783,7 +786,7 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status.
 
    if (figure_refused('app%set_title', stat)) return ! a task does not draw
-   call figure_check(fig_set_title(text, len(text, c_int)), stat)
+   call figure_check(loop_set_title(text), stat)
    endsubroutine set_title
 
    recursive function title(self) result(text)
@@ -791,16 +794,12 @@ contains
    !< modes until `set_title`).
    class(app_object), intent(in) :: self !< Application.
    character(len=:), allocatable :: text !< Title.
-   character(kind=c_char)        :: none(1) !< No buffer (the length only).
-   integer(c_int)                :: n    !< Length.
 
    if (figure_refused('app%title')) then ! a task does not draw
       text = ''
       return
    endif
-   n = fig_title(none, 0_c_int)
-   allocate(character(len=n) :: text)
-   if (n > 0_c_int) n = fig_title(text, n)
+   call loop_title(text)
    endfunction title
 
    recursive subroutine open_file_dialog(self, id, filters, default_path, stat, prefer)
@@ -933,8 +932,8 @@ contains
    integer(int32),    intent(out), optional :: stat !< Status.
 
    if (figure_refused('app%save_image', stat)) return ! a task does not draw
-   call figure_check(fig_save_image(path, len(path, c_int), real(xmin, c_double), real(ymin, c_double), &
-                                    real(xmax, c_double), real(ymax, c_double)), stat)
+   call figure_check(loop_save_image(path, real(xmin, c_double), real(ymin, c_double), real(xmax, c_double), &
+                                     real(ymax, c_double)), stat)
    endsubroutine save_image
 
    recursive subroutine image_result(self, path, done, stat)
@@ -952,7 +951,7 @@ contains
    done = .false.
    path = ''
    if (figure_refused('app%image_result', stat)) return ! a task does not draw
-   status = fig_image_result(buf, len(buf, c_int), state, n)
+   status = loop_image_result(buf, state, n)
    done = state /= 0_c_int
    if (done) path = buf(1:min(n, len(buf, c_int)))
    call figure_check(status, stat)
@@ -1483,7 +1482,7 @@ contains
    class(app_object), intent(in) :: self  !< Application.
    real(real64)                  :: scale !< Scale.
 
-   scale = real(fig_content_scale(), real64)
+   scale = real(loop_content_scale(), real64)
    endfunction content_scale
 
    recursive subroutine destroy(self)

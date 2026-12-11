@@ -26,6 +26,7 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use figure_base, only : figure_check, figure_fail, figure_last_error, figure_refused
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_texture_create, &
                             fig_texture_destroy, fig_texture_update
+use figure_hub_loop, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_cimgui, only : im_texture_ref
 use figure_image_files, only : img_free, img_read
 
@@ -66,7 +67,7 @@ contains
    call self%destroy()
    s = 0_c_int
    if (present(smooth)) s = merge(1_c_int, 0_c_int, smooth)
-   status = fig_texture_create(int(width, c_int), int(height, c_int), s, self%id)
+   status = loop_texture_create(int(width, c_int), int(height, c_int), s, self%id)
    if (status == FIG_OK) then
       self%nx = width
       self%ny = height
@@ -90,7 +91,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, 'texture%update: pixels must be rgba(4, width, height)', stat)
       return
    endif
-   call figure_check(fig_texture_update(self%id, int(self%nx, c_int), int(self%ny, c_int), c_loc(rgba)), stat)
+   call figure_check(loop_texture_update(self%id, int(self%nx, c_int), int(self%ny, c_int), c_loc(rgba)), stat)
    endsubroutine update
 
    recursive subroutine load(self, path, smooth, stat)
@@ -121,7 +122,7 @@ contains
    class(texture_object), intent(inout) :: self !< Texture.
 
    if (figure_refused('texture_object%destroy')) return ! a task does not release GPU resources
-   if (self%id /= 0_c_long_long) call fig_texture_destroy(self%id)
+   if (self%id /= 0_c_long_long) call loop_texture_destroy(self%id)
    self%id = 0_c_long_long
    self%nx = 0_int32
    self%ny = 0_int32

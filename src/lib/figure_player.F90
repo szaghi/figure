@@ -13,6 +13,7 @@ use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail
 use figure_c_native, only : fig_request_frames, FIG_ERR_ARGUMENT, FIG_OK
+use figure_hub_loop, only : loop_request_frames
 use figure_cimgui, only : igCalcItemWidth, igGetCursorPosX, igGetFrameCount, igGetFrameHeight, igGetTime, igSliderInt
 use figure_cimgui_enums, only : ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_NoInput
 use figure_group, only : ig_begin_group, ig_end_group, ig_pop_id, ig_push_id
@@ -189,7 +190,7 @@ contains
    endif
    call ig_pop_id()
 
-   if (player%playing) call fig_request_frames(1_c_int) ! lazy redraw keeps time
+   if (player%playing) call loop_request_frames(1_c_int) ! lazy redraw keeps time
    player%t_last = t
    player%frame_last = f
    player%was_playing = player%playing
