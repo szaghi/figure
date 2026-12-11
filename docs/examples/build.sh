@@ -124,13 +124,14 @@ fundal=$root/src/third_party/FUNDAL/src/lib
 [[ -f $fundal/fundal.F90 ]] || { echo "docs/examples/build.sh: $fundal missing: run fobis fetch first" >&2; exit 1; }
 cp "$fundal"/*.F90 "$fundal"/*.INC "$fundal"/*.H "$build/src/"
 rm -f "$build/src/fundal_mpih_object.F90"
-# the Fortran path's 3-D frame: VecFor (szaghi/figure#15 P13) and PENF, which it uses, as fobos' dependencies
+# the Fortran path's dependencies, as fobos': VecFor (szaghi/figure#15 P13, the 3-D frame), foresight (its printf-subset
+# formatter: the file browser, the style files' numbers) and the libraries they use (PENF, BeFoR64, FACE, StringiFor,
+# BARUCH); every source of each one's src/lib, its subfolders included (BARUCH's extensions)
 if [[ $path == fortran ]]; then
-   for dep in VecFor PENF; do
+   for dep in VecFor PENF foresight BARUCH BeFoR64 StringiFor FACE; do
       d=$root/src/third_party/$dep/src/lib
       [[ -d $d ]] || { echo "docs/examples/build.sh: $d missing: run fobis fetch first" >&2; exit 1; }
-      cp "$d"/*.F90 "$build/src/"
-      if compgen -G "$d/*.INC" > /dev/null; then cp "$d"/*.INC "$build/src/"; fi
+      find "$d" -type f \( -name '*.F90' -o -name '*.INC' \) -exec cp {} "$build/src/" \;
    done
 fi
 (cd "$build" && fobis build --compiler "$fobis_compiler" --fc "$fc" --src src --build-dir bin --mod-dir mod --obj-dir obj \

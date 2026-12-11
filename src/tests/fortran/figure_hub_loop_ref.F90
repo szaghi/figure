@@ -5,9 +5,13 @@ module figure_hub_loop_ref
 !< src/paths/imgui/hub/figure_hub_loop.F90 under another name (szaghi/figure#15 G3, H4): native/figure_native.cpp's
 !< loop, its state and its synthetic input, each procedure a call of the C entry, so that
 !< figure_test_hub_loop_paths runs the same session through the C++ loop (this module) and through the Fortran path's
-!< (figure_hub_loop) in one program.
+!< (figure_hub_loop) in one program. `ref_app_init_headless` and `ref_app_init` are `app%init_headless` and `app%init`
+!< on the hub's loop: the path's parts attached as `app%init*` attaches them, then the hub's init, so that a test whose
+!< oracle is the C++ loop (the hub's frame, its application layer) runs it while `app%init*` starts the Fortran loop;
+!< the program's `app%next_frame` and `app%destroy` (the seam figure_hub_loop) then reach the hub's loop, the one
+!< running.
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long, c_ptr
-use figure_c_native, only : fig_app_wake, fig_begin_frame, fig_content_scale, fig_cpu_texture, fig_dropped,             &
+use figure_c_native, only : FIG_OK, fig_app_wake, fig_begin_frame, fig_content_scale, fig_cpu_texture, fig_dropped,             &
                             fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,              &
                             fig_init_headless, fig_init_remote, fig_input_drop, fig_input_key, fig_input_mouse_button,   &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel,  &
@@ -15,6 +19,13 @@ use figure_c_native, only : fig_app_wake, fig_begin_frame, fig_content_scale, fi
                             fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy, fig_set_title,       &
                             fig_shutdown, fig_test_capture, fig_test_run, fig_texture_create, fig_texture_destroy,       &
                             fig_texture_update, fig_title
+use figure_app_layer, only : ap_attach
+use figure_font_registry, only : font_attach
+use figure_hub_leaves, only : hub_attach
+use figure_plot_hooks, only : plot_native_install
+use figure_renderer, only : renderer_install
+use figure_scope_record, only : sc_attach
+use figure_style_engine, only : style_attach
 
 implicit none
 private
@@ -28,8 +39,57 @@ public :: loop_dropped, loop_dropped_path
 public :: loop_input_next_frame, loop_input_mouse_pos, loop_input_mouse_button, loop_input_wheel, loop_input_key
 public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loop_menu_click, loop_test_run
 public :: loop_opened_url
+public :: ref_app_init_headless, ref_app_init
 
 contains
+   ! ---- app%init* on the hub's loop --------------------------------------------------------------------------------
+   recursive function ref_app_init_headless(width, height, decorations, buttons) result(status)
+   !< `app%init_headless` on the hub's loop: the path's parts attached, the frame options, `fig_init_headless`.
+   integer(c_int), intent(in)           :: width       !< Width [pixels].
+   integer(c_int), intent(in)           :: height      !< Height [pixels].
+   integer(c_int), intent(in), optional :: decorations !< 0 native (default), 1 figure.
+   integer(c_int), intent(in), optional :: buttons     !< 0 the platform's side (default), 1 right, 2 left.
+   integer(c_int)                       :: status      !< Status.
+
+   status = attach_options(decorations, buttons)
+   if (status == FIG_OK) status = fig_init_headless(width, height)
+   endfunction ref_app_init_headless
+
+   recursive function ref_app_init(title_text, width, height, decorations, buttons) result(status)
+   !< `app%init` on the hub's loop (headless with FIGURE_CAPTURE_HEADLESS): the parts attached, the frame options,
+   !< `fig_init` with vsync.
+   character(len=*), intent(in)           :: title_text  !< The window's title.
+   integer(c_int),   intent(in)           :: width       !< Width [pixels].
+   integer(c_int),   intent(in)           :: height      !< Height [pixels].
+   integer(c_int),   intent(in), optional :: decorations !< 0 native (default), 1 figure.
+   integer(c_int),   intent(in), optional :: buttons     !< 0 the platform's side (default), 1 right, 2 left.
+   integer(c_int)                         :: status      !< Status.
+
+   status = attach_options(decorations, buttons)
+   if (status == FIG_OK) status = fig_init(title_text, len(title_text, c_int), width, height, 1_c_int)
+   endfunction ref_app_init
+
+   recursive function attach_options(decorations, buttons) result(status)
+   !< What `app%init*` does before its init: the frame options given, the path's parts attached.
+   integer(c_int), intent(in), optional :: decorations !< 0 native (default), 1 figure.
+   integer(c_int), intent(in), optional :: buttons     !< 0 the platform's side (default), 1 right, 2 left.
+   integer(c_int)                       :: status      !< Status.
+   integer(c_int)                       :: d, b        !< Options.
+
+   d = 0_c_int
+   if (present(decorations)) d = decorations
+   b = 0_c_int
+   if (present(buttons)) b = buttons
+   status = fig_frame_options(d, b)
+   call renderer_install()
+   call plot_native_install()
+   call sc_attach()
+   call hub_attach()
+   call style_attach()
+   call font_attach()
+   call ap_attach()
+   endfunction attach_options
+
    ! ---- the lifecycle ----------------------------------------------------------------------------------------------
    recursive function loop_frame_options(decorations, buttons) result(status)
    !< `fig_frame_options`: the frame options of the next init.

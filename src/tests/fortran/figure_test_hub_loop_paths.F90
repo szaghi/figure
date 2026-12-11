@@ -7,8 +7,9 @@ module figure_test_hub_loop_paths_lib
 !< each frame's draw data, the test's frame hook, titles, quit flags, drops, the link opened, the pictures' state; the
 !< files each run writes (test_capture's and save_image's PNG, the capture's PPM and PGM) are compared byte for byte,
 !< and so is what each run writes on standard error (descriptor 2 redirected to a file). Both runs use the Fortran
-!< path's CPU renderer. FIGURE's title bar and the notifications are not drawn by the Fortran loop yet (H4's S2, wired
-!< at S4): the session uses neither (decorations 'native', no notify).
+!< path's CPU renderer. FIGURE's title bar and the notifications, which the Fortran loop draws through
+!< figure_hub_frame, are compared with the hub's by figure_test_hub_frame_paths (its side 3): this session uses neither
+!< (decorations 'native', no notify).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, &
                                         c_int8_t, c_loc, c_long_long, c_null_char, c_null_funptr, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real64

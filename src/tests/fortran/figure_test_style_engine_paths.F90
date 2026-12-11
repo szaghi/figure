@@ -34,6 +34,7 @@ use figure_c_native, only : fig_init_headless, fig_load_style, fig_palette_color
 use figure_hub_leaves, only : hub_theme_count, hub_theme_name
 use figure_hub_types, only : ROLE_COUNT, ROLE_NAMES, THEME_KIND_LOOKS, THEME_KIND_PALETTES, THEME_KIND_THEMES
 use figure_plot_style, only : ps_color_named, ps_field, ps_var_named
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_style_engine, only : style_attach, style_color, style_input_system_theme, style_lines, style_load, &
                                 style_palette_color, style_pop, style_push_color, style_push_var, style_save, &
                                 style_set_parts, style_var
@@ -139,7 +140,8 @@ character(len=64)           :: seq_labels(400) !< Its steps.
 integer                     :: seq_n = 0      !< Steps taken.
 
 ok = .true.
-call app%init_headless(640_int32, 480_int32)
+! the hub's C++ loop: (f) needs the loop that hands a system theme change to either engine through the hub's hooks
+if (ref_app_init_headless(640_c_int, 480_c_int) /= FIG_OK) error stop 'figure_test_style_engine_paths: no init'
 call check_mirror(ok(1))
 call sync('seal')
 call check_parts(ok(2))

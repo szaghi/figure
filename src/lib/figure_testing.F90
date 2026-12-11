@@ -23,14 +23,7 @@ use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_loc, c_long_lo
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_fail, figure_last_error
 use figure_core_query, only : core_drawn_extent, core_popup_rect, core_test_glyph, core_window_rect
-use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_input_key, fig_input_mouse_button, fig_input_mouse_pos, &
-                            fig_input_next_frame, fig_input_quit, fig_input_text, &
-                            fig_input_wheel, fig_frame_hit, fig_frame_rect, &
-                            fig_frame_state, fig_notification_rect, fig_notification_alpha, &
-                            fig_input_drop, &
-                            fig_opened_url, fig_items_record, &
-                            fig_item_find, fig_item_value, fig_items_list, fig_item_click, fig_item_type, &
-                            fig_menu_click, fig_test_run, fig_test_capture
+use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_items_record, fig_item_find, fig_item_value, fig_items_list
 use figure_hub_frame, only : frame_hit, frame_rect, frame_state, notification_alpha, notification_rect
 use figure_hub_leaves, only : hub_error_set
 use figure_hub_loop, only : loop_input_drop, loop_input_key, loop_input_mouse_button, loop_input_mouse_pos,          &

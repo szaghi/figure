@@ -11,7 +11,6 @@ module figure_render_imgui
 !< implementation A of the seam (src/paths/imgui/core/): the Fortran core fills a frame from its own lists.
 use, intrinsic :: iso_c_binding, only : c_associated, c_f_pointer, c_float, c_int, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32
-use figure_c_native, only : fig_cpu_texture
 use figure_hub_textures, only : loop_cpu_texture
 use figure_cimgui, only : igGetDrawData
 use figure_cimgui_core, only : figure_ImDrawData_cmd, figure_ImDrawData_get, figure_ImDrawData_list, &

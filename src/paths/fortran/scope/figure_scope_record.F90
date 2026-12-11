@@ -484,8 +484,8 @@ contains
       call keep('app%next_frame: '//named(stack(i))//' is still open (close it with '//closer_of(stack(i))//')')
    enddo
    call close_from(1, .false.)
-   left = grown(base, 0_c_int)
-   if (len(left) > 0) then
+   if (grown_any(base, 0_c_int)) then ! the text built only when something grew (no allocation a frame, #15 §5)
+      left = grown(base, 0_c_int)
       call keep('app%next_frame: Dear ImGui holds '//left//' at the end of the frame: a call outside FIGURE (a raw '// &
                 'binding) did not close what it opened')
       call recover_to(base)

@@ -109,12 +109,17 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `fig_loop_mirror`, and forward their frames and textures here through `fig_set_loop_hooks`; the hub's lists of the
   parts linked where referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`), the pending layout
   (`fig_apply_layout`), the test's frame hook (`fig_call_frame_hook`), its render threads
-  (`fig_render_threads_value`) and figure_items' frame (`fig_items_frame_begin`, `fig_items_reset`) are temporary C
-  entries P27 deletes with the hub's loop. Dear ImGui is reached through A's figure_core_loop (B's counterparts named
-  there). FIGURE's title bar and the notifications (H4's S2) are not drawn by this loop yet. figure_app (lazy, quit,
-  title, drops, pictures, frame options), figure_testing (input, items, test_run, test_capture, the link opened),
-  figure_texture and figure_player use this seam on both paths; `app%init*`, `next_frame` and `destroy` still call the
-  hub until the switch.
+  (`fig_render_threads_value`), figure_items' frame (`fig_items_frame_begin`, `fig_items_reset`) and ImPlot's and
+  ImPlot3D's contexts where the plot side is linked (`fig_implot_contexts`) are temporary C entries P27 deletes with
+  the hub's loop. Dear ImGui is reached through A's figure_core_loop (B's counterparts named
+  there). FIGURE's title bar and the notifications are figure_hub_frame's, owned by this loop from its init
+  (`frame_init`: the options' bar and buttons, a window's program captured headless) to its shutdown (`frame_reset`),
+  drawn where the hub draws its own (`frame_bar_open` right after `NewFrame`, `frame_bar_close` after the scope
+  record's end, `frame_notes_draw` after the message boxes); the bar's icon is a texture of figure_hub_textures.
+  figure_app (`init*`, `next_frame`, `destroy`, lazy, quit, title, drops, pictures, frame options), figure_testing
+  (input, items, test_run, test_capture, the link opened), figure_texture and figure_player use this seam on both
+  paths: on the Fortran path a headless program (`init_headless`, and `init` under FIGURE_CAPTURE_HEADLESS) runs this
+  loop, a window or remote program the hub's (H5, H6).
 - `figure_hub_textures`: the program's textures of the Fortran loop (`st.textures`, `fig_texture_create`,
   `fig_texture_update`, `fig_texture_destroy`, `cpu_texture`), below the seam because the CPU renderer reads them
   (figure_render_imgui's `texture_of`) and the loop calls the renderer; ids from 1 within a session, the pixels
@@ -159,11 +164,12 @@ them to the byte, every number by its bits: the bundled sources; every theme, lo
 inputs reaching every message; the roles, the line palettes, luminance and contrast over colour grids, the contrast
 check swept across each pair's threshold; every short key name and the chords; the frame's hit test over pixel grids
 for several sizes, borders and states; the two clocks in step, then one clock hooked; the C++'s parse and check
-running through the hooks; the last error across tasks; a headless app with the frame (the hub's hit test on its own
-geometry against the Fortran's) and every bundled style, look, palette and theme file applied, loaded and saved with
+running through the hooks; the last error across tasks; a headless app on the hub's C++ loop with its frame (the hub's
+hit test on its own geometry against the Fortran's) and every bundled style, look, palette and theme file applied, loaded and saved with
 the hooks NULL and set (the same roles, colours, variables, messages and saved file).
 `src/tests/fortran/figure_test_font_registry_paths.F90` runs each font operation through the hub's C++ registry (its
-entries with the font hooks NULL) and through `figure_font_registry`, on one atlas, and compares the fonts each makes
+entries with the font hooks NULL) and through `figure_font_registry`, on one atlas of the hub's C++ loop (the loop
+that asks a registry through the hooks), and compares the fonts each makes
 (every source's `ImFontConfig` field by its bits, the bytes by their font or hash, the font's own fields), the
 statuses, the messages, the default font and its name and the base sizes: set_font by every name, files, refused
 names and sizes, before init; the program's fallbacks from 1 to 13 (16 sources a font), refused files, the 14th, two
@@ -192,9 +198,11 @@ all, a read-only field, a field made by its draw (the draw data's hash, the edit
 tasks setting and reading texts while frames draw a shared one active (no torn read, each task's last set kept).
 Dear ImGui does not support a set while a read-only field is active (its reload reads the state's text, which
 read-only mode never fills), on either store: the test leaves it out.
-`src/tests/fortran/figure_test_hub_frame_paths.F90` runs three scenarios twice on the hub's C++ loop, with the hub's
-frame (`decorations='figure'`) and with `figure_hub_frame` (`frame_init` after a `decorations='native'` init, the bar
-opened first in each frame, closed and the notifications drawn last), and compares the logs line by line: every
+`src/tests/fortran/figure_test_hub_frame_paths.F90` runs three scenarios three times: on the hub's C++ loop with the
+hub's frame (`decorations='figure'`) and with `figure_hub_frame` (`frame_init` after a `decorations='native'` init, the
+bar opened first in each frame, closed and the notifications drawn last), and on the Fortran loop with
+`decorations='figure'` (the loop drawing the Fortran frame itself); it compares each Fortran run's log with the hub's,
+line by line: every
 frame's draw data hashed in the hub's frame hook, the bar's rectangles, minimized and maximized, every notification's
 rectangle and alpha, the hit test on a grid, `test_capture`'s files byte for byte; the dark style's inferred roles and
 a palette's, the buttons on either side, a look's TitleBarHeight, buttons hovered, maximize and the restore shape, a

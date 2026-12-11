@@ -20,17 +20,8 @@ use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_loc
 use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_flag, ieee_set_flag
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_content_scale, fig_end_frame, fig_init, &
-                            fig_init_headless, fig_init_remote, fig_request_frames,                                  &
-                            fig_set_lazy, fig_set_remote_compress,                                                     &
-                            fig_set_remote_lossy,                                                                       &
-                            fig_set_remote_fps, fig_set_remote_token, fig_remote_token, &
-                            fig_shutdown, fig_set_confirm_quit, fig_quit_requested, fig_quit, fig_app_wake, &
-                            fig_set_title, fig_title, fig_save_image, &
-                            fig_image_result, &
-                            fig_frame_options, fig_set_icon_rgba, fig_set_icon_glyph, fig_notify,              &
-                            fig_notification_count, fig_notification_get, fig_dropped, &
-                            fig_dropped_path
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_remote_token, fig_set_remote_compress, &
+                            fig_set_remote_fps, fig_set_remote_lossy, fig_set_remote_token
 use figure_core_dock, only : core_load_layout, core_save_layout, core_set_docking, core_set_ini_file
 use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_layout_reset, ap_layout_switch, &
                              ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &
@@ -40,9 +31,10 @@ use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIAN
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
 use figure_font_registry, only : font_add_fallback, font_attach, font_set
-use figure_hub_loop, only : loop_app_wake, loop_content_scale, loop_dropped, loop_dropped_path, loop_frame_options, &
-                            loop_image_result, loop_quit, loop_quit_requested, loop_request_frames, loop_save_image, &
-                            loop_set_confirm_quit, loop_set_lazy, loop_set_title, loop_title
+use figure_hub_loop, only : loop_app_wake, loop_begin_frame, loop_content_scale, loop_dropped, loop_dropped_path, &
+                            loop_end_frame, loop_frame_options, loop_image_result, loop_init, loop_init_headless,    &
+                            loop_init_remote, loop_quit, loop_quit_requested, loop_request_frames, loop_save_image,   &
+                            loop_set_confirm_quit, loop_set_lazy, loop_set_title, loop_shutdown, loop_title
 use figure_hub_leaves, only : hub_attach
 use figure_hub_frame, only : frame_set_icon_glyph, frame_set_icon_rgba, hub_notify => notify, notification_count, &
                              notification_get
@@ -163,7 +155,7 @@ contains
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
    call font_attach() ! the path's font registry: the hub's fonts by name (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
-   status = fig_init(title, len(title, c_int), int(width, c_int), int(height, c_int), v)
+   status = loop_init(title, int(width, c_int), int(height, c_int), v)
    if (status == FIG_OK .and. present(ini_file)) status = core_set_ini_file(ini_file)
    call figure_check(status, stat)
    endsubroutine init
@@ -190,7 +182,7 @@ contains
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
    call font_attach() ! the path's font registry: the hub's fonts by name (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
-   if (status == FIG_OK) status = fig_init_headless(int(width, c_int), int(height, c_int))
+   if (status == FIG_OK) status = loop_init_headless(int(width, c_int), int(height, c_int))
    call figure_check(status, stat)
    endsubroutine init_headless
 
@@ -342,9 +334,9 @@ contains
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
    call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
-      status = fig_init_remote(w, h, host, len(host, c_int), p, bound)
+      status = loop_init_remote(w, h, host, p, bound)
    else
-      status = fig_init_remote(w, h, '', 0_c_int, p, bound)
+      status = loop_init_remote(w, h, '', p, bound)
    endif
    if (present(port_used)) port_used = int(bound, int32)
    if (status == FIG_OK) then
@@ -395,13 +387,13 @@ contains
    running = .false.
    if (self%in_frame) then
       self%in_frame = .false.
-      status = fig_end_frame()
+      status = loop_end_frame()
       if (status /= FIG_OK) then
          call figure_check(status, stat)
          return
       endif
    endif
-   status = fig_begin_frame(r)
+   status = loop_begin_frame(r)
    running = status == FIG_OK .and. r /= 0_c_int
    self%in_frame = running
    if (status == FIG_OK) then
@@ -1490,7 +1482,7 @@ contains
    class(app_object), intent(inout) :: self !< Application.
 
    if (figure_refused('app%destroy')) return ! a task does not draw
-   call fig_shutdown()
+   call loop_shutdown()
    self%in_frame = .false.
    endsubroutine destroy
 

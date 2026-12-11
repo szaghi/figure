@@ -150,12 +150,15 @@ program figure_test_os_browser
 !< save browser with two filters; sort by size; show the hidden files; a place's tooltip; the other filter; a folder
 !< entered by a double-click and left by the parent button; the new folder row with an existing name (its error); a
 !< save over an existing file asked and kept; the path field completed by Tab and entered by Enter; cancel. The
-!< browsers' texts (`_get`) are compared too.
+!< browsers' texts (`_get`) are compared too. The program runs on the hub's C++ loop (figure_hub_loop_ref's
+!< `ref_app_init_headless`), the loop that draws the C++ browser (`fig_file_browser_draw`) as well as the Fortran one
+!< (through the hub's hooks).
 use, intrinsic :: iso_c_binding, only : c_char, c_float, c_funloc, c_int, c_null_funptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, output_unit, real64
 use figure, only : app_object, figure_make_folder, figure_remove, figure_set_file_time, FIG_OK
 use figure_c_native, only : fig_file_browser, fig_file_browser_get, fig_file_browser_rect, fig_file_browser_settings, &
                             fig_set_frame_hook
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_os_browser, only : os_file_browser, os_file_browser_get, os_file_browser_rect, os_file_browser_settings
 use figure_testing, only : test_click, test_key, test_mouse_move, test_type
 use figure_test_os_browser_frames, only : compared, frame_hook, frames_reset, mismatches, nframes
@@ -179,7 +182,7 @@ texts = ''
 nsteps = 0
 call cleanup()
 call make_tree()
-call app%init_headless(1000_int32, 700_int32)
+if (ref_app_init_headless(1000_c_int, 700_c_int) /= FIG_OK) error stop 'figure_test_os_browser: no init'
 s = fig_file_browser_settings('', 0_c_int)   ! the recent folders in memory only
 s = os_file_browser_settings('', 0_c_int)
 s = fig_set_frame_hook(c_funloc(frame_hook))

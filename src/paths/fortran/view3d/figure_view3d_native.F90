@@ -12,8 +12,7 @@ module figure_view3d_native
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_int, c_loc, &
                                         c_long_long, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64
-use figure_c_native, only : fig_texture_create, fig_texture_destroy, fig_texture_update, FIG_ERR_ARGUMENT, &
-                            FIG_ERR_STATE, FIG_OK
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_hub_textures, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_cimgui_enums, only : ImGuiButtonFlags_MouseButtonLeft, ImGuiButtonFlags_MouseButtonMiddle, &
                                 ImGuiButtonFlags_MouseButtonRight, ImGuiCol_WindowBg, ImGuiKey_MouseWheelX, &

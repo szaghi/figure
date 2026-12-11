@@ -16,7 +16,8 @@ module figure_hub_loop
 !<   (`initial_hook`, `system_hook`), the font registry (`font_context`, `font_fallbacks`, `font_clear`), the processes
 !<   (`processes_shutdown`), the CPU renderer (`renderer_cpu_picture`); and the hub's lists of the parts linked where
 !<   referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`: Markdown's shutdown), the test's frame hook
-!<   (`fig_call_frame_hook`) and render threads (`fig_render_threads_value`), temporary C entries;
+!<   (`fig_call_frame_hook`) and render threads (`fig_render_threads_value`), ImPlot's and ImPlot3D's contexts where
+!<   the plot side is linked (`fig_implot_contexts`), temporary C entries;
 !< - the small state (`loop_set_lazy`, `loop_set_confirm_quit`, `loop_quit_requested`, `loop_quit`, `loop_set_title`,
 !<   `loop_title`, `loop_input_quit`, `loop_request_frames`, `loop_app_wake`, `loop_content_scale`), most of it
 !<   figure_hub_state's;
@@ -28,8 +29,9 @@ module figure_hub_loop
 !< Dear ImGui's context is reached through implementation A's figure_core_loop. While the Fortran loop runs, the hub's
 !< entries still reached through A's seam read its state from a mirror (`fig_loop_mirror`: the mode, a frame open, the
 !< capture), and the hub's frames and textures are forwarded here (`fig_set_loop_hooks`). FIGURE's title bar and the
-!< notifications (figure_hub_frame, H4's S2) are not drawn by this loop yet: their calls go between `sc_frame_begin`
-!< and the bar's place in the begin, and between `browser_draw` and the end of the frame (S4). Main thread only, but the
+!< notifications are figure_hub_frame's, owned by this loop from its init (`frame_init`) to its shutdown (`frame_reset`)
+!< and drawn where the hub draws its own: the bar opened right after `NewFrame` and closed after the scope record's end,
+!< the notifications after the application layer's message boxes. Main thread only, but the
 !< entries the C++ allows from any thread (`loop_set_lazy`, `loop_set_confirm_quit`, `loop_quit_requested`, `loop_quit`,
 !< `loop_request_frames`, `loop_app_wake`, `loop_content_scale`); every procedure is `recursive`.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, &
@@ -50,6 +52,7 @@ use figure_core_loop, only : core_context_create, core_context_destroy, core_end
 use figure_font_registry, only : font_clear, font_context, font_fallbacks
 use figure_hub_capture, only : capture_count_reached, capture_due, capture_frame_drawn, capture_frame_input, &
                                capture_getenv, capture_on, capture_reset, capture_setup, capture_stderr, capture_write
+use figure_hub_frame, only : frame_bar_close, frame_bar_open, frame_init, frame_notes_draw, frame_reset
 use figure_hub_input, only : in_apply, in_drop, in_dropped, in_dropped_path, in_item_click, in_item_type, in_key,    &
                              in_menu_click, in_mouse_button, in_mouse_pos, in_next_frame, in_reset, in_take_drops,   &
                              in_test_run, in_text, in_wheel
@@ -127,6 +130,13 @@ interface
    real(c_float),  intent(in) :: clear(3) !< The clear colour.
    endsubroutine fig_call_frame_hook
 
+   subroutine fig_implot_contexts(create) bind(C, name='fig_implot_contexts')
+   !< ImPlot's and ImPlot3D's contexts made (1) or destroyed (0), where the plot side is linked (else nothing).
+   import :: c_int
+   implicit none
+   integer(c_int), value :: create !< 1 make, 0 destroy.
+   endsubroutine fig_implot_contexts
+
    function fig_render_threads_value() result(threads) bind(C, name='fig_render_threads_value')
    !< The render threads a test set (`fig_render_threads`; 0 the default).
    import :: c_int
@@ -161,16 +171,13 @@ interface
    endfunction SDL_SetAtomicInt
 endinterface
 
-! The frame options of the next init (`frame_options`), and the session's frame (`st.frame.on`, `buttons_left`)
+! The frame options of the next init (`frame_options`; the session's frame is figure_hub_frame's)
 integer(c_int),                save :: opt_decorations = 0_c_int !< 0 native, 1 figure.
 integer(c_int),                save :: opt_buttons = 0_c_int     !< 0 the platform's side, 1 right, 2 left.
-logical,                       save :: frame_on = .false.        !< FIGURE's title bar is drawn (S2's frame_init, S4).
-logical,                       save :: frame_buttons_left = .false. !< Its buttons on the left.
 ! The session's state (`st`'s fields of the loop that figure_hub_state does not keep)
 type(atomic_int),              save :: lazy = atomic_int(1_c_int)            !< `st.lazy`.
 type(atomic_int),              save :: max_wait_ms = atomic_int(MAX_WAIT_FRESH) !< `st.max_wait_ms`.
 character(len=:), allocatable, save :: title                     !< `st.title`.
-logical,                       save :: window_capture = .false.  !< `st.window_capture`.
 ! The last link opened (`opened_url`) and the headless clipboard (`headless_clipboard`, NUL-terminated)
 character(len=:), allocatable,              save :: opened_url
 character(kind=c_char), allocatable, target, save :: clipboard(:)
@@ -220,15 +227,13 @@ contains
    endif
    if (capture_getenv('FIGURE_CAPTURE', prefix) .and. capture_getenv('FIGURE_CAPTURE_HEADLESS', headless)) then
       if (len(prefix) > 0 .and. len(headless) > 0 .and. .not. (len(headless) == 1 .and. headless == '0')) then
-         status = loop_init_headless(width, height)
-         if (status == FIG_OK) then
-            title = title_text
-            window_capture = .true.
-         endif
+         status = headless_start(width, height, .true.)
+         if (status == FIG_OK) title = title_text
          return
       endif
    endif
    status = fig_init(title_text, len(title_text, c_int), width, height, vsync)
+   if (status == FIG_OK) call options_consumed() ! the hub's init took them
    endfunction loop_init
 
    recursive function loop_init_headless(width, height) result(status)
@@ -237,6 +242,16 @@ contains
    integer(c_int), intent(in) :: width  !< Width [pixels].
    integer(c_int), intent(in) :: height !< Height [pixels].
    integer(c_int)             :: status !< Status.
+
+   status = headless_start(width, height, .false.)
+   endfunction loop_init_headless
+
+   recursive function headless_start(width, height, captured) result(status)
+   !< `fig_init_headless`, and `st.window_capture` set when `fig_init` redirected a window's program here (captured).
+   integer(c_int), intent(in) :: width    !< Width [pixels].
+   integer(c_int), intent(in) :: height   !< Height [pixels].
+   logical,        intent(in) :: captured !< A window's program captured headless.
+   integer(c_int)             :: status   !< Status.
 
    if (hub_mode() /= HUB_MODE_NONE) then
       status = os_fail(FIG_ERR_STATE, 'figure is already initialized')
@@ -248,6 +263,7 @@ contains
    endif
    ! create_contexts
    call core_context_create()
+   call fig_implot_contexts(1_c_int) ! ImPlot's and ImPlot3D's, where the plot side is linked
    call core_io_config_defaults()
    call font_context() ! the bundled font at 15 logical pixels
    call core_font_size_base(15.0_c_float)
@@ -271,13 +287,14 @@ contains
    call fig_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
                            c_funloc(hook_texture_destroy))
    call browser_reset(1_c_int, 0_c_int) ! tests: the recent folders in memory, or in the file a test names
-   frame_on = opt_decorations == 1_c_int ! the bar drawn, its actions recorded as state (S2's frame_init, at S4)
-   frame_buttons_left = opt_buttons == 2_c_int .or. (opt_buttons == 0_c_int .and. buttons_left_default())
-   opt_decorations = 0_c_int
-   opt_buttons = 0_c_int
+   title = ''
+   ! the bar drawn, its actions recorded as state (tests); a window's program captured headless: its icon in the bar
+   call frame_init(opt_decorations == 1_c_int, &
+                   opt_buttons == 2_c_int .or. (opt_buttons == 0_c_int .and. buttons_left_default()), captured)
+   call options_consumed()
    call initial_hook() ! apply_initial_style
    status = FIG_OK
-   endfunction loop_init_headless
+   endfunction headless_start
 
    recursive function loop_init_remote(width, height, host, port, bound_port) result(status)
    !< `fig_init_remote`: the hub's remote mode (H6).
@@ -289,6 +306,7 @@ contains
    integer(c_int)                :: status     !< Status.
 
    status = fig_init_remote(width, height, host, len(host, c_int), port, bound_port)
+   if (status == FIG_OK) call options_consumed() ! the hub's init took them (a page has no window frame)
    endfunction loop_init_remote
 
    recursive function loop_begin_frame(running) result(status)
@@ -336,7 +354,7 @@ contains
    call font_fallbacks() ! the fallback fonts added inside the last frame
    call core_new_frame()
    call set_in_frame(.true.)
-   ! FIGURE's title bar opens here (S2's frame_bar_open, at S4)
+   call frame_bar_open() ! FIGURE's title bar: the frame's first drawing
    call sc_frame_begin() ! the scope record: after FIGURE's own bar
    endfunction loop_begin_frame
 
@@ -357,10 +375,10 @@ contains
       return
    endif
    call sc_frame_end() ! what the program left open, closed (and reported by the next report)
-   ! FIGURE's title bar closes here (S2's frame_bar_close, at S4)
+   call frame_bar_close(title) ! FIGURE's title bar: the title and the buttons, after the program's menus
    call browser_draw() ! FIGURE's file browser, a modal over the program's windows
    call hook_draw()    ! the message boxes, modals over the program's windows
-   ! the notifications are drawn here, after the program's windows (S2's frame_notes_draw, at S4)
+   call frame_notes_draw() ! the notifications, after the program's windows, above them
    call set_in_frame(.false.)
    call fig_hub_on_frame_end() ! the parts linked where referenced
    call core_render()
@@ -389,6 +407,7 @@ contains
    endif
    ! destroy_contexts
    call font_clear() ! the registry's fonts are the atlas'
+   call fig_implot_contexts(NO) ! ImPlot's and ImPlot3D's, where the plot side is linked
    call core_context_destroy()
    call core_items_reset()
    call in_reset()
@@ -402,14 +421,11 @@ contains
    img_error = ''
    test_capture_path = ''
    title = ''
-   window_capture = .false.
-   frame_on = .false.
-   frame_buttons_left = .false.
    call set_atomic(lazy, 1_c_int)
    call set_atomic(max_wait_ms, MAX_WAIT_FRESH)
    call fig_loop_mirror(NO, NO, NO)
    call sc_reset()
-   ! the notifications forgotten here (S2's frame_reset, at S4)
+   call frame_reset() ! the bar's state and the notifications forgotten (its texture went with the others)
    call browser_reset(NO, NO)
    endsubroutine loop_shutdown
 
@@ -918,6 +934,13 @@ contains
    left = .false.
 #endif
    endfunction buttons_left_default
+
+   recursive subroutine options_consumed()
+   !< The frame options taken by an init (`frame_options = frame_options_t{}`).
+
+   opt_decorations = 0_c_int
+   opt_buttons = 0_c_int
+   endsubroutine options_consumed
 
    recursive function frame_options_c(d, b) result(status)
    !< The hub's `fig_frame_options`.

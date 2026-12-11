@@ -47,8 +47,8 @@ give as `core_splitter`. The layer still calls the native hub for what is the hu
 ## Tests
 
 `src/tests/fortran/figure_test_app_paths.F90`, built by the `-fortran` modes, runs one headless script through the C++
-layer (its hooks NULL) and through this one, each from `init_headless` to `destroy`, and compares their logs line by
-line: every refusal's status and message (before `init*` and after), the registry's visibility and close-button flags,
+layer (its hooks NULL) on the hub's C++ loop, the loop that draws it, and through this one on the Fortran path's loop
+(`app%init_headless`), each from init to `destroy`, and compares their logs line by line: every refusal's status and message (before `init*` and after), the registry's visibility and close-button flags,
 the layouts (switched from the View menu and by name, reset, built on a dock space), the hash of every frame's draw
 data (the View menu open, three message boxes stacked and answered, the splitter dragged), the preferences of every
 escaped byte read back; the files written at `destroy`, byte by byte; then each reads the other's file and writes it

@@ -5,7 +5,8 @@ module figure_test_app_paths_lib
 !< `impl` 1 calls the native layer's C++ (native/figure_app.cpp's `fig_*` of figure_c_native, its hub hooks set to
 !< NULL), 2 the Fortran path's seam (figure_app_layer's `ap_*`, attached to the hub by `ap_attach`). Every answer is
 !< logged (`note`), with the hash of each frame's draw data (vertices, indices, commands: every byte but the textures'
-!< identities), so that two runs compare line by line.
+!< identities), so that two runs compare line by line. The frames go through the loop's seam (figure_hub_loop), which
+!< reaches the loop running: the hub's C++ loop for `impl` 1 (it draws the C++ layer), the Fortran loop for 2.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_float, c_funptr, c_int, &
                                          c_int16_t, c_int8_t, c_long_long, c_null_char, c_null_funptr, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real64
@@ -16,12 +17,13 @@ use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_lay
                              ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &
                              ap_set_size_limits, ap_splitter, ap_view_menu, ap_window_add, ap_window_open_flag, &
                              ap_window_set_visible, ap_window_visible
-use figure_c_native, only : fig_begin_frame, fig_end_frame, fig_layout_add, fig_layout_current, fig_layout_reset, &
+use figure_c_native, only : fig_layout_add, fig_layout_current, fig_layout_reset, &
                             fig_layout_switch, fig_message_box, fig_pref_get, fig_pref_set, fig_prefs_file,       &
                             fig_prefs_open, fig_set_last_error, fig_set_size_limits, fig_splitter, fig_view_menu,  &
                             fig_window_add, fig_window_open_flag, fig_window_set_visible, fig_window_visible
 use figure_cimgui, only : igBegin, igBeginMainMenuBar, igEnd, igEndMainMenuBar, igGetDrawData
 use figure_cimgui_core, only : figure_ImDrawData_cmd, figure_ImDrawData_get, figure_ImDrawData_list
+use figure_hub_loop, only : loop_begin_frame, loop_end_frame
 
 implicit none
 private
@@ -159,9 +161,9 @@ contains
    integer(c_int)                :: st, running !< Status, the loop runs.
 
    do k = 1, n
-      st = fig_end_frame()
+      st = loop_end_frame()
       call note('frame '//draw_hash()//' status '//itoa(int(st)))
-      st = fig_begin_frame(running)
+      st = loop_begin_frame(running)
       call draw_ui(s)
    enddo
    endsubroutine frames
@@ -551,7 +553,10 @@ program figure_test_app_paths
 !<
 !< szaghi/figure#15 G3, the application layer's seam (src/paths/fortran/app/). The same headless script runs through
 !< the C++ (the native layer's `fig_*`, its hub hooks NULL) and through the Fortran implementation (the seam's `ap_*`,
-!< attached to the hub), each from `init_headless` to `destroy`, and the two logs are compared line by line:
+!< attached to the hub), each from `init_headless` to `destroy`, and the two logs are compared line by line. The C++
+!< layer runs on the hub's C++ loop (figure_hub_loop_ref's `ref_app_init_headless`: the loop that draws it), the
+!< Fortran layer on the Fortran path's loop (`app%init_headless`): each implementation whole, application layer and
+!< frame loop.
 !<
 !< - every refusal's status and message: before `init*` (not initialized), empty names, names added twice, unknown
 !<   windows and layouts, preferences opened twice or under a bad folder name, bad keys, an empty box id, every label
@@ -569,6 +574,7 @@ use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, output_unit, real64
 use figure, only : app_object
 use figure_app_layer, only : ap_attach
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_testing, only : test_drag, test_item_rect, test_key, test_menu_click
 use figure_test_app_paths_lib, only : frames, impl, lg, nlog, note, r_layout_add, r_layout_current, &
                                       r_layout_reset, r_layout_switch, r_message_box, r_open_flag, r_pref_get,   &
@@ -615,6 +621,18 @@ write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
 if (.not. all(test_passed)) error stop 1
 
 contains
+   subroutine start(app)
+   !< The run's init (the C++ layer on the hub's loop, the Fortran layer on `app%init_headless`'s) and its first frame.
+   type(app_object), intent(inout) :: app !< Application.
+
+   if (impl == 1) then
+      if (ref_app_init_headless(1000_c_int, 700_c_int) /= 0_c_int) error stop 'figure_test_app_paths: no init'
+   else
+      call app%init_headless(1000_int32, 700_int32)
+   endif
+   if (.not. app%next_frame()) error stop 'figure_test_app_paths: no first frame'
+   endsubroutine start
+
    subroutine script(file)
    !< The script: refusals before init, the registry, layouts, the View menu, preferences, boxes, the splitter.
    character(len=*), intent(in) :: file  !< The preferences' file written.
@@ -634,8 +652,7 @@ contains
    a = r_message_box('m', 't', 'x', '', .false.)
    call r_size_limits(1_int32, 1_int32, 0_int32, 0_int32)
    if (r_window_visible('W', .true.)) continue
-   call app%init_headless(1000_int32, 700_int32)
-   if (.not. app%next_frame()) error stop 'figure_test_app_paths: no first frame'
+   call start(app)
    ! preferences opened (twice: refused), bad folder names
    call r_prefs_open('.hidden', file)
    call r_prefs_open('a/b', file)
@@ -759,8 +776,7 @@ contains
    type(ui_state)               :: s        !< The interface.
 
    call copy_file(file_in, LIVE)
-   call app%init_headless(1000_int32, 700_int32)
-   if (.not. app%next_frame()) error stop 'figure_test_app_paths: no first frame'
+   call start(app)
    call r_pref_set('early', 'set before the file') ! the run's own wins over the file's
    call r_pref_set('case', 'set before the file')
    call r_prefs_open('figure test app paths', LIVE)

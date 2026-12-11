@@ -165,8 +165,8 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_poin
                                         c_loc, c_null_funptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, int64, output_unit, real64
 use figure, only : app_object, FIG_OK, task_object
-use figure_c_native, only : fig_content_scale, fig_frame_hit, fig_frame_rect, fig_frame_state, fig_set_last_error, &
-                            fig_style_color, fig_style_var, fig_time
+use figure_c_native, only : fig_set_last_error, fig_style_color, fig_style_var, fig_time
+use figure_hub_frame, only : frame_hit, frame_rect, frame_state
 use figure_hub_leaves, only : hub_attach, hub_error_get, hub_error_set, hub_frame_hit, hub_key_by_name, &
                               hub_parse_chord, hub_theme_check_contrast, hub_theme_contrast, hub_theme_count, &
                               hub_theme_find, hub_theme_line_palette, hub_theme_luminance, hub_theme_name,    &
@@ -179,6 +179,8 @@ use figure_hub_native_ref, only : fig_frame_hit_at, fig_key_by_name, fig_key_cho
                                   fig_theme_role_name, fig_theme_text
 use figure_hub_types, only : theme_color, theme_def, theme_dump, theme_put, theme_reset, theme_sink, hex32,     &
                              FRAME_GEOM_FLOATS, FRAME_PARTS, ROLE_COUNT, ROLE_NAMES
+use figure_hub_loop, only : loop_content_scale
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_test_hub_leaves_paths_work, only : c_last_error, error_job, error_work
 use figure_testing, only : test_click
 
@@ -1129,15 +1131,15 @@ contains
    geom = 0.0_c_float
    valid = .false.
    do part = 0, FRAME_PARTS - 1
-      s = fig_frame_rect(int(part, c_int), r, found)
+      s = frame_rect(int(part, c_int), r, found)
       if (part == 0) valid = found /= 0_c_int
       call set_part(geom, part, r(1), r(2), r(3), r(4))
    enddo
-   s = fig_frame_state(mn, mx)
+   s = frame_state(mn, mx)
    geom(1) = merge(1.0_c_float, 0.0_c_float, valid)
    geom(2) = w
    geom(3) = h
-   geom(4) = 6.0_c_float * real(fig_content_scale(), c_float)
+   geom(4) = 6.0_c_float * real(loop_content_scale(), c_float)
    geom(5) = merge(1.0_c_float, 0.0_c_float, mx /= 0_c_int)
    endsubroutine app_geometry
 
@@ -1161,7 +1163,7 @@ contains
          y = -3.0_c_float + real(j, c_float)
          do i = 0, int(w + 6.0_c_float), 2
             x = -3.0_c_float + real(i, c_float) + 0.5_c_float * real(mod(j, 2), c_float)
-            s = fig_frame_hit(x, y, hub)
+            s = frame_hit(x, y, hub)
             if (hooked == 0) then
                other = hub_frame_hit(geom, x, y)
             else
@@ -1304,7 +1306,9 @@ contains
    integer                       :: i        !< Line.
    integer                       :: a, b     !< Lines' starts.
 
-   call app%init_headless(int(W, int32), int(H, int32), decorations='figure', buttons='right')
+   ! the hub's C++ loop and its bar ('figure', buttons on the right): its hit test, hooked or not, is the one checked
+   if (ref_app_init_headless(int(W, c_int), int(H, c_int), 1_c_int, 1_c_int) /= FIG_OK) &
+      call differ('init', 'FIG_OK', 'a failure', flag_frame)
    call detach()
    call frames(3)
    call app_hits('restored', W, H, flag_frame)
@@ -1312,7 +1316,7 @@ contains
    call test_click(real(0.5_c_float * (geom(6 + 4 * 5) + geom(8 + 4 * 5)), real64), &
                    real(0.5_c_float * (geom(7 + 4 * 5) + geom(9 + 4 * 5)), real64))
    call frames(6)
-   s = fig_frame_state(mn, mx)
+   s = frame_state(mn, mx)
    if (mx == 0_c_int) call differ('maximized by its button', '1', '0', flag_frame)
    call app_hits('maximized', W, H, flag_frame)
 

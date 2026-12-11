@@ -76,9 +76,9 @@ use, intrinsic :: iso_c_binding, only : c_bool, c_double, c_float, c_funptr, c_i
                                          c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, output_unit, real64
 use figure, only : app_object, figure_last_error, FIG_OK, task_object
-use figure_c_native, only : fig_align_begin, fig_align_end, fig_begin_frame, fig_checks, fig_draw_refuse, &
-                            fig_end_frame, fig_pop_style, fig_push_style_color, fig_push_style_var, fig_scope_close, &
-                            fig_scope_open, fig_scope_report, fig_set_checks, fig_set_last_error, fig_usage_error
+use figure_c_native, only : fig_align_begin, fig_align_end, fig_checks, fig_draw_refuse, fig_pop_style, &
+                            fig_push_style_color, fig_push_style_var, fig_scope_close, fig_scope_open, &
+                            fig_scope_report, fig_set_checks, fig_set_last_error, fig_usage_error
 use figure_cimgui, only : im_vec2, igBegin, igBeginChild_Str, igBeginDisabled, igBeginGroup, igBeginMainMenuBar, &
                           igBeginMenuBar, igBeginMultiSelect, igBeginPopup, igBeginTabBar, igBeginTabItem, &
                           igBeginTable, igBeginTooltip, igEnd, igEndChild, igEndDisabled, igEndGroup, &
@@ -89,6 +89,8 @@ use figure_cimgui, only : im_vec2, igBegin, igBeginChild_Str, igBeginDisabled, i
 use figure_cimgui_enums, only : ImGuiCond_Always, ImGuiStyleVar_Alpha, ImGuiTreeNodeFlags_DefaultOpen, &
                                 ImGuiWindowFlags_MenuBar
 use figure_core_scope, only : core_stack_sizes, core_stack_sizes_store
+use figure_hub_loop, only : loop_begin_frame, loop_end_frame
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_plot_frame, only : pf_begin_plot, pf_end_plot
 use figure_plot_scope, only : plot_path_ready
 use figure_scope_record, only : sc_attach, sc_checks, sc_close, sc_draw_refuse, sc_open, sc_report, sc_set_checks, &
@@ -135,7 +137,8 @@ integer          :: tlen            !< Its length.
 call get_environment_variable('FIGURE_TEST_TRACE', length=tlen)
 trace = tlen > 0
 test_passed = .false.
-call app%init_headless(800_int32, 600_int32)
+! the hub's C++ loop: the only one that calls a record through the hub's hooks, so that either record is attached
+if (ref_app_init_headless(800_c_int, 600_c_int) /= FIG_OK) error stop 'figure_test_scope_paths: no init'
 if (.not. app%next_frame()) error stop 'figure_test_scope_paths: no first frame'
 call plot_path_ready() ! the Fortran plot frames' hooks, given to both records (sc_plot_hooks forwards them)
 nlog = 0 ! a first run through the C++ to warm Dear ImGui up (its windows created, the collapsed one collapsed): not
@@ -327,13 +330,13 @@ contains
    integer(c_int)      :: notify !< Notify.
    integer(c_int)      :: running !< The loop runs.
 
-   s = fig_end_frame()
+   s = loop_end_frame()
    if (which == 1) then
       call fig_set_scope_hooks(c_null_funptr, c_null_funptr, c_null_funptr)
    else
       call sc_attach(force=.true.)
    endif
-   s = fig_begin_frame(running)
+   s = loop_begin_frame(running)
    s = fig_scope_report(notify)
    s = sc_report(notify)
    endsubroutine attach
@@ -348,7 +351,7 @@ contains
    integer(c_int)      :: running !< The loop runs.
    integer(c_int)      :: a       !< Answer.
 
-   s = fig_end_frame()
+   s = loop_end_frame()
    call note('end frame: '//itoa(int(s)))
    if (between) then
       a = r_draw('ig_text', 0_c_int)
@@ -358,7 +361,7 @@ contains
       a = r_usage('between frames', 0_c_int)
       call r_open(K_WINDOW, 'ig_begin', 'outside', 1_c_int, 0_c_int) ! (ignored: no frame)
    endif
-   s = fig_begin_frame(running)
+   s = loop_begin_frame(running)
    call note('begin frame: '//itoa(int(s)))
    call clear_error()
    if (impl == 1) then

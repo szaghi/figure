@@ -40,8 +40,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_frame_hit, fig_frame_rect, fig_frame_state, &
                             fig_notification_alpha, fig_notification_count, fig_notification_get, fig_notification_rect, &
-                            fig_notify, fig_set_icon_glyph, fig_set_icon_rgba, fig_set_last_error, fig_texture_create, &
-                            fig_texture_destroy, fig_texture_update
+                            fig_notify, fig_set_icon_glyph, fig_set_icon_rgba, fig_set_last_error
 use figure_cimgui_enums, only : ImGuiCol_Border, ImGuiCol_Button, ImGuiCol_CheckMark, ImGuiCol_FrameBg, ImGuiCol_Header, &
                                 ImGuiCol_MenuBarBg, ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_WindowBg, &
                                 ImGuiCond_Always, ImGuiStyleVar_Alpha, ImGuiStyleVar_ItemSpacing, &
@@ -67,6 +66,7 @@ use figure_font_bytes, only : FONT_LUCIDE, font_bytes
 use figure_hub_leaves, only : hub_frame_hit, hub_theme_contrast
 use figure_hub_state, only : HUB_MODE_HEADLESS, HUB_MODE_NONE, HUB_MODE_WINDOW, hub_capture_on, hub_content_scale, &
                              hub_frames_at_least, hub_mode, hub_quit_click, hub_style_get, hub_wake, hub_window_handle
+use figure_hub_textures, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_hub_types, only : FRAME_BAR, FRAME_CLOSE, FRAME_GEOM_FLOATS, FRAME_ICON, FRAME_MAXIMIZE, FRAME_MENUS, &
                              FRAME_MINIMIZE, FRAME_PARTS, FRAME_TITLE, HIT_DRAG, ROLE_ACCENT, ROLE_BACKGROUND, ROLE_BORDER, &
                              ROLE_COUNT, ROLE_DIMMED_TEXT, ROLE_ERROR, ROLE_RAISED_SURFACE, ROLE_SELECTION, ROLE_SUCCESS, &
@@ -508,11 +508,11 @@ contains
          status = fail(FIG_ERR_ARGUMENT, 'set_icon: the image is rgba(4, width, height), 1 to 1024 pixels a side')
          return
       endif
-      if (icon_tex /= 0_c_long_long) call fig_texture_destroy(icon_tex)
+      if (icon_tex /= 0_c_long_long) call loop_texture_destroy(icon_tex)
       id = 0_c_long_long
-      status = fig_texture_create(width, height, 1_c_int, id)
+      status = loop_texture_create(width, height, 1_c_int, id)
       if (status /= FIG_OK) return
-      if (fig_texture_update(id, width, height, rgba) /= FIG_OK) continue
+      if (loop_texture_update(id, width, height, rgba) /= FIG_OK) continue
       icon_tex = id
       icon_w = width
       icon_h = height
@@ -541,7 +541,7 @@ contains
    if (window_capture) then ! the bar's icon only
       status = glyph_check(icon)
       if (status /= FIG_OK) return
-      if (icon_tex /= 0_c_long_long) call fig_texture_destroy(icon_tex)
+      if (icon_tex /= 0_c_long_long) call loop_texture_destroy(icon_tex)
       icon_tex = 0_c_long_long
       icon_glyph = icon//c_null_char
       return

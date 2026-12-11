@@ -58,8 +58,9 @@ program figure_test_hub_state_paths
 !< figure_test_hub_state_paths, figure_hub_state (the Fortran path's loop state) side by side with the hub's C++.
 !<
 !< szaghi/figure#15 G3, H4 (S0). figure_hub_state answers from the hub's C entries while the C++ loop runs and from its
-!< own state while the Fortran loop runs (`hub_loop_start` ... `hub_loop_stop`). No Fortran loop exists yet (S3): the
-!< test starts and stops that state itself, without a context. Checked:
+!< own state while the Fortran loop runs (`hub_loop_start` ... `hub_loop_stop`). The C++ loop's arm runs the hub's loop
+!< (figure_hub_loop_ref's `ref_app_init_headless`: `app%init_headless` starts the Fortran loop on this path); the
+!< Fortran arm's state is started and stopped by the test itself, without a context. Checked:
 !<
 !< 1. `hub_seconds_text` (the wake log's `%.6f`) against glibc's `strfromd` to the byte: zeros, infinities, NaNs,
 !<    dyadic fractions (the exact ties: ties to even), the halves of a millionth and their neighbours, subnormals, and
@@ -87,10 +88,11 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_float,
                                         c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, int64, output_unit, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_negative_inf, ieee_positive_inf, ieee_quiet_nan, ieee_value
-use figure, only : app_object
+use figure, only : app_object, FIG_OK
 use figure_c_native, only : fig_content_scale
 use figure_core_scope, only : core_scope_in_frame
 use figure_hub_leaves, only : hub_theme_count, hub_theme_name, hub_time
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_hub_state, only : HUB_MODE_HEADLESS, HUB_SECONDS_LEN, hub_capture_on, hub_content_scale, hub_frames_at_least, &
                              hub_frame_without_event, hub_frames_left, hub_in_frame, hub_input_system_theme,         &
                              hub_loop_active, hub_loop_start, hub_loop_stop, hub_mode, hub_quit, hub_quit_click,     &
@@ -348,7 +350,7 @@ contains
    call same_state(ok_state)
    ok_state = ok_state .and. .not. hub_in_frame()
    s = c_setenv('FIGURE_DEBUG_WAKE'//c_null_char, '1'//c_null_char, 1_c_int)
-   call app%init_headless(320_int32, 200_int32)
+   if (ref_app_init_headless(320_c_int, 200_c_int) /= FIG_OK) ok_state = .false. ! the hub's loop
    s = c_unsetenv('FIGURE_DEBUG_WAKE'//c_null_char)
    ok_state = ok_state .and. hub_mode() == 2_c_int
    call same_state(ok_state)

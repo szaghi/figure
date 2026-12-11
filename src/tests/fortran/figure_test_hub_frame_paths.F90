@@ -5,9 +5,11 @@ module figure_test_hub_frame_paths_lib
 !< Side 1 is the hub's C++ frame (`decorations='figure'`: native/figure_native.cpp draws the bar and the notifications,
 !< figure_hub_frame's entries call its `fig_*`); side 2 the Fortran frame (`decorations='native'`, then figure_hub_frame's
 !< `frame_init`: the program's frame starts with `frame_bar_open` and ends with `frame_bar_close` and
-!< `frame_notes_draw`, where the hub calls its own). Both run on the hub's C++ loop. Every answer is logged (`note`),
-!< with the hash of each frame's draw data (vertices, indices, commands: every byte but the textures' identities), taken
-!< in the hub's frame hook after Render, so that the two runs compare line by line.
+!< `frame_notes_draw`, where the hub calls its own). Both run on the hub's C++ loop (figure_hub_loop_ref's
+!< `ref_app_init*`). Side 3 is the Fortran path's own loop (`app%init*` with `decorations='figure'`): figure_hub_loop
+!< owns the Fortran frame and draws it, nothing called by the test. Every answer is logged (`note`), with the hash of
+!< each frame's draw data (vertices, indices, commands: every byte but the textures' identities), taken in the frame
+!< hook after Render, so that the runs compare line by line.
 use, intrinsic :: iso_c_binding, only : c_associated, c_f_pointer, c_float, c_funloc, c_int, c_int8_t, c_long_long, &
                                          c_null_funptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
@@ -23,6 +25,7 @@ use figure_testing, only : test_frame_rect, test_frame_state, test_notification_
 implicit none
 private
 public :: app, side, running, title, lg, nlog, line, note, frames, hit_grid, said, itoa, hexf, set_side, allocs, file_menu
+public :: loop_allocs
 public :: part_center, shown_center, hook_on, in_frame
 
 integer, parameter :: MAX_LINES = 40000 !< Log lines per run.
@@ -33,19 +36,25 @@ type :: line
 endtype line
 
 type(app_object)              :: app                !< The application.
-integer                       :: side = 1           !< The side running: 1 the hub's C++ frame, 2 the Fortran frame.
+integer                       :: side = 1           !< The side running: 1 the hub's C++ frame, 2 the Fortran frame
+                                                    !< on the hub's loop, 3 the Fortran loop.
 logical                       :: running = .false.  !< The loop runs.
 logical                       :: in_frame = .false. !< A frame is open (its end at the next `frames`).
 character(len=:), allocatable :: title              !< The window's title (the Fortran bar's).
-integer                       :: nlog(2) = 0        !< Lines per log.
-type(line)                    :: lg(MAX_LINES, 2)   !< The logs.
+integer                       :: nlog(3) = 0        !< Lines per log.
+type(line)                    :: lg(MAX_LINES, 3)   !< The logs.
 integer(int64)                :: allocs = 0_int64   !< Allocations of the Fortran frame's calls in counted frames.
+integer(int64)                :: loop_allocs = 0_int64 !< Allocations of the Fortran loop's `next_frame` (side 3) in
+                                                       !< counted frames: the frame's end, its pictures, the next begin.
+logical                       :: loop_counting = .false. !< The loop's `next_frame` is being counted (the hook's own
+                                                         !< logging is left out of the count).
+integer(int64)                :: loop_held = 0_int64     !< Counted before the hook stepped out.
 real(real64)                  :: file_menu(4) = 0.0_real64 !< The program's File menu (its item rectangle).
 
 contains
    subroutine set_side(which)
    !< The side of the next run, its log emptied.
-   integer, intent(in) :: which !< 1 C++, 2 Fortran.
+   integer, intent(in) :: which !< 1 C++, 2 Fortran frame on the C++ loop, 3 the Fortran loop.
 
    side = which
    nlog(which) = 0
@@ -64,11 +73,12 @@ contains
    subroutine frames(n, count)
    !< `n` frames of the program, each begun (`app%next_frame`; the loop's end logged), its queries logged, the
    !< program's UI drawn, and ended; on side 2 the Fortran frame's bar and notifications around the UI (their
-   !< allocations counted with `count`).
+   !< allocations counted with `count`); on side 3 the Fortran loop's `next_frame` counted with `count`.
    integer, intent(in)           :: n     !< Frames.
    logical, intent(in), optional :: count !< Count the Fortran frame's allocations.
    integer                       :: k     !< Frame.
    logical                       :: c     !< Counting.
+   logical                       :: ok    !< The loop goes on.
 
    c = .false.
    if (present(count)) c = count
@@ -82,7 +92,18 @@ contains
          if (c) allocs = allocs + alloc_count()
       endif
       in_frame = .false.
-      if (.not. app%next_frame()) then
+      if (c .and. side == 3) then
+         loop_held = 0_int64
+         loop_counting = .true.
+         call alloc_arm()
+      endif
+      ok = app%next_frame()
+      if (c .and. side == 3) then
+         call alloc_disarm()
+         loop_counting = .false.
+         loop_allocs = loop_allocs + loop_held + alloc_count()
+      endif
+      if (.not. ok) then
          running = .false.
          call note('the loop ended')
          return
@@ -201,8 +222,13 @@ contains
    integer(c_int), value      :: height   !< Picture's height [pixels].
    real(c_float),  intent(in) :: clear(3) !< Clear colour.
 
+   if (loop_counting) then ! the test's logging out of the loop's count
+      call alloc_disarm()
+      loop_held = loop_held + alloc_count()
+   endif
    call note('frame '//itoa(int(width))//'x'//itoa(int(height))//' clear '//hexf(real(clear(1), real64))// &
              hexf(real(clear(2), real64))//hexf(real(clear(3), real64))//' '//draw_hash())
+   if (loop_counting) call alloc_arm() ! counting again (the count so far kept in loop_held)
    endsubroutine hook
 
    subroutine hook_on(on)
@@ -315,10 +341,11 @@ endmodule figure_test_hub_frame_paths_lib
 program figure_test_hub_frame_paths
 !< figure_test_hub_frame_paths, the window frame's content on both paths: the hub's C++ and figure_hub_frame, side by side.
 !<
-!< szaghi/figure#15 G3, H4 (S2). Each scenario runs twice on the hub's C++ loop, from init to destroy: side 1 with the
-!< hub's own frame (`decorations='figure'`), side 2 with the Fortran frame (figure_hub_frame's `frame_init` after a
-!< `decorations='native'` init, the bar opened as the frame's first call, closed and the notifications drawn as its
-!< last before `next_frame`); the two logs are compared line by line:
+!< szaghi/figure#15 G3, H4 (S2, S4). Each scenario runs three times, from init to destroy: on the hub's C++ loop, side 1
+!< with the hub's own frame (`decorations='figure'`), side 2 with the Fortran frame (figure_hub_frame's `frame_init`
+!< after a `decorations='native'` init, the bar opened as the frame's first call, closed and the notifications drawn as
+!< its last before `next_frame`); side 3 on the Fortran path's loop with `decorations='figure'` (figure_hub_loop draws
+!< the Fortran frame itself). Sides 2 and 3 are each compared with side 1, line by line:
 !<
 !< - every frame's draw data, hashed to the bit in the hub's frame hook; the bar's seven rectangles, minimized and
 !<   maximized, every notification shown (rectangle and largest vertex alpha) as the tests read them; the hit test on a
@@ -335,15 +362,17 @@ program figure_test_hub_frame_paths
 !<   past 1024).
 !<
 !< The Fortran frame's calls allocate nothing in frames of a steady interface (counted by
-!< figure_test_plot_alloc_counter on side 2). Before the logs, the scope record: figure_core's begin and end calls
+!< figure_test_plot_alloc_counter on side 2), nor does the Fortran loop's whole `next_frame` (side 3: the frame's end,
+!< Render, the next begin). Before the logs, the scope record: figure_core's begin and end calls
 !< (the Fortran frame's) are not recorded by it (only figure_base's public wrappers call `sc_open`/`sc_close`), so the
 !< frame's end order matches the hub's (no file browser nor message box drawn here).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real64
 use figure, only : FIG_OK, ICON_CHART_LINE, ICON_INFO
 use figure_hub_frame, only : frame_init, frame_rect, frame_reset, notify
+use figure_hub_loop_ref, only : ref_app_init, ref_app_init_headless
 use figure_testing, only : test_capture, test_click, test_frame_rect, test_mouse_move, test_run
-use figure_test_hub_frame_paths_lib, only : allocs, app, file_menu, frames, hit_grid, hook_on, itoa, lg, nlog, note, &
+use figure_test_hub_frame_paths_lib, only : allocs, loop_allocs, app, file_menu, frames, hit_grid, hook_on, itoa, lg, nlog, note, &
                                             in_frame, part_center, running, said, set_side, shown_center, side, title
 
 implicit none
@@ -354,6 +383,7 @@ character(len=*), parameter :: THEME = STEM//'tmp.toml' !< A look with a taller 
 integer,          parameter :: SHOTS = 4 !< Captures a scenario.
 logical                     :: test_passed(4) !< Per-check outcome.
 integer                     :: sc, sd, u    !< Scenario, side, unit.
+integer                     :: checked = 2  !< The side whose log `happened` reads.
 logical                     :: pictures_ok  !< Every capture equal.
 
 interface
@@ -381,7 +411,7 @@ write(u, '(A)') 'look = "seal"', 'palette = "seal"', '[figure.vars]', 'TitleBarH
 close(u)
 pictures_ok = .true.
 do sc = 1, 3
-   do sd = 1, 2
+   do sd = 1, 3
       call set_side(sd)
       select case (sc)
       case (1)
@@ -392,14 +422,16 @@ do sc = 1, 3
          call scenario_window_capture()
       endselect
    enddo
-   test_passed(sc) = compare(1, 2, 'scenario '//itoa(sc)) .and. happened(sc)
+   test_passed(sc) = compare(1, 2, 'scenario '//itoa(sc)) .and. happened(sc, 2) .and. &
+                     compare(1, 3, 'scenario '//itoa(sc)//', the Fortran loop') .and. happened(sc, 3)
    pictures_ok = pictures_ok .and. pictures_equal(sc)
 enddo
 open(newunit=u, file=THEME, status='old')
 close(u, status='delete')
-test_passed(4) = pictures_ok .and. allocs == 0_int64
+test_passed(4) = pictures_ok .and. allocs == 0_int64 .and. loop_allocs == 0_int64
 write(output_unit, '(A,L1,A,I0)') 'captures equal: ', pictures_ok, ', allocations of the Fortran frame in counted frames: ', &
                                   allocs
+write(output_unit, '(A,I0)') 'allocations of the Fortran loop''s next_frame in counted frames: ', loop_allocs
 write(output_unit, '(A,4L2)') 'figure_test_hub_frame_paths checks:', test_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
 if (.not. all(test_passed)) error stop 1
@@ -407,16 +439,22 @@ if (.not. all(test_passed)) error stop 1
 contains
    ! ---- the scenarios ------------------------------------------------------------------------------------------------
    subroutine start_headless(buttons)
-   !< A headless init of the running side: the hub's bar (side 1) or the Fortran frame (side 2).
+   !< A headless init of the running side: the hub's bar (side 1), the Fortran frame on the hub's loop (side 2), the
+   !< Fortran loop (side 3).
    character(len=*), intent(in) :: buttons !< 'right' or 'left'.
    integer(int32)               :: s       !< Status.
+   integer(c_int)               :: b       !< The buttons' code.
 
-   if (side == 1) then
-      call app%init_headless(int(W, int32), int(H, int32), decorations='figure', buttons=buttons, stat=s)
-   else
-      call app%init_headless(int(W, int32), int(H, int32), decorations='native', buttons=buttons, stat=s)
+   b = merge(2_c_int, 1_c_int, buttons == 'left')
+   select case (side)
+   case (1)
+      s = int(ref_app_init_headless(int(W, c_int), int(H, c_int), 1_c_int, b), int32)
+   case (2)
+      s = int(ref_app_init_headless(int(W, c_int), int(H, c_int), 0_c_int, b), int32)
       call frame_init(.true., buttons == 'left', .false.)
-   endif
+   case default
+      call app%init_headless(int(W, int32), int(H, int32), decorations='figure', buttons=buttons, stat=s)
+   endselect
    call note('init '//said(int(s, c_int)))
    running = s == FIG_OK
    title = 'FIGURE: the frame, side by side'
@@ -595,12 +633,15 @@ contains
    s = int(SDL_setenv_unsafe('FIGURE_CAPTURE_HEADLESS'//c_null_char, '1'//c_null_char, 1_c_int), int32)
    s = int(SDL_setenv_unsafe('FIGURE_CAPTURE_FROM'//c_null_char, '1000000000'//c_null_char, 1_c_int), int32)
    title = 'FIGURE: captured'
-   if (side == 1) then
-      call app%init(title, 640, 400, decorations='figure', buttons='right', stat=s)
-   else
-      call app%init(title, 640, 400, decorations='native', buttons='right', stat=s)
+   select case (side)
+   case (1)
+      s = int(ref_app_init(title, 640_c_int, 400_c_int, 1_c_int, 1_c_int), int32)
+   case (2)
+      s = int(ref_app_init(title, 640_c_int, 400_c_int, 0_c_int, 1_c_int), int32)
       call frame_init(.true., .false., .true.)
-   endif
+   case default
+      call app%init(title, 640, 400, decorations='figure', buttons='right', stat=s)
+   endselect
    call note('init '//said(int(s, c_int)))
    running = s == FIG_OK
    call hook_on(.true.)
@@ -658,39 +699,47 @@ contains
    integer, intent(in)           :: scenario, shot !< Scenario, shot.
    character(len=:), allocatable :: path           !< File.
 
-   path = STEM//itoa(scenario)//'.'//itoa(shot)//merge('.cpp.png.tmp    ', '.fortran.png.tmp', side == 1)
+   path = STEM//itoa(scenario)//'.'//itoa(shot)//'.'//itoa(side)//'.png.tmp'
    path = trim(path)
    endfunction picture
 
    function pictures_equal(scenario) result(same)
-   !< Each capture of a scenario the same bytes on both sides (the files then removed).
+   !< Each capture of a scenario the same bytes on the three sides (the files then removed).
    integer, intent(in)            :: scenario !< Scenario.
    logical                        :: same     !< Equal.
    character(len=:), allocatable  :: a, b     !< Files.
    integer(int8), allocatable     :: da(:), db(:) !< Their bytes.
    integer                        :: shot     !< Shot.
+   integer                        :: other    !< The side compared with side 1.
    logical                        :: there    !< The file exists.
+   logical                        :: equal    !< This capture equal.
 
    same = .true.
    do shot = 1, SHOTS
       side = 1
       a = picture(scenario, shot)
-      side = 2
-      b = picture(scenario, shot)
       inquire(file=a, exist=there)
       if (.not. there) cycle
       call read_bytes(a, da)
-      call read_bytes(b, db)
-      if (size(da) /= size(db) .or. size(da) == 0) then
-         same = .false.
-      elseif (any(da /= db)) then
-         same = .false.
-      endif
-      write(output_unit, '(A,I0,A,I0,A,L1,A,I0,A)') 'capture ', scenario, '.', shot, ' equal: ', same, ' (', size(da), &
-                                                   ' bytes)'
-      if (same) then
-         call remove_file(a)
-         call remove_file(b)
+      equal = .true.
+      do other = 2, 3
+         side = other
+         b = picture(scenario, shot)
+         call read_bytes(b, db)
+         if (size(da) /= size(db) .or. size(da) == 0) then
+            equal = .false.
+         elseif (any(da /= db)) then
+            equal = .false.
+         endif
+         write(output_unit, '(A,I0,A,I0,A,I0,A,L1,A,I0,A)') 'capture ', scenario, '.', shot, ' side ', other, ' equal: ', &
+                                                           equal, ' (', size(da), ' bytes)'
+      enddo
+      same = same .and. equal
+      if (equal) then
+         do other = 1, 3
+            side = other
+            call remove_file(picture(scenario, shot))
+         enddo
       endif
    enddo
    endfunction pictures_equal
@@ -751,12 +800,14 @@ contains
    enddo
    endfunction compare
 
-   function happened(scenario) result(yes)
-   !< What a scenario is for happened (the logs are not vacuously equal): on side 2, frames drawn and their bar found,
-   !< and per scenario its events.
+   function happened(scenario, which) result(yes)
+   !< What a scenario is for happened (the logs are not vacuously equal): on side `which`, frames drawn and their bar
+   !< found, and per scenario its events.
    integer, intent(in) :: scenario !< Scenario.
+   integer, intent(in) :: which    !< Side.
    logical             :: yes      !< All of them.
 
+   checked = which
    if (scenario == 3) then
       yes = has('frame 640x400', 10)
    else
@@ -780,11 +831,12 @@ contains
             has('set_icon wide 2 "set_icon: the image is rgba(4, width, height), 1 to 1024 pixels a side"', 1) .and. &
             has('  icon ', 1) .and. index(first('  icon '), ' T 0') > 0
    endselect
-   if (.not. yes) write(error_unit, '(A,I0,A)') 'scenario ', scenario, ': an expected event is missing from the logs'
+   if (.not. yes) write(error_unit, '(A,I0,A,I0)') 'scenario ', scenario, &
+                                                   ': an expected event is missing from the logs of side ', which
    endfunction happened
 
    function has(prefix, at_least, quiet) result(yes)
-   !< Side 2's log has at least `at_least` lines starting with `prefix` (else said, unless `quiet`).
+   !< The checked side's log has at least `at_least` lines starting with `prefix` (else said, unless `quiet`).
    character(len=*), intent(in)           :: prefix   !< Start.
    integer,          intent(in)           :: at_least !< Lines.
    logical,          intent(in), optional :: quiet    !< Say nothing.
@@ -792,8 +844,8 @@ contains
    integer                      :: i, n     !< Line, found.
 
    n = 0
-   do i = 1, nlog(2)
-      if (index(lg(i, 2)%s, prefix) == 1) n = n + 1
+   do i = 1, nlog(checked)
+      if (index(lg(i, checked)%s, prefix) == 1) n = n + 1
    enddo
    yes = n >= at_least
    if (present(quiet)) return
@@ -801,28 +853,28 @@ contains
    endfunction has
 
    function first(prefix) result(text)
-   !< Side 2's last line starting with `prefix` ('' if none).
+   !< The checked side's last line starting with `prefix` ('' if none).
    character(len=*), intent(in)  :: prefix !< Start.
    character(len=:), allocatable :: text   !< Line.
    integer                       :: i      !< Line.
 
    text = ''
-   do i = 1, nlog(2)
-      if (index(lg(i, 2)%s, prefix) == 1) text = lg(i, 2)%s
+   do i = 1, nlog(checked)
+      if (index(lg(i, checked)%s, prefix) == 1) text = lg(i, checked)%s
    enddo
    endfunction first
 
    function faded() result(yes)
-   !< Side 2's log has a notification drawn with an alpha strictly between 0 and 1.
+   !< The checked side's log has a notification drawn with an alpha strictly between 0 and 1.
    logical :: yes !< Found.
    integer :: i, k !< Line, position.
 
    yes = .false.
-   do i = 1, nlog(2)
-      if (index(lg(i, 2)%s, '  note ') /= 1) cycle
-      k = index(lg(i, 2)%s, ' alpha ')
+   do i = 1, nlog(checked)
+      if (index(lg(i, checked)%s, '  note ') /= 1) cycle
+      k = index(lg(i, checked)%s, ' alpha ')
       if (k == 0) cycle
-      if (lg(i, 2)%s(k + 7:) /= '3F800000' .and. lg(i, 2)%s(k + 7:) /= '00000000') yes = .true.
+      if (lg(i, checked)%s(k + 7:) /= '3F800000' .and. lg(i, checked)%s(k + 7:) /= '00000000') yes = .true.
    enddo
    if (.not. yes) write(error_unit, '(A)') 'missing from the logs: a notification fading'
    endfunction faded

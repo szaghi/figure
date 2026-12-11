@@ -12,7 +12,7 @@ use, intrinsic :: iso_c_binding, only : c_int, c_loc
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail
-use figure_c_native, only : fig_request_frames, FIG_ERR_ARGUMENT, FIG_OK
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_hub_loop, only : loop_request_frames
 use figure_cimgui, only : igCalcItemWidth, igGetCursorPosX, igGetFrameCount, igGetFrameHeight, igGetTime, igSliderInt
 use figure_cimgui_enums, only : ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_NoInput

@@ -355,7 +355,8 @@ program figure_test_hub_text_paths
 !<    giving a new one), texts read back after sets with CRLF, lone CR, NUL bytes, every byte value, UTF-8, empty
 !<    texts, 1 MiB, lengths and reads of unknown handles, releases; a text of 2 GiB refused with the hub's status and
 !<    message (the handle made first);
-!< 2. two lifecycles of the C++ loop (`app%init_headless` to `destroy`), the fields of (a) the C++ store and (b) the
+!< 2. two lifecycles of the path's loop (`app%init_headless` to `destroy`, the frames through the seam
+!<    figure_hub_loop), the fields of (a) the C++ store and (b) the
 !<    Fortran one: without a context (no handle made), then typing past the capacity (the resize callback growing the
 !<    text), Enter, a paste of 3000 bytes with UTF-8, undo and redo, a set while the field is edited (reloaded, the
 !<    undo kept), select all, a read-only word-wrapped field set and then active, a field made by its draw with Tab
@@ -367,10 +368,11 @@ use, intrinsic :: iso_c_binding, only : c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real64
 use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_item_rect, ig_set_clipboard, ig_set_next_window, &
                    ImGuiWindowFlags_NoDecoration, task_object
-use figure_c_native, only : fig_begin_frame, fig_end_frame, fig_text_set
+use figure_c_native, only : fig_text_set
 use figure_cimgui_enums, only : ImGuiInputTextFlags_AllowTabInput, ImGuiInputTextFlags_ReadOnly, &
                                 ImGuiInputTextFlags_WordWrap
 use figure_hub_leaves, only : hub_error_set
+use figure_hub_loop, only : loop_begin_frame, loop_end_frame
 use figure_hub_text, only : text_set
 use figure_testing, only : test_click, test_key, test_type
 use figure_test_hub_text_paths_lib, only : draw_hash, fnv_text, folded, hex, itoa, lg, nlog, note, r_field, r_get, &
@@ -647,10 +649,10 @@ contains
    integer(c_int)                :: st, running !< Status, the loop runs.
 
    do k = 1, n
-      st = fig_end_frame()
+      st = loop_end_frame()
       call note('frame ' // draw_hash() // ' status ' // itoa(int(st, int64)))
       call texts_note(impl, ids)
-      st = fig_begin_frame(running)
+      st = loop_begin_frame(running)
       call draw(impl, ids, rect)
    enddo
    endsubroutine frames
@@ -713,8 +715,8 @@ contains
    ! the shared field active (a click), then the tasks
    call test_click(0.5_real64 * (rect(1) + rect(3)), 0.5_real64 * (rect(2) + rect(4)))
    do f = 1, 5
-      st = fig_end_frame()
-      st = fig_begin_frame(running)
+      st = loop_end_frame()
+      st = loop_begin_frame(running)
       call shared_field(impl, shared, rect)
    enddo
    do k = 1, TASKS
@@ -724,8 +726,8 @@ contains
    f = 0
    do
       f = f + 1
-      st = fig_end_frame()
-      st = fig_begin_frame(running)
+      st = loop_end_frame()
+      st = loop_begin_frame(running)
       call shared_field(impl, shared, rect)
       frames_drawn = frames_drawn + 1
       if (mod(f, 3) == 0) then ! the program sets it too

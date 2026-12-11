@@ -23,7 +23,6 @@ module figure_plot_field
 use, intrinsic :: iso_c_binding, only : c_associated, c_double, c_int, c_long_long, c_loc, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : figure_time
-use figure_c_native, only : fig_texture_create, fig_texture_destroy, fig_texture_update
 use figure_hub_textures, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_core, only : core_time
 use figure_plot_colormaps, only : cm_generation, cm_lookup, cm_sample

@@ -24,8 +24,7 @@ module figure_texture
 use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_loc, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use figure_base, only : figure_check, figure_fail, figure_last_error, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_texture_create, &
-                            fig_texture_destroy, fig_texture_update
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_hub_loop, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_cimgui, only : im_texture_ref
 use figure_image_files, only : img_free, img_read

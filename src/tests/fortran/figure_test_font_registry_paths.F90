@@ -33,12 +33,13 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit
 use figure, only : app_object, FIG_OK
 use figure_base, only : figure_last_error
-use figure_c_native, only : fig_add_fallback_font, fig_begin_frame, fig_end_frame, fig_pop_font, fig_push_font, &
-                            fig_set_font, fig_set_last_error, fig_test_glyph
+use figure_c_native, only : fig_add_fallback_font, fig_pop_font, fig_push_font, fig_set_font, fig_set_last_error, fig_test_glyph
 use figure_cimgui, only : igGetFont, igGetFontSize
 use figure_core_fonts, only : core_font_default, core_font_set_default, core_font_source, core_font_sources
 use figure_font_bytes, only : FONT_COUNT, FONT_KEYS, font_bytes
 use figure_font_registry, only : font_add_fallback, font_attach, font_pop, font_push, font_set, font_style
+use figure_hub_loop, only : loop_begin_frame, loop_end_frame
+use figure_hub_loop_ref, only : ref_app_init_headless
 use figure_style_imgui, only : imgui_style_get, imgui_style_put
 use figure_ui_style, only : ui_style
 
@@ -142,7 +143,8 @@ integer(int32)   :: k                !< Counter.
 ok = .true.
 call write_files()
 call check_before_init(ok(1))
-call app%init_headless(640_int32, 480_int32)
+! the hub's C++ loop: the only one that asks a registry through the hub's hooks, so that either registry answers
+if (ref_app_init_headless(640_c_int, 480_c_int) /= FIG_OK) error stop ME//': no init'
 call check_set_font(ok(1))
 call check_fallbacks(ok(2))
 call check_push_pop(ok(3))
@@ -411,14 +413,14 @@ contains
       call compare_fonts(flag, 'fallback '//itoa(int(i)), all_fonts(1:7))
    enddo
    ! two inside a frame: merged at the next frame's start
-   s = fig_begin_frame(running)
+   s = loop_begin_frame(running)
    call run_fallback(flag, fallback_file(12_int32))
    call run_fallback(flag, fallback_file(13_int32))
    call compare_fonts(flag, 'fallbacks 12, 13 inside a frame', all_fonts(1:7))
-   s = fig_end_frame()
-   s = fig_begin_frame(running)
+   s = loop_end_frame()
+   s = loop_begin_frame(running)
    call compare_fonts(flag, 'fallbacks 12, 13 at the next frame', all_fonts(1:7))
-   s = fig_end_frame()
+   s = loop_end_frame()
    call run_fallback(flag, fallback_file(14_int32)) ! the 14th
    call run_fallback(flag, fallback_file(13_int32)) ! added already, at the limit
    call compare_fonts(flag, 'a font loaded after 13 fallbacks', all_fonts(8:8))
@@ -445,7 +447,7 @@ contains
 
    n = 2_int32 * size(NAMES, kind=int32)
    allocate(character(len=8192) :: dc(n), df(n))
-   s = fig_begin_frame(running)
+   s = loop_begin_frame(running)
    call hooks(.false.)
    do i = 1_int32, size(NAMES, kind=int32)
       sc(i) = fig_push_font(trim(NAMES(i)), len_trim(NAMES(i), c_int), PSIZES(i))
@@ -498,7 +500,7 @@ contains
    sf(1) = font_push(FONTS//'LICENSE-Lucide.txt', 0.0_c_double)
    mf = figure_last_error()
    call compare_status(flag, 'push a file not a font', sc(1), sf(1), mc, mf)
-   s = fig_end_frame()
+   s = loop_end_frame()
    ! outside a frame
    call hooks(.false.)
    sc(1) = fig_push_font('plex-mono', 9_c_int, 0.0_c_double)
@@ -542,7 +544,7 @@ contains
    integer(c_int)       :: s       !< Status.
    integer(int32)       :: i, j, r !< Counters.
 
-   s = fig_begin_frame(running)
+   s = loop_begin_frame(running)
    do i = 1_int32, size(GFONTS, kind=int32)
       do j = 1_int32, size(CODES, kind=int32)
          call utf8(CODES(j), u, nu)
@@ -560,7 +562,7 @@ contains
                           ', F '//src(2)(1:max(0, min(int(ns(2)), len(src(2)))))//' '//itoa(int(px(2)))//' '//ftoa(w(2)))
       enddo
    enddo
-   s = fig_end_frame()
+   s = loop_end_frame()
    endsubroutine check_glyphs
 
    subroutine check_theme_font(flag)
@@ -628,7 +630,7 @@ contains
    character(len=:), allocatable :: mc, mf    !< Messages.
 
    do r = 1_int32, 2_int32
-      call app%init_headless(640_int32, 480_int32)
+      if (ref_app_init_headless(640_c_int, 480_c_int) /= FIG_OK) error stop ME//': no init'
       call hooks(r == 2_int32)
       if (r == 1_int32) then
          sc = fig_add_fallback_font(fallback_file(1_int32), len(fallback_file(1_int32), c_int))

@@ -5148,7 +5148,9 @@ void fig_layout_text(const char *text, long long len) {
 // test_glyph, the alignment) read the state it mirrors here (fig_loop_mirror: the mode, a frame open, the capture; mode
 // 0 forgets the session as fig_shutdown's end does, nothing else done); its frames ask this file for the layout a
 // fig_load_layout left pending, run the lists of the parts linked where referenced (figure_on_frame_end,
-// figure_on_shutdown), call the frame hook and read the render threads a test set; figure_items' frame and reset.
+// figure_on_shutdown), call the frame hook and read the render threads a test set; figure_items' frame and reset;
+// ImPlot's and ImPlot3D's contexts made and destroyed with Dear ImGui's, where the plot side is linked
+// (fig_implot_contexts, as create_contexts and destroy_contexts).
 
 extern "C" void fig_loop_mirror(int m, int in_frame, int capture_on) {
    if (m == 0) {
@@ -5206,6 +5208,12 @@ extern "C" void fig_items_reset(void) {
       figure_items::reset();
    } catch (...) {
    }
+}
+
+extern "C" void fig_implot_contexts(int create) {
+   if (!fig_implot) return; // the plot side is not linked: no ImPlot context
+   if (create) fig_implot->create(); // name map: ImPlot::CreateContext, ImPlot3D::CreateContext
+   else fig_implot->destroy();       // name map: ImPlot::DestroyContext, ImPlot3D::DestroyContext
 }
 
 // ---- Fonts for the other native files (figure_fonts.h) --------------------------------------------------------------
