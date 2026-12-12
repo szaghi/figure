@@ -6,12 +6,13 @@ module figure_test_hub_state_paths_work
 !<
 !< A job names what its thread does through figure_hub_state; whichever arm answers (the hub's C entries while the
 !< C++ loop runs, the module's own state while the test runs it as the Fortran loop's) is the main program's choice.
-use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_ptr
+use, intrinsic :: iso_c_binding, only : c_f_pointer, c_float, c_int, c_ptr
 use figure_hub_state, only : hub_app_wake, hub_frames_at_least, hub_quit, hub_request_frames, hub_wake
 
 implicit none
 private
 public :: job_t, job_main, JOB_WAKE_TWICE, JOB_REQUEST, JOB_APP_WAKE, JOB_RAISE, JOB_QUIT
+public :: count_wake, wakes, listen, heard
 
 integer(c_int), parameter :: JOB_WAKE_TWICE = 1_c_int !< Two wake-ups (`fig_wake`).
 integer(c_int), parameter :: JOB_REQUEST    = 2_c_int !< `fig_request_frames(2)`.
@@ -25,7 +26,23 @@ type, bind(C) :: job_t
    integer(c_int) :: value = 0_c_int !< Its argument.
 endtype job_t
 
+integer,       save :: wakes = 0              !< `count_wake`'s calls (the loop's thread only).
+real(c_float), save :: heard(3) = -1.0_c_float !< The last background `listen` was told.
+
 contains
+   recursive subroutine count_wake()
+   !< A waker (figure_hub_state's `hub_waker_fn`): its calls counted.
+
+   wakes = wakes + 1
+   endsubroutine count_wake
+
+   recursive subroutine listen(clear)
+   !< A style listener (figure_hub_state's `hub_style_listener_fn`): the background kept.
+   real(c_float), intent(in) :: clear(3) !< The window's background.
+
+   heard = clear
+   endsubroutine listen
+
    recursive function job_main(arg) result(r) bind(C, name='figure_test_hub_state_paths_job_main')
    !< The thread (SDL_ThreadFunction): the job's calls.
    type(c_ptr), value   :: arg !< The job.
@@ -62,9 +79,10 @@ program figure_test_hub_state_paths
 !< (figure_hub_loop_ref's `ref_app_init_headless`: `app%init_headless` starts the Fortran loop on this path); the
 !< Fortran arm's state is started and stopped by the test itself, without a context. Checked:
 !<
-!< 1. `hub_seconds_text` (the wake log's `%.6f`) against glibc's `strfromd` to the byte: zeros, infinities, NaNs,
-!<    dyadic fractions (the exact ties: ties to even), the halves of a millionth and their neighbours, subnormals, and
-!<    random doubles below 2**62 (any bits, and exponents around 1);
+!< 1. `hub_seconds_text` (the wake log's `%.6f`) and `hub_fixed_text` (`%.1f`, `%.2f`, `%.3f`, `%.6f`) against glibc's
+!<    `strfromd` to the byte: zeros, infinities, NaNs, dyadic fractions (the exact ties: ties to even), the halves of
+!<    each last decimal and their neighbours, subnormals, and random doubles below 2**62 (any bits, and exponents
+!<    around 1);
 !< 2. while the C++ loop runs (before `init_headless`, after it, between and inside frames) the mode, the window, the
 !<    capture, the content scale and a frame open are the hub's (`fig_mode`, `fig_window_handle`, `fig_capture_on`,
 !<    `fig_content_scale`, Dear ImGui's frame scope); the loop's direct calls `tasks_busy` and `processes_busy` agree
@@ -83,7 +101,10 @@ program figure_test_hub_state_paths
 !<    to 0 and never below, eight threads raising it concurrently (the largest request kept), four raising it while
 !<    the loop counts it down (never negative);
 !< 7. the Fortran state's setters, a test's system setting and its change flag, and its reset at `hub_loop_stop`: the
-!<    hub answers again, the style's derived state fresh.
+!<    hub answers again, the style's derived state fresh;
+!< 8. what the window and remote loops register: a waker called by `hub_wake` once per wait (a merged wake-up not), a
+!<    quit request of the window system (`hub_request_quit`: the loop ends, or the request is recorded and read once
+!<    when the program confirms first), a style listener told each commit and forgotten at `hub_loop_stop`.
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_float, c_funloc, c_int, c_int32_t, c_loc, &
                                         c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, int64, output_unit, real64
@@ -97,7 +118,9 @@ use figure_hub_state, only : HUB_MODE_HEADLESS, HUB_SECONDS_LEN, hub_capture_on,
                              hub_frame_without_event, hub_frames_left, hub_in_frame, hub_input_system_theme,         &
                              hub_loop_active, hub_loop_start, hub_loop_stop, hub_mode, hub_quit, hub_quit_click,     &
                              hub_quit_now_take, hub_quit_requested, hub_request_frames, hub_app_wake,              &
-                             hub_seconds_text, hub_set_capture_on, hub_set_confirm_quit, hub_set_content_scale,     &
+                             hub_fixed_text, hub_seconds_text, hub_set_capture_on, hub_set_confirm_quit,            &
+                             hub_set_content_scale, hub_request_quit, hub_set_style_listener, hub_set_waker,         &
+                             hub_style_put,                                                                          &
                              hub_set_in_frame, hub_style_get, hub_system_theme, hub_system_theme_take, hub_wake,    &
                              hub_wake_reset, hub_window_handle
 use figure_hub_types, only : ROLE_COUNT, THEME_KIND_LOOKS, THEME_KIND_PALETTES, THEME_KIND_THEMES, theme_color
@@ -109,7 +132,7 @@ use figure_os_sdl, only : os_begin_thread, os_cstr, os_end_thread, SDL_CreatePro
 use figure_os_task, only : tasks_busy
 use figure_style_engine, only : style_input_system_theme
 use figure_test_hub_state_paths_work, only : job_t, job_main, JOB_APP_WAKE, JOB_QUIT, JOB_RAISE, JOB_REQUEST, &
-                                             JOB_WAKE_TWICE
+                                             JOB_WAKE_TWICE, count_wake, heard, listen, wakes
 
 implicit none
 
@@ -238,7 +261,7 @@ character(len=64), parameter :: WAKE_EXPECTED(WAKE_LINES) = [character(len=64) :
 logical, parameter :: QUIT_EXPECTED(14) = [.false., .true., .false., .true., .false., .false., .false., .false., &
                                            .false., .true., .true., .false., .true., .false.] !< The quit script's.
 type(app_object)   :: app                  !< Application (the C++ loop).
-logical            :: test_passed(7)       !< Per-check outcome.
+logical            :: test_passed(8)       !< Per-check outcome.
 integer(c_int)     :: saved_fd = -1_c_int  !< Standard error while captured.
 logical            :: cpp_quit(14)         !< The C++ loop's quit script.
 character(len=256) :: cpp_lines(MAX_LINES) !< The C++ loop's wake lines.
@@ -250,6 +273,7 @@ test_passed = .false.
 call seconds_text(test_passed(1))
 call cpp_loop(test_passed(2), test_passed(3))
 call fortran_state(test_passed(4), test_passed(5), test_passed(6), test_passed(7))
+call registrations(test_passed(8))
 
 write(output_unit, '(A,*(L2))') 'figure_test_hub_state_paths checks:', test_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
@@ -258,12 +282,13 @@ if (.not. all(test_passed)) error stop 1
 contains
    ! ---- 1. %.6f --------------------------------------------------------------------------------------------------------
    subroutine seconds_text(ok)
-   !< `hub_seconds_text` against glibc's `strfromd(..., "%.6f", ...)`.
+   !< `hub_seconds_text` and `hub_fixed_text` against glibc's `strfromd(..., "%.<d>f", ...)`, d = 1, 2, 3, 6.
    logical, intent(out) :: ok      !< Passed.
    integer(int64)       :: x       !< The generator's state.
    integer(int64)       :: bits    !< A value's bits.
    real(real64)         :: v       !< A value.
    integer(int32)       :: j, k    !< Counters.
+   integer(int32)       :: d       !< Decimals.
 
    nbad = 0_int64
    ncheck = 0_int64
@@ -282,11 +307,13 @@ contains
          call one(v + 1234.0_real64)
       enddo
    enddo
-   do k = 0_int32, 40000_int32 ! the halves of a millionth and their neighbours
-      v = (real(k, real64) + 0.5_real64) * 1.0e-6_real64 + real(k / 7_int32, real64)
-      call one(v)
-      call one(nearest(v, 1.0_real64))
-      call one(nearest(v, -1.0_real64))
+   do d = 1_int32, 6_int32 ! the halves of each last decimal and their neighbours
+      do k = 0_int32, 40000_int32
+         v = (real(k, real64) + 0.5_real64) * 10.0_real64**(-d) + real(k / 7_int32, real64)
+         call one(v)
+         call one(nearest(v, 1.0_real64))
+         call one(nearest(v, -1.0_real64))
+      enddo
    enddo
    do k = 1_int32, 2000_int32 ! subnormals and the smallest normals
       call one(transfer(int(k, int64) * 1234567_int64, 0.0_real64))
@@ -303,29 +330,43 @@ contains
       call one(v)
    enddo
    ok = nbad == 0_int64
-   write(output_unit, '(A,I0,A,I0)') '%.6f: values checked ', ncheck, ', mismatches ', nbad
+   write(output_unit, '(A,I0,A,I0)') '%.1f %.2f %.3f %.6f: texts checked ', ncheck, ', mismatches ', nbad
    endsubroutine seconds_text
 
    subroutine one(w)
-   !< One value through `hub_seconds_text` and `strfromd`, counted in `nbad` and `ncheck` (`seconds_text`'s).
-   real(real64), intent(in)       :: w !< Value.
-   character(len=HUB_SECONDS_LEN) :: f !< Fortran's text.
-   character(len=64)              :: c !< C's text.
-   integer(int32)                 :: n !< Its length.
-   integer(c_int)                 :: r !< C's length.
+   !< One value through `hub_seconds_text` (`%.6f`) and `hub_fixed_text` (`%.1f`, `%.2f`, `%.3f`, `%.6f`) and through
+   !< `strfromd`, counted in `nbad` and `ncheck` (`seconds_text`'s).
+   real(real64), intent(in)        :: w          !< Value.
+   integer(int32), parameter       :: DS(4) = [1_int32, 2_int32, 3_int32, 6_int32] !< The decimals checked.
+   character(len=HUB_SECONDS_LEN)  :: f          !< Fortran's text.
+   character(len=64)               :: c          !< C's text.
+   integer(int32)                  :: n          !< Its length.
+   integer(c_int)                  :: r          !< C's length.
+   integer(int32)                  :: i          !< Decimals' index (0: hub_seconds_text).
+   integer(int32)                  :: d          !< Decimals.
+   character(len=5)                :: fmt        !< `%.<d>f`, NUL-terminated.
 
-   f = ''
-   n = 0_int32
-   call hub_seconds_text(w, f, n)
-   c = ''
-   r = strfromd(c, 64_c_size_t, '%.6f'//c_null_char, w)
-   ncheck = ncheck + 1_int64
-   if (r < 0_c_int .or. r > 63_c_int) then
-      nbad = nbad + 1_int64
-   elseif (f(1:n) /= c(1:r)) then
-      nbad = nbad + 1_int64
-      if (nbad <= 5_int64) write(error_unit, '(A)') 'hub_seconds_text '//f(1:n)//', strfromd '//c(1:r)
-   endif
+   do i = 0_int32, size(DS, kind=int32)
+      f = ''
+      n = 0_int32
+      if (i == 0_int32) then
+         d = 6_int32
+         call hub_seconds_text(w, f, n)
+      else
+         d = DS(i)
+         call hub_fixed_text(w, d, f, n)
+      endif
+      fmt = '%.'//achar(48 + d)//'f'//c_null_char
+      c = ''
+      r = strfromd(c, 64_c_size_t, fmt, w)
+      ncheck = ncheck + 1_int64
+      if (r < 0_c_int .or. r > 63_c_int) then
+         nbad = nbad + 1_int64
+      elseif (f(1:n) /= c(1:r)) then
+         nbad = nbad + 1_int64
+         if (nbad <= 5_int64) write(error_unit, '(A)') 'hub_fixed_text '//fmt(1:4)//' '//f(1:n)//', strfromd '//c(1:r)
+      endif
+   enddo
    endsubroutine one
 
    subroutine xorshift(x)
@@ -733,6 +774,46 @@ contains
    ok_state = ok_state .and. tb == 0.0_c_float
    if (.not. ok_state) write(error_unit, '(A)') 'the Fortran state''s queries are wrong'
    endsubroutine fortran_state
+
+   subroutine registrations(ok)
+   !< 8. The waker, the window system's quit request, the style listener, on the Fortran state.
+   logical, intent(out) :: ok                       !< Passed.
+   type(theme_color)    :: roles(0:ROLE_COUNT - 1)  !< Roles.
+   real(c_float), parameter :: BG(3) = [0.25_c_float, 0.5_c_float, 0.75_c_float] !< A background.
+
+   call hub_loop_start(HUB_MODE_HEADLESS, hub_time)
+   ! the waker: one call per wait, a merged wake-up none
+   call hub_set_waker(count_wake)
+   wakes = 0
+   call hub_wake_reset()
+   call hub_wake()
+   call hub_wake()
+   ok = wakes == 1
+   call hub_wake_reset()
+   call hub_wake()
+   ok = ok .and. wakes == 2
+   if (.not. ok) write(error_unit, '(A,I0)') 'registrations: the waker called ', wakes
+   ! a quit request of the window system
+   call hub_set_confirm_quit(.false.)
+   ok = ok .and. hub_request_quit() .and. .not. hub_quit_requested()
+   call hub_set_confirm_quit(.true.)
+   ok = ok .and. .not. hub_request_quit()
+   ok = ok .and. hub_quit_requested() .and. .not. hub_quit_requested() .and. .not. hub_quit_now_take()
+   call hub_set_confirm_quit(.false.)
+   if (.not. ok) write(error_unit, '(A)') 'registrations: hub_request_quit is wrong'
+   ! the style listener: told each commit, forgotten at the loop's stop
+   roles = theme_color()
+   call hub_set_style_listener(listen)
+   heard = -1.0_c_float
+   call hub_style_put(BG, roles, .false., 0.0_c_float)
+   ok = ok .and. bits_equal(heard, BG)
+   call hub_loop_stop()
+   heard = -1.0_c_float
+   call hub_style_put(BG, roles, .false., 0.0_c_float)
+   ok = ok .and. all(heard == -1.0_c_float)
+   call hub_loop_stop() ! the style's derived state fresh again
+   if (.not. ok) write(error_unit, '(A)') 'registrations: the style listener is wrong'
+   endsubroutine registrations
 
    subroutine raise_while_counting(low)
    !< Four threads raise the count while this one counts it down: the lowest count seen.

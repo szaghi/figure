@@ -135,6 +135,8 @@ CORE_FUNCTIONS = (
     # H4 loop (#15 G3): figure_core_loop, the headless frame loop
     "ImGuiIO_AddInputCharactersUTF8", "ImGuiIO_AddKeyEvent", "ImGuiIO_AddMouseButtonEvent", "ImGuiIO_AddMousePosEvent",
     "ImGuiIO_AddMouseWheelEvent",
+    # H5 window (#15 G3): figure_core_loop, the window loop (Dear ImGui's SDL3 back end, the window's io and style)
+    # H6 remote (#15 G3): figure_core_loop, the remote loop (its io back end)
 )
 CORE_ENUMS = ("ImGuiButtonFlagsPrivate_", "ImGuiItemFlagsPrivate_")
 # callback types bound as procedure pointers (`type(c_funptr), value`) in the selected modules
@@ -478,6 +480,10 @@ void figure_loop_textures_ack(void) noexcept {
       }
    }
 }
+
+// H5 window (#15 G3): figure_core_loop, the window loop: Dear ImGui's SDL3 back end, the window's io and style.
+
+// H6 remote (#15 G3): figure_core_loop, the remote loop: its io back end.
 """
 
 CORE_INTERFACES = [
@@ -869,6 +875,8 @@ CORE_INTERFACES = [
     "   subroutine figure_loop_textures_ack() bind(C, name='figure_loop_textures_ack')",
     "   !< The textures' requests acknowledged without a GPU, as a back end would.",
     '   endsubroutine figure_loop_textures_ack',
+    # H5 window (#15 G3): figure_core_loop, the window loop (Dear ImGui's SDL3 back end, the window's io and style)
+    # H6 remote (#15 G3): figure_core_loop, the remote loop (its io back end)
 ]
 
 LIBRARIES = [

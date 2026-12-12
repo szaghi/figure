@@ -374,4 +374,8 @@ void figure_loop_textures_ack(void) noexcept {
    }
 }
 
+// H5 window (#15 G3): figure_core_loop, the window loop: Dear ImGui's SDL3 back end, the window's io and style.
+
+// H6 remote (#15 G3): figure_core_loop, the remote loop: its io back end.
+
 } // extern "C"

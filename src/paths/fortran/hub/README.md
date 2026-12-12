@@ -96,12 +96,15 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   rendered for the system (`SDL_SetWindowIcon`) is the window mode's (H5).
 - `figure_hub_loop` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_init*`,
   `fig_begin_frame`, `fig_end_frame`, `fig_shutdown`, its small state, pictures, textures, drops and synthetic input):
-  the frame loop in headless mode in Fortran (the hub map's H4), figure_native.cpp's `fig_init_headless` (with
+  the frame loop in Fortran (the hub map's H4, H5 and H6), figure_native.cpp's `fig_init_headless` (with
   `create_contexts`), `fig_init`'s FIGURE_CAPTURE_HEADLESS redirect, `fig_begin_frame`, `fig_end_frame` and
-  `fig_shutdown` in the C++'s order, step by step, with its statuses and messages; `cpu_pictures`, `image_write` and
-  `pictures_write` (the CPU renderer's picture drawn once a frame for the capture, save_image and test_capture, its
-  bytes kept between frames); the headless clipboard, the link opener and the four samplers' callbacks as `bind(C)`
-  procedures. Every entry answers from the Fortran state while this loop runs (`hub_loop_active`) and calls the hub's
+  `fig_shutdown` in the C++'s order, step by step, with its statuses and messages. A begin and an end are a head and a
+  tail every mode shares around the mode's arm: headless here, a window's figure_hub_window's, a remote session's
+  figure_hub_remote_loop's; `fig_init` (a window) and `fig_init_remote` are written over those modules
+  (`window_start`, `remote_start`) and are the hub's while the loop's `WINDOW_LOOP` and `REMOTE_LOOP` are false.
+  `cpu_pictures` (headless and remote: the CPU renderer's picture drawn once a frame for the capture, save_image and
+  test_capture, into figure_hub_pictures' buffer); the headless clipboard, the link opener (kept in every mode, then
+  the window's or the page's) and the four samplers' callbacks as `bind(C)` procedures. Every entry answers from the Fortran state while this loop runs (`hub_loop_active`) and calls the hub's
   C entry otherwise, so that a caller rerouted here behaves as before under the C++ loop (window and remote modes,
   H5 and H6). The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the
   application layer, the file browser, the style engine, the font registry, the processes, the renderer). While it
@@ -122,13 +125,23 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   loop, a window or remote program the hub's (H5, H6).
 - `figure_hub_textures`: the program's textures of the Fortran loop (`st.textures`, `fig_texture_create`,
   `fig_texture_update`, `fig_texture_destroy`, `cpu_texture`), below the seam because the CPU renderer reads them
-  (figure_render_imgui's `texture_of`) and the loop calls the renderer; ids from 1 within a session, the pixels
-  transparent until the first update, an `allocatable, target` registry (the renderer takes `c_loc` of an element's
-  component). figure_plot_field and figure_view3d_native use it directly.
-- `figure_hub_input`: the loop's synthetic input (`st.test_input`, `apply_test_input`, `fig_input_*`, `fig_item_click`,
-  `fig_item_type`, `fig_menu_click` with its waiting actions and `resolve_action`, `fig_test_run`, the drops), the
-  items found through A's `core_item_find` (`fig_item_find`; a waiting action keeps the thread's last error as it was),
-  `figure_items::split` in Fortran.
+  (figure_render_imgui's `texture_of`) and the loop calls the renderer; every mode's records (id, size, filter), an
+  `allocatable, target` registry (the renderer takes `c_loc` of an element's component). The modes' branches are the
+  device's procedures a window's or remote init registers (`textures_device`, `textures_device_pixels`: the window's
+  GL textures, the remote server's copies, which sit above the renderer); with none (headless) ids from 1 within a
+  session and the pixels kept, transparent until the first update. figure_plot_field and figure_view3d_native use it
+  directly.
+- `figure_hub_pictures`: save_image's and test_capture's requests (`img`, `test_capture_path`) and the frame's
+  picture they are written from (`pictures_write`, `image_write`): a grow-only buffer the mode's end fills, the CPU
+  renderer's (headless, remote) or the GPU's read back (a window).
+- `figure_hub_window` and `figure_hub_remote_loop`: the window mode (SDL's video, the window, its GL context, the
+  events and waits, the GPU's frame, its textures, title, icon, link opener and waker) and the remote mode (the
+  Fortran server started, waited on, sent each frame, stopped; its textures, clipboard, link opener, waker and the
+  page's background), each procedure the loop calls documented in the module's header with the C++ lines it follows.
+- `figure_hub_input`: the loop's synthetic input (`st.test_input` and whether it is empty, `apply_test_input`,
+  `fig_input_*`, `fig_item_click`, `fig_item_type`, `fig_menu_click` with its waiting actions and `resolve_action`,
+  `fig_test_run`, the drops), the items found through A's `core_item_find` (`fig_item_find`; a waiting action keeps
+  the thread's last error as it was), `figure_items::split` in Fortran.
 - `figure_hub_capture`: the frame capture (`capture_t`, FIGURE_CAPTURE*, the input script, `capture_hold`, the PPM and
   atlas PGM files): the environment read by C's `getenv`, `strtod` and `strtol`; the script by C's `fgets` (a line
   longer than 1023 bytes read, and counted, as several) and parsed as the C++'s `sscanf` does, through C's `strtol`

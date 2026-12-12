@@ -9,7 +9,7 @@ module figure_hub_input
 !< - the queue (`queue_input`, `fig_input_next_frame`, `fig_input_mouse_pos`, `fig_input_mouse_button`,
 !<   `fig_input_wheel`, `fig_input_key` with `capture_key`'s "shortcut", `fig_input_text`, `fig_input_drop`), handed to
 !<   Dear ImGui at the start of a frame up to the first frame boundary (`apply_test_input`: `in_apply`), with the frames
-!<   it asks for;
+!<   it asks for; whether it is empty (`st.test_input.empty()`: `in_queue_empty`, a lazy loop waits only then);
 !< - actions on the items of the last frame (`fig_item_click`, `fig_item_type`, `fig_menu_click` and its waiting
 !<   actions, `resolve_action`, `item_for_input`, `click_events`, `figure_items::split`), through the core's
 !<   `core_item_find` (figure_items.cpp's `find`; for a waiting action the thread's last error is kept as it was:
@@ -33,7 +33,7 @@ implicit none
 private
 public :: in_next_frame, in_mouse_pos, in_mouse_button, in_wheel, in_key, in_text, in_drop
 public :: in_item_click, in_item_type, in_menu_click, in_test_run
-public :: in_apply, in_take_drops, in_drop_path, in_dropped, in_dropped_path, in_reset
+public :: in_apply, in_take_drops, in_drop_path, in_dropped, in_dropped_path, in_reset, in_queue_empty
 public :: in_key_code
 
 ! figure_items' state bits (figure_items.h's S_*)
@@ -75,6 +75,13 @@ real(c_float),              save :: dropped_y = 0.0_c_float   !< Where.
 
 contains
    ! ---- the queue ------------------------------------------------------------------------------------------------------
+   recursive function in_queue_empty() result(empty)
+   !< The test's queue is empty (`st.test_input.empty()`): a lazy window or remote loop may wait for input.
+   logical :: empty !< Empty.
+
+   empty = nq == 0
+   endfunction in_queue_empty
+
    recursive function in_next_frame() result(status)
    !< `fig_input_next_frame`: a frame boundary.
    integer(c_int) :: status !< Status.

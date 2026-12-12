@@ -20,13 +20,17 @@ module figure_hub_state
 !<   while the C++ loop runs `hub_frames_at_least` is `fig_request_frames`, the same on the loop's thread (the C++
 !<   has no entry for `frames_at_least` alone);
 !< - `fig_wake` (any thread: one wake-up per wait, the others merged; FIGURE_DEBUG_WAKE's line on standard error,
-!<   `figure wake: %.6f <what> <detail>`); a headless loop never waits, so nothing is sent: a window's event (H5) and
-!<   the remote server's datagram (H6) are sent here when those loops are Fortran;
+!<   `figure wake: %.6f <what> <detail>`), sent by the loop's waker (a headless loop never waits and has none);
 !< - quit: `frame_close` (`hub_quit_click`: the close button of FIGURE's title bar and `fig_input_quit`),
 !<   `fig_set_confirm_quit`, `fig_quit`, `fig_quit_requested`, and the loop's own exchange of `quit_now`;
 !< - the style's derived state the loop reads (the window's clear colour, the roles, whether a palette gave them, the
 !<   title bar's height), handed over by the style engine at each commit as it hands it to `fig_style_state`;
-!< - a test's system light or dark setting (`fig_input_system_theme`'s copy and its change flag).
+!< - a test's system light or dark setting (`fig_input_system_theme`'s copy and its change flag);
+!< - what the window and remote loops register here, so that the modules below them reach them without a cycle: the
+!<   waker `hub_wake` calls (`hub_set_waker`: a window's SDL event, the remote server's datagram) and the listener of
+!<   the style's commits (`hub_set_style_listener`: the remote page's background); a quit request of the window system
+!<   (`hub_request_quit`: SDL's quit and close events);
+!< - `hub_fixed_text`, C's `%.1f` to `%.6f` (the wake log's `%.6f`, `hub_seconds_text`, and the loops' `%.3f`).
 !<
 !< SDL's atomics are bound here, not taken from figure_os_sdl, whose `os_wake` calls `hub_wake`; Fortran's atomic
 !< intrinsics need coarrays. The loop's thread is kept as SDL's thread id in an SDL atomic pointer. The wake log's line
@@ -51,9 +55,11 @@ public :: hub_loop_start, hub_loop_stop, hub_loop_active
 public :: hub_mode, hub_window_handle, hub_capture_on, hub_content_scale, hub_in_frame
 public :: hub_set_window_handle, hub_set_capture_on, hub_set_content_scale, hub_set_in_frame
 public :: hub_frames_at_least, hub_frame_without_event, hub_frames_left, hub_request_frames, hub_app_wake
-public :: hub_wake, hub_wake_reset, hub_debug_wake, hub_wake_log, hub_seconds_text
+public :: hub_wake, hub_wake_reset, hub_debug_wake, hub_wake_log, hub_seconds_text, hub_fixed_text
+public :: hub_waker_fn, hub_set_waker
 public :: hub_quit_click, hub_set_confirm_quit, hub_confirm_quit, hub_quit, hub_quit_requested, hub_quit_now_take
-public :: hub_style_put, hub_style_get
+public :: hub_request_quit
+public :: hub_style_put, hub_style_get, hub_style_listener_fn, hub_set_style_listener
 public :: hub_input_system_theme, hub_system_theme, hub_system_theme_take
 
 integer(c_int), parameter :: HUB_MODE_NONE     = 0_c_int !< Not initialized (`fig_mode`'s 0).
@@ -77,6 +83,19 @@ abstract interface
    implicit none
    real(c_double) :: seconds !< Seconds.
    endfunction hub_clock_fn
+
+   subroutine hub_waker_fn()
+   !< A waker (`hub_set_waker`): what ends the running loop's wait, from any thread; it allocates nothing, and checks
+   !< by itself that its loop can still be woken (a thread may call it as its loop ends).
+   implicit none
+   endsubroutine hub_waker_fn
+
+   subroutine hub_style_listener_fn(clear)
+   !< A listener of the style's commits (`hub_set_style_listener`), on the loop's thread: the window's background.
+   import :: c_float
+   implicit none
+   real(c_float), intent(in) :: clear(3) !< The window's background.
+   endsubroutine hub_style_listener_fn
 endinterface
 
 interface
@@ -199,6 +218,8 @@ logical,             save :: in_frame = .false.   !< `st.in_frame`.
 integer(c_int),      save :: system_theme = -1_c_int  !< `st.system_theme`: a test's light (1) or dark (2); -1 SDL's.
 logical,             save :: system_theme_changed = .false. !< `st.system_theme_changed`.
 procedure(hub_clock_fn), pointer, save :: clock => null() !< The loop's clock (`fig_time`).
+procedure(hub_waker_fn), pointer, save :: waker => null() !< What `hub_wake` sends (none headless).
+procedure(hub_style_listener_fn), pointer, save :: style_listener => null() !< Told each style's commit.
 ! The style's derived state (the engine's, at each commit)
 real(c_float),     save :: style_clear(3) = CLEAR_FRESH   !< `st.clear`: the window's background.
 type(theme_color), save :: style_roles(0:ROLE_COUNT - 1)  !< `st.roles`.
@@ -236,7 +257,8 @@ contains
    style_clear = CLEAR_FRESH
    style_roles = theme_color()
    style_has_roles = .false.
-   style_title_bar = 0.0_c_float ! the clock stays: a thread may be logging a wake-up as the loop stops
+   style_title_bar = 0.0_c_float ! the clock and the waker stay: a thread may be logging or waking as the loop stops
+   style_listener => null()
    endsubroutine hub_loop_stop
 
    recursive function hub_loop_active() result(on)
@@ -396,11 +418,13 @@ contains
 
    ! ---- wake-ups -------------------------------------------------------------------------------------------------------
    recursive subroutine hub_wake()
-   !< `fig_wake`, from any thread: one wake-up per wait (the others merged), logged with FIGURE_DEBUG_WAKE. A headless
-   !< loop never waits: nothing to send.
+   !< `fig_wake`, from any thread: one wake-up per wait (the others merged), logged with FIGURE_DEBUG_WAKE, then sent
+   !< by the waker the loop registered (`hub_set_waker`: a window's SDL event, the remote server's datagram); a
+   !< headless loop never waits and registers none: nothing is sent.
    logical             :: merged !< A wake-up is on its way.
    character(len=64)   :: detail !< The log's detail.
    integer(int32)      :: n      !< Its length.
+   procedure(hub_waker_fn), pointer :: w !< The waker, read once (never nullified once set).
 
    if (.not. hub_loop_active()) then
       call fig_wake()
@@ -418,8 +442,18 @@ contains
       call hub_wake_log('send', detail(1:n))
    endif
    if (merged) return
-   ! headless mode never waits; a window's SDL event (H5) and the remote server's datagram (H6) are sent here
+   w => waker
+   if (associated(w)) call w()
    endsubroutine hub_wake
+
+   recursive subroutine hub_set_waker(proc)
+   !< The waker `hub_wake` calls, registered by a window's or remote init before `hub_loop_start` (a thread may wake
+   !< the loop as soon as it runs); never unregistered, as the clock: a thread waking as the loop ends still reads a
+   !< procedure, which checks by itself that its loop can be woken.
+   procedure(hub_waker_fn) :: proc !< The waker.
+
+   waker => proc
+   endsubroutine hub_set_waker
 
    recursive subroutine hub_wake_reset()
    !< A wait of the Fortran loop begins (`woken = false`): the next wake-up is sent.
@@ -459,27 +493,43 @@ contains
    endsubroutine hub_wake_log
 
    recursive subroutine hub_seconds_text(t, buf, n)
-   !< `t` as C's `%.6f` appended to `buf` at `n` (glibc's text: the exact binary value correctly rounded to 6 decimals,
-   !< ties to even; "-" for a negative value or zero, "inf", "nan"), for `|t| < 2**63`; what does not fit is dropped.
-   !< Integers only, no shared state: any thread.
-   real(real64),     intent(in)    :: t      !< Value.
-   character(len=*), intent(inout) :: buf    !< Buffer.
-   integer(int32),   intent(inout) :: n      !< Characters in use.
+   !< `t` as C's `%.6f` appended to `buf` at `n` (`hub_fixed_text` with 6 decimals). Any thread.
+   real(real64),     intent(in)    :: t   !< Value.
+   character(len=*), intent(inout) :: buf !< Buffer.
+   integer(int32),   intent(inout) :: n   !< Characters in use.
+
+   call hub_fixed_text(t, 6_int32, buf, n)
+   endsubroutine hub_seconds_text
+
+   recursive subroutine hub_fixed_text(t, decimals, buf, n)
+   !< `t` as C's `%.<decimals>f` appended to `buf` at `n`, for 1 to 6 decimals (others taken as the nearest of them):
+   !< glibc's text, the exact binary value correctly rounded to the decimals, ties to even; "-" for a negative value or
+   !< zero, "inf", "nan"; for `|t| < 2**63`; what does not fit is dropped. Integers only, no shared state: any thread.
+   real(real64),     intent(in)    :: t        !< Value.
+   integer(int32),   intent(in)    :: decimals !< Decimals (1 to 6).
+   character(len=*), intent(inout) :: buf      !< Buffer.
+   integer(int32),   intent(inout) :: n        !< Characters in use.
    integer(int64), parameter       :: LOW31 = 2147483647_int64 !< 2**31 - 1.
    integer(int64)                  :: bits   !< The value's bits.
    integer(int64)                  :: m      !< Its significand (|t| = m 2**-s).
    integer(int64)                  :: ip     !< The integer part.
    integer(int64)                  :: r      !< The fraction's numerator over 2**s.
-   integer(int64)                  :: q      !< The fraction in millionths, rounded.
-   integer(int64)                  :: ph, pl !< r * 15625 as ph * 2**31 + pl.
+   integer(int64)                  :: q      !< The fraction in units of the last decimal, rounded.
+   integer(int64)                  :: p5     !< 5**d.
+   integer(int64)                  :: p10    !< 10**d.
+   integer(int64)                  :: ph, pl !< r * 5**d as ph * 2**31 + pl.
    integer(int64)                  :: rh     !< The high part of the remainder.
+   integer(int32)                  :: d      !< Decimals.
    integer(int32)                  :: e      !< The biased exponent.
    integer(int32)                  :: s      !< Fraction bits.
-   integer(int32)                  :: k      !< r * 10**6 / 2**s = r * 15625 / 2**k.
+   integer(int32)                  :: k      !< r * 10**d / 2**s = r * 5**d / 2**k.
    integer(int32)                  :: cmp    !< The remainder against a half: -1, 0, 1.
    character(len=20)               :: dig    !< The integer part's digits, from the right.
    integer(int32)                  :: nd     !< How many.
 
+   d = min(max(decimals, 1_int32), 6_int32)
+   p5 = 5_int64**d
+   p10 = 10_int64**d
    bits = transfer(t, bits)
    if (bits < 0_int64) call put(buf, n, '-')
    e = int(ibits(bits, 52, 11), int32)
@@ -509,12 +559,12 @@ contains
          ip = ishft(m, -s)
          r = iand(m, ishft(1_int64, s) - 1_int64)
       endif
-      k = s - 6_int32
-      if (k <= 0_int32) then ! at most 6 fraction bits: exact
-         q = r * 15625_int64 * ishft(1_int64, -k)
+      k = s - d
+      if (k <= 0_int32) then ! at most d fraction bits: exact
+         q = r * p5 * ishft(1_int64, -k)
       elseif (k < 68_int32) then
-         ph = ishft(r, -31) * 15625_int64
-         pl = iand(r, LOW31) * 15625_int64
+         ph = ishft(r, -31) * p5
+         pl = iand(r, LOW31) * p5
          ph = ph + ishft(pl, -31)
          pl = iand(pl, LOW31)
          if (k <= 31_int32) then
@@ -534,9 +584,9 @@ contains
             endif
          endif
          if (cmp > 0_int32 .or. (cmp == 0_int32 .and. mod(q, 2_int64) == 1_int64)) q = q + 1_int64
-      endif ! k >= 68: r * 15625 < 2**67 <= 2**(k - 1), below a half: 0
-      if (q >= 1000000_int64) then
-         q = q - 1000000_int64
+      endif ! k >= 68: r * 5**d < 2**67 <= 2**(k - 1), below a half: 0
+      if (q >= p10) then
+         q = q - p10
          ip = ip + 1_int64
       endif
    endif
@@ -552,10 +602,10 @@ contains
       nd = nd - 1_int32
    enddo
    call put(buf, n, '.')
-   do nd = 5_int32, 0_int32, -1_int32
+   do nd = d - 1_int32, 0_int32, -1_int32
       call put(buf, n, achar(48 + int(mod(q / 10_int64**nd, 10_int64))))
    enddo
-   endsubroutine hub_seconds_text
+   endsubroutine hub_fixed_text
 
    ! ---- quit -----------------------------------------------------------------------------------------------------------
    recursive subroutine hub_quit_click()
@@ -628,9 +678,21 @@ contains
    quit = SDL_SetAtomicInt(quit_now, 0_c_int) /= 0_c_int
    endfunction hub_quit_now_take
 
+   recursive function hub_request_quit() result(ends)
+   !< A quit request of the window system (SDL's quit event, the window's close button), on the loop's thread: the
+   !< request recorded when the program confirms first (`st.quit_requested = true`), else the loop ends now (`ends`:
+   !< the begin that handles it opens no frame).
+   logical        :: ends !< The loop ends.
+   integer(c_int) :: old  !< Previous value.
+
+   ends = SDL_GetAtomicInt(confirm_quit) == 0_c_int
+   if (.not. ends) old = SDL_SetAtomicInt(quit_requested, 1_c_int)
+   endfunction hub_request_quit
+
    ! ---- the style's derived state --------------------------------------------------------------------------------------
    recursive subroutine hub_style_put(clear, roles, has_roles, title_bar)
-   !< The style engine's commit (`fig_style_state(1, ...)`): the derived state the loop reads.
+   !< The style engine's commit (`fig_style_state(1, ...)`): the derived state the loop reads; the listener told
+   !< (`hub_set_style_listener`: the remote page's background).
    real(c_float),     intent(in) :: clear(3)                  !< The window's background.
    type(theme_color), intent(in) :: roles(0:ROLE_COUNT - 1)   !< The roles.
    logical,           intent(in) :: has_roles                 !< The roles are a palette's.
@@ -640,7 +702,17 @@ contains
    style_roles = roles
    style_has_roles = has_roles
    style_title_bar = title_bar
+   if (associated(style_listener)) call style_listener(clear)
    endsubroutine hub_style_put
+
+   recursive subroutine hub_set_style_listener(proc)
+   !< The listener of the style's commits, registered by a loop's init after `hub_loop_start` and before its initial
+   !< style (the remote loop: the page's background sent at each commit, `figure_remote::set_background`); forgotten at
+   !< `hub_loop_stop`. The loop's thread only.
+   procedure(hub_style_listener_fn) :: proc !< The listener.
+
+   style_listener => proc
+   endsubroutine hub_set_style_listener
 
    recursive subroutine hub_style_get(clear, roles, has_roles, title_bar)
    !< The style's derived state (`fig_style_state(0, ...)`), as the engine last committed it.
