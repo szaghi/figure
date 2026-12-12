@@ -75,7 +75,7 @@ use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_cimgui_enums, only : ImGuiCol_Text
 use figure_core, only : core_run_reserve, core_run_unreserve, core_run_vtx_current
 use figure_drawlist, only : draw_vert, DL_BATCH_VERTICES
-use figure_core, only : core_draw_image, core_draw_line, core_draw_line_h, core_draw_line_v,                        &
+use figure_core, only : core_draw_begin, core_draw_image, core_draw_line, core_draw_line_h, core_draw_line_v,       &
                         core_draw_rect_filled, core_draw_text, core_frame_count, core_framebuffer_scale, core_time, &
                         core_line_texture, core_pop_clip_rect, core_push_clip_rect, core_style_color,             &
                         core_style_var, core_text_size, core_texture_sampling, core_white_pixel
@@ -3188,7 +3188,12 @@ contains
    type(item_style)                 :: s      !< Staged style.
    real(real32)                     :: p1(2), p2(2) !< Corners.
 
-   call core_texture_sampling(.true.) ! fig_texture_sampling(1, 1): the texture's own filter
+   ! fig_texture_sampling(1, 1): the texture's own filter, on the current window's list (ImPlot's GetPlotDrawList).
+   ! Bound first: before the plot's setup is locked (by this item's begin, when it is the plot's first) the list
+   ! figure_core has bound is the last one drawn on, another window's or the previous frame's (Dear ImGui's
+   ! AddCallback asserts on a finished list whose last command is a callback)
+   call core_draw_begin()
+   call core_texture_sampling(.true.)
    if (begin(label, spec, [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA], PF_MARKER_INVALID, ctx, s)) then
       if (fits(ctx, spec)) then
          call pf_item_fit(x0, y0)

@@ -16,7 +16,11 @@ program figure_test_plot_frame_images
 !< 6. a 400 x 400 field on a log scale (the bit table: 160 000 values);
 !< 7. the fit (no limits) of an image and a field;
 !< 8. the cache: a field drawn on every frame of the case uploaded once (`changed` absent), then once more with
-!<    `changed=.true.`.
+!<    `changed=.true.`;
+!< 9. two windows, each a plot whose first item is the nearest texture, the right one ending with `ig_image`: the
+!<    texture-filter callback before the plot's setup is locked goes to the window's list, as ImPlot's
+!<    (`GetPlotDrawList`), not to the list figure_core bound last (the other window's, or the previous frame's, whose
+!<    last command is then a callback: Dear ImGui's `AddCallback` asserted, tut24 and tut25 on the Fortran path).
 !< After the cases: 700 frames without fields (past the 10 s idle time), then one field: the caches hold one colouring
 !< on both sides (the idle ones released).
 !<
@@ -25,7 +29,7 @@ program figure_test_plot_frame_images
 !< The pictures are `figure_test_plot_frame_images.*.png.tmp`, removed at the end (FIGURE_TEST_KEEP=1 keeps them).
 use, intrinsic :: ieee_arithmetic, only : ieee_quiet_nan, ieee_value
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64, output_unit
-use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_set_next_window, texture_object, &
+use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_image, ig_set_next_window, texture_object, &
                    ImGuiWindowFlags_NoDecoration
 use figure_implot_ref, only : ip_begin_plot, ip_colormap, ip_end_plot, ip_field_image, ip_image, ip_plot_limits, &
                               ip_setup_axes_limits
@@ -36,7 +40,7 @@ use figure_testing, only : test_capture, test_compare_image, test_field_textures
 implicit none
 integer(int32), parameter :: W = 640_int32      !< Display width [pixels].
 integer(int32), parameter :: H = 440_int32      !< Display height [pixels].
-integer(int32), parameter :: NCASE = 8_int32    !< Cases.
+integer(int32), parameter :: NCASE = 9_int32    !< Cases.
 integer(int32), parameter :: NF = 3_int32       !< Frames per side.
 integer(int32), parameter :: NB = 400_int32     !< The large field's side.
 real(real64),   parameter :: RED(4) = [1.0_real64, 0.0_real64, 0.0_real64, 1.0_real64] !< NaN colour.
@@ -99,9 +103,13 @@ do cs = 1_int32, NCASE
       up0 = pf_field_uploads()
       do f = 1_int32, NF
          if (.not. app%next_frame()) error stop 'figure_test_plot_frame_images: next_frame returned false headless'
-         call ig_set_next_window(0.0_real64, 0.0_real64, real(W, real64), real(H, real64), always=.true.)
-         if (ig_begin('plot frame images', flags=ImGuiWindowFlags_NoDecoration)) call draw_case(cs, f)
-         call ig_end()
+         if (cs == 9_int32) then
+            call two_windows(f)
+         else
+            call ig_set_next_window(0.0_real64, 0.0_real64, real(W, real64), real(H, real64), always=.true.)
+            if (ig_begin('plot frame images', flags=ImGuiWindowFlags_NoDecoration)) call draw_case(cs, f)
+            call ig_end()
+         endif
          if (f == NF) call test_capture(picture(cs, side_fortran), s)
       enddo
       do i = 1_int32, 40_int32 ! as the other frame tests: the sides apart
@@ -123,7 +131,7 @@ do sd = 1_int32, 2_int32
    side_fortran = sd == 2_int32
    if (.not. app%next_frame()) error stop 'figure_test_plot_frame_images: next_frame returned false headless'
    call ig_set_next_window(0.0_real64, 0.0_real64, real(W, real64), real(H, real64), always=.true.)
-   if (ig_begin('plot frame images', flags=ImGuiWindowFlags_NoDecoration)) call draw_case(9_int32, 1_int32)
+   if (ig_begin('plot frame images', flags=ImGuiWindowFlags_NoDecoration)) call draw_case(NCASE + 1_int32, 1_int32)
    call ig_end()
 enddo
 if (.not. app%next_frame()) error stop 'figure_test_plot_frame_images: next_frame returned false headless' ! sweeps
@@ -225,6 +233,34 @@ contains
    call finish(k, fr)
    endsubroutine draw_case
 
+   subroutine two_windows(fr)
+   !< Case 9 on a frame: two windows side by side, each a plot whose first item is the nearest texture; the right
+   !< window's list ends with `ig_image`'s callbacks.
+   integer(int32), intent(in) :: fr !< Frame.
+   real(real64)               :: hw !< Half the display's width [pixels].
+
+   hw = 0.5_real64 * real(W, real64)
+   call ig_set_next_window(0.0_real64, 0.0_real64, hw, real(H, real64), always=.true.)
+   if (ig_begin('plot frame images left', flags=ImGuiWindowFlags_NoDecoration)) then
+      if (begin(9_int32, 300.0_real64)) then
+         call limits(0.0_real64, 4.0_real64, 0.0_real64, 3.0_real64)
+         call image('left', sharp)
+         call finish(9_int32, fr)
+      endif
+   endif
+   call ig_end()
+   call ig_set_next_window(hw, 0.0_real64, hw, real(H, real64), always=.true.)
+   if (ig_begin('plot frame images right', flags=ImGuiWindowFlags_NoDecoration)) then
+      if (begin(9_int32, 300.0_real64)) then
+         call limits(0.0_real64, 4.0_real64, 0.0_real64, 3.0_real64)
+         call image('right', sharp)
+         call finish(9_int32, fr)
+      endif
+      call ig_image(sharp, 40.0_real64, 30.0_real64) ! the window's last commands: the sampler callbacks
+   endif
+   call ig_end()
+   endsubroutine two_windows
+
    subroutine image(label, tex, x0, x1, y0, y1)
    !< `ip_image` or `pf_image` (default: over the plot's limits [0, 4] x [0, 3]).
    character(len=*),     intent(in)           :: label  !< Label.
@@ -241,17 +277,21 @@ contains
    endif
    endsubroutine image
 
-   function begin(k) result(visible)
-   !< `ip_begin_plot` or `pf_begin_plot`, 600 x 400, one ID per case.
-   integer(int32), intent(in) :: k       !< Case.
-   logical                    :: visible !< Plot visible.
-   character(len=8)           :: tag     !< The case's number.
+   function begin(k, side) result(visible)
+   !< `ip_begin_plot` or `pf_begin_plot`, 600 x 400 (or `side` x `side`), one ID per case.
+   integer(int32), intent(in)           :: k       !< Case.
+   real(real64),   intent(in), optional :: side    !< Width and height [pixels].
+   logical                              :: visible !< Plot visible.
+   character(len=8)                     :: tag     !< The case's number.
+   real(real64)                         :: e(2)    !< Width, height.
 
    write(tag, '(A,I0)') '##im', k
+   e = [600.0_real64, 400.0_real64]
+   if (present(side)) e = side
    if (side_fortran) then
-      visible = pf_begin_plot(trim(tag), width=600.0_real64, height=400.0_real64)
+      visible = pf_begin_plot(trim(tag), width=e(1), height=e(2))
    else
-      visible = ip_begin_plot(trim(tag), width=600.0_real64, height=400.0_real64)
+      visible = ip_begin_plot(trim(tag), width=e(1), height=e(2))
    endif
    endfunction begin
 
