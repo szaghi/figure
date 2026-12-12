@@ -5,24 +5,27 @@ module figure_hub_loop_ref
 !< src/paths/imgui/hub/figure_hub_loop.F90 under another name (szaghi/figure#15 G3, H4): native/figure_native.cpp's
 !< loop, its state and its synthetic input, each procedure a call of the C entry, so that
 !< figure_test_hub_loop_paths runs the same session through the C++ loop (this module) and through the Fortran path's
-!< (figure_hub_loop) in one program. `ref_app_init_headless` and `ref_app_init` are `app%init_headless` and `app%init`
-!< on the hub's loop: the path's parts attached as `app%init*` attaches them, then the hub's init, so that a test whose
-!< oracle is the C++ loop (the hub's frame, its application layer) runs it while `app%init*` starts the Fortran loop;
-!< the program's `app%next_frame` and `app%destroy` (the seam figure_hub_loop) then reach the hub's loop, the one
-!< running.
+!< (figure_hub_loop) in one program. `ref_app_init_headless`, `ref_app_init` and `ref_app_init_remote` are
+!< `app%init_headless`, `app%init` and `app%init_remote` on the hub's loop (the last with native/figure_remote.cpp's
+!< server: figure_remote's hooks of the Fortran server removed, `remote_select(.false.)`, `remote_install`): the path's
+!< parts attached as `app%init*` attaches them, then the hub's init, so that a test whose oracle is the C++ loop (the
+!< hub's frame, its application layer, its remote session) runs it while `app%init*` starts the Fortran loop; the
+!< program's `app%next_frame` and `app%destroy` (the seam figure_hub_loop) then reach the hub's loop, the one running.
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long, c_ptr
 use figure_c_native, only : FIG_OK, fig_app_wake, fig_begin_frame, fig_content_scale, fig_cpu_texture, fig_dropped,             &
                             fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,              &
                             fig_init_headless, fig_init_remote, fig_input_drop, fig_input_key, fig_input_mouse_button,   &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel,  &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_quit, fig_quit_requested, &
-                            fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy, fig_set_title,       &
-                            fig_shutdown, fig_test_capture, fig_test_run, fig_texture_create, fig_texture_destroy,       &
-                            fig_texture_update, fig_title
+                            fig_remote_token, fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy,    &
+                            fig_set_remote_compress, fig_set_remote_fps, fig_set_remote_lossy, fig_set_remote_token,     &
+                            fig_set_title, fig_shutdown, fig_test_capture, fig_test_run, fig_texture_create,             &
+                            fig_texture_destroy, fig_texture_update, fig_title
 use figure_app_layer, only : ap_attach
 use figure_font_registry, only : font_attach
 use figure_hub_leaves, only : hub_attach
 use figure_plot_hooks, only : plot_native_install
+use figure_remote, only : remote_install, remote_select
 use figure_renderer, only : renderer_install
 use figure_scope_record, only : sc_attach
 use figure_style_engine, only : style_attach
@@ -33,13 +36,14 @@ public :: loop_frame_options, loop_init, loop_init_headless, loop_init_remote, l
 public :: loop_shutdown
 public :: loop_set_lazy, loop_set_confirm_quit, loop_quit_requested, loop_quit, loop_set_title, loop_title
 public :: loop_input_quit, loop_request_frames, loop_app_wake, loop_content_scale
+public :: loop_set_remote_fps, loop_set_remote_compress, loop_set_remote_lossy, loop_set_remote_token, loop_remote_token
 public :: loop_save_image, loop_image_result, loop_test_capture
 public :: loop_texture_create, loop_texture_update, loop_texture_destroy, loop_cpu_texture
 public :: loop_dropped, loop_dropped_path
 public :: loop_input_next_frame, loop_input_mouse_pos, loop_input_mouse_button, loop_input_wheel, loop_input_key
 public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loop_menu_click, loop_test_run
 public :: loop_opened_url
-public :: ref_app_init_headless, ref_app_init
+public :: ref_app_init_headless, ref_app_init, ref_app_init_remote
 
 contains
    ! ---- app%init* on the hub's loop --------------------------------------------------------------------------------
@@ -68,6 +72,33 @@ contains
    status = attach_options(decorations, buttons)
    if (status == FIG_OK) status = fig_init(title_text, len(title_text, c_int), width, height, 1_c_int)
    endfunction ref_app_init
+
+   recursive function ref_app_init_remote(width, height, port, bound_port, max_fps, compress, lossy, token) &
+      result(status)
+   !< `app%init_remote` on the hub's loop and native/figure_remote.cpp's server: the parts attached (the frame options
+   !< none: a page has no window frame), the C++ server selected, `fig_init_remote` on 127.0.0.1, then the settings as
+   !< `app%init_remote` gives them (the frame-rate cap, the compression, the JPEG textures, the token).
+   integer(c_int),   intent(in)  :: width      !< Width [pixels].
+   integer(c_int),   intent(in)  :: height     !< Height [pixels].
+   integer(c_int),   intent(in)  :: port       !< Port (0: any free one).
+   integer(c_int),   intent(out) :: bound_port !< The port listened on.
+   real(c_double),   intent(in)  :: max_fps    !< Frames a second (0: no cap).
+   integer(c_int),   intent(in)  :: compress   !< 0 auto, 1 always, 2 never.
+   logical,          intent(in)  :: lossy      !< JPEG while changing.
+   character(len=*), intent(in)  :: token      !< The access token.
+   integer(c_int)                :: status     !< Status.
+
+   status = attach_options(0_c_int, 0_c_int)
+   call remote_select(.false.)
+   call remote_install() ! no hooks: native/figure_remote.cpp's server
+   call remote_select(.true.)
+   if (status == FIG_OK) status = fig_init_remote(width, height, '', 0_c_int, port, bound_port)
+   if (status /= FIG_OK) return
+   call fig_set_remote_fps(max_fps)
+   call fig_set_remote_compress(compress)
+   call fig_set_remote_lossy(merge(1_c_int, 0_c_int, lossy))
+   call fig_set_remote_token(token, len(token, c_int))
+   endfunction ref_app_init_remote
 
    recursive function attach_options(decorations, buttons) result(status)
    !< What `app%init*` does before its init: the frame options given, the path's parts attached.
@@ -228,6 +259,43 @@ contains
 
    scale = fig_content_scale()
    endfunction loop_content_scale
+
+   ! ---- the remote settings -------------------------------------------------------------------------------------------
+   recursive subroutine loop_set_remote_fps(max_fps)
+   !< `fig_set_remote_fps`: remote mode's frame-rate cap, at most `max_fps` frames a second (0 or less: no cap).
+   real(c_double), intent(in) :: max_fps !< Frames a second.
+
+   call fig_set_remote_fps(max_fps)
+   endsubroutine loop_set_remote_fps
+
+   recursive subroutine loop_set_remote_compress(mode)
+   !< `fig_set_remote_compress`: frames and textures deflated, 0 auto, 1 always, 2 never.
+   integer(c_int), intent(in) :: mode !< Mode.
+
+   call fig_set_remote_compress(mode)
+   endsubroutine loop_set_remote_compress
+
+   recursive subroutine loop_set_remote_lossy(on)
+   !< `fig_set_remote_lossy`: a user texture updated in consecutive frames sent as JPEG until it is still (true).
+   logical, intent(in) :: on !< JPEG while changing.
+
+   call fig_set_remote_lossy(merge(1_c_int, 0_c_int, on))
+   endsubroutine loop_set_remote_lossy
+
+   recursive subroutine loop_set_remote_token(text)
+   !< `fig_set_remote_token`: the access token of the page and the WebSocket (empty: none).
+   character(len=*), intent(in) :: text !< Token.
+
+   call fig_set_remote_token(text, len(text, c_int))
+   endsubroutine loop_set_remote_token
+
+   recursive function loop_remote_token(buf) result(length)
+   !< `fig_remote_token`: the access token into `buf` (what fits); its length.
+   character(len=*), intent(inout) :: buf    !< Buffer.
+   integer(c_int)                  :: length !< The token's length.
+
+   length = fig_remote_token(buf, len(buf, c_int))
+   endfunction loop_remote_token
 
    ! ---- the pictures ---------------------------------------------------------------------------------------------------
    recursive function loop_save_image(path, x0, y0, x1, y1) result(status)

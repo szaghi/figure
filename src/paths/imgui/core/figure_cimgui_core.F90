@@ -33,7 +33,7 @@ public :: figure_ImTextureData_set, figure_ImTextureData_id, figure_ImDrawData_c
 public :: figure_input_text_resized, figure_input_text_reload, figure_main_menu_bar_begin, figure_next_window_size_constraints
 public :: figure_window_max_vertex_alpha, figure_loop_io_defaults, figure_loop_font_size_base, figure_loop_io_display_size
 public :: figure_loop_io_backend_headless, figure_loop_io_delta_time, figure_loop_io_mouse_draw_cursor, figure_loop_io_view
-public :: figure_loop_io_queued, figure_loop_platform, figure_loop_textures_ack
+public :: figure_loop_io_queued, figure_loop_platform, figure_loop_textures_ack, figure_loop_io_backend_remote
 
 interface
    function igArrowButtonEx(str_id, dir, size_arg, flags) result(res) bind(C, name='igArrowButtonEx')
@@ -1008,5 +1008,10 @@ interface
    subroutine figure_loop_textures_ack() bind(C, name='figure_loop_textures_ack')
    !< The textures' requests acknowledged without a GPU, as a back end would.
    endsubroutine figure_loop_textures_ack
+
+   subroutine figure_loop_io_backend_remote() bind(C, name='figure_loop_io_backend_remote')
+   !< A remote loop's back end: RendererHasTextures, RendererHasVtxOffset, BackendPlatformName "figure_remote"
+   !< (CORE_GLUE in scripts/gen_bindings.py).
+   endsubroutine figure_loop_io_backend_remote
 endinterface
 endmodule figure_cimgui_core

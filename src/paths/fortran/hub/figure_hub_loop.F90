@@ -9,8 +9,8 @@ module figure_hub_loop
 !< around the mode's arm (`select case` on the mode): headless here, a window's figure_hub_window's (`win_*`), a
 !< remote session's figure_hub_remote_loop's (`rem_*`); an init is the mode's (`headless_start`, `window_start`,
 !< `remote_start`) around the contexts every mode makes (`create_contexts`); a shutdown releases the mode's objects
-!< around `destroy_contexts`. A window and a remote session start here when `WINDOW_LOOP` and `REMOTE_LOOP` are true;
-!< while they are false those inits are the hub's (`fig_init`, `fig_init_remote`). While the loop runs
+!< around `destroy_contexts`. A remote session starts here; a window starts here when `WINDOW_LOOP` is true, while it
+!< is false that init is the hub's (`fig_init`). While the loop runs
 !< (`hub_loop_active`) every entry answers from the Fortran state; otherwise each calls the hub's C entry, so that a
 !< caller rerouted here behaves as before while the C++ loop runs. Its parts:
 !<
@@ -25,7 +25,9 @@ module figure_hub_loop
 !<   the plot side is linked (`fig_implot_contexts`), temporary C entries;
 !< - the small state (`loop_set_lazy`, `loop_set_confirm_quit`, `loop_quit_requested`, `loop_quit`, `loop_set_title`,
 !<   `loop_title`, `loop_input_quit`, `loop_request_frames`, `loop_app_wake`, `loop_content_scale`), most of it
-!<   figure_hub_state's;
+!<   figure_hub_state's; the remote settings (`loop_set_remote_fps`, `loop_set_remote_compress`,
+!<   `loop_set_remote_lossy`, `loop_set_remote_token`, `loop_remote_token`: figure_hub_remote_loop's, its frame-rate
+!<   cap and the server's);
 !< - the pictures (`loop_save_image`, `loop_image_result`, `loop_test_capture`: figure_hub_pictures'; `cpu_pictures`,
 !<   headless and remote: the CPU renderer draws the frame once for the capture's file, save_image's PNG and
 !<   test_capture's), the textures (figure_hub_textures' `loop_texture_*`, `loop_cpu_texture`; a window's and a remote
@@ -48,10 +50,12 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_dropped,    &
                             fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,             &
-                            fig_init_remote, fig_input_drop, fig_input_key, fig_input_mouse_button,                     &
+                            fig_input_drop, fig_input_key, fig_input_mouse_button,                     &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel, &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_save_image,              &
-                            fig_set_lazy, fig_set_title, fig_shutdown, fig_test_capture, fig_test_run, fig_title
+                            fig_remote_token, fig_set_lazy, fig_set_remote_compress, fig_set_remote_fps,               &
+                            fig_set_remote_lossy, fig_set_remote_token, fig_set_title, fig_shutdown, fig_test_capture, &
+                            fig_test_run, fig_title
 use figure_app_layer, only : hook_draw, hook_frame_begin, hook_shutdown
 use figure_core_loop, only : core_context_create, core_context_destroy, core_end_frame, core_font_size_base,  &
                              core_io_backend_headless, core_io_config_defaults, core_io_delta_time,              &
@@ -69,9 +73,9 @@ use figure_hub_leaves, only : hub_time
 use figure_hub_pictures, only : pic_buffer, pic_due, pic_image_result, pic_reset, pic_save_image, pic_test_capture, &
                                 pic_write
 use figure_hub_remote_loop, only : rem_attach, rem_background, rem_begin_wait, rem_clipboard_get, rem_clipboard_set, &
-                                   rem_init, rem_new_frame, rem_open_url, rem_present, rem_ready, rem_shutdown,       &
-                                   rem_texture_create, rem_texture_destroy, rem_texture_pixels, rem_texture_update,  &
-                                   rem_waker
+                                   rem_init, rem_new_frame, rem_open_url, rem_present, rem_ready, rem_set_compress,   &
+                                   rem_set_fps, rem_set_lossy, rem_set_token, rem_shutdown, rem_texture_create,       &
+                                   rem_texture_destroy, rem_texture_pixels, rem_texture_update, rem_token, rem_waker
 use figure_hub_state, only : HUB_MODE_HEADLESS, HUB_MODE_NONE, HUB_MODE_REMOTE, HUB_MODE_WINDOW, hub_app_wake,         &
                              hub_capture_on, hub_content_scale, hub_frame_without_event, hub_frames_at_least,            &
                              hub_frames_left, hub_in_frame, hub_loop_active, hub_loop_start, hub_loop_stop, hub_mode,    &
@@ -100,6 +104,7 @@ public :: loop_frame_options, loop_init, loop_init_headless, loop_init_remote, l
 public :: loop_shutdown
 public :: loop_set_lazy, loop_set_confirm_quit, loop_quit_requested, loop_quit, loop_set_title, loop_title
 public :: loop_input_quit, loop_request_frames, loop_app_wake, loop_content_scale
+public :: loop_set_remote_fps, loop_set_remote_compress, loop_set_remote_lossy, loop_set_remote_token, loop_remote_token
 public :: loop_save_image, loop_image_result, loop_test_capture
 public :: loop_texture_create, loop_texture_update, loop_texture_destroy, loop_cpu_texture
 public :: loop_dropped, loop_dropped_path
@@ -109,7 +114,6 @@ public :: loop_opened_url
 
 integer(c_int), parameter :: MAX_WAIT_FRESH = 500_c_int !< `st.max_wait_ms`'s initial value [ms].
 logical,        parameter :: WINDOW_LOOP = .false. !< `loop_init` starts a window here (figure_hub_window), not the hub.
-logical,        parameter :: REMOTE_LOOP = .false. !< `loop_init_remote` starts here (figure_hub_remote_loop), not the hub.
 
 type, bind(C) :: atomic_int
    !< SDL_AtomicInt: read and written only through SDL's atomic functions.
@@ -346,7 +350,8 @@ contains
    endfunction window_start
 
    recursive function loop_init_remote(width, height, host, port, bound_port) result(status)
-   !< `fig_init_remote`: the hub's remote mode (H6).
+   !< `fig_init_remote`: the UI in a web browser, served by figure_remote_server; the Fortran loop starts in remote
+   !< mode.
    integer(c_int),   intent(in)  :: width      !< Width [pixels].
    integer(c_int),   intent(in)  :: height     !< Height [pixels].
    character(len=*), intent(in)  :: host       !< Address to listen on ('': 127.0.0.1).
@@ -354,12 +359,7 @@ contains
    integer(c_int),   intent(out) :: bound_port !< The port listened on.
    integer(c_int)                :: status     !< Status.
 
-   if (REMOTE_LOOP) then
-      status = remote_start(width, height, host, port, bound_port)
-      return
-   endif
-   status = fig_init_remote(width, height, host, len(host, c_int), port, bound_port)
-   if (status == FIG_OK) call options_consumed() ! the hub's init took them (a page has no window frame)
+   status = remote_start(width, height, host, port, bound_port)
    endfunction loop_init_remote
 
    recursive function remote_start(width, height, host, port, bound_port) result(status)
@@ -563,6 +563,7 @@ contains
    title = ''
    call set_atomic(lazy, 1_c_int)
    call set_atomic(max_wait_ms, MAX_WAIT_FRESH)
+   call rem_set_fps(60.0_c_double) ! st.remote_min_dt's initial value
    call fig_loop_mirror(NO, NO, NO)
    call sc_reset()
    call frame_reset() ! the bar's state and the notifications forgotten (its texture went with the others)
@@ -669,6 +670,64 @@ contains
 
    scale = hub_content_scale()
    endfunction loop_content_scale
+
+   ! ---- the remote settings -------------------------------------------------------------------------------------------
+   recursive subroutine loop_set_remote_fps(max_fps)
+   !< `fig_set_remote_fps`: remote mode's frame-rate cap, at most `max_fps` frames a second (0 or less: no cap).
+   real(c_double), intent(in) :: max_fps !< Frames a second.
+
+   if (.not. hub_loop_active()) then
+      call fig_set_remote_fps(max_fps)
+      return
+   endif
+   call rem_set_fps(max_fps)
+   endsubroutine loop_set_remote_fps
+
+   recursive subroutine loop_set_remote_compress(mode)
+   !< `fig_set_remote_compress`: frames and textures deflated, 0 auto (while the client is the bottleneck), 1 always,
+   !< 2 never.
+   integer(c_int), intent(in) :: mode !< Mode.
+
+   if (.not. hub_loop_active()) then
+      call fig_set_remote_compress(mode)
+      return
+   endif
+   call rem_set_compress(mode)
+   endsubroutine loop_set_remote_compress
+
+   recursive subroutine loop_set_remote_lossy(on)
+   !< `fig_set_remote_lossy`: a user texture updated in consecutive frames sent as JPEG until it is still (true).
+   logical, intent(in) :: on !< JPEG while changing.
+
+   if (.not. hub_loop_active()) then
+      call fig_set_remote_lossy(merge(1_c_int, 0_c_int, on))
+      return
+   endif
+   call rem_set_lossy(on)
+   endsubroutine loop_set_remote_lossy
+
+   recursive subroutine loop_set_remote_token(text)
+   !< `fig_set_remote_token`: the access token of the page and the WebSocket (empty: none).
+   character(len=*), intent(in) :: text !< Token.
+
+   if (.not. hub_loop_active()) then
+      call fig_set_remote_token(text, len(text, c_int))
+      return
+   endif
+   call rem_set_token(text)
+   endsubroutine loop_set_remote_token
+
+   recursive function loop_remote_token(buf) result(length)
+   !< `fig_remote_token`: the access token into `buf` (what fits); its length.
+   character(len=*), intent(inout) :: buf    !< Buffer.
+   integer(c_int)                  :: length !< The token's length.
+
+   if (.not. hub_loop_active()) then
+      length = fig_remote_token(buf, len(buf, c_int))
+      return
+   endif
+   length = rem_token(buf)
+   endfunction loop_remote_token
 
    ! ---- the pictures ---------------------------------------------------------------------------------------------------
    recursive function loop_save_image(path, x0, y0, x1, y1) result(status)

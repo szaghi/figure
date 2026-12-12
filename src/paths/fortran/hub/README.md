@@ -101,12 +101,13 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `fig_shutdown` in the C++'s order, step by step, with its statuses and messages. A begin and an end are a head and a
   tail every mode shares around the mode's arm: headless here, a window's figure_hub_window's, a remote session's
   figure_hub_remote_loop's; `fig_init` (a window) and `fig_init_remote` are written over those modules
-  (`window_start`, `remote_start`) and are the hub's while the loop's `WINDOW_LOOP` and `REMOTE_LOOP` are false.
+  (`window_start`, `remote_start`), a window's the hub's while the loop's `WINDOW_LOOP` is false. The remote settings
+  (`loop_set_remote_fps`, `_compress`, `_lossy`, `_token`, `loop_remote_token`: figure_app's `init_remote` after the
+  init) are figure_hub_remote_loop's: the loop's frame-rate cap and the Fortran server's.
   `cpu_pictures` (headless and remote: the CPU renderer's picture drawn once a frame for the capture, save_image and
   test_capture, into figure_hub_pictures' buffer); the headless clipboard, the link opener (kept in every mode, then
   the window's or the page's) and the four samplers' callbacks as `bind(C)` procedures. Every entry answers from the Fortran state while this loop runs (`hub_loop_active`) and calls the hub's
-  C entry otherwise, so that a caller rerouted here behaves as before under the C++ loop (window and remote modes,
-  H5 and H6). The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the
+  C entry otherwise, so that a caller rerouted here behaves as before under the C++ loop (window mode until H5). The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the
   application layer, the file browser, the style engine, the font registry, the processes, the renderer). While it
   runs, the hub's entries still reached through implementation A see its mode, frame and capture through
   `fig_loop_mirror`, and forward their frames and textures here through `fig_set_loop_hooks`; the hub's lists of the
@@ -121,8 +122,8 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   record's end, `frame_notes_draw` after the message boxes); the bar's icon is a texture of figure_hub_textures.
   figure_app (`init*`, `next_frame`, `destroy`, lazy, quit, title, drops, pictures, frame options), figure_testing
   (input, items, test_run, test_capture, the link opened), figure_texture and figure_player use this seam on both
-  paths: on the Fortran path a headless program (`init_headless`, and `init` under FIGURE_CAPTURE_HEADLESS) runs this
-  loop, a window or remote program the hub's (H5, H6).
+  paths: on the Fortran path a headless program (`init_headless`, and `init` under FIGURE_CAPTURE_HEADLESS) and a
+  remote one (`init_remote`) run this loop, a window program the hub's (H5).
 - `figure_hub_textures`: the program's textures of the Fortran loop (`st.textures`, `fig_texture_create`,
   `fig_texture_update`, `fig_texture_destroy`, `cpu_texture`), below the seam because the CPU renderer reads them
   (figure_render_imgui's `texture_of`) and the loop calls the renderer; every mode's records (id, size, filter), an
@@ -137,7 +138,10 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 - `figure_hub_window` and `figure_hub_remote_loop`: the window mode (SDL's video, the window, its GL context, the
   events and waits, the GPU's frame, its textures, title, icon, link opener and waker) and the remote mode (the
   Fortran server started, waited on, sent each frame, stopped; its textures, clipboard, link opener, waker and the
-  page's background), each procedure the loop calls documented in the module's header with the C++ lines it follows.
+  page's background; the frame-rate cap), each procedure the loop calls documented in the module's header with the
+  C++ lines it follows. The remote loop calls figure_remote_server directly (the hooks `fig_set_remote_hooks` are the
+  C++ loop's, installed by the side-by-side tests' reference only), the page's background through the style's
+  listener (`hub_set_style_listener`), the server's input into A's `core_io_add_*` and `core_io_display_size`.
 - `figure_hub_input`: the loop's synthetic input (`st.test_input` and whether it is empty, `apply_test_input`,
   `fig_input_*`, `fig_item_click`, `fig_item_type`, `fig_menu_click` with its waiting actions and `resolve_action`,
   `fig_test_run`, the drops), the items found through A's `core_item_find` (`fig_item_find`; a waiting action keeps
@@ -235,3 +239,10 @@ confirmation, begin and end out of order, the draw data's hash and the test's fr
 (FPS, FROM, FRAMES, ATLAS, a script with every event, comments, malformed lines, a line longer than fgets' buffer,
 waits on a busy task) to its PPM and PGM files; a window's program captured headless. The public tests
 (`figure_test_themes`, `figure_test_errors`, `figure_test_frame`, `figure_test_app`, ...) run on both paths.
+
+The remote loop: `src/tests/fortran/figure_test_hub_remote_paths.F90` runs one session through the hub's C++ loop with
+native/figure_remote.cpp's server (figure_hub_loop_ref's `ref_app_init_remote`) and through `app%init_remote` (this
+loop with figure_remote_server) and compares the init's failures, the token and FIGURE_DEBUG_WAKE's lines (the remote
+begin's "frame" line, the wake-ups sent and merged, with and without the frame-rate cap; the decimal numbers masked);
+`src/tests/fortran/figure_test_remote_wire.F90` compares every byte the two sessions send to a client, and
+`src/tests/figure_test_remote.F90` runs end to end on both paths.

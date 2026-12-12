@@ -2,9 +2,11 @@
 program figure_test_remote_wire
 !< figure_test_remote_wire, the remote mode's two servers side by side: the same scripted session, the same bytes.
 !<
-!< szaghi/figure#15 P25 (K10's measure for the remote mode): one program runs the same scripted session on
-!< native/figure_remote.cpp's server and on the Fortran path's (figure_remote_server, selected by `remote_select`),
-!< records every byte each server sends to the client, and compares the records to the byte: the page (`GET /` with
+!< szaghi/figure#15 P25 (K10's measure for the remote mode) and G3 H6: one program runs the same scripted session on
+!< native/figure_native.cpp's frame loop with native/figure_remote.cpp's server (figure_hub_loop_ref's
+!< `ref_app_init_remote`) and on the Fortran path's loop with its server (`app%init_remote`: figure_hub_loop,
+!< figure_hub_remote_loop, figure_remote_server), records every byte each server sends to the client, and compares the
+!< records to the byte: the page (`GET /` with
 !< the token), the 404, the three 403 refusals, the WebSocket handshake (RFC 6455's example key, whose answer is
 !< checked) and every WebSocket message (the background, the textures, the frames of draw lists, deflated or not, the
 !< JPEG messages of an image changing in consecutive frames and its exact pixels once still, the clipboard, the URL a
@@ -20,14 +22,16 @@ program figure_test_remote_wire
 !< display: a window with a button and a link, an image (a texture the program updates), a window placed beyond
 !< 8191.75 pixels (its list travels with 20-byte vertices), and for a few frames a plot whose line makes a list over
 !< 65536 vertices (16-bit indices from each command's vertex offset). Which server served is proven by the Fortran
-!< server's frame counter (`remote_frames_served`: unchanged in the native sessions, counting in the Fortran ones).
+!< server's frame counter (`remote_frames_served`: unchanged in the native sessions, counting in the Fortran ones), which
+!< loop ran by figure_hub_state's `hub_loop_active` and `hub_mode` (the Fortran loop in remote mode, or not running).
 !< FIGURE_WIRE_DUMP=<dir> writes the records there (`wire.<session>.<connection>.bin`), for a look byte by byte.
-use, intrinsic :: iso_c_binding, only : c_int, c_loc
+use, intrinsic :: iso_c_binding, only : c_double, c_int, c_loc
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real64
 use figure, only : app_object, figure_time, ig_begin, ig_button, ig_end, ig_get_clipboard, ig_image, ig_item_rect, &
                    ig_set_clipboard, ig_set_next_window, ig_text_link_url, ip_begin_plot, ip_end_plot, ip_line, &
                    ip_set_decimation, ip_setup_axes_limits, ig_text, texture_object
-use figure_remote, only : remote_select
+use figure_hub_loop_ref, only : ref_app_init_remote
+use figure_hub_state, only : HUB_MODE_REMOTE, hub_loop_active, hub_mode
 use figure_remote_bytes, only : bytes_len, bytes_t, bytes_text, put_bytes, put_text, put_u8
 use figure_remote_net, only : NO_SOCKET, SOCK, net_close, net_connect, net_recv, net_send, net_would_block
 use figure_remote_server, only : remote_frames_served
@@ -46,9 +50,10 @@ character(len=*), parameter :: MODES(NSES) = [character(len=6) :: 'always', 'alw
 logical, parameter          :: FORTRAN(NSES) = [.false., .true., .false., .true., .false.] !< The Fortran server.
 type(bytes_t)               :: rec(NCONN, NSES)                              !< What each server sent, per connection.
 integer(int64)              :: served(NSES)                                  !< Fortran server's frames per session.
+logical                     :: fortran_loop(NSES)                            !< The Fortran loop ran the session.
 integer(int32)              :: kinds(0:11, NSES)                             !< WebSocket messages per kind (10 pong, 11 close).
 integer(int32)              :: clicks(NSES)                                  !< Button clicks per session.
-logical                     :: test_passed(10)                               !< Per-check outcome.
+logical                     :: test_passed(11)                               !< Per-check outcome.
 type(app_object)            :: app                                           !< Application.
 type(texture_object)        :: tex                                           !< The image.
 integer(int8), target       :: rgba(4, TW, TH)                               !< Its pixels (opaque).
@@ -69,6 +74,7 @@ ly = sin(0.01_real64 * lx)
 kinds = 0_int32
 clicks = 0_int32
 served = 0_int64
+fortran_loop = .false.
 do ses = 1_int32, NSES
    call session(ses)
 enddo
@@ -88,10 +94,12 @@ test_passed(8) = all(kinds(6, 1:3) > 0) .and. all(kinds(1, 4:5) > 0) .and. all(k
 test_passed(9) = all(kinds(3, :) > 0) .and. all(kinds(4, :) > 0) .and. all(kinds(7, :) > 0) .and. &
                  all(kinds(8, :) > 0) .and. all(kinds(9, :) > 0) .and. all(kinds(10, :) > 0) .and. all(kinds(11, :) > 0)
 test_passed(10) = all([(bytes_len(rec(6, k)) > 100000_int64, k = 1_int32, NSES)]) ! frames over 65536 vertices went
+test_passed(11) = all(fortran_loop .eqv. FORTRAN)                       ! the Fortran loop ran exactly the Fortran sessions
 
 do ses = 1_int32, NSES
    write(output_unit, '(A,I0,A,A,A,L1,A,I0,A,12(I0,1X))') 'session ', ses, ' (', trim(MODES(ses)), ', fortran ', &
       FORTRAN(ses), '): served ', served(ses), ', kinds 0-11: ', kinds(:, ses)
+   write(output_unit, '(A,L1)') '   the Fortran loop ran: ', fortran_loop(ses)
    do k = 1_int32, NCONN
       write(num, '(I0)') bytes_len(rec(k, ses))
       write(output_unit, '(A,I0,A,A)') '   connection ', k, ': bytes ', trim(num)
@@ -109,7 +117,7 @@ if (stat == 0_int32 .and. len_trim(dump_dir) > 0) then
       enddo
    enddo
 endif
-write(output_unit, '(A,10L2)') 'figure_test_remote_wire checks:', test_passed
+write(output_unit, '(A,11L2)') 'figure_test_remote_wire checks:', test_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
 if (.not. all(test_passed)) error stop 1
 
@@ -180,11 +188,11 @@ contains
    !< One scripted session on the server `FORTRAN(s)` selects, every byte it sends recorded in rec(:, s).
    integer(int32), intent(in) :: s      !< Session.
    integer(int32)             :: port   !< Port.
+   integer(c_int)             :: bound  !< Port, the reference's.
    integer(int32)             :: stat   !< Status.
    integer(int64)             :: start  !< The Fortran server's frames before.
    real(real64)               :: t0     !< A time [s].
 
-   call remote_select(FORTRAN(s))
    start = remote_frames_served()
    ws = NO_SOCKET ! no WebSocket client yet: nothing to read
    ws_closed = .true.
@@ -194,9 +202,16 @@ contains
    moves = 0_int32
    bx = 0.0_real64
    kx = 0.0_real64
-   call app%init_remote(port=0_int32, port_used=port, quiet=.true., compress=trim(MODES(s)), max_fps=0.0_real64, &
-                        token=TOKEN, width=640_int32, height=480_int32, stat=stat)
+   if (FORTRAN(s)) then ! the Fortran loop and server
+      call app%init_remote(port=0_int32, port_used=port, quiet=.true., compress=trim(MODES(s)), max_fps=0.0_real64, &
+                           token=TOKEN, width=640_int32, height=480_int32, stat=stat)
+   else ! the C++ loop and server
+      stat = int(ref_app_init_remote(640_c_int, 480_c_int, 0_c_int, bound, 0.0_c_double, &
+                                     merge(1_c_int, 2_c_int, trim(MODES(s)) == 'always'), .true., TOKEN), int32)
+      port = int(bound, int32)
+   endif
    if (stat /= 0_int32) error stop 'init_remote failed'
+   fortran_loop(s) = hub_loop_active() .and. hub_mode() == HUB_MODE_REMOTE
    call app%set_lazy(.false., max_wait=0.002_real64) ! a frame per call; a skipped frame waits at most 2 ms
    call tex%init(TW, TH, smooth=.true.)
    tex_live = .true.

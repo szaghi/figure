@@ -6,6 +6,8 @@ module figure_remote_net
 !< (a listener on host:port, the connections it accepts, all non-blocking), the wake socket (a UDP socket on the
 !< loopback connected to itself), a wait on several sockets with a time-out, 16 random bytes from the system's
 !< cryptographic generator (the access token), a monotonic clock and a mutex (SDL3's), and a client socket (the tests').
+!< What the server's `remote_wake` calls from any thread (`net_mutex_lock`, `net_send`, `net_mutex_unlock`) is
+!< `recursive`: ifx keeps a non-recursive procedure's locals in static memory, which two threads would share.
 !<
 !< On POSIX the sockets are libc's, through bind(C) interfaces; the wait is `poll` (no `fd_set` layout to mirror). A
 !< socket is made non-blocking by `fcntl` on Linux; elsewhere (`fcntl` is variadic: its third argument travels on the
@@ -474,14 +476,14 @@ contains
    m = SDL_CreateMutex()
    endfunction net_mutex_create
 
-   subroutine net_mutex_lock(m)
+   recursive subroutine net_mutex_lock(m)
    !< Lock a mutex.
    type(c_ptr), intent(in) :: m !< Mutex.
 
    call SDL_LockMutex(m)
    endsubroutine net_mutex_lock
 
-   subroutine net_mutex_unlock(m)
+   recursive subroutine net_mutex_unlock(m)
    !< Unlock a mutex.
    type(c_ptr), intent(in) :: m !< Mutex.
 
@@ -760,7 +762,7 @@ contains
    k = int(c_recv(s, c_loc(buf), int(n, LENK), RECV_FLAGS), int64)
    endfunction net_recv
 
-   function net_send(s, p, n) result(k)
+   recursive function net_send(s, p, n) result(k)
    !< Bytes sent from p (n of them): their count, -1 on an error (net_would_block: the socket's queue is full).
    integer(SOCK),  intent(in) :: s !< Socket.
    type(c_ptr),    intent(in) :: p !< Bytes.

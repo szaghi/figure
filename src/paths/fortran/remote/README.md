@@ -1,11 +1,14 @@
 # The remote mode on the Fortran path (szaghi/figure#15 P25)
 
 `native/figure_remote.cpp` in Fortran: the HTTP and WebSocket server of `app%init_remote`, the same protocol to the
-byte (the C++ file's header documents the messages; `native/figure_remote_client.html` is the client). The native frame
-loop still calls `figure_remote::` (start, serve, send_frame, the textures, the clipboard, wake, stop, ...); on the
-Fortran path `figure_remote`'s `remote_install` (called by `app%init_remote`) gives it the hooks of this server
-(`fig_set_remote_hooks`), and every one of those calls lands here. The current path's `figure_remote`
-(`src/paths/imgui/remote/`) installs nothing: the C++ server serves.
+byte (the C++ file's header documents the messages; `native/figure_remote_client.html` is the client). On the Fortran
+path the frame loop is Fortran too (szaghi/figure#15 G3 H6): `src/paths/fortran/hub/figure_hub_remote_loop.F90` calls
+`figure_remote_server` directly, and the server feeds the browser's input to the core's io (`figure_core_loop`'s
+`core_io_add_*`, `core_io_display_size`). The native frame loop calls `figure_remote::` (start, serve, send_frame, the
+textures, the clipboard, wake, stop, ...); `figure_remote`'s `remote_install` gives it the hooks of this server
+(`fig_set_remote_hooks`), so that every one of those calls lands here, or none, after `remote_select(.false.)`: only
+the side-by-side tests' reference (`src/tests/fortran/figure_hub_loop_ref.F90`, the C++ loop with the C++ server)
+calls it now. The current path's `figure_remote` (`src/paths/imgui/remote/`) installs nothing: the C++ server serves.
 
 ## Modules
 
@@ -27,5 +30,6 @@ Fortran path `figure_remote`'s `remote_install` (called by `app%init_remote`) gi
 ## Tests
 
 - `src/tests/figure_test_remote.F90` with `scripts/remote_client.py`: the end-to-end test, on both paths.
-- `src/tests/fortran/figure_test_remote_wire.F90`: one scripted session on each server, every byte sent compared.
+- `src/tests/fortran/figure_test_remote_wire.F90`: one scripted session on the C++ loop and server and on the Fortran
+  loop and server, every byte sent compared.
 - `src/tests/fortran/figure_test_remote_sha1.F90`: SHA-1 on FIPS 180's and RFC 3174's vectors, RFC 6455's handshake.

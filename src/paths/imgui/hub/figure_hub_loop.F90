@@ -4,17 +4,18 @@ module figure_hub_loop
 !<
 !< The seam of the hub's frame loop (szaghi/figure#15 G3, the hub map's H4): the same names on both paths. Here they are
 !< native/figure_native.cpp's loop, its state and its synthetic input, each a call of the C entry with the same
-!< arguments (a text's length taken from the text). src/paths/fortran/hub/figure_hub_loop.F90 runs the headless loop
-!< in Fortran and calls these same C entries in the other modes.
+!< arguments (a text's length taken from the text). src/paths/fortran/hub/figure_hub_loop.F90 runs the headless and
+!< remote loops in Fortran and calls these same C entries in the other modes.
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long, c_ptr
 use figure_c_native, only : fig_app_wake, fig_begin_frame, fig_content_scale, fig_cpu_texture, fig_dropped,             &
                             fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,              &
                             fig_init_headless, fig_init_remote, fig_input_drop, fig_input_key, fig_input_mouse_button,   &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel,  &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_quit, fig_quit_requested, &
-                            fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy, fig_set_title,       &
-                            fig_shutdown, fig_test_capture, fig_test_run, fig_texture_create, fig_texture_destroy,       &
-                            fig_texture_update, fig_title
+                            fig_remote_token, fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy,    &
+                            fig_set_remote_compress, fig_set_remote_fps, fig_set_remote_lossy, fig_set_remote_token,     &
+                            fig_set_title, fig_shutdown, fig_test_capture, fig_test_run, fig_texture_create,             &
+                            fig_texture_destroy, fig_texture_update, fig_title
 
 implicit none
 private
@@ -22,6 +23,7 @@ public :: loop_frame_options, loop_init, loop_init_headless, loop_init_remote, l
 public :: loop_shutdown
 public :: loop_set_lazy, loop_set_confirm_quit, loop_quit_requested, loop_quit, loop_set_title, loop_title
 public :: loop_input_quit, loop_request_frames, loop_app_wake, loop_content_scale
+public :: loop_set_remote_fps, loop_set_remote_compress, loop_set_remote_lossy, loop_set_remote_token, loop_remote_token
 public :: loop_save_image, loop_image_result, loop_test_capture
 public :: loop_texture_create, loop_texture_update, loop_texture_destroy, loop_cpu_texture
 public :: loop_dropped, loop_dropped_path
@@ -168,6 +170,43 @@ contains
 
    scale = fig_content_scale()
    endfunction loop_content_scale
+
+   ! ---- the remote settings -------------------------------------------------------------------------------------------
+   recursive subroutine loop_set_remote_fps(max_fps)
+   !< `fig_set_remote_fps`: remote mode's frame-rate cap, at most `max_fps` frames a second (0 or less: no cap).
+   real(c_double), intent(in) :: max_fps !< Frames a second.
+
+   call fig_set_remote_fps(max_fps)
+   endsubroutine loop_set_remote_fps
+
+   recursive subroutine loop_set_remote_compress(mode)
+   !< `fig_set_remote_compress`: frames and textures deflated, 0 auto, 1 always, 2 never.
+   integer(c_int), intent(in) :: mode !< Mode.
+
+   call fig_set_remote_compress(mode)
+   endsubroutine loop_set_remote_compress
+
+   recursive subroutine loop_set_remote_lossy(on)
+   !< `fig_set_remote_lossy`: a user texture updated in consecutive frames sent as JPEG until it is still (true).
+   logical, intent(in) :: on !< JPEG while changing.
+
+   call fig_set_remote_lossy(merge(1_c_int, 0_c_int, on))
+   endsubroutine loop_set_remote_lossy
+
+   recursive subroutine loop_set_remote_token(text)
+   !< `fig_set_remote_token`: the access token of the page and the WebSocket (empty: none).
+   character(len=*), intent(in) :: text !< Token.
+
+   call fig_set_remote_token(text, len(text, c_int))
+   endsubroutine loop_set_remote_token
+
+   recursive function loop_remote_token(buf) result(length)
+   !< `fig_remote_token`: the access token into `buf` (what fits); its length.
+   character(len=*), intent(inout) :: buf    !< Buffer.
+   integer(c_int)                  :: length !< The token's length.
+
+   length = fig_remote_token(buf, len(buf, c_int))
+   endfunction loop_remote_token
 
    ! ---- the pictures ---------------------------------------------------------------------------------------------------
    recursive function loop_save_image(path, x0, y0, x1, y1) result(status)

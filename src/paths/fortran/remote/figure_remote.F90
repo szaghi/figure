@@ -9,9 +9,12 @@ module figure_remote
 !< native/figure_remote.cpp's server. The hooks are the bind(C) procedures below: each converts C's arguments and
 !< calls the server. The current path's implementation (`src/paths/imgui/remote/`) installs nothing.
 !<
-!< `remote_select(fortran=.false.)` makes the next `remote_install` leave native/figure_remote.cpp's server in place:
-!< the side-by-side test (src/tests/fortran/figure_test_remote_wire.F90) runs one scripted session on each server in
-!< the same program and compares what they send, to the byte.
+!< The Fortran path's own loop (figure_hub_remote_loop, szaghi/figure#15 G3 H6) calls figure_remote_server directly
+!< and installs nothing: `app%init_remote` no longer calls `remote_install`. Its caller is the side-by-side tests'
+!< reference (src/tests/fortran/figure_hub_loop_ref.F90's `ref_app_init_remote`, the C++ loop), after
+!< `remote_select(fortran=.false.)`, which makes the next `remote_install` remove the hooks and leave
+!< native/figure_remote.cpp's server in place: figure_test_remote_wire runs one scripted session on each loop and
+!< server in the same program and compares what they send, to the byte.
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, &
                                         c_loc, c_long_long, c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64

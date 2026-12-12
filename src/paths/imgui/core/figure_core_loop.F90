@@ -19,7 +19,9 @@ module figure_core_loop
 !<   atlas pictures);
 !< - the items of the last frame (`core_items_frame_begin`, `core_items_reset`, `core_item_find`: figure_items.cpp,
 !<   through native/figure_native.cpp's and figure_items.cpp's C entries) and the layout a `fig_load_layout` left
-!<   pending (`core_apply_layout`).
+!<   pending (`core_apply_layout`);
+!< - a remote loop's back end (`core_io_backend_remote`, H6): its platform functions are a headless loop's
+!<   (`core_platform_headless`), its input the events above and the display's size (figure_remote_server).
 !<
 !< The context's ImPlot side is not made here: the Fortran path links no ImPlot (G2). Main thread only, as Dear ImGui.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_funptr, c_int, &
@@ -34,6 +36,7 @@ use figure_cimgui_core, only : ImGuiIO_AddInputCharactersUTF8, ImGuiIO_AddKeyEve
                                figure_loop_io_backend_headless, figure_loop_io_defaults, figure_loop_io_delta_time,  &
                                figure_loop_io_display_size, figure_loop_io_mouse_draw_cursor, figure_loop_io_queued, &
                                figure_loop_io_view, figure_loop_platform, figure_loop_textures_ack
+use figure_cimgui_core, only : figure_loop_io_backend_remote
 
 implicit none
 private
@@ -47,6 +50,7 @@ public :: core_new_frame, core_render, core_end_frame
 public :: core_textures_ack_headless, core_texture_pages, core_texture_page
 public :: core_items_frame_begin, core_items_reset, core_items_record, core_item_find
 public :: core_apply_layout
+public :: core_io_backend_remote
 
 interface
    ! ---- native/figure_native.cpp (H4's temporary entries) -------------------------------------------------------------
@@ -322,4 +326,13 @@ contains
 
    call fig_apply_layout()
    endsubroutine core_apply_layout
+
+   ! ---- H6: the remote loop ---------------------------------------------------------------------------------------------
+   recursive subroutine core_io_backend_remote()
+   !< A remote loop's back end: a headless one's flags (`RendererHasTextures`, the server answering the textures'
+   !< requests; `RendererHasVtxOffset`) and the platform's name, `BackendPlatformName` "figure_remote". B: the back end
+   !< flags of the context's io and its platform's name.
+
+   call figure_loop_io_backend_remote()
+   endsubroutine core_io_backend_remote
 endmodule figure_core_loop

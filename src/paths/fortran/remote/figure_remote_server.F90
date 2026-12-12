@@ -9,21 +9,24 @@ module figure_remote_server
 !< messages, little-endian (a frame of draw lists, textures, a texture destroyed, the background, a frame unchanged, the
 !< clipboard, a JPEG texture, a URL to open), frames and textures deflated by miniz when compression is on; a user
 !< texture changing in consecutive frames goes as JPEG (stb_image_write, native/figure_stb_image_write.c; K1) until it
-!< is still. Client to server: text messages, one input event each, fed to Dear ImGui's IO.
+!< is still. Client to server: text messages, one input event each, fed to the core's io (figure_core_loop's
+!< `core_io_add_*` and, for the browser's size, `core_io_display_size`).
 !<
-!< The native frame loop calls this module through figure_remote's hooks (fig_set_remote_hooks): `start`, `serve`
-!< (wait on the network for input, at most a time-out), `send_frame` (the frame just rendered, read from Dear ImGui's
-!< draw data as figure_render's frame, figure_render_imgui), the user textures, the clipboard, `wake` (from any thread:
-!< a datagram to the wake socket, under a mutex) and `stop`. Connections, textures and the frame's textures are held
+!< The Fortran path's frame loop calls this module directly (figure_hub_remote_loop, szaghi/figure#15 G3 H6); the
+!< native frame loop calls it through figure_remote's hooks (fig_set_remote_hooks): `start`, `serve` (wait on the
+!< network for input, at most a time-out), `send_frame` (the frame just rendered, read from Dear ImGui's draw data as
+!< figure_render's frame, figure_render_imgui), the user textures, the clipboard, `wake` (from any thread: a datagram to
+!< the wake socket, under a mutex; recursive, as what it calls) and `stop`. Connections, textures and the frame's textures are held
 !< by integer handle (#15 §5); textures stay sorted by id (figure_remote.cpp's std::map order: the byte stream
 !< depends on it), their pixels moved, never copied, when the table grows or shrinks, so `texture_pixels` stays valid
 !< until the texture itself changes. The messages are built in buffers kept from frame to frame. The HTTP request's
 !< headers are read with StringiFor. Times are SDL's monotonic clock.
-use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, &
+use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, &
                                         c_long, c_long_long, c_loc, c_null_char, c_null_ptr, c_ptr, c_short
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use befor64, only : b64_encode, b64_init
-use figure_cimgui, only : igGetIO_Nil
+use figure_core_loop, only : core_io_add_chars, core_io_add_key, core_io_add_mouse_button, core_io_add_mouse_pos, &
+                            core_io_add_wheel, core_io_display_size
 use figure_cimgui_core, only : figure_ImDrawData_texture, figure_ImDrawData_textures, figure_ImTextureData_id, &
                                figure_ImTextureData_pixels, figure_ImTextureData_set, figure_ImTextureData_state
 use figure_cimgui_enums, only : ImGuiKey_A, ImGuiKey_Backspace, ImGuiKey_C, ImGuiKey_Delete, ImGuiKey_DownArrow, &
@@ -84,13 +87,6 @@ type :: texture_t
    integer(int64)             :: changed = 0_int64 !< The time of its last update [ns].
    integer(int8), allocatable :: rgba(:)           !< Pixels, RGBA rows from the top.
 endtype texture_t
-
-type, bind(C) :: io_head
-   !< ImGuiIO's first members (imgui.h, 1.93), up to DisplaySize.
-   integer(c_int) :: config_flags    !< ConfigFlags.
-   integer(c_int) :: backend_flags   !< BackendFlags.
-   real(c_float)  :: display_size(2) !< DisplaySize.
-endtype io_head
 
 ! the server (figure_remote.cpp's server_t)
 integer(SOCK)                             :: listener = NO_SOCKET   !< The listener.
@@ -164,45 +160,6 @@ interface
    integer(c_int), value :: quality !< Quality, 1 to 100.
    integer(c_int)        :: ok      !< 1 encoded.
    endfunction fig_stbiw_jpg
-
-   subroutine ImGuiIO_AddMousePosEvent(io, x, y) bind(C, name='ImGuiIO_AddMousePosEvent')
-   !< io.AddMousePosEvent.
-   import :: c_float, c_ptr
-   type(c_ptr),   value :: io !< ImGuiIO.
-   real(c_float), value :: x  !< Abscissa [pixels].
-   real(c_float), value :: y  !< Ordinate [pixels].
-   endsubroutine ImGuiIO_AddMousePosEvent
-
-   subroutine ImGuiIO_AddMouseButtonEvent(io, button, down) bind(C, name='ImGuiIO_AddMouseButtonEvent')
-   !< io.AddMouseButtonEvent.
-   import :: c_bool, c_int, c_ptr
-   type(c_ptr),     value :: io     !< ImGuiIO.
-   integer(c_int),  value :: button !< Button.
-   logical(c_bool), value :: down   !< Down.
-   endsubroutine ImGuiIO_AddMouseButtonEvent
-
-   subroutine ImGuiIO_AddMouseWheelEvent(io, x, y) bind(C, name='ImGuiIO_AddMouseWheelEvent')
-   !< io.AddMouseWheelEvent.
-   import :: c_float, c_ptr
-   type(c_ptr),   value :: io !< ImGuiIO.
-   real(c_float), value :: x  !< Horizontal.
-   real(c_float), value :: y  !< Vertical.
-   endsubroutine ImGuiIO_AddMouseWheelEvent
-
-   subroutine ImGuiIO_AddKeyEvent(io, key, down) bind(C, name='ImGuiIO_AddKeyEvent')
-   !< io.AddKeyEvent.
-   import :: c_bool, c_int, c_ptr
-   type(c_ptr),     value :: io   !< ImGuiIO.
-   integer(c_int),  value :: key  !< ImGuiKey.
-   logical(c_bool), value :: down !< Down.
-   endsubroutine ImGuiIO_AddKeyEvent
-
-   subroutine ImGuiIO_AddInputCharactersUTF8(io, text) bind(C, name='ImGuiIO_AddInputCharactersUTF8')
-   !< io.AddInputCharactersUTF8.
-   import :: c_char, c_ptr
-   type(c_ptr),            value      :: io      !< ImGuiIO.
-   character(kind=c_char), intent(in) :: text(*) !< UTF-8, NUL-terminated.
-   endsubroutine ImGuiIO_AddInputCharactersUTF8
 
    function strtof(text, endp) result(v) bind(C, name='strtof')
    !< C's strtof (what sscanf's %f reads with).
@@ -320,8 +277,9 @@ contains
    enddo
    endfunction remote_serve
 
-   subroutine remote_wake()
-   !< From any thread: end serve's wait at once (a datagram to the wake socket).
+   recursive subroutine remote_wake()
+   !< From any thread: end serve's wait at once (a datagram to the wake socket). Recursive, as what it calls: ifx keeps a
+   !< non-recursive procedure's locals in static memory, which two threads would share.
    integer(int64) :: n !< Bytes sent.
 
    call net_mutex_lock(wake_mutex)
@@ -1132,55 +1090,51 @@ contains
    endfunction offset
 
    subroutine handle_event(ev)
-   !< One event from the page, into Dear ImGui's IO ("m:x,y", "b:button,down", "w:dx,dy", "k:down,code", "c:text",
+   !< One event from the page, into the core's io ("m:x,y", "b:button,down", "w:dx,dy", "k:down,code", "c:text",
    !< "p:text", "s:width,height").
    character(len=*), intent(in) :: ev   !< Event.
-   type(c_ptr)                  :: io   !< ImGuiIO.
-   type(io_head), pointer       :: head !< Its first members.
    real(c_float)                :: a, b !< Numbers.
    integer(c_int)               :: button, down !< A button's.
    integer(int32)               :: comma !< The comma of a key event.
    integer(c_int)               :: key  !< A key.
-   logical(c_bool)              :: is_down !< A key's state.
+   logical                      :: is_down !< A key's state.
    character(len=:), allocatable :: code !< A key's code.
 
    if (len(ev) < 2) return
    if (ev(2:2) /= ':') return
-   io = igGetIO_Nil()
    select case (ev(1:1))
    case ('m')
-      if (scan_floats(ev(3:), a, b)) call ImGuiIO_AddMousePosEvent(io, a, b)
+      if (scan_floats(ev(3:), a, b)) call core_io_add_mouse_pos(a, b)
    case ('b')
       if (scan_ints(ev(3:), button, down)) then
          if (button >= 0_c_int .and. button < ImGuiMouseButton_COUNT) &
-            call ImGuiIO_AddMouseButtonEvent(io, button, logical(down /= 0_c_int, c_bool))
+            call core_io_add_mouse_button(button, down /= 0_c_int)
       endif
    case ('w')
-      if (scan_floats(ev(3:), a, b)) call ImGuiIO_AddMouseWheelEvent(io, a, b)
+      if (scan_floats(ev(3:), a, b)) call core_io_add_wheel(a, b)
    case ('k')
       comma = index(c_text(ev(3:)), ',') ! strchr on the C string
       if (comma > 0_int32) then
-         is_down = logical(ev(3:3) == '1', c_bool)
+         is_down = ev(3:3) == '1'
          code = c_text(ev(3 + comma:))
          code = code(1:len(code) - 1)
          key = key_of(code)
-         if (key /= ImGuiKey_None) call ImGuiIO_AddKeyEvent(io, key, is_down)
-         if (key == ImGuiKey_LeftCtrl .or. key == ImGuiKey_RightCtrl) call ImGuiIO_AddKeyEvent(io, ImGuiMod_Ctrl, is_down)
+         if (key /= ImGuiKey_None) call core_io_add_key(key, is_down)
+         if (key == ImGuiKey_LeftCtrl .or. key == ImGuiKey_RightCtrl) call core_io_add_key(ImGuiMod_Ctrl, is_down)
          if (key == ImGuiKey_LeftShift .or. key == ImGuiKey_RightShift) &
-            call ImGuiIO_AddKeyEvent(io, ImGuiMod_Shift, is_down)
-         if (key == ImGuiKey_LeftAlt .or. key == ImGuiKey_RightAlt) call ImGuiIO_AddKeyEvent(io, ImGuiMod_Alt, is_down)
+            call core_io_add_key(ImGuiMod_Shift, is_down)
+         if (key == ImGuiKey_LeftAlt .or. key == ImGuiKey_RightAlt) call core_io_add_key(ImGuiMod_Alt, is_down)
          if (key == ImGuiKey_LeftSuper .or. key == ImGuiKey_RightSuper) &
-            call ImGuiIO_AddKeyEvent(io, ImGuiMod_Super, is_down)
+            call core_io_add_key(ImGuiMod_Super, is_down)
       endif
    case ('c')
-      call ImGuiIO_AddInputCharactersUTF8(io, c_text(ev(3:)))
+      call core_io_add_chars(ev(3:)) ! up to its first NUL, as C reads it
    case ('p') ! the browser's clipboard, sent by the page on a paste (ctrl+v), before the key that pastes
       clipboard = ev(3:)//c_null_char
    case ('s')
       if (scan_floats(ev(3:), a, b)) then
          if (a > 0.0_c_float .and. b > 0.0_c_float) then
-            call c_f_pointer(io, head)
-            head%display_size = [a, b]
+            call core_io_display_size(a, b)
          endif
       endif
    endselect

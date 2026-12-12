@@ -20,8 +20,7 @@ use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_loc
 use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_flag, ieee_set_flag
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_remote_token, fig_set_remote_compress, &
-                            fig_set_remote_fps, fig_set_remote_lossy, fig_set_remote_token
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_core_dock, only : core_load_layout, core_save_layout, core_set_docking, core_set_ini_file
 use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_layout_reset, ap_layout_switch, &
                              ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &
@@ -33,14 +32,15 @@ use figure_plot_hooks, only : plot_native_install
 use figure_font_registry, only : font_add_fallback, font_attach, font_set
 use figure_hub_loop, only : loop_app_wake, loop_begin_frame, loop_content_scale, loop_dropped, loop_dropped_path, &
                             loop_end_frame, loop_frame_options, loop_image_result, loop_init, loop_init_headless,    &
-                            loop_init_remote, loop_quit, loop_quit_requested, loop_request_frames, loop_save_image,   &
-                            loop_set_confirm_quit, loop_set_lazy, loop_set_title, loop_shutdown, loop_title
+                            loop_init_remote, loop_quit, loop_quit_requested, loop_remote_token,                     &
+                            loop_request_frames, loop_save_image, loop_set_confirm_quit, loop_set_lazy,               &
+                            loop_set_remote_compress, loop_set_remote_fps, loop_set_remote_lossy,                     &
+                            loop_set_remote_token, loop_set_title, loop_shutdown, loop_title
 use figure_hub_leaves, only : hub_attach
 use figure_hub_frame, only : frame_set_icon_glyph, frame_set_icon_rgba, hub_notify => notify, notification_count, &
                              notification_get
 use figure_style_engine, only : style_attach, style_load, style_palette_color, style_save, style_set_parts
 use figure_scope_record, only : sc_attach, sc_report, sc_set_checks
-use figure_remote, only : remote_install
 use figure_renderer, only : renderer_install
 
 implicit none
@@ -331,8 +331,8 @@ contains
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
+   call font_attach() ! the path's font registry: the hub's fonts by name (szaghi/figure#15 G3)
    call ap_attach() ! the path's application layer attached to the hub (the Fortran path: szaghi/figure#15 G3)
-   call remote_install() ! the path's remote server (the Fortran path: figure_remote_server, szaghi/figure#15 P25)
    if (present(host)) then
       status = loop_init_remote(w, h, host, p, bound)
    else
@@ -341,15 +341,15 @@ contains
    if (present(port_used)) port_used = int(bound, int32)
    if (status == FIG_OK) then
       if (present(max_fps)) then
-         call fig_set_remote_fps(real(max_fps, c_double))
+         call loop_set_remote_fps(real(max_fps, c_double))
       else
-         call fig_set_remote_fps(60.0_c_double)
+         call loop_set_remote_fps(60.0_c_double)
       endif
-      call fig_set_remote_compress(zmode)
-      call fig_set_remote_lossy(1_c_int)
-      if (present(lossy)) call fig_set_remote_lossy(merge(1_c_int, 0_c_int, lossy))
-      if (present(token)) call fig_set_remote_token(token, len(token, c_int))
-      ntok = fig_remote_token(tok, len(tok, c_int))
+      call loop_set_remote_compress(zmode)
+      call loop_set_remote_lossy(.true.)
+      if (present(lossy)) call loop_set_remote_lossy(lossy)
+      if (present(token)) call loop_set_remote_token(token)
+      ntok = loop_remote_token(tok)
       if (present(host)) then
          address = 'http://'//trim(host)
       else

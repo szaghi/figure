@@ -377,5 +377,12 @@ void figure_loop_textures_ack(void) noexcept {
 // H5 window (#15 G3): figure_core_loop, the window loop: Dear ImGui's SDL3 back end, the window's io and style.
 
 // H6 remote (#15 G3): figure_core_loop, the remote loop: its io back end.
+// A remote loop's back end: a headless one's flags (the server answers the textures' requests and sends them; draw
+// lists over 65536 vertices in ranges) and the platform's name the page shows, "figure_remote".
+void figure_loop_io_backend_remote(void) noexcept {
+   ImGuiIO& io = ImGui::GetIO();
+   io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures | ImGuiBackendFlags_RendererHasVtxOffset;
+   io.BackendPlatformName = "figure_remote";
+}
 
 } // extern "C"
