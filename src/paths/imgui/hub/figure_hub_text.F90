@@ -10,13 +10,51 @@ module figure_hub_text
 !< A text buffer is an integer handle: 0 (or a handle released, or never given) is none, and a set or a field draws a
 !< new, empty one first, its handle returned. Handles are never reused. Texts end at a NUL byte; CRLF is set as LF.
 !< Every procedure may be called from any thread (tasks set and read texts) except `text_input_multiline`, which draws.
-use, intrinsic :: iso_c_binding, only : c_double, c_int, c_long_long
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int64, real64
-use figure_c_native, only : fig_text_get, fig_text_length, fig_text_release, fig_text_set, fig_widget_input_text_multiline
+use figure_c_native, only : fig_widget_input_text_multiline
 
 implicit none
 private
 public :: text_set, text_get, text_length, text_release, text_input_multiline
+
+interface
+   ! the hub's text buffers: current-path-only C entries (the Fortran path's are figure_hub_text's own)
+   function fig_text_set(id, text, length) result(status) bind(C, name='fig_text_set')
+   !< Set the text of a text buffer, CRLF turned into LF; `id` 0 (or unknown): a new buffer, its handle returned.
+   import :: c_char, c_int, c_long_long
+   implicit none
+   integer(c_int),         intent(inout) :: id      !< Handle (0: new).
+   character(kind=c_char), intent(in)    :: text(*) !< Text (not NUL-terminated).
+   integer(c_long_long),   value         :: length  !< Its length [bytes].
+   integer(c_int)                        :: status  !< Status: FIG_OK or FIG_ERR_*.
+   endfunction fig_text_set
+
+   function fig_text_get(id, buf, cap) result(length) bind(C, name='fig_text_get')
+   !< Copy at most `cap` bytes of a text buffer's text; its whole length (an unknown handle: 0).
+   import :: c_char, c_int, c_long_long
+   implicit none
+   integer(c_int),         value       :: id     !< Handle.
+   character(kind=c_char), intent(out) :: buf(*) !< Buffer.
+   integer(c_long_long),   value       :: cap    !< Its size [bytes].
+   integer(c_long_long)                :: length !< The text's length [bytes].
+   endfunction fig_text_get
+
+   function fig_text_length(id) result(length) bind(C, name='fig_text_length')
+   !< The length of a text buffer's text (an unknown handle: 0).
+   import :: c_int, c_long_long
+   implicit none
+   integer(c_int), value :: id     !< Handle.
+   integer(c_long_long)  :: length !< Length [bytes].
+   endfunction fig_text_length
+
+   subroutine fig_text_release(id) bind(C, name='fig_text_release')
+   !< Forget a text buffer (an unknown handle: nothing).
+   import :: c_int
+   implicit none
+   integer(c_int), value :: id !< Handle.
+   endsubroutine fig_text_release
+endinterface
 
 contains
    recursive function text_set(id, text) result(status)

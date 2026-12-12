@@ -46,9 +46,8 @@ use figure_hub_loop_ref, only : r_app_wake => loop_app_wake, r_begin => loop_beg
    r_test_run => loop_test_run, r_texture_create => loop_texture_create, r_texture_destroy => loop_texture_destroy,           &
    r_texture_update => loop_texture_update, r_title => loop_title, r_frame_options => loop_frame_options
 use figure_plot_hooks, only : plot_native_install
-use figure_renderer, only : renderer_install
 use figure_scope_record, only : sc_attach
-use figure_style_engine, only : style_attach
+use figure_hub_loop_ref, only : ref_renderer_install, ref_style_attach
 
 implicit none
 private
@@ -179,11 +178,11 @@ contains
    impl = which
    run = log
    nlog(log) = 0
-   call renderer_install()
+   call ref_renderer_install()
    call plot_native_install()
    call sc_attach()
    call hub_attach()
-   call style_attach()
+   call ref_style_attach()
    call font_attach()
    call ap_attach()
    endsubroutine set_run

@@ -4,12 +4,12 @@ module figure_hub_loop
 !<
 !< The seam of the hub's frame loop (szaghi/figure#15 G3, the hub map's H4): the same names on both paths. Here they are
 !< native/figure_native.cpp's loop, its state and its synthetic input, each a call of the C entry with the same
-!< arguments (a text's length taken from the text). src/paths/fortran/hub/figure_hub_loop.F90 runs the headless and
-!< remote loops in Fortran and calls these same C entries in the other modes.
+!< arguments (a text's length taken from the text). src/paths/fortran/hub/figure_hub_loop.F90 runs the loop in Fortran
+!< in every mode (headless, window, remote).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long, c_ptr
 use figure_c_native, only : fig_app_wake, fig_begin_frame, fig_content_scale, fig_cpu_texture, fig_dropped,             &
-                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,              &
-                            fig_init_headless, fig_init_remote, fig_input_drop, fig_input_key, fig_input_mouse_button,   &
+                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result,                        &
+                            fig_input_drop, fig_input_key, fig_input_mouse_button,                                       &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel,  &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_quit, fig_quit_requested, &
                             fig_remote_token, fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy,    &
@@ -30,6 +30,44 @@ public :: loop_dropped, loop_dropped_path
 public :: loop_input_next_frame, loop_input_mouse_pos, loop_input_mouse_button, loop_input_wheel, loop_input_key
 public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loop_menu_click, loop_test_run
 public :: loop_opened_url
+
+interface
+   ! the hub's inits: current-path-only C entries (the Fortran path's loop is Fortran in every mode)
+   function fig_init(title, title_len, width, height, vsync) result(status) bind(C, name='fig_init')
+   !< Open the window and create the ImGui/ImPlot contexts.
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: title(*)  !< Window title (UTF-8, not NUL-terminated).
+   integer(c_int), value              :: title_len !< Title length [bytes].
+   integer(c_int), value              :: width     !< Window width [logical pixels].
+   integer(c_int), value              :: height    !< Window height [logical pixels].
+   integer(c_int), value              :: vsync     !< 1: synchronize swaps with the display.
+   integer(c_int)                     :: status    !< Status: FIG_OK or FIG_ERR_*.
+   endfunction fig_init
+
+   function fig_init_headless(width, height) result(status) bind(C, name='fig_init_headless')
+   !< Create the ImGui/ImPlot contexts without a window or GPU (tests).
+   import :: c_int
+   implicit none
+   integer(c_int), value :: width  !< Virtual display width [pixels].
+   integer(c_int), value :: height !< Virtual display height [pixels].
+   integer(c_int)        :: status !< Status: FIG_OK or FIG_ERR_*.
+   endfunction fig_init_headless
+
+   function fig_init_remote(width, height, host, host_len, port, bound_port) result(status) &
+      bind(C, name='fig_init_remote')
+   !< Create the contexts and serve the UI to a web browser on http://host:port/ (no window, display or GPU).
+   import :: c_char, c_int
+   implicit none
+   integer(c_int), value              :: width      !< Initial display width [pixels], until the browser's.
+   integer(c_int), value              :: height     !< Initial display height [pixels].
+   character(kind=c_char), intent(in) :: host(*)    !< Address to listen on (not NUL-terminated); empty: 127.0.0.1.
+   integer(c_int), value              :: host_len   !< Host length [bytes].
+   integer(c_int), value              :: port       !< Port; 0: any free port.
+   integer(c_int), intent(out)        :: bound_port !< The port listened on.
+   integer(c_int)                     :: status     !< Status: FIG_OK or FIG_ERR_*.
+   endfunction fig_init_remote
+endinterface
 
 contains
    ! ---- the lifecycle ----------------------------------------------------------------------------------------------

@@ -35,7 +35,8 @@ use figure_c_native, only : fig_clipper_begin, fig_clipper_delete, fig_clipper_i
                             fig_clipper_step, fig_drawn_extent, fig_item_status, fig_last_item, fig_load_layout,   &
                             fig_mark_last_item_edited, fig_popup_rect, fig_save_layout, fig_table_column_enabled, &
                             fig_table_hovered_column, fig_table_row_color, fig_table_sort, fig_test_glyph,        &
-                            fig_text_get, fig_text_set, fig_widget_input_text_multiline, fig_window_rect
+                            fig_widget_input_text_multiline, fig_window_rect
+use figure_hub_c_ref, only : fig_text_get, fig_text_set
 use figure_cimgui, only : im_vec2, igBeginChild_Str, igBeginPopup, igBeginTable, igButton, igEndChild, igEndPopup,     &
                           igEndTable, igOpenPopup_Str, igSaveIniSettingsToMemory, igTableHeadersRow,                  &
                           igTableNextColumn, igTableNextRow, igTableSetupColumn, igTextUnformatted

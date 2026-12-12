@@ -7,14 +7,14 @@ module figure_hub_loop_ref
 !< figure_test_hub_loop_paths runs the same session through the C++ loop (this module) and through the Fortran path's
 !< (figure_hub_loop) in one program. `ref_app_init_headless`, `ref_app_init` and `ref_app_init_remote` are
 !< `app%init_headless`, `app%init` and `app%init_remote` on the hub's loop (the last with native/figure_remote.cpp's
-!< server: figure_remote's hooks of the Fortran server removed, `remote_select(.false.)`, `remote_install`): the path's
+!< server, the only one the hub's loop has: nothing gives it the Fortran server's hooks any more): the path's
 !< parts attached as `app%init*` attaches them, then the hub's init, so that a test whose oracle is the C++ loop (the
 !< hub's frame, its application layer, its remote session) runs it while `app%init*` starts the Fortran loop; the
 !< program's `app%next_frame` and `app%destroy` (the seam figure_hub_loop) then reach the hub's loop, the one running.
-use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long, c_ptr
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_funloc, c_funptr, c_int, c_long_long, c_ptr
 use figure_c_native, only : FIG_OK, fig_app_wake, fig_begin_frame, fig_content_scale, fig_cpu_texture, fig_dropped,             &
-                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,              &
-                            fig_init_headless, fig_init_remote, fig_input_drop, fig_input_key, fig_input_mouse_button,   &
+                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result,                        &
+                            fig_input_drop, fig_input_key, fig_input_mouse_button,                                       &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel,  &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_quit, fig_quit_requested, &
                             fig_remote_token, fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy,    &
@@ -25,10 +25,11 @@ use figure_app_layer, only : ap_attach
 use figure_font_registry, only : font_attach
 use figure_hub_leaves, only : hub_attach
 use figure_plot_hooks, only : plot_native_install
-use figure_remote, only : remote_install, remote_select
-use figure_renderer, only : renderer_install
+use figure_hub_c_ref, only : fig_init, fig_init_headless, fig_init_remote, fig_set_cpu_renderer, fig_set_gl_renderer, &
+                            fig_set_style_hooks, fig_style_state, fig_style_system_dark
+use figure_renderer, only : renderer_hooks
 use figure_scope_record, only : sc_attach
-use figure_style_engine, only : style_attach
+use figure_style_engine, only : initial_hook, style_attach, style_hub_hooks, system_hook
 
 implicit none
 private
@@ -43,7 +44,7 @@ public :: loop_dropped, loop_dropped_path
 public :: loop_input_next_frame, loop_input_mouse_pos, loop_input_mouse_button, loop_input_wheel, loop_input_key
 public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loop_menu_click, loop_test_run
 public :: loop_opened_url
-public :: ref_app_init_headless, ref_app_init, ref_app_init_remote
+public :: ref_app_init_headless, ref_app_init, ref_app_init_remote, ref_renderer_install, ref_style_attach
 
 contains
    ! ---- app%init* on the hub's loop --------------------------------------------------------------------------------
@@ -76,7 +77,7 @@ contains
    recursive function ref_app_init_remote(width, height, port, bound_port, max_fps, compress, lossy, token) &
       result(status)
    !< `app%init_remote` on the hub's loop and native/figure_remote.cpp's server: the parts attached (the frame options
-   !< none: a page has no window frame), the C++ server selected, `fig_init_remote` on 127.0.0.1, then the settings as
+   !< none: a page has no window frame), `fig_init_remote` on 127.0.0.1, then the settings as
    !< `app%init_remote` gives them (the frame-rate cap, the compression, the JPEG textures, the token).
    integer(c_int),   intent(in)  :: width      !< Width [pixels].
    integer(c_int),   intent(in)  :: height     !< Height [pixels].
@@ -89,9 +90,6 @@ contains
    integer(c_int)                :: status     !< Status.
 
    status = attach_options(0_c_int, 0_c_int)
-   call remote_select(.false.)
-   call remote_install() ! no hooks: native/figure_remote.cpp's server
-   call remote_select(.true.)
    if (status == FIG_OK) status = fig_init_remote(width, height, '', 0_c_int, port, bound_port)
    if (status /= FIG_OK) return
    call fig_set_remote_fps(max_fps)
@@ -112,14 +110,36 @@ contains
    b = 0_c_int
    if (present(buttons)) b = buttons
    status = fig_frame_options(d, b)
-   call renderer_install()
+   call ref_renderer_install()
    call plot_native_install()
    call sc_attach()
    call hub_attach()
-   call style_attach()
+   call ref_style_attach()
    call font_attach()
    call ap_attach()
    endfunction attach_options
+
+   subroutine ref_renderer_install()
+   !< The path's renderers given to the hub's loop (`fig_set_cpu_renderer`, `fig_set_gl_renderer`): its headless and
+   !< remote pictures drawn by the CPU renderer, a window's frames by the OpenGL 3 renderer, as `app%init*` installed
+   !< them before the Fortran loop ran every mode.
+   type(c_funptr) :: cpu, gl_init, gl_new_frame, gl_render, gl_shutdown !< The renderers' C callbacks.
+   integer(c_int) :: s                                                  !< Status (always FIG_OK).
+
+   call renderer_hooks(cpu, gl_init, gl_new_frame, gl_render, gl_shutdown)
+   s = fig_set_cpu_renderer(cpu)
+   s = fig_set_gl_renderer(gl_init, gl_new_frame, gl_render, gl_shutdown)
+   endsubroutine ref_renderer_install
+
+   subroutine ref_style_attach()
+   !< The path's style engine attached (`style_attach`) and given to the hub's loop: its initial style and its handling
+   !< of a system theme change (`fig_set_style_hooks`), the engine's commits and its system setting read from that loop
+   !< (`style_hub_hooks`), as `app%init*` registered them before the Fortran loop ran every mode.
+
+   call style_attach()
+   call fig_set_style_hooks(c_funloc(initial_hook), c_funloc(system_hook))
+   call style_hub_hooks(fig_style_state, fig_style_system_dark)
+   endsubroutine ref_style_attach
 
    ! ---- the lifecycle ----------------------------------------------------------------------------------------------
    recursive function loop_frame_options(decorations, buttons) result(status)

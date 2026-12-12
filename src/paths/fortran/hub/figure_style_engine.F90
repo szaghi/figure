@@ -18,14 +18,14 @@ module figure_style_engine
 !<   variables by name, their pushes and pops, save_style's reading of it;
 !< - the parsed themes and the bundled sources are figure_hub_leaves' (the TOML subset, the contrast check, the line
 !<   palettes, the role names, the bundled themes, looks and palettes);
-!< - the derived state the hub's frame loop still reads (the window's clear colour, the roles, FIGURE's title bar's
-!<   height) is handed to it at each commit (`fig_style_state`), and to the Fortran loop's state (figure_hub_state's
-!<   `hub_style_put`), the font a theme names is loaded and made the default by the path's font registry
-!<   (figure_font_registry's `font_style`), the hub calls this module for the initial style and for a change of the
-!<   system's light or dark setting (`fig_set_style_hooks`, registered by `style_attach`; the Fortran loop calls
-!<   `initial_hook` and `system_hook` directly), and the system's setting in window mode is SDL's as the hub reads it
-!<   (`fig_style_system_dark`; figure_hub_window's while the Fortran loop runs a window): current-path-only C entries
-!<   until the loop is Fortran (H4, H5), deleted by P27; the
+!< - the derived state the frame loop reads (the window's clear colour, the roles, FIGURE's title bar's height) is
+!<   handed at each commit to the Fortran loop's state (figure_hub_state's `hub_style_put`), the font a theme names is
+!<   loaded and made the default by the path's font registry (figure_font_registry's `font_style`), the Fortran loop
+!<   calls `initial_hook` for the initial style and `system_hook` for a change of the system's light or dark setting,
+!<   and the system's setting in window mode is SDL's (figure_hub_window's `win_system_dark`). The hub's C++ loop, which
+!<   no program of the path runs, is given the same only by the side-by-side tests whose oracle it is
+!<   (figure_hub_loop_ref's `ref_style_attach`: `fig_set_style_hooks` with `initial_hook` and `system_hook`, and
+!<   `style_hub_hooks` with its `fig_style_state` and `fig_style_system_dark`); the
 !<   mode, the content scale and a test's system setting are figure_hub_state's (the hub's while its loop runs);
 !< - save_style's numbers are figure_hub_format's `short_float` (the hub's `%.*g` and `strtof` loop, byte for byte).
 !<
@@ -33,7 +33,7 @@ module figure_style_engine
 !< saved and restored here, a plot style's pushed and popped in its store, so that one pop undoes the newest push of
 !< whichever library. No procedure allocates on a successful push, pop, read or write of one field (the stacks grow by
 !< doubling); building and committing a whole style does.
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funloc, c_funptr, &
+use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funptr, &
                                         c_int, c_int32_t, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real32, real64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_set_last_error
@@ -84,6 +84,7 @@ public :: style_push_color, style_push_var, style_pop, style_color, style_var
 public :: pstyle_color_fn, pstyle_var_fn, pstyle_push_fn, pstyle_pop_fn, pstyle_theme_fn, pstyle_field_fn
 public :: pstyle_lines_fn
 public :: initial_hook, system_hook
+public :: style_hub_hooks, hub_state_fn, hub_dark_fn
 
 real(c_float), parameter :: DEFAULT_FONT_SIZE = 15.0_c_float !< figure_native.cpp's DEFAULT_FONT_SIZE.
 character(len=1), parameter :: LF = achar(10)                !< A line's end.
@@ -206,19 +207,9 @@ abstract interface
    integer(c_int),         intent(out) :: kind      !< 0 a number, 1 a pair, 2 a logical.
    integer(c_int)                      :: found     !< 1 within the list.
    endfunction pstyle_field_fn
-endinterface
 
-interface
-   subroutine fig_set_style_hooks(initial, system_changed) bind(C, name='fig_set_style_hooks')
-   !< The hub's initial style and its handling of a system theme change taken from here (NULL: its own C++).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: initial        !< `void initial(void)`.
-   type(c_funptr), value :: system_changed !< `int system_changed(void)`: 1 the style changed.
-   endsubroutine fig_set_style_hooks
-
-   function fig_style_state(set, clear, roles, has_roles, title_bar) result(status) bind(C, name='fig_style_state')
-   !< The derived state the hub's loop reads: set 1 from these, 0 into these.
+   function hub_state_fn(set, clear, roles, has_roles, title_bar) result(status) bind(C)
+   !< The hub's `fig_style_state`: its loop's derived state, set 1 from these, 0 into these.
    import :: c_float, c_int
    implicit none
    integer(c_int), value         :: set       !< 1 set, 0 get.
@@ -227,15 +218,17 @@ interface
    integer(c_int), intent(inout) :: has_roles !< 1 the roles are a palette's.
    real(c_float),  intent(inout) :: title_bar !< FIGURE's title bar [logical pixels].
    integer(c_int)                :: status    !< FIG_OK.
-   endfunction fig_style_state
+   endfunction hub_state_fn
 
-   function fig_style_system_dark() result(dark) bind(C, name='fig_style_system_dark')
-   !< The system's dark setting as the hub reads it (a test's, else SDL's in window mode; unknown: dark).
+   function hub_dark_fn() result(dark) bind(C)
+   !< The hub's `fig_style_system_dark`: the system's dark setting as it reads it (1 dark).
    import :: c_int
    implicit none
    integer(c_int) :: dark !< 1 dark.
-   endfunction fig_style_system_dark
+   endfunction hub_dark_fn
+endinterface
 
+interface
    subroutine fig_style_implot(color, var, push, pop, theme, lines) bind(C, name='fig_style_implot')
    !< ImPlot's style store and line colormap setter where its side is linked (all NULL otherwise).
    import :: c_funptr
@@ -309,6 +302,9 @@ procedure(pstyle_push_fn),  pointer :: q_push => null()  !< Push.
 procedure(pstyle_pop_fn),   pointer :: q_pop => null()   !< Pop.
 procedure(pstyle_theme_fn), pointer :: q_theme => null() !< A theme's step.
 procedure(pstyle_lines_fn), pointer :: q_lines => null() !< The lines' colormap.
+! The hub's C++ loop where a side-by-side test runs it (figure_hub_loop_ref's `ref_style_attach`; none otherwise)
+procedure(hub_state_fn),    pointer :: q_hub_state => null() !< Its derived state, set at each commit.
+procedure(hub_dark_fn),     pointer :: q_hub_dark => null()  !< Its system dark setting (a window of its loop).
 
 contains
    ! ---- installation ------------------------------------------------------------------------------------------------
@@ -326,8 +322,18 @@ contains
    if (c_associated(pop)) call c_f_procpointer(pop, q_pop)
    if (c_associated(theme)) call c_f_procpointer(theme, q_theme)
    if (c_associated(lines)) call c_f_procpointer(lines, q_lines)
-   call fig_set_style_hooks(c_funloc(initial_hook), c_funloc(system_hook))
    endsubroutine style_attach
+
+   subroutine style_hub_hooks(state, dark)
+   !< The hub's C++ loop told of each commit and asked the system's dark setting (`fig_style_state`,
+   !< `fig_style_system_dark`), for the side-by-side tests whose oracle is that loop: their reference
+   !< (figure_hub_loop_ref's `ref_style_attach`, which also gives it `initial_hook` and `system_hook`) sets them.
+   procedure(hub_state_fn) :: state !< `fig_style_state`.
+   procedure(hub_dark_fn)  :: dark  !< `fig_style_system_dark`.
+
+   q_hub_state => state
+   q_hub_dark => dark
+   endsubroutine style_hub_hooks
 
    subroutine style_plot_store(color, var, push, pop, theme, field)
    !< The plots' style store this engine reads and changes (figure_plot_hooks' `plot_native_install`).
@@ -1134,8 +1140,10 @@ contains
    elseif (hub_mode() == 1_c_int) then
       if (hub_loop_active()) then
          dark = win_system_dark()
+      elseif (associated(q_hub_dark)) then ! the hub's C++ loop, run by a side-by-side test
+         dark = q_hub_dark() /= 0_c_int
       else
-         dark = fig_style_system_dark() /= 0_c_int
+         dark = .true.
       endif
    else
       dark = .true.
@@ -1580,7 +1588,7 @@ contains
    enddo
    has_roles = merge(1_c_int, 0_c_int, st_has_roles)
    title_bar = st_title_bar
-   st = fig_style_state(1_c_int, clear, roles, has_roles, title_bar)
+   if (associated(q_hub_state)) st = q_hub_state(1_c_int, clear, roles, has_roles, title_bar)
    call hub_style_put(st_clear, st_roles, st_has_roles, st_title_bar) ! the Fortran loop's copy
    endsubroutine commit_style
 

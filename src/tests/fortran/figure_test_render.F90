@@ -64,8 +64,9 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64, output_uni
 use figure, only : app_object, figure_last_error, ig_begin, ig_button, ig_checkbox, ig_draw_line, ig_draw_polygon, &
                    ig_end, ig_image, ig_set_next_window, ig_text, ip_begin_plot, ip_end_plot, ip_field_image,       &
                    ip_heatmap, ip_line, texture_object, ImGuiWindowFlags_NoDecoration
-use figure_c_native, only : fig_set_cpu_renderer, fig_set_frame_hook
-use figure_renderer, only : renderer_install
+use figure_c_native, only : fig_set_frame_hook
+use figure_hub_c_ref, only : fig_set_cpu_renderer
+use figure_hub_loop_ref, only : ref_renderer_install
 use figure_test_render_state, only : cpu, drawn, hook, shot, want
 use figure_testing, only : test_capture, test_compare_image, test_mouse_move
 
@@ -132,7 +133,7 @@ do scene = 1_int32, NSCENE
                                                                          ' failed, drawn ', drawn, ': ', figure_last_error()
 enddo
 s = fig_set_frame_hook(c_null_funptr)
-call renderer_install()
+call ref_renderer_install()
 call tex%destroy()
 call tex_smooth%destroy()
 call app%destroy()

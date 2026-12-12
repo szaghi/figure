@@ -12,8 +12,8 @@ module figure_remote_server
 !< is still. Client to server: text messages, one input event each, fed to the core's io (figure_core_loop's
 !< `core_io_add_*` and, for the browser's size, `core_io_display_size`).
 !<
-!< The Fortran path's frame loop calls this module directly (figure_hub_remote_loop, szaghi/figure#15 G3 H6); the
-!< native frame loop calls it through figure_remote's hooks (fig_set_remote_hooks): `start`, `serve` (wait on the
+!< The Fortran path's frame loop calls this module directly (figure_hub_remote_loop, szaghi/figure#15 G3 H6):
+!< `start`, `serve` (wait on the
 !< network for input, at most a time-out), `send_frame` (the frame just rendered, read from Dear ImGui's draw data as
 !< figure_render's frame, figure_render_imgui), the user textures, the clipboard, `wake` (from any thread: a datagram to
 !< the wake socket, under a mutex; recursive, as what it calls) and `stop`. Connections, textures and the frame's textures are held

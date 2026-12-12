@@ -3,17 +3,18 @@ module figure_renderer
 !< figure_renderer, the renderer seam: which renderers draw the app's frames (the Fortran path: FIGURE's own).
 !<
 !< szaghi/figure#15 P9, §2: one module name, two implementations, a build mode's `src` picking one (no run-time flag).
-!< This one, `src/paths/fortran/render/`, is the Fortran path's: `renderer_install` gives the native layer the
-!< renderers in Fortran: the CPU renderer (figure_render_cpu), which then draws every picture of the headless and
-!< remote modes (captures, `test_capture`, `save_image`, the documentation's recordings) in place of
-!< figure_swrast.cpp, and the OpenGL 3 renderer (figure_render_gl3), which draws a window's frames in place of Dear
-!< ImGui's OpenGL 3 backend. The frame is read from Dear ImGui's draw data (figure_render_imgui) while the core is
-!< Dear ImGui's. The current path's implementation (`src/paths/imgui/render/`) installs nothing. The Fortran frame loop
-!< calls the same renderers directly: `renderer_cpu_picture` (headless and remote pictures), `renderer_gl_init`,
-!< `renderer_gl_new_frame`, `renderer_gl_render` and `renderer_gl_shutdown` (a window's frames, H5).
-use, intrinsic :: iso_c_binding, only : c_char, c_f_pointer, c_float, c_funloc, c_int, c_ptr
+!< This one, `src/paths/fortran/render/`, is the Fortran path's: the renderers in Fortran, the CPU renderer
+!< (figure_render_cpu), which draws every picture of the headless and remote modes (captures, `test_capture`,
+!< `save_image`, the documentation's recordings) in place of figure_swrast.cpp, and the OpenGL 3 renderer
+!< (figure_render_gl3), which draws a window's frames in place of Dear ImGui's OpenGL 3 backend. The frame is read from
+!< Dear ImGui's draw data (figure_render_imgui) while the core is Dear ImGui's. The Fortran frame loop, which runs every
+!< mode of the path, calls them directly: `renderer_cpu_picture` (headless and remote pictures), `renderer_gl_init`,
+!< `renderer_gl_new_frame`, `renderer_gl_render` and `renderer_gl_shutdown` (a window's frames, H5), so that
+!< `renderer_install` installs nothing, as the current path's (`src/paths/imgui/render/`). The same renderers as C
+!< callbacks (`renderer_hooks`) are for the side-by-side tests whose oracle is the C++ loop: their reference
+!< (figure_hub_loop_ref's `ref_renderer_install`) gives them to it.
+use, intrinsic :: iso_c_binding, only : c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32
-use figure_c_native, only : fig_set_cpu_renderer, fig_set_gl_renderer
 use figure_cimgui, only : igGetDrawData
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
@@ -22,7 +23,7 @@ use figure_render_imgui, only : render_frame_from_imgui
 
 implicit none
 private
-public :: renderer_install, renderer_cpu_picture
+public :: renderer_install, renderer_hooks, renderer_cpu_picture
 public :: renderer_gl_init, renderer_gl_new_frame, renderer_gl_render, renderer_gl_shutdown
 
 type(cpu_renderer), save :: cpu    !< The CPU renderer.
@@ -32,13 +33,25 @@ integer(int8),      save :: none(0) !< The GL renderer's picture: the framebuffe
 
 contains
    subroutine renderer_install()
-   !< Install the path's renderers in the native layer, before the app's contexts are made: the CPU and the OpenGL 3
-   !< renderers.
-   integer(c_int) :: s !< Status (always FIG_OK).
-
-   s = fig_set_cpu_renderer(c_funloc(cpu_frame))
-   s = fig_set_gl_renderer(c_funloc(gl_init), c_funloc(gl_new_frame), c_funloc(gl_render), c_funloc(gl_shutdown))
+   !< Install the path's renderers in the native layer, before the app's contexts are made (nothing: the Fortran frame
+   !< loop calls them).
    endsubroutine renderer_install
+
+   subroutine renderer_hooks(cpu_picture, gl_init_fn, gl_new_frame_fn, gl_render_fn, gl_shutdown_fn)
+   !< The renderers as the native layer's C++ loop calls them (`fig_set_cpu_renderer`, `fig_set_gl_renderer`), for the
+   !< side-by-side tests whose oracle is that loop.
+   type(c_funptr), intent(out) :: cpu_picture     !< `void (*)(int w, int h, const float *clear, unsigned char *rgb, int threads)`.
+   type(c_funptr), intent(out) :: gl_init_fn      !< `int (*)(const char *glsl, int glsl_len)`: 1 started, 0 not.
+   type(c_funptr), intent(out) :: gl_new_frame_fn !< `void (*)(void)`.
+   type(c_funptr), intent(out) :: gl_render_fn    !< `void (*)(void)`: the current draw data, into the bound framebuffer.
+   type(c_funptr), intent(out) :: gl_shutdown_fn  !< `void (*)(void)`.
+
+   cpu_picture = c_funloc(cpu_frame)
+   gl_init_fn = c_funloc(gl_init)
+   gl_new_frame_fn = c_funloc(gl_new_frame)
+   gl_render_fn = c_funloc(gl_render)
+   gl_shutdown_fn = c_funloc(gl_shutdown)
+   endsubroutine renderer_hooks
 
    subroutine cpu_frame(width, height, clear, rgb, threads) bind(C)
    !< The native layer's CPU picture of the frame just rendered (after `ImGui::Render`): drawn by the CPU renderer.

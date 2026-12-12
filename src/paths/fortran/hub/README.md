@@ -39,10 +39,12 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `style_push_var`, `style_pop`, `style_color`, `style_var`) with the C++'s arguments, statuses and messages. A style
   is computed on implementation B's `ui_style` and committed whole; the scoped pushes of the three libraries share one
   stack per kind, each entry tagged with its library. The plots' style store is called directly (`style_plot_store`,
-  installed by figure_plot_hooks). The hub's loop still reads the window's background, the roles and the title bar
-  (handed over at each commit through `fig_style_state`) and SDL's system theme (`fig_style_system_dark`), and calls
-  this engine for the initial style and a change of the system's setting (`fig_set_style_hooks`, registered by
-  `style_attach` at `app%init*`): current-path-only C entries that go with the hub's loop. A theme's font is loaded
+  installed by figure_plot_hooks). The Fortran loop reads the window's background, the roles and the title bar
+  (figure_hub_state's `hub_style_put` at each commit) and calls this engine for the initial style and a change of the
+  system's setting (`initial_hook`, `system_hook`). The hub's C++ loop, which no program of the path runs, is given the
+  same by the side-by-side tests' reference only (figure_hub_loop_ref's `ref_style_attach`: `fig_set_style_hooks`, and
+  `style_hub_hooks` with `fig_style_state` and `fig_style_system_dark`, declared in src/tests/fortran/figure_hub_c_ref.F90).
+  A theme's font is loaded
   and made the default by `figure_font_registry` (`font_style`).
 - `figure_font_registry` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's entries `fig_set_font`,
   `fig_add_fallback_font`, `fig_push_font`, `fig_pop_font`, `fig_style_font`): the hub's font registry in Fortran,
@@ -109,12 +111,15 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   init) are figure_hub_remote_loop's: the loop's frame-rate cap and the Fortran server's.
   `cpu_pictures` (headless and remote: the CPU renderer's picture drawn once a frame for the capture, save_image and
   test_capture, into figure_hub_pictures' buffer); the headless clipboard, the link opener (kept in every mode, then
-  the window's or the page's) and the four samplers' callbacks as `bind(C)` procedures. Every entry answers from the Fortran state while this loop runs (`hub_loop_active`) and calls the hub's
-  C entry otherwise, so that a caller rerouted here behaves as before under the C++ loop (window mode until H5). The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the
-  application layer, the file browser, the style engine, the font registry, the processes, the renderer). While it
-  runs, the hub's entries still reached through implementation A see its mode, frame and capture through
-  `fig_loop_mirror`, and forward their frames and textures here through `fig_set_loop_hooks`; the hub's lists of the
-  parts linked where referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`), the pending layout
+  the window's or the page's) and the four samplers' callbacks as `bind(C)` procedures. Every entry answers from the
+  Fortran state while this loop runs (`hub_loop_active`) and calls the hub's C entry otherwise: no program of the
+  Fortran path reaches the C++ loop any more (every mode runs this one), only the side-by-side tests whose oracle is
+  that loop (figure_hub_loop_ref's `ref_app_init*` start it, then the program's `next_frame` and `destroy` come here).
+  The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the application
+  layer, the file browser, the style engine, the font registry, the processes, the renderer). While it runs, the hub's
+  entries still reached through implementation A see its mode, frame and capture through `fig_loop_mirror`, and
+  forward their frames and textures here through `fig_set_loop_hooks`; the hub's lists of the parts linked where
+  referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`), the pending layout
   (`fig_apply_layout`), the test's frame hook (`fig_call_frame_hook`), its render threads
   (`fig_render_threads_value`), figure_items' frame (`fig_items_frame_begin`, `fig_items_reset`) and ImPlot's and
   ImPlot3D's contexts where the plot side is linked (`fig_implot_contexts`) are temporary C entries P27 deletes with
@@ -143,10 +148,11 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   figure_renderer's OpenGL 3 renderer and read back for the capture and the pictures, its textures, title, icon, link
   opener, waker, the system's theme, FIGURE_DEBUG_REDRAW's statistics) and the remote mode (the
   Fortran server started, waited on, sent each frame, stopped; its textures, clipboard, link opener, waker and the
-  page's background; the frame-rate cap), each procedure the loop calls documented in the module's header with the
-  C++ lines it follows. The remote loop calls figure_remote_server directly (the hooks `fig_set_remote_hooks` are the
-  C++ loop's, installed by the side-by-side tests' reference only), the page's background through the style's
-  listener (`hub_set_style_listener`), the server's input into A's `core_io_add_*` and `core_io_display_size`.
+  page's background; the frame-rate cap), each procedure the loop calls documented in the module's header with the C++
+  lines it follows. The remote loop calls figure_remote_server directly (nothing gives the C++ loop the Fortran server
+  any more: its remote sessions, the side-by-side tests' oracle, run native/figure_remote.cpp's), the page's
+  background through the style's listener (`hub_set_style_listener`), the server's input into A's `core_io_add_*` and
+  `core_io_display_size`.
 - `figure_hub_fp`: `fp_held_call`, native's `fp_held_t` in Fortran's IEEE terms: a procedure called with every
   exception's halting off and the flags quiet, the caller's halting modes and flags restored after it (a GL driver's
   arithmetic untrapped in a program built with traps); one call, not a hold and a release, since Fortran restores a

@@ -28,14 +28,15 @@ use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_funptr, c_i
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real32, real64
 use figure, only : app_object, FIG_OK
 use figure_base, only : figure_last_error
-use figure_c_native, only : fig_init_headless, fig_load_style, fig_palette_color, fig_pop_style, fig_push_style_color, &
+use figure_c_native, only : fig_load_style, fig_palette_color, fig_pop_style, fig_push_style_color, &
                             fig_push_style_var, fig_save_style, fig_set_style_parts, fig_shutdown, fig_style_color, &
                             fig_style_lines, fig_style_var
 use figure_hub_leaves, only : hub_theme_count, hub_theme_name
 use figure_hub_types, only : ROLE_COUNT, ROLE_NAMES, THEME_KIND_LOOKS, THEME_KIND_PALETTES, THEME_KIND_THEMES
 use figure_plot_style, only : ps_color_named, ps_field, ps_var_named
-use figure_hub_loop_ref, only : ref_app_init_headless
-use figure_style_engine, only : style_attach, style_color, style_input_system_theme, style_lines, style_load, &
+use figure_hub_c_ref, only : fig_init_headless
+use figure_hub_loop_ref, only : ref_app_init_headless, ref_style_attach
+use figure_style_engine, only : style_color, style_input_system_theme, style_lines, style_load, &
                                 style_palette_color, style_pop, style_push_color, style_push_var, style_save, &
                                 style_set_parts, style_var
 use figure_style_imgui, only : imgui_style_get, imgui_style_put, imgui_style_size
@@ -845,7 +846,7 @@ contains
       call frames(1)
       call take(pc, 1)
       call restore(pre)
-      call style_attach() ! the Fortran engine handles it
+      call ref_style_attach() ! the Fortran engine handles it
       st = style_input_system_theme(int(THEMES(step), c_int))
       call frames(1)
       call take(pf, 2)
@@ -886,7 +887,7 @@ contains
       st = fig_save_style(SAVED_C, len(SAVED_C, c_int))
       tc = file_text(SAVED_C)
       call fig_shutdown()
-      call style_attach()
+      call ref_style_attach()
       st = fig_init_headless(320_c_int, 200_c_int)
       call take(pf, 2)
       gf = pf%generation

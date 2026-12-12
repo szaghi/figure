@@ -49,9 +49,8 @@ use figure_hub_state, only : hub_window_handle
 use figure_hub_window, only : win_drop_event, win_event, win_window_event, WIN_EVENT_DROP_FILE, WIN_EVENT_QUIT, &
                               WIN_EVENT_USER, WIN_EVENT_WINDOW_CLOSE_REQUESTED
 use figure_plot_hooks, only : plot_native_install
-use figure_renderer, only : renderer_install
 use figure_scope_record, only : sc_attach
-use figure_style_engine, only : style_attach
+use figure_hub_loop_ref, only : ref_renderer_install, ref_style_attach
 use figure_test_plot_alloc_counter, only : alloc_arm, alloc_count, alloc_disarm
 use figure_ui_sdl3, only : sdl3_keyboard_event, sdl3_mouse_button_event, sdl3_mouse_motion_event, &
                            sdl3_mouse_wheel_event, sdl3_text_input_event, SDL3_EVENT_KEY_DOWN, SDL3_EVENT_KEY_UP, &
@@ -203,11 +202,11 @@ contains
    impl = which
    run = log
    nlog(log) = 0
-   call renderer_install()
+   call ref_renderer_install()
    call plot_native_install()
    call sc_attach()
    call hub_attach()
-   call style_attach()
+   call ref_style_attach()
    call font_attach()
    call ap_attach()
    endsubroutine set_run

@@ -24,7 +24,7 @@ module figure_hub_state
 !< - quit: `frame_close` (`hub_quit_click`: the close button of FIGURE's title bar and `fig_input_quit`),
 !<   `fig_set_confirm_quit`, `fig_quit`, `fig_quit_requested`, and the loop's own exchange of `quit_now`;
 !< - the style's derived state the loop reads (the window's clear colour, the roles, whether a palette gave them, the
-!<   title bar's height), handed over by the style engine at each commit as it hands it to `fig_style_state`;
+!<   title bar's height), handed over by the style engine at each commit;
 !< - a test's system light or dark setting (`fig_input_system_theme`'s copy and its change flag);
 !< - what the window and remote loops register here, so that the modules below them reach them without a cycle: the
 !<   waker `hub_wake` calls (`hub_set_waker`: a window's SDL event, the remote server's datagram) and the listener of
@@ -691,7 +691,7 @@ contains
 
    ! ---- the style's derived state --------------------------------------------------------------------------------------
    recursive subroutine hub_style_put(clear, roles, has_roles, title_bar)
-   !< The style engine's commit (`fig_style_state(1, ...)`): the derived state the loop reads; the listener told
+   !< The style engine's commit (the hub's `fig_style_state(1, ...)`): the derived state the loop reads; the listener told
    !< (`hub_set_style_listener`: the remote page's background).
    real(c_float),     intent(in) :: clear(3)                  !< The window's background.
    type(theme_color), intent(in) :: roles(0:ROLE_COUNT - 1)   !< The roles.

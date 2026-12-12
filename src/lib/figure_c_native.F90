@@ -11,10 +11,10 @@ use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_fun
 implicit none
 private
 public :: FIG_OK, FIG_ERR_STATE, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_EXCEPTION
-public :: fig_init, fig_init_headless, fig_begin_frame, fig_end_frame, fig_shutdown, fig_set_lazy, fig_request_frames
+public :: fig_begin_frame, fig_end_frame, fig_shutdown, fig_set_lazy, fig_request_frames
 public :: fig_set_remote_fps, fig_set_remote_compress, fig_set_remote_token, fig_remote_token
 public :: fig_set_remote_lossy
-public :: fig_init_remote, fig_set_ini_file, fig_set_style, fig_texture_create, fig_texture_destroy, fig_texture_sampling
+public :: fig_set_ini_file, fig_set_style, fig_texture_create, fig_texture_destroy, fig_texture_sampling
 public :: fig_window_skip_items, fig_window_hover_state
 public :: fig_texture_update, fig_image_read, fig_image_free, fig_image_write
 public :: fig_content_scale, fig_last_error, fig_set_last_error, fig_input_mouse
@@ -30,7 +30,7 @@ public :: fig_plot_x_transform
 public :: fig_plot3d_colormap, fig_plot3d_end, fig_plot3d_state, fig_plot3d_axis_format
 public :: fig_set_confirm_quit, fig_quit_requested, fig_quit, fig_input_quit, fig_file_dialog, fig_file_dialog_result
 public :: fig_save_image, fig_image_result, fig_save_layout, fig_load_layout, fig_begin_side_bar
-public :: fig_test_capture, fig_render_threads, fig_set_frame_hook, fig_set_cpu_renderer, fig_set_gl_renderer
+public :: fig_test_capture, fig_render_threads, fig_set_frame_hook
 public :: fig_cpu_texture
 public :: fig_tool_button, fig_clipper_new, fig_clipper_begin, fig_clipper_step, fig_clipper_delete
 public :: fig_table_sort, fig_table_row_color, fig_table_column_enabled, fig_table_hovered_column
@@ -52,7 +52,7 @@ public :: fig_scope_plot_hooks, fig_generations
 public :: fig_notify, fig_notification_count, fig_notification_get, fig_notification_rect, fig_drawn_extent
 public :: fig_notification_alpha
 public :: fig_file_browser, fig_file_browser_settings, fig_file_browser_get, fig_file_browser_rect
-public :: fig_text_set, fig_text_get, fig_text_length, fig_text_release, fig_widget_input_text_multiline
+public :: fig_widget_input_text_multiline
 public :: fig_input_drop, fig_dropped, fig_dropped_path, fig_set_clipboard, fig_get_clipboard
 public :: fig_colormap, fig_load_colormap, fig_colormap_count, fig_colormap_name
 public :: fig_gradient_edit, fig_colormap_stops, fig_colormap_set_stops
@@ -113,41 +113,6 @@ endtype fig_canvas_event
 
 interface
    ! ---- FIGURE glue ---------------------------------------------------------------------------------------------------
-   function fig_init(title, title_len, width, height, vsync) result(status) bind(C, name='fig_init')
-   !< Open the window and create the ImGui/ImPlot contexts.
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: title(*)  !< Window title (UTF-8, not NUL-terminated).
-   integer(c_int), value              :: title_len !< Title length [bytes].
-   integer(c_int), value              :: width     !< Window width [logical pixels].
-   integer(c_int), value              :: height    !< Window height [logical pixels].
-   integer(c_int), value              :: vsync     !< 1: synchronize swaps with the display.
-   integer(c_int)                     :: status    !< Status: FIG_OK or FIG_ERR_*.
-   endfunction fig_init
-
-   function fig_init_headless(width, height) result(status) bind(C, name='fig_init_headless')
-   !< Create the ImGui/ImPlot contexts without a window or GPU (tests).
-   import :: c_int
-   implicit none
-   integer(c_int), value :: width  !< Virtual display width [pixels].
-   integer(c_int), value :: height !< Virtual display height [pixels].
-   integer(c_int)        :: status !< Status: FIG_OK or FIG_ERR_*.
-   endfunction fig_init_headless
-
-   function fig_init_remote(width, height, host, host_len, port, bound_port) result(status) &
-      bind(C, name='fig_init_remote')
-   !< Create the contexts and serve the UI to a web browser on http://host:port/ (no window, display or GPU).
-   import :: c_char, c_int
-   implicit none
-   integer(c_int), value              :: width      !< Initial display width [pixels], until the browser's.
-   integer(c_int), value              :: height     !< Initial display height [pixels].
-   character(kind=c_char), intent(in) :: host(*)    !< Address to listen on (not NUL-terminated); empty: 127.0.0.1.
-   integer(c_int), value              :: host_len   !< Host length [bytes].
-   integer(c_int), value              :: port       !< Port; 0: any free port.
-   integer(c_int), intent(out)        :: bound_port !< The port listened on.
-   integer(c_int)                     :: status     !< Status: FIG_OK or FIG_ERR_*.
-   endfunction fig_init_remote
-
    function fig_begin_frame(running) result(status) bind(C, name='fig_begin_frame')
    !< Process events (waiting if lazy) and open a frame; `running` is 0 when the user closed the window.
    import :: c_int
@@ -1019,27 +984,6 @@ interface
    integer(c_int)        :: status !< Status.
    endfunction fig_set_frame_hook
 
-   function fig_set_cpu_renderer(render) result(status) bind(C, name='fig_set_cpu_renderer')
-   !< The CPU renderer of the headless and remote modes' pictures (`c_null_funptr`: figure_swrast, the default), called
-   !< after each frame's Render to fill an RGB picture with the frame (the Fortran path's renderer seam, #15 P9).
-   import :: c_funptr, c_int
-   implicit none
-   type(c_funptr), value :: render !< `void (*)(int width, int height, const float *clear, unsigned char *rgb, int threads)`.
-   integer(c_int)        :: status !< Status.
-   endfunction fig_set_cpu_renderer
-
-   function fig_set_gl_renderer(init, new_frame, render, shutdown) result(status) bind(C, name='fig_set_gl_renderer')
-   !< The OpenGL 3 renderer of the next window (all `c_null_funptr`: Dear ImGui's backend, the default), called where
-   !< the backend's Init, NewFrame, RenderDrawData and Shutdown are (the Fortran path's renderer seam, #15 P9).
-   import :: c_funptr, c_int
-   implicit none
-   type(c_funptr), value :: init      !< `int (*)(const char *glsl, int glsl_len)`: 1 started, 0 not.
-   type(c_funptr), value :: new_frame !< `void (*)(void)`.
-   type(c_funptr), value :: render    !< `void (*)(void)`: the current draw data, into the bound framebuffer.
-   type(c_funptr), value :: shutdown  !< `void (*)(void)`.
-   integer(c_int)        :: status    !< Status: FIG_ERR_ARGUMENT unless all four or none.
-   endfunction fig_set_gl_renderer
-
    function fig_cpu_texture(id, width, height, channels, pixels, smooth) result(found) bind(C, name='fig_cpu_texture')
    !< A user texture's pixels as the CPU renderer reads them (RGBA, rows from the top) and its filter (1 linear):
    !< 1 with them, 0 when the texture has none.
@@ -1790,41 +1734,6 @@ interface
    integer(c_int), value                 :: flags     !< ImGuiInputTextFlags.
    integer(c_int)                        :: edited    !< 1: edited this frame.
    endfunction fig_widget_input_text
-
-   function fig_text_set(id, text, length) result(status) bind(C, name='fig_text_set')
-   !< Set the text of a text buffer, CRLF turned into LF; `id` 0 (or unknown): a new buffer, its handle returned.
-   import :: c_char, c_int, c_long_long
-   implicit none
-   integer(c_int),         intent(inout) :: id      !< Handle (0: new).
-   character(kind=c_char), intent(in)    :: text(*) !< Text (not NUL-terminated).
-   integer(c_long_long),   value         :: length  !< Its length [bytes].
-   integer(c_int)                        :: status  !< Status: FIG_OK or FIG_ERR_*.
-   endfunction fig_text_set
-
-   function fig_text_get(id, buf, cap) result(length) bind(C, name='fig_text_get')
-   !< Copy at most `cap` bytes of a text buffer's text; its whole length (an unknown handle: 0).
-   import :: c_char, c_int, c_long_long
-   implicit none
-   integer(c_int),         value       :: id     !< Handle.
-   character(kind=c_char), intent(out) :: buf(*) !< Buffer.
-   integer(c_long_long),   value       :: cap    !< Its size [bytes].
-   integer(c_long_long)                :: length !< The text's length [bytes].
-   endfunction fig_text_get
-
-   function fig_text_length(id) result(length) bind(C, name='fig_text_length')
-   !< The length of a text buffer's text (an unknown handle: 0).
-   import :: c_int, c_long_long
-   implicit none
-   integer(c_int), value :: id     !< Handle.
-   integer(c_long_long)  :: length !< Length [bytes].
-   endfunction fig_text_length
-
-   subroutine fig_text_release(id) bind(C, name='fig_text_release')
-   !< Forget a text buffer (an unknown handle: nothing).
-   import :: c_int
-   implicit none
-   integer(c_int), value :: id !< Handle.
-   endsubroutine fig_text_release
 
    function fig_widget_input_text_multiline(id, label, label_len, width, height, flags) result(edited) &
       bind(C, name='fig_widget_input_text_multiline')

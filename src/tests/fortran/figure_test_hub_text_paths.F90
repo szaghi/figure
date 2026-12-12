@@ -11,8 +11,8 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_poin
                                         c_long_long, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure, only : task_handle_object
-use figure_c_native, only : fig_text_get, fig_text_length, fig_text_release, fig_text_set, &
-                            fig_widget_input_text_multiline
+use figure_c_native, only : fig_widget_input_text_multiline
+use figure_hub_c_ref, only : fig_text_get, fig_text_length, fig_text_release, fig_text_set
 use figure_cimgui, only : igGetDrawData
 use figure_cimgui_core, only : figure_ImDrawData_cmd, figure_ImDrawData_get, figure_ImDrawData_list
 use figure_hub_text, only : text_get, text_input_multiline, text_length, text_release, text_set
@@ -368,7 +368,7 @@ use, intrinsic :: iso_c_binding, only : c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real64
 use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_item_rect, ig_set_clipboard, ig_set_next_window, &
                    ImGuiWindowFlags_NoDecoration, task_object
-use figure_c_native, only : fig_text_set
+use figure_hub_c_ref, only : fig_text_set
 use figure_cimgui_enums, only : ImGuiInputTextFlags_AllowTabInput, ImGuiInputTextFlags_ReadOnly, &
                                 ImGuiInputTextFlags_WordWrap
 use figure_hub_leaves, only : hub_error_set
