@@ -47,3 +47,8 @@ widget (`figure_view3d_gizmos_ref`, `figure_implot_ref`: the current path's modu
 frame, the matrix, the camera or the stops to the bit, and pictures at `test_compare_image(threshold=2,
 max_failed=0)`: `_manipulate` (the gizmos: 9 cases), `_cube` (the view cube: 6 cases), `_gradient` (3 maps); `_alloc`
 (no heap allocation per frame on the Fortran path, the gizmos dragged, the cube dragged and clicked).
+`_gradient_field` draws docs/examples/src/cb_gradient.F90's window on both paths (the editor of cool-warm, a field
+drawn with it, its legend), a stop dragged and another selected: the editor's changes and every colour of the field
+to the bit on every frame, and pictures at the same rule. The editor draws its stops in a child window: the field's
+image, the plot's first item, must put its sampler callbacks on the plot's list, not on the child's (the field drawn
+nearest, as its texture asks).
