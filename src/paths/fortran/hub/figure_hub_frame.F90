@@ -25,7 +25,11 @@ module figure_hub_frame
 !<   conversion: a frame neither allocates nor formats;
 !< - the icon: its checks and messages (2167-2181: one code point, a glyph of the bundled Lucide font), then, for a
 !<   window's program captured headless (FIGURE_CAPTURE_HEADLESS), the bar's icon (the glyph, or a texture of the
-!<   image). The rendering of the window's RGBA icon (`SDL_SetWindowIcon`) is the window mode's (H5).
+!<   image); in window mode (H5, 2782-2850) the window's icon for the system (figure_hub_window's `win_set_icon`:
+!<   `SDL_SetWindowIcon`), an image's or a glyph's rendered as `render_icon_glyph` renders it (2183-2227: the glyph in
+!<   the palette's text on accent colour on a rounded square of its accent), and the bar's icon (the glyph drawn as
+!<   text, or a GL texture of the image: `win_icon_texture`), released with the GL objects at the loop's shutdown
+!<   (`frame_release_gl`); the window's hit test reads the bar's geometry (`frame_hit_test`, SDL's callback).
 !<
 !< The Fortran frame owns these between `frame_init` and `frame_reset` (path-only procedures of the Fortran loop, with
 !< `frame_bar_open`, `frame_bar_close` and `frame_notes_draw`, which it calls where the hub calls its own: the bar's
@@ -36,7 +40,7 @@ module figure_hub_frame
 !< task; the queries are the tests'). Every procedure is `recursive` (ifx keeps a non-recursive procedure's locals in
 !< static memory).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_float, c_int, c_int64_t, c_int8_t, &
-                                        c_long_long, c_null_char, c_ptr
+                                        c_loc, c_long_long, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_frame_hit, fig_frame_rect, fig_frame_state, &
                             fig_notification_alpha, fig_notification_count, fig_notification_get, fig_notification_rect, &
@@ -67,19 +71,21 @@ use figure_hub_leaves, only : hub_frame_hit, hub_theme_contrast
 use figure_hub_state, only : HUB_MODE_HEADLESS, HUB_MODE_NONE, HUB_MODE_WINDOW, hub_capture_on, hub_content_scale, &
                              hub_frames_at_least, hub_mode, hub_quit_click, hub_style_get, hub_wake, hub_window_handle
 use figure_hub_textures, only : loop_texture_create, loop_texture_destroy, loop_texture_update
+use figure_hub_window, only : win_icon_texture, win_set_icon, win_texture_destroy
 use figure_hub_types, only : FRAME_BAR, FRAME_CLOSE, FRAME_GEOM_FLOATS, FRAME_ICON, FRAME_MAXIMIZE, FRAME_MENUS, &
                              FRAME_MINIMIZE, FRAME_PARTS, FRAME_TITLE, HIT_DRAG, ROLE_ACCENT, ROLE_BACKGROUND, ROLE_BORDER, &
                              ROLE_COUNT, ROLE_DIMMED_TEXT, ROLE_ERROR, ROLE_RAISED_SURFACE, ROLE_SELECTION, ROLE_SUCCESS, &
                              ROLE_SURFACE, ROLE_TEXT, ROLE_TEXT_ON_ACCENT, ROLE_WARNING, theme_color
 use figure_os_task, only : os_task_refuse
 use figure_ui_font, only : text_char_from_utf8
-use figure_ui_stb, only : fig_stbtt_find_glyph, fig_stbtt_font_offset, fig_stbtt_fontinfo_size, fig_stbtt_init_font
+use figure_ui_stb, only : fig_stbtt_find_glyph, fig_stbtt_font_offset, fig_stbtt_fontinfo_size, fig_stbtt_glyph_box, &
+                          fig_stbtt_init_font, fig_stbtt_make_glyph_prefilter, fig_stbtt_scale_for_pixel_height
 
 implicit none
 private
 public :: frame_set_icon_rgba, frame_set_icon_glyph, frame_hit, frame_rect, frame_state
 public :: notify, notification_count, notification_get, notification_alpha, notification_rect
-public :: frame_init, frame_bar_open, frame_bar_close, frame_notes_draw, frame_reset
+public :: frame_init, frame_bar_open, frame_bar_close, frame_notes_draw, frame_reset, frame_release_gl, frame_hit_test
 
 integer,          parameter :: NOTE_KEEP = 100                  !< Notifications kept.
 real(c_float),    parameter :: NOTE_FADE = 0.5_c_float          !< Their fade [s].
@@ -94,6 +100,13 @@ integer(c_int64_t), parameter :: SDL_WINDOW_MINIMIZED   = int(z'40', c_int64_t) 
 integer(c_int64_t), parameter :: SDL_WINDOW_MAXIMIZED   = int(z'80', c_int64_t)  !< SDL_WINDOW_MAXIMIZED.
 integer(c_int64_t), parameter :: SDL_WINDOW_INPUT_FOCUS = int(z'200', c_int64_t) !< SDL_WINDOW_INPUT_FOCUS.
 integer(c_int),   parameter :: ICON_SIDE_MAX = 1024_c_int       !< An icon image's largest side [pixels].
+integer(c_int),   parameter :: ICON_GLYPH_SIDE = 64_c_int       !< A glyph's icon for the system [pixels].
+
+type, bind(C) :: sdl_point
+   !< `SDL_Point`: the hit test's point.
+   integer(c_int) :: x !< Abscissa [pixels].
+   integer(c_int) :: y !< Ordinate [pixels].
+endtype sdl_point
 
 type :: note_t
    !< A notification (figure_native.cpp's note_t).
@@ -203,6 +216,29 @@ contains
    n_rects = 0
    note_alphas = 0.0_c_float
    endsubroutine frame_reset
+
+   recursive subroutine frame_release_gl()
+   !< A window's GL objects of the frame released while its context is current (the loop's shutdown, before the
+   !< program's textures: `p_glDeleteTextures(1, &st.frame.icon_tex)`): the bar's icon texture. Nothing outside window
+   !< mode (a window's program captured headless has its bar's icon among the program's textures).
+
+   if (.not. owned) return
+   if (hub_mode() /= HUB_MODE_WINDOW .or. window_capture) return
+   if (icon_tex /= 0_c_long_long) call win_texture_destroy(icon_tex)
+   icon_tex = 0_c_long_long
+   endsubroutine frame_release_gl
+
+   recursive function frame_hit_test(window, point, data) result(hit) bind(C)
+   !< SDL's hit test of a window with FIGURE's frame (`frame_hit_test`, SDL_SetWindowHitTest's callback): the class of
+   !< the point from the last frame's bar (`SDL_HitTestResult`). On the main thread during the event pump; nothing
+   !< allocated.
+   type(c_ptr),     value      :: window !< SDL_Window* (not used).
+   type(sdl_point), intent(in) :: point  !< The point [pixels].
+   type(c_ptr),     value      :: data   !< Not used.
+   integer(c_int)              :: hit    !< SDL_HitTestResult.
+
+   hit = hub_frame_hit(geom, real(point%x, c_float), real(point%y, c_float))
+   endfunction frame_hit_test
 
    recursive subroutine frame_bar_open()
    !< The start of the bar (`frame_bar_open`), the frame's first drawing: Dear ImGui's main menu bar in the palette's
@@ -491,8 +527,10 @@ contains
    ! ---- the window's icon --------------------------------------------------------------------------------------------
    recursive function frame_set_icon_rgba(rgba, width, height) result(status)
    !< The window's icon from RGBA pixels, rows from the top (`fig_set_icon_rgba`): for a window's program captured
-   !< headless, the bar's icon, a texture of the image (the one before destroyed). Statuses: `FIG_ERR_STATE` without a
-   !< window, `FIG_ERR_ARGUMENT` outside 1 to 1024 pixels a side, the texture's status.
+   !< headless, the bar's icon, a texture of the image (the one before destroyed); in window mode the bar's icon a GL
+   !< texture of the image (with FIGURE's frame), then the window's icon for the system. Statuses: `FIG_ERR_STATE`
+   !< without a window, `FIG_ERR_ARGUMENT` outside 1 to 1024 pixels a side, the texture's status, `FIG_ERR_FAILED` when
+   !< the system refuses the icon (its message).
    type(c_ptr),    intent(in) :: rgba   !< Pixels, 4 bytes each (read during the call only).
    integer(c_int), intent(in) :: width  !< Width [pixels].
    integer(c_int), intent(in) :: height !< Height [pixels].
@@ -520,19 +558,32 @@ contains
       status = FIG_OK
       return
    endif
-   if (hub_mode() == HUB_MODE_WINDOW) then ! the window's icon: the window mode's (H5)
-      status = fig_set_icon_rgba(rgba, width, height)
+   if (hub_mode() /= HUB_MODE_WINDOW) then
+      status = no_window()
       return
    endif
-   status = no_window()
+   if (width <= 0_c_int .or. height <= 0_c_int .or. width > ICON_SIDE_MAX .or. height > ICON_SIDE_MAX) then
+      status = fail(FIG_ERR_ARGUMENT, 'set_icon: the image is rgba(4, width, height), 1 to 1024 pixels a side')
+      return
+   endif
+   if (bar_on) then ! the bar's icon: a texture of the image (even where the system refuses the window's)
+      call win_icon_texture(rgba, width, height, icon_tex)
+      icon_w = width
+      icon_h = height
+   endif
+   icon_glyph = ''
+   status = win_set_icon(rgba, width, height)
    endfunction frame_set_icon_rgba
 
    recursive function frame_set_icon_glyph(icon) result(status)
    !< The window's icon from one `ICON_*` glyph (`fig_set_icon_glyph`): its checks (one code point, a glyph of the
    !< bundled icon font), then, for a window's program captured headless, the bar's icon (the image's texture
-   !< destroyed). Statuses: `FIG_ERR_STATE` without a window, `FIG_ERR_ARGUMENT` for anything but one icon.
-   character(len=*), intent(in) :: icon   !< UTF-8 glyph.
-   integer(c_int)               :: status !< Status.
+   !< destroyed); in window mode the bar's icon the glyph (an image's GL texture released), then the window's icon for
+   !< the system, the glyph rendered 64 x 64. Statuses: `FIG_ERR_STATE` without a window, `FIG_ERR_ARGUMENT` for
+   !< anything but one icon, `FIG_ERR_FAILED` when the system refuses the icon (its message).
+   character(len=*), intent(in)           :: icon    !< UTF-8 glyph.
+   integer(c_int)                         :: status  !< Status.
+   integer(c_int8_t), allocatable, target :: rgba(:) !< The icon for the system, RGBA.
 
    if (.not. owned) then
       status = fig_set_icon_glyph(icon, len(icon, c_int))
@@ -546,11 +597,18 @@ contains
       icon_glyph = icon//c_null_char
       return
    endif
-   if (hub_mode() == HUB_MODE_WINDOW) then ! the window's icon: the window mode's (H5)
-      status = fig_set_icon_glyph(icon, len(icon, c_int))
+   if (hub_mode() /= HUB_MODE_WINDOW) then
+      status = no_window()
       return
    endif
-   status = no_window()
+   status = render_icon_glyph(icon, ICON_GLYPH_SIDE, rgba)
+   if (status /= FIG_OK) return
+   if (icon_tex /= 0_c_long_long) then ! the bar's icon first: kept even where the system refuses the window's
+      call win_texture_destroy(icon_tex)
+      icon_tex = 0_c_long_long
+   endif
+   icon_glyph = icon//c_null_char
+   status = win_set_icon(c_loc(rgba), ICON_GLYPH_SIDE, ICON_GLYPH_SIDE)
    endfunction frame_set_icon_glyph
 
    ! ---- the title bar's queries --------------------------------------------------------------------------------------
@@ -888,12 +946,25 @@ contains
    recursive function glyph_check(icon) result(status)
    !< `render_icon_glyph`'s checks: one code point (`ImTextCharFromUtf8` consuming every byte) that the bundled icon
    !< font has.
-   character(len=*), intent(in)   :: icon     !< UTF-8 glyph.
-   integer(c_int)                 :: status   !< Status.
-   integer(int32)                 :: cp       !< Its code point.
-   integer(c_int8_t), pointer     :: lucide(:) !< The icon font's bytes.
-   integer(c_int8_t), allocatable :: info(:)  !< A `stbtt_fontinfo`.
+   character(len=*), intent(in)   :: icon  !< UTF-8 glyph.
+   integer(c_int)                 :: status !< Status.
+   integer(c_int8_t), allocatable :: info(:) !< A `stbtt_fontinfo`.
+   integer(c_int)                 :: glyph !< Its glyph.
 
+   status = glyph_find(icon, info, glyph)
+   endfunction glyph_check
+
+   recursive function glyph_find(icon, info, glyph) result(status)
+   !< The checks of `render_icon_glyph` (2183-2199): one code point that the bundled icon font has; the font read
+   !< into `info`, the glyph's index.
+   character(len=*),               intent(in)  :: icon      !< UTF-8 glyph.
+   integer(c_int8_t), allocatable, intent(out) :: info(:)   !< A `stbtt_fontinfo` of the icon font.
+   integer(c_int),                 intent(out) :: glyph     !< The glyph's index.
+   integer(c_int)                              :: status    !< Status.
+   integer(int32)                              :: cp        !< Its code point.
+   integer(c_int8_t), pointer                  :: lucide(:) !< The icon font's bytes.
+
+   glyph = 0_c_int
    if (len(icon) == 0) then
       status = fail(FIG_ERR_ARGUMENT, 'set_icon: the icon is one ICON_* character')
       return
@@ -908,12 +979,89 @@ contains
       status = fail(FIG_ERR_ARGUMENT, 'set_icon: the icon font cannot be read')
       return
    endif
-   if (fig_stbtt_find_glyph(info, int(cp, c_int)) == 0_c_int) then
+   glyph = fig_stbtt_find_glyph(info, int(cp, c_int))
+   if (glyph == 0_c_int) then
       status = fail(FIG_ERR_ARGUMENT, 'set_icon: no icon has this code point (an ICON_* constant is expected)')
       return
    endif
    status = FIG_OK
-   endfunction glyph_check
+   endfunction glyph_find
+
+   recursive function render_icon_glyph(icon, side, rgba) result(status)
+   !< `render_icon_glyph` (2183-2227): a Lucide icon (UTF-8, one code point) rendered with the bundled icon font,
+   !< `side` x `side` RGBA pixels, rows from the top: the glyph in the palette's text on accent colour on a rounded
+   !< square of its accent (one pixel of anti-aliasing at the corners), so that it reads on any task bar or dock.
+   !< Single precision, in the C++'s order.
+   character(len=*),               intent(in)  :: icon    !< UTF-8 glyph.
+   integer(c_int),                 intent(in)  :: side    !< Side [pixels].
+   integer(c_int8_t), allocatable, intent(out) :: rgba(:) !< Pixels, 4 * side * side bytes.
+   integer(c_int)                              :: status  !< Status.
+   integer(c_int8_t), allocatable              :: info(:) !< The icon font.
+   integer(c_int8_t), allocatable              :: alpha(:) !< The glyph's coverage, gw x gh.
+   integer(c_int)                              :: glyph   !< Its index.
+   real(c_float)                               :: sc      !< The font's scale.
+   integer(c_int)                              :: x0, y0, x1, y1, gw, gh !< Its box [pixels].
+   type(theme_color)                           :: r(0:ROLE_COUNT - 1)    !< The roles.
+   type(theme_color)                           :: bg, fg  !< Accent, text on accent.
+   real(c_float)                               :: radius, ox, oy, cx, cy, d, cover, a, fs, sub_x, sub_y
+   integer(c_int)                              :: i, j, gi, gj, rox, roy !< Pixels.
+   integer                                     :: p       !< A pixel's first byte.
+
+   status = glyph_find(icon, info, glyph)
+   if (status /= FIG_OK) return
+   fs = real(side, c_float)
+   sc = fig_stbtt_scale_for_pixel_height(info, 0.72_c_float * fs)
+   call fig_stbtt_glyph_box(info, glyph, sc, sc, x0, y0, x1, y1)
+   gw = x1 - x0
+   gh = y1 - y0
+   allocate(alpha(max(gw, 1_c_int) * max(gh, 1_c_int)))
+   alpha = 0_c_int8_t
+   if (gw > 0_c_int .and. gh > 0_c_int) & ! stbtt_MakeGlyphBitmap: no oversampling, no shift
+      call fig_stbtt_make_glyph_prefilter(info, alpha, gw, gh, gw, sc, sc, 0.0_c_float, 0.0_c_float, 1_c_int, 1_c_int, &
+                                          sub_x, sub_y, glyph)
+   call roles_in_effect(r)
+   bg = r(ROLE_ACCENT)
+   fg = r(ROLE_TEXT_ON_ACCENT)
+   allocate(rgba(4 * side * side))
+   rgba = 0_c_int8_t
+   radius = 0.2_c_float * fs
+   ox = 0.5_c_float * real(side - gw, c_float)
+   oy = 0.5_c_float * real(side - gh, c_float)
+   rox = int(anint(ox), c_int) ! std::round: half away from zero
+   roy = int(anint(oy), c_int)
+   do j = 0_c_int, side - 1_c_int
+      do i = 0_c_int, side - 1_c_int
+         ! coverage of the rounded square (one pixel of anti-aliasing at the corners)
+         cx = min(max(real(i, c_float) + 0.5_c_float, radius), fs - radius)
+         cy = min(max(real(j, c_float) + 0.5_c_float, radius), fs - radius)
+         d = sqrt((real(i, c_float) + 0.5_c_float - cx) * (real(i, c_float) + 0.5_c_float - cx) + &
+                  (real(j, c_float) + 0.5_c_float - cy) * (real(j, c_float) + 0.5_c_float - cy))
+         cover = min(1.0_c_float, max(0.0_c_float, (radius - d) + 0.5_c_float))
+         gi = i - rox
+         gj = j - roy
+         a = 0.0_c_float
+         if (gi >= 0_c_int .and. gi < gw .and. gj >= 0_c_int .and. gj < gh) &
+            a = real(iand(int(alpha(gj * gw + gi + 1), c_int), 255_c_int), c_float) / 255.0_c_float
+         p = 4 * (j * side + i)
+         rgba(p + 1) = byte(255.0_c_float * (bg%r + (fg%r - bg%r) * a))
+         rgba(p + 2) = byte(255.0_c_float * (bg%g + (fg%g - bg%g) * a))
+         rgba(p + 3) = byte(255.0_c_float * (bg%b + (fg%b - bg%b) * a))
+         rgba(p + 4) = byte(255.0_c_float * cover)
+      enddo
+   enddo
+   status = FIG_OK
+   endfunction render_icon_glyph
+
+   pure recursive function byte(v) result(b)
+   !< `static_cast<unsigned char>(std::lround(v))` for `v` in [0, 255]: rounded half away from zero.
+   real(c_float), intent(in) :: v !< Value.
+   integer(c_int8_t)         :: b !< Its byte.
+   integer(c_int)            :: k !< Its value, 0 to 255.
+
+   k = nint(v, c_int)
+   if (k > 127_c_int) k = k - 256_c_int ! the byte's bits
+   b = int(k, c_int8_t)
+   endfunction byte
 
    recursive function no_window() result(status)
    !< `set_icon` without a window: `FIG_ERR_STATE`, the mode named.

@@ -24,7 +24,8 @@ module figure_style_engine
 !<   (figure_font_registry's `font_style`), the hub calls this module for the initial style and for a change of the
 !<   system's light or dark setting (`fig_set_style_hooks`, registered by `style_attach`; the Fortran loop calls
 !<   `initial_hook` and `system_hook` directly), and the system's setting in window mode is SDL's as the hub reads it
-!<   (`fig_style_system_dark`): current-path-only C entries until the loop is Fortran (H4, H5), deleted by P27; the
+!<   (`fig_style_system_dark`; figure_hub_window's while the Fortran loop runs a window): current-path-only C entries
+!<   until the loop is Fortran (H4, H5), deleted by P27; the
 !<   mode, the content scale and a test's system setting are figure_hub_state's (the hub's while its loop runs);
 !< - save_style's numbers are figure_hub_format's `short_float` (the hub's `%.*g` and `strtof` loop, byte for byte).
 !<
@@ -36,7 +37,8 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_proc
                                         c_int, c_int32_t, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real32, real64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_set_last_error
-use figure_hub_state, only : hub_content_scale, hub_input_system_theme, hub_mode, hub_style_put
+use figure_hub_state, only : hub_content_scale, hub_input_system_theme, hub_loop_active, hub_mode, hub_style_put
+use figure_hub_window, only : win_system_dark
 use figure_cimgui_enums, only : ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_Button, ImGuiCol_ButtonActive, &
                                 ImGuiCol_ButtonHovered, ImGuiCol_CheckMark, ImGuiCol_CheckboxSelectedBg, &
                                 ImGuiCol_ChildBg, ImGuiCol_DockingEmptyBg, ImGuiCol_DockingPreview, &
@@ -1123,13 +1125,18 @@ contains
    endfunction content_scale
 
    function system_is_dark() result(dark)
-   !< The system's dark setting: a test's, else SDL's in window mode (the hub's); unknown counts as dark.
+   !< The system's dark setting: a test's, else SDL's in window mode (the Fortran loop's window, figure_hub_window's
+   !< `win_system_dark`; the hub's while the C++ loop runs); unknown counts as dark.
    logical :: dark !< Dark.
 
    if (st_system_theme > 0_c_int) then
       dark = st_system_theme == 2_c_int
    elseif (hub_mode() == 1_c_int) then
-      dark = fig_style_system_dark() /= 0_c_int
+      if (hub_loop_active()) then
+         dark = win_system_dark()
+      else
+         dark = fig_style_system_dark() /= 0_c_int
+      endif
    else
       dark = .true.
    endif

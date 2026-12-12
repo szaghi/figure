@@ -22,6 +22,11 @@ module figure_core_loop
 !<   pending (`core_apply_layout`);
 !< - a remote loop's back end (`core_io_backend_remote`, H6): its platform functions are a headless loop's
 !<   (`core_platform_headless`), its input the events above and the display's size (figure_remote_server).
+!< - a window's (H5): Dear ImGui's SDL3 platform back end over the window and the GL context the loop made
+!<   (`core_platform_window_init`, `core_platform_window_event`, `core_platform_window_new_frame`,
+!<   `core_platform_window_shutdown`: the "H5 window" glue), the links' opener the loop puts after the back end's
+!<   (`core_platform_open_in_shell`), the frame buffer's scale a capture sets (`core_io_framebuffer_scale`), the style
+!<   scaled to the display (`core_style_scale_dpi`).
 !<
 !< The context's ImPlot side is not made here: the Fortran path links no ImPlot (G2). Main thread only, as Dear ImGui.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_funptr, c_int, &
@@ -35,7 +40,10 @@ use figure_cimgui_core, only : ImGuiIO_AddInputCharactersUTF8, ImGuiIO_AddKeyEve
                                figure_ImDrawData_textures, figure_ImTextureData_pixels, figure_loop_font_size_base, &
                                figure_loop_io_backend_headless, figure_loop_io_defaults, figure_loop_io_delta_time,  &
                                figure_loop_io_display_size, figure_loop_io_mouse_draw_cursor, figure_loop_io_queued, &
-                               figure_loop_io_view, figure_loop_platform, figure_loop_textures_ack
+                               figure_loop_io_view, figure_loop_platform, figure_loop_textures_ack,                  &
+                               figure_loop_io_framebuffer_scale, figure_loop_open_in_shell, figure_loop_sdl3_event,  &
+                               figure_loop_sdl3_init, figure_loop_sdl3_new_frame, figure_loop_sdl3_shutdown,         &
+                               figure_loop_style_scale_dpi
 use figure_cimgui_core, only : figure_loop_io_backend_remote
 
 implicit none
@@ -51,6 +59,8 @@ public :: core_textures_ack_headless, core_texture_pages, core_texture_page
 public :: core_items_frame_begin, core_items_reset, core_items_record, core_item_find
 public :: core_apply_layout
 public :: core_io_backend_remote
+public :: core_platform_window_init, core_platform_window_event, core_platform_window_new_frame
+public :: core_platform_window_shutdown, core_platform_open_in_shell, core_io_framebuffer_scale, core_style_scale_dpi
 
 interface
    ! ---- native/figure_native.cpp (H4's temporary entries) -------------------------------------------------------------
@@ -335,4 +345,65 @@ contains
 
    call figure_loop_io_backend_remote()
    endsubroutine core_io_backend_remote
+
+   ! ---- a window's back end, its io and style (H5) ------------------------------------------------------------------
+   recursive function core_platform_window_init(window, gl) result(ok)
+   !< Dear ImGui's SDL3 platform back end over the window `window` and its GL context `gl`, current
+   !< (`ImGui_ImplSDL3_InitForOpenGL`: the clipboard, the IME, the links' opener `SDL_OpenURL`, the cursors). B:
+   !< figure_ui_sdl3's `sdl3_init_for_window`, and the context's clipboard and IME functions.
+   type(c_ptr), intent(in) :: window !< `SDL_Window*`.
+   type(c_ptr), intent(in) :: gl     !< `SDL_GLContext`.
+   logical                 :: ok     !< Started.
+
+   ok = figure_loop_sdl3_init(window, gl) /= 0_c_int
+   endfunction core_platform_window_init
+
+   recursive function core_platform_window_event(event) result(used)
+   !< An SDL event given to the platform back end (`ImGui_ImplSDL3_ProcessEvent`: the io's input, the focus, the
+   !< display's changes). B: `sdl3_process_event(bd, ctx%io, event, frame_count)`.
+   type(c_ptr), intent(in) :: event !< `const SDL_Event*`.
+   logical                 :: used  !< The back end used it.
+
+   used = figure_loop_sdl3_event(event) /= 0_c_int
+   endfunction core_platform_window_event
+
+   recursive subroutine core_platform_window_new_frame()
+   !< The platform back end's new frame (`ImGui_ImplSDL3_NewFrame`: the display's size and scale, the frame's time,
+   !< the mouse, the cursor, the IME, the gamepads). B: `sdl3_query_frame` and `sdl3_new_frame` into `io%display_size`,
+   !< `io%display_framebuffer_scale` and `io%delta_time`, `sdl3_update_mouse_cursor`, `sdl3_update_ime`.
+
+   call figure_loop_sdl3_new_frame()
+   endsubroutine core_platform_window_new_frame
+
+   recursive subroutine core_platform_window_shutdown()
+   !< The platform back end shut down (`ImGui_ImplSDL3_Shutdown`: its cursors, its platform functions). B:
+   !< `sdl3_shutdown`.
+
+   call figure_loop_sdl3_shutdown()
+   endsubroutine core_platform_window_shutdown
+
+   recursive subroutine core_platform_open_in_shell(open_in_shell)
+   !< The links' opener (`Platform_OpenInShellFn`), the loop's after the back end's. B: the context's URL hook (not
+   !< modelled yet: figure_ui_widgets_figure's text link keeps the link).
+   type(c_funptr), intent(in) :: open_in_shell !< `bool (*)(ImGuiContext*, const char*)`.
+
+   call figure_loop_open_in_shell(open_in_shell)
+   endsubroutine core_platform_open_in_shell
+
+   recursive subroutine core_io_framebuffer_scale(scale_x, scale_y)
+   !< The frame buffer's scale (`io.DisplayFramebufferScale`): frame buffer pixels per pixel. B:
+   !< `io%display_framebuffer_scale`.
+   real(c_float), intent(in) :: scale_x !< x.
+   real(c_float), intent(in) :: scale_y !< y.
+
+   call figure_loop_io_framebuffer_scale(scale_x, scale_y)
+   endsubroutine core_io_framebuffer_scale
+
+   recursive subroutine core_style_scale_dpi(scale)
+   !< The style scaled to the display's content scale, before the initial style (`ImGuiStyle::ScaleAllSizes`,
+   !< `FontScaleDpi`). B: `style_scale_all_sizes` and `font_scale_dpi` on `ctx%style`.
+   real(c_float), intent(in) :: scale !< Content scale.
+
+   call figure_loop_style_scale_dpi(scale)
+   endsubroutine core_style_scale_dpi
 endmodule figure_core_loop

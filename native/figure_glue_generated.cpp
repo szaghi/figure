@@ -375,6 +375,33 @@ void figure_loop_textures_ack(void) noexcept {
 }
 
 // H5 window (#15 G3): figure_core_loop, the window loop: Dear ImGui's SDL3 back end, the window's io and style.
+// Dear ImGui's SDL3 platform back end over the window and the GL context the Fortran loop made (InitForOpenGL: the
+// clipboard, the IME, the links' opener, the cursors; ProcessEvent, true when the back end used the event; NewFrame;
+// Shutdown); the links' opener replaced by the loop's after the back end's; the frame buffer's scale a capture sets
+// from the window; the style scaled to the display's content scale (ScaleAllSizes, FontScaleDpi). The back end's
+// header declares C++ functions: included outside the C block.
+} // extern "C"
+#include "imgui_impl_sdl3.h"
+extern "C" {
+int figure_loop_sdl3_init(void* window, void* gl) noexcept {
+   return ImGui_ImplSDL3_InitForOpenGL(static_cast<SDL_Window*>(window), gl) ? 1 : 0;
+}
+int figure_loop_sdl3_event(const void* event) noexcept {
+   return ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(event)) ? 1 : 0;
+}
+void figure_loop_sdl3_new_frame(void) noexcept { ImGui_ImplSDL3_NewFrame(); }
+void figure_loop_sdl3_shutdown(void) noexcept { ImGui_ImplSDL3_Shutdown(); }
+void figure_loop_open_in_shell(bool (*open_in_shell)(ImGuiContext*, const char*)) noexcept {
+   ImGui::GetPlatformIO().Platform_OpenInShellFn = open_in_shell;
+}
+void figure_loop_io_framebuffer_scale(float sx, float sy) noexcept {
+   ImGui::GetIO().DisplayFramebufferScale = ImVec2(sx, sy);
+}
+void figure_loop_style_scale_dpi(float scale) noexcept {
+   ImGuiStyle& style = ImGui::GetStyle();
+   style.ScaleAllSizes(scale);
+   style.FontScaleDpi = scale;
+}
 
 // H6 remote (#15 G3): figure_core_loop, the remote loop: its io back end.
 // A remote loop's back end: a headless one's flags (the server answers the textures' requests and sends them; draw

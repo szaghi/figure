@@ -33,7 +33,9 @@ public :: figure_ImTextureData_set, figure_ImTextureData_id, figure_ImDrawData_c
 public :: figure_input_text_resized, figure_input_text_reload, figure_main_menu_bar_begin, figure_next_window_size_constraints
 public :: figure_window_max_vertex_alpha, figure_loop_io_defaults, figure_loop_font_size_base, figure_loop_io_display_size
 public :: figure_loop_io_backend_headless, figure_loop_io_delta_time, figure_loop_io_mouse_draw_cursor, figure_loop_io_view
-public :: figure_loop_io_queued, figure_loop_platform, figure_loop_textures_ack, figure_loop_io_backend_remote
+public :: figure_loop_io_queued, figure_loop_platform, figure_loop_textures_ack, figure_loop_sdl3_init, figure_loop_sdl3_event
+public :: figure_loop_sdl3_new_frame, figure_loop_sdl3_shutdown, figure_loop_open_in_shell, figure_loop_io_framebuffer_scale
+public :: figure_loop_style_scale_dpi, figure_loop_io_backend_remote
 
 interface
    function igArrowButtonEx(str_id, dir, size_arg, flags) result(res) bind(C, name='igArrowButtonEx')
@@ -1008,6 +1010,53 @@ interface
    subroutine figure_loop_textures_ack() bind(C, name='figure_loop_textures_ack')
    !< The textures' requests acknowledged without a GPU, as a back end would.
    endsubroutine figure_loop_textures_ack
+
+   function figure_loop_sdl3_init(window, gl) result(res) bind(C, name='figure_loop_sdl3_init')
+   !< Dear ImGui's SDL3 platform back end over a window and its GL context (`ImGui_ImplSDL3_InitForOpenGL`).
+   import :: c_int, c_ptr
+   implicit none
+   type(c_ptr), value :: window !< `SDL_Window*`.
+   type(c_ptr), value :: gl     !< `SDL_GLContext`.
+   integer(c_int)     :: res    !< 1 started.
+   endfunction figure_loop_sdl3_init
+
+   function figure_loop_sdl3_event(event) result(res) bind(C, name='figure_loop_sdl3_event')
+   !< An SDL event given to the back end (`ImGui_ImplSDL3_ProcessEvent`).
+   import :: c_int, c_ptr
+   implicit none
+   type(c_ptr), value :: event !< `const SDL_Event*`.
+   integer(c_int)     :: res   !< 1 the back end used it.
+   endfunction figure_loop_sdl3_event
+
+   subroutine figure_loop_sdl3_new_frame() bind(C, name='figure_loop_sdl3_new_frame')
+   !< The back end's new frame (`ImGui_ImplSDL3_NewFrame`).
+   endsubroutine figure_loop_sdl3_new_frame
+
+   subroutine figure_loop_sdl3_shutdown() bind(C, name='figure_loop_sdl3_shutdown')
+   !< The back end shut down (`ImGui_ImplSDL3_Shutdown`).
+   endsubroutine figure_loop_sdl3_shutdown
+
+   subroutine figure_loop_open_in_shell(open_in_shell) bind(C, name='figure_loop_open_in_shell')
+   !< The links' opener (`Platform_OpenInShellFn`).
+   import :: c_funptr
+   implicit none
+   type(c_funptr), value :: open_in_shell !< `bool (*)(ImGuiContext*, const char*)`.
+   endsubroutine figure_loop_open_in_shell
+
+   subroutine figure_loop_io_framebuffer_scale(sx, sy) bind(C, name='figure_loop_io_framebuffer_scale')
+   !< The frame buffer's scale (`io.DisplayFramebufferScale`).
+   import :: c_float
+   implicit none
+   real(c_float), value :: sx !< Frame buffer pixels per pixel, x.
+   real(c_float), value :: sy !< Frame buffer pixels per pixel, y.
+   endsubroutine figure_loop_io_framebuffer_scale
+
+   subroutine figure_loop_style_scale_dpi(scale) bind(C, name='figure_loop_style_scale_dpi')
+   !< The style scaled to the display's content scale (`ScaleAllSizes`, `FontScaleDpi`).
+   import :: c_float
+   implicit none
+   real(c_float), value :: scale !< Content scale.
+   endsubroutine figure_loop_style_scale_dpi
 
    subroutine figure_loop_io_backend_remote() bind(C, name='figure_loop_io_backend_remote')
    !< A remote loop's back end: RendererHasTextures, RendererHasVtxOffset, BackendPlatformName "figure_remote"

@@ -482,6 +482,33 @@ void figure_loop_textures_ack(void) noexcept {
 }
 
 // H5 window (#15 G3): figure_core_loop, the window loop: Dear ImGui's SDL3 back end, the window's io and style.
+// Dear ImGui's SDL3 platform back end over the window and the GL context the Fortran loop made (InitForOpenGL: the
+// clipboard, the IME, the links' opener, the cursors; ProcessEvent, true when the back end used the event; NewFrame;
+// Shutdown); the links' opener replaced by the loop's after the back end's; the frame buffer's scale a capture sets
+// from the window; the style scaled to the display's content scale (ScaleAllSizes, FontScaleDpi). The back end's
+// header declares C++ functions: included outside the C block.
+} // extern "C"
+#include "imgui_impl_sdl3.h"
+extern "C" {
+int figure_loop_sdl3_init(void* window, void* gl) noexcept {
+   return ImGui_ImplSDL3_InitForOpenGL(static_cast<SDL_Window*>(window), gl) ? 1 : 0;
+}
+int figure_loop_sdl3_event(const void* event) noexcept {
+   return ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(event)) ? 1 : 0;
+}
+void figure_loop_sdl3_new_frame(void) noexcept { ImGui_ImplSDL3_NewFrame(); }
+void figure_loop_sdl3_shutdown(void) noexcept { ImGui_ImplSDL3_Shutdown(); }
+void figure_loop_open_in_shell(bool (*open_in_shell)(ImGuiContext*, const char*)) noexcept {
+   ImGui::GetPlatformIO().Platform_OpenInShellFn = open_in_shell;
+}
+void figure_loop_io_framebuffer_scale(float sx, float sy) noexcept {
+   ImGui::GetIO().DisplayFramebufferScale = ImVec2(sx, sy);
+}
+void figure_loop_style_scale_dpi(float scale) noexcept {
+   ImGuiStyle& style = ImGui::GetStyle();
+   style.ScaleAllSizes(scale);
+   style.FontScaleDpi = scale;
+}
 
 // H6 remote (#15 G3): figure_core_loop, the remote loop: its io back end.
 // A remote loop's back end: a headless one's flags (the server answers the textures' requests and sends them; draw
@@ -883,6 +910,53 @@ CORE_INTERFACES = [
     "   !< The textures' requests acknowledged without a GPU, as a back end would.",
     '   endsubroutine figure_loop_textures_ack',
     # H5 window (#15 G3): figure_core_loop, the window loop (Dear ImGui's SDL3 back end, the window's io and style)
+    '',
+    "   function figure_loop_sdl3_init(window, gl) result(res) bind(C, name='figure_loop_sdl3_init')",
+    "   !< Dear ImGui's SDL3 platform back end over a window and its GL context (`ImGui_ImplSDL3_InitForOpenGL`).",
+    '   import :: c_int, c_ptr',
+    '   implicit none',
+    "   type(c_ptr), value :: window !< `SDL_Window*`.",
+    "   type(c_ptr), value :: gl     !< `SDL_GLContext`.",
+    "   integer(c_int)     :: res    !< 1 started.",
+    '   endfunction figure_loop_sdl3_init',
+    '',
+    "   function figure_loop_sdl3_event(event) result(res) bind(C, name='figure_loop_sdl3_event')",
+    "   !< An SDL event given to the back end (`ImGui_ImplSDL3_ProcessEvent`).",
+    '   import :: c_int, c_ptr',
+    '   implicit none',
+    "   type(c_ptr), value :: event !< `const SDL_Event*`.",
+    "   integer(c_int)     :: res   !< 1 the back end used it.",
+    '   endfunction figure_loop_sdl3_event',
+    '',
+    "   subroutine figure_loop_sdl3_new_frame() bind(C, name='figure_loop_sdl3_new_frame')",
+    "   !< The back end's new frame (`ImGui_ImplSDL3_NewFrame`).",
+    '   endsubroutine figure_loop_sdl3_new_frame',
+    '',
+    "   subroutine figure_loop_sdl3_shutdown() bind(C, name='figure_loop_sdl3_shutdown')",
+    "   !< The back end shut down (`ImGui_ImplSDL3_Shutdown`).",
+    '   endsubroutine figure_loop_sdl3_shutdown',
+    '',
+    "   subroutine figure_loop_open_in_shell(open_in_shell) bind(C, name='figure_loop_open_in_shell')",
+    "   !< The links' opener (`Platform_OpenInShellFn`).",
+    '   import :: c_funptr',
+    '   implicit none',
+    "   type(c_funptr), value :: open_in_shell !< `bool (*)(ImGuiContext*, const char*)`.",
+    '   endsubroutine figure_loop_open_in_shell',
+    '',
+    "   subroutine figure_loop_io_framebuffer_scale(sx, sy) bind(C, name='figure_loop_io_framebuffer_scale')",
+    "   !< The frame buffer's scale (`io.DisplayFramebufferScale`).",
+    '   import :: c_float',
+    '   implicit none',
+    "   real(c_float), value :: sx !< Frame buffer pixels per pixel, x.",
+    "   real(c_float), value :: sy !< Frame buffer pixels per pixel, y.",
+    '   endsubroutine figure_loop_io_framebuffer_scale',
+    '',
+    "   subroutine figure_loop_style_scale_dpi(scale) bind(C, name='figure_loop_style_scale_dpi')",
+    "   !< The style scaled to the display's content scale (`ScaleAllSizes`, `FontScaleDpi`).",
+    '   import :: c_float',
+    '   implicit none',
+    "   real(c_float), value :: scale !< Content scale.",
+    '   endsubroutine figure_loop_style_scale_dpi',
     # H6 remote (#15 G3): figure_core_loop, the remote loop (its io back end)
     '',
     "   subroutine figure_loop_io_backend_remote() bind(C, name='figure_loop_io_backend_remote')",

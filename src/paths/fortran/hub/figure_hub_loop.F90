@@ -9,8 +9,7 @@ module figure_hub_loop
 !< around the mode's arm (`select case` on the mode): headless here, a window's figure_hub_window's (`win_*`), a
 !< remote session's figure_hub_remote_loop's (`rem_*`); an init is the mode's (`headless_start`, `window_start`,
 !< `remote_start`) around the contexts every mode makes (`create_contexts`); a shutdown releases the mode's objects
-!< around `destroy_contexts`. A remote session starts here; a window starts here when `WINDOW_LOOP` is true, while it
-!< is false that init is the hub's (`fig_init`). While the loop runs
+!< around `destroy_contexts`. A window (H5) and a remote session (H6) start here. While the loop runs
 !< (`hub_loop_active`) every entry answers from the Fortran state; otherwise each calls the hub's C entry, so that a
 !< caller rerouted here behaves as before while the C++ loop runs. Its parts:
 !<
@@ -49,7 +48,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
                                         c_funptr, c_long_long, c_loc, c_null_char, c_null_funptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_dropped,    &
-                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result, fig_init,             &
+                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result,                       &
                             fig_input_drop, fig_input_key, fig_input_mouse_button,                     &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel, &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_save_image,              &
@@ -65,7 +64,8 @@ use figure_core_loop, only : core_context_create, core_context_destroy, core_end
 use figure_font_registry, only : font_clear, font_context, font_fallbacks
 use figure_hub_capture, only : capture_count_reached, capture_due, capture_frame_drawn, capture_frame_input, &
                                capture_getenv, capture_on, capture_reset, capture_setup, capture_stderr, capture_write
-use figure_hub_frame, only : frame_bar_close, frame_bar_open, frame_init, frame_notes_draw, frame_reset
+use figure_hub_frame, only : frame_bar_close, frame_bar_open, frame_hit_test, frame_init, frame_notes_draw, &
+                             frame_release_gl, frame_reset
 use figure_hub_input, only : in_apply, in_drop, in_dropped, in_dropped_path, in_item_click, in_item_type, in_key,    &
                              in_menu_click, in_mouse_button, in_mouse_pos, in_next_frame, in_queue_empty, in_reset,  &
                              in_take_drops, in_test_run, in_text, in_wheel
@@ -113,7 +113,6 @@ public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loo
 public :: loop_opened_url
 
 integer(c_int), parameter :: MAX_WAIT_FRESH = 500_c_int !< `st.max_wait_ms`'s initial value [ms].
-logical,        parameter :: WINDOW_LOOP = .false. !< `loop_init` starts a window here (figure_hub_window), not the hub.
 
 type, bind(C) :: atomic_int
    !< SDL_AtomicInt: read and written only through SDL's atomic functions.
@@ -217,8 +216,8 @@ contains
    endfunction loop_frame_options
 
    recursive function loop_init(title_text, width, height, vsync) result(status)
-   !< `fig_init`: a window; with FIGURE_CAPTURE and FIGURE_CAPTURE_HEADLESS set (and not "0"), the same program
-   !< headless at the window's size, drawn by the CPU renderer, here; otherwise the hub's window (H5).
+   !< `fig_init`: a window (figure_hub_window); with FIGURE_CAPTURE and FIGURE_CAPTURE_HEADLESS set (and not "0"), the
+   !< same program headless at the window's size, drawn by the CPU renderer.
    character(len=*), intent(in) :: title_text !< The window's title.
    integer(c_int),   intent(in) :: width      !< Width [pixels].
    integer(c_int),   intent(in) :: height     !< Height [pixels].
@@ -242,12 +241,7 @@ contains
          return
       endif
    endif
-   if (WINDOW_LOOP) then
-      status = window_start(title_text, width, height, vsync)
-      return
-   endif
-   status = fig_init(title_text, len(title_text, c_int), width, height, vsync)
-   if (status == FIG_OK) call options_consumed() ! the hub's init took them
+   status = window_start(title_text, width, height, vsync)
    endfunction loop_init
 
    recursive function loop_init_headless(width, height) result(status)
@@ -319,7 +313,7 @@ contains
 
    decorations = opt_decorations
    buttons = opt_buttons
-   status = win_init(title_text, width, height, vsync, decorations, window, scale)
+   status = win_init(title_text, width, height, vsync, decorations, c_funloc(frame_hit_test), window, scale)
    call options_consumed()
    if (status /= FIG_OK) return
    call create_contexts()
@@ -515,6 +509,10 @@ contains
    select case (hub_mode())
    case (HUB_MODE_WINDOW)
       call win_present() ! the GPU's draw, its pictures read back, the swap
+      if (hub_capture_on() .and. .not. capture_on()) then ! the capture's file could not be written: it ends
+         call hub_set_capture_on(.false.)
+         call fig_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, hub_in_frame()), 0_c_int)
+      endif
    case (HUB_MODE_REMOTE)
       call rem_present() ! the frame sent (the atlas's pixels kept there first)
       call cpu_pictures()
@@ -546,6 +544,7 @@ contains
       call set_in_frame(.false.)
    endif
    if (m == HUB_MODE_WINDOW) then ! the GL objects, while the context is current
+      call frame_release_gl() ! the bar's icon
       call textures_release() ! the program's textures
       call win_backends_shutdown() ! the renderer, SDL3's back end
    endif

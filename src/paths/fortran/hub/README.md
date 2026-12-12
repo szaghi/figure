@@ -92,8 +92,11 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   frame and notification queries), which use this seam on both paths, behave as before while the C++ loop runs. Its
   Dear ImGui calls are figure_core's, the new ones in figure_core_frame (A: the bar's begin at its height, a glue
   function as the hub's, its reopening and end, the current window's rectangle, the display's size, a clipped text, a
-  window with flags and its size limits, a NUL-terminated text item, the window's largest vertex alpha). The icon
-  rendered for the system (`SDL_SetWindowIcon`) is the window mode's (H5).
+  window with flags and its size limits, a NUL-terminated text item, the window's largest vertex alpha). In window
+  mode (H5) the icon for the system is rendered here (`render_icon_glyph`: the glyph rasterized by the Fortran core's
+  stb_truetype, the C++'s rounded square) and set by figure_hub_window (`win_set_icon`), the bar's image is a GL
+  texture of the window (`win_icon_texture`, released by `frame_release_gl` at the loop's shutdown), and SDL's hit
+  test is `frame_hit_test`, a `bind(C)` reading the bar's geometry.
 - `figure_hub_loop` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_init*`,
   `fig_begin_frame`, `fig_end_frame`, `fig_shutdown`, its small state, pictures, textures, drops and synthetic input):
   the frame loop in Fortran (the hub map's H4, H5 and H6), figure_native.cpp's `fig_init_headless` (with
@@ -101,7 +104,7 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `fig_shutdown` in the C++'s order, step by step, with its statuses and messages. A begin and an end are a head and a
   tail every mode shares around the mode's arm: headless here, a window's figure_hub_window's, a remote session's
   figure_hub_remote_loop's; `fig_init` (a window) and `fig_init_remote` are written over those modules
-  (`window_start`, `remote_start`), a window's the hub's while the loop's `WINDOW_LOOP` is false. The remote settings
+  (`window_start`, `remote_start`). The remote settings
   (`loop_set_remote_fps`, `_compress`, `_lossy`, `_token`, `loop_remote_token`: figure_app's `init_remote` after the
   init) are figure_hub_remote_loop's: the loop's frame-rate cap and the Fortran server's.
   `cpu_pictures` (headless and remote: the CPU renderer's picture drawn once a frame for the capture, save_image and
@@ -122,8 +125,8 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   record's end, `frame_notes_draw` after the message boxes); the bar's icon is a texture of figure_hub_textures.
   figure_app (`init*`, `next_frame`, `destroy`, lazy, quit, title, drops, pictures, frame options), figure_testing
   (input, items, test_run, test_capture, the link opened), figure_texture and figure_player use this seam on both
-  paths: on the Fortran path a headless program (`init_headless`, and `init` under FIGURE_CAPTURE_HEADLESS) and a
-  remote one (`init_remote`) run this loop, a window program the hub's (H5).
+  paths: on the Fortran path a headless program (`init_headless`, and `init` under FIGURE_CAPTURE_HEADLESS), a window
+  program (`init`, H5) and a remote one (`init_remote`, H6) run this loop.
 - `figure_hub_textures`: the program's textures of the Fortran loop (`st.textures`, `fig_texture_create`,
   `fig_texture_update`, `fig_texture_destroy`, `cpu_texture`), below the seam because the CPU renderer reads them
   (figure_render_imgui's `texture_of`) and the loop calls the renderer; every mode's records (id, size, filter), an
@@ -135,13 +138,19 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 - `figure_hub_pictures`: save_image's and test_capture's requests (`img`, `test_capture_path`) and the frame's
   picture they are written from (`pictures_write`, `image_write`): a grow-only buffer the mode's end fills, the CPU
   renderer's (headless, remote) or the GPU's read back (a window).
-- `figure_hub_window` and `figure_hub_remote_loop`: the window mode (SDL's video, the window, its GL context, the
-  events and waits, the GPU's frame, its textures, title, icon, link opener and waker) and the remote mode (the
+- `figure_hub_window` and `figure_hub_remote_loop`: the window mode (SDL's video, the window, its GL context, Dear
+  ImGui's SDL3 platform back end through A's figure_core_loop, the events and waits, the GPU's frame drawn by
+  figure_renderer's OpenGL 3 renderer and read back for the capture and the pictures, its textures, title, icon, link
+  opener, waker, the system's theme, FIGURE_DEBUG_REDRAW's statistics) and the remote mode (the
   Fortran server started, waited on, sent each frame, stopped; its textures, clipboard, link opener, waker and the
   page's background; the frame-rate cap), each procedure the loop calls documented in the module's header with the
   C++ lines it follows. The remote loop calls figure_remote_server directly (the hooks `fig_set_remote_hooks` are the
   C++ loop's, installed by the side-by-side tests' reference only), the page's background through the style's
   listener (`hub_set_style_listener`), the server's input into A's `core_io_add_*` and `core_io_display_size`.
+- `figure_hub_fp`: `fp_held_call`, native's `fp_held_t` in Fortran's IEEE terms: a procedure called with every
+  exception's halting off and the flags quiet, the caller's halting modes and flags restored after it (a GL driver's
+  arithmetic untrapped in a program built with traps); one call, not a hold and a release, since Fortran restores a
+  procedure's halting modes when it returns.
 - `figure_hub_input`: the loop's synthetic input (`st.test_input` and whether it is empty, `apply_test_input`,
   `fig_input_*`, `fig_item_click`, `fig_item_type`, `fig_menu_click` with its waiting actions and `resolve_action`,
   `fig_test_run`, the drops), the items found through A's `core_item_find` (`fig_item_find`; a waiting action keeps
@@ -246,3 +255,18 @@ loop with figure_remote_server) and compares the init's failures, the token and 
 begin's "frame" line, the wake-ups sent and merged, with and without the frame-rate cap; the decimal numbers masked);
 `src/tests/fortran/figure_test_remote_wire.F90` compares every byte the two sessions send to a client, and
 `src/tests/figure_test_remote.F90` runs end to end on both paths.
+
+`src/tests/fortran/figure_test_hub_window_paths.F90` does the same for a window (H5), on SDL's offscreen video driver
+(`SDL_VIDEO_DRIVER=offscreen`, set by the program: EGL's device platform, llvmpipe here), the hub's C++ window loop
+with the Fortran OpenGL 3 renderer installed against `figure_hub_loop` and `figure_hub_window`: a captured window
+(FIGURE_CAPTURE without HEADLESS) with FIGURE's frame, its every frame read back from the GPU and compared byte for
+byte with test_capture's and save_image's PNGs, the icons' statuses and messages (a glyph, an image, the offscreen
+driver's refusal of a window's icon), the title, textures of both filters, the scripted input and the draw data's hash;
+SDL events pushed with the window's ID (motion, buttons, wheel, keys, text, a file dropped, SDL's user event, the
+window's close with and without confirm_quit, another window's close, SDL's quit) and the io's state Dear ImGui reads
+after each; lazy waits ended by max_wait, by a wake-up from the loop's thread and by a task's end, with
+FIGURE_DEBUG_WAKE's and FIGURE_DEBUG_REDRAW's lines compared with their times masked; the main thread's heap
+allocations in steady frames, the Fortran loop's no more than the C++ loop's. When the offscreen driver has no GL, both
+inits fail alike, which passes. `figure_test_hub_fp` checks `fp_held_call` with halting on for invalid and
+divide by zero: libm's `log(0)` and `sqrt(-1)` held do not stop the program, the halting modes and the caller's flags
+come back, a hold inside a hold too.

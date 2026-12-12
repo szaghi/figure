@@ -8,7 +8,9 @@ module figure_renderer
 !< remote modes (captures, `test_capture`, `save_image`, the documentation's recordings) in place of
 !< figure_swrast.cpp, and the OpenGL 3 renderer (figure_render_gl3), which draws a window's frames in place of Dear
 !< ImGui's OpenGL 3 backend. The frame is read from Dear ImGui's draw data (figure_render_imgui) while the core is
-!< Dear ImGui's. The current path's implementation (`src/paths/imgui/render/`) installs nothing.
+!< Dear ImGui's. The current path's implementation (`src/paths/imgui/render/`) installs nothing. The Fortran frame loop
+!< calls the same renderers directly: `renderer_cpu_picture` (headless and remote pictures), `renderer_gl_init`,
+!< `renderer_gl_new_frame`, `renderer_gl_render` and `renderer_gl_shutdown` (a window's frames, H5).
 use, intrinsic :: iso_c_binding, only : c_char, c_f_pointer, c_float, c_funloc, c_int, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32
 use figure_c_native, only : fig_set_cpu_renderer, fig_set_gl_renderer
@@ -21,6 +23,7 @@ use figure_render_imgui, only : render_frame_from_imgui
 implicit none
 private
 public :: renderer_install, renderer_cpu_picture
+public :: renderer_gl_init, renderer_gl_new_frame, renderer_gl_render, renderer_gl_shutdown
 
 type(cpu_renderer), save :: cpu    !< The CPU renderer.
 type(gl3_renderer), save :: gl     !< The OpenGL 3 renderer.
@@ -67,7 +70,8 @@ contains
    endsubroutine renderer_cpu_picture
 
    function gl_init(glsl, glsl_len) result(ok) bind(C)
-   !< A window's OpenGL 3 renderer started, its context current (the backend's Init): 1, or 0 when it cannot.
+   !< The native layer's window: its OpenGL 3 renderer started, its context current (the backend's Init): 1, or 0 when
+   !< it cannot.
    character(kind=c_char), intent(in) :: glsl(*)  !< The GLSL version line (`#version ...`, not terminated).
    integer(c_int),         value      :: glsl_len !< Its length.
    integer(c_int)                     :: ok       !< 1 started.
@@ -77,18 +81,43 @@ contains
    do k = 1_int32, int(glsl_len, int32)
       line(k:k) = glsl(k)
    enddo
-   ok = merge(1_c_int, 0_c_int, gl%init(line))
+   ok = merge(1_c_int, 0_c_int, renderer_gl_init(line))
    endfunction gl_init
 
    subroutine gl_new_frame() bind(C)
-   !< A window's frame begins (the backend's NewFrame: the device objects made on the first).
-   call gl%new_frame()
+   !< The native layer's window: a frame begins.
+   call renderer_gl_new_frame()
    endsubroutine gl_new_frame
 
    subroutine gl_render() bind(C)
-   !< A window's frame drawn (the backend's RenderDrawData): nothing for an empty framebuffer (a minimized window),
-   !< else Dear ImGui's textures as the frame asks, then its lists.
-   real(c_float)  :: clear(3)   !< Not used: the native layer cleared the framebuffer.
+   !< The native layer's window: the frame drawn.
+   call renderer_gl_render()
+   endsubroutine gl_render
+
+   subroutine gl_shutdown() bind(C)
+   !< The native layer's window: its renderer stopped.
+   call renderer_gl_shutdown()
+   endsubroutine gl_shutdown
+
+   function renderer_gl_init(glsl) result(ok)
+   !< A window's OpenGL 3 renderer started, its context current (the backend's Init): `.false.` when it cannot (a GL
+   !< function missing).
+   character(len=*), intent(in) :: glsl !< The GLSL version line (`#version ...`).
+   logical                      :: ok   !< Started.
+
+   ok = gl%init(glsl)
+   endfunction renderer_gl_init
+
+   subroutine renderer_gl_new_frame()
+   !< A window's frame begins (the backend's NewFrame: the device objects made on the first).
+   call gl%new_frame()
+   endsubroutine renderer_gl_new_frame
+
+   subroutine renderer_gl_render()
+   !< A window's frame drawn (the backend's RenderDrawData), after `ImGui::Render`, into the framebuffer the caller
+   !< cleared: nothing for an empty framebuffer (a minimized window), else Dear ImGui's textures as the frame asks, then
+   !< its lists.
+   real(c_float)  :: clear(3)   !< Not used: the caller cleared the framebuffer.
    integer(int32) :: fb_w, fb_h !< Framebuffer size [pixels].
 
    call render_frame_from_imgui(frame)
@@ -99,10 +128,10 @@ contains
    clear = 0.0_c_float
    call gl%textures(igGetDrawData())
    call gl%render(frame, fb_w, fb_h, clear, none)
-   endsubroutine gl_render
+   endsubroutine renderer_gl_render
 
-   subroutine gl_shutdown() bind(C)
+   subroutine renderer_gl_shutdown()
    !< A window's renderer stopped (the backend's Shutdown).
    call gl%shutdown()
-   endsubroutine gl_shutdown
+   endsubroutine renderer_gl_shutdown
 endmodule figure_renderer
