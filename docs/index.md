@@ -4,7 +4,7 @@ layout: home
 hero:
   name: FIGURE
   text: Immediate-mode GUIs from Fortran
-  tagline: "Fortran Immediate-mode GUI for User interfaces, Rendering and Exploration: Interactive windows, widgets and plots for Fortran programs: Dear ImGui and ImPlot on SDL3 and OpenGL 3, on Linux, macOS and Windows, with gfortran, nvfortran and Intel ifx. No widget objects, handles or callbacks: the interface is declared every frame, and its state is the program's own variables."
+  tagline: "Fortran Immediate-mode GUI for User interfaces, Rendering and Exploration: Interactive windows, widgets and plots for Fortran programs, on Linux, macOS and Windows, with gfortran, nvfortran and Intel ifx. No widget objects, handles or callbacks: the interface is declared every frame, and its state is the program's own variables. Since v0.9.0 FIGURE draws with its own Fortran core on SDL3 and OpenGL 3, Dear ImGui's, ImPlot's and ImPlot3D's behaviour ported to Fortran."
   image:
     light: /logo.svg
     dark: /logo-dark.svg
@@ -232,8 +232,9 @@ FIGURE is available under the following license:
 |---|---|---|
 | MIT | `MIT` | [LICENSE.mit.md](https://github.com/szaghi/figure/blob/main/LICENSE.mit.md) |
 
-Its native layer compiles Dear ImGui, ImPlot, cimgui, cimplot and miniz (MIT) and SDL3 (zlib), and embeds the IBM
-Plex Sans font (OFL-1.1) and the Lucide icons (ISC): see
+A program built with FIGURE links SDL3 (zlib), stb, md4c and miniz (MIT), and embeds the IBM Plex Sans font
+(OFL-1.1) and the Lucide icons (ISC); its Fortran core is a port of Dear ImGui, ImPlot and ImPlot3D (MIT), which the
+native layer also compiles for the Dear ImGui build: see
 [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md) for what a program built with FIGURE must
 carry when it is distributed.
 

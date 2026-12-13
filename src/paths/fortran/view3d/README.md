@@ -24,9 +24,9 @@ same pixels to the bit.
   render when something changed (half resolution while moving), the texture (FIGURE's `fig_texture_*`, path
   independent) and the image, the hovered and clicked picks.
 
-The arithmetic follows the C++'s order of operations (it is built with `-ffp-contract=off`; the `-fortran` modes build
-without fused multiply-adds: `-Mnofma`, `-fp-model precise`); `std::min`/`std::max`/`std::clamp` are written out where
-their NaN behaviour matters.
+The arithmetic follows the C++'s order of operations (it is built with `-ffp-contract=off`; the Fortran path's modes
+build without fused multiply-adds: `-Mnofma`, `-fp-model precise`); `std::min`/`std::max`/`std::clamp` are written out
+where their NaN behaviour matters.
 
 ## Threads
 
@@ -61,7 +61,7 @@ threshold (implementation A: src/paths/imgui/core/figure_core.F90; implementatio
 
 ## Tests
 
-`src/tests/fortran/figure_test_view3d_paths.F90`, built by the `-fortran` modes, runs the same scenes, calls and
+`src/tests/fortran/figure_test_view3d_paths.F90`, built by the `-fortran-a` modes, runs the same scenes, calls and
 synthetic input through both implementations in one program (the C++ through `figure_view3d_native_ref`, given the
 Fortran path's colormap registry) and compares on every frame, to the bit: the image, the render's count, size and
 resolution, the caches' bytes, the camera and the matrices, the widget's rectangle, the hovered, clicked and 24 picks,

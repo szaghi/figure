@@ -2,9 +2,11 @@
 # Linux with nvfortran and with Intel ifx. Each job builds the native layer, checks the platform's fobos varset against
 # the static link line SDL reports for it (scripts/check_sync.py), builds and runs the headless tests with FoBiS and
 # with fpm, builds the examples, and builds FIGURE as a plain fpm dependency of another project
-# (scripts/fpm_consumer.sh). Headless tests need no display and no GPU. The macOS, Windows and nvfortran jobs also run
-# an example in a real window (scripts/window_check.py: frames captured and checked, kept as the window-frames-*
-# artifacts), Linux under Xvfb, Windows on Mesa's software OpenGL (the runner's own is OpenGL 1.1).
+# (scripts/fpm_consumer.sh). What they build is the Fortran path, the default since v0.9.0 (#15 P26); the nvfortran and
+# ifx jobs also run the tests of the Dear ImGui fallback (fobos' -imgui modes, one release). Headless tests need no
+# display and no GPU. The macOS, Windows and nvfortran jobs also run an example in a real window
+# (scripts/window_check.py: frames captured and checked, kept as the window-frames-* artifacts), Linux under Xvfb,
+# Windows on Mesa's software OpenGL (the runner's own is OpenGL 1.1).
 name: Platforms
 
 on:
@@ -143,14 +145,14 @@ jobs:
         path: wake-logs
         if-no-files-found: ignore
 
-    # FIGURE as a plain fpm dependency of another project: fpm compiles the native layer itself, SDL3 from Homebrew.
-    # The C/C++ compiler is Apple clang: on macOS fpm links the C++ runtime as libc++ (g++ objects need libstdc++).
-    # Apple clang defaults to C++98, and fpm takes no C++ flags from a manifest (0.12): FPM_CXXFLAGS gives C++17.
+    # FIGURE as a plain fpm dependency of another project: fpm compiles the package's C sources itself (no C++ since
+    # v0.9.0), SDL3 from Homebrew, the C compiler Apple clang. gfortran predefines no target macro: the Fortran path's
+    # sources choose macOS's system calls by -D__APPLE__ (fobos' $OS_DEFINES), given by FPM_FFLAGS
     - name: fpm dependency (system SDL3)
       run: |
         brew install sdl3
-        export CPATH="$(brew --prefix)/include" LIBRARY_PATH="$(brew --prefix)/lib" FPM_CXXFLAGS="-std=c++17"
-        scripts/fpm_consumer.sh -- --compiler "${FC}" --c-compiler clang --cxx-compiler clang++
+        export CPATH="$(brew --prefix)/include" LIBRARY_PATH="$(brew --prefix)/lib" FPM_FFLAGS="-D__APPLE__"
+        scripts/fpm_consumer.sh -- --compiler "${FC}" --c-compiler clang
 
   windows:
     name: Windows (MSYS2 UCRT64 gfortran)
@@ -217,8 +219,8 @@ jobs:
         cp /ucrt64/bin/opengl32.dll exe/examples/
         python scripts/window_check.py --out window-frames
 
-    # the same, built with floating-point traps: Mesa's own arithmetic raises IEEE flags, which the native layer masks
-    # around its GL calls (a program built with -ffpe-trap stopped at its window's creation before)
+    # the same, built with floating-point traps: Mesa's own arithmetic raises IEEE flags, which FIGURE masks around its
+    # GL calls (figure_hub_fp; a program built with -ffpe-trap stopped at its window's creation before)
     - name: Windowed run with floating-point traps (figure_hello built with -ffpe-trap)
       env:
         GALLIUM_DRIVER: llvmpipe
@@ -285,9 +287,10 @@ jobs:
         path: wake-logs
         if-no-files-found: ignore
 
-    # FIGURE as a plain fpm dependency of another project: fpm compiles the native layer itself, SDL3 from MSYS2
+    # FIGURE as a plain fpm dependency of another project: fpm compiles the package's C sources itself, SDL3 from
+    # MSYS2; -D_WIN32 (fobos' $OS_DEFINES) for the Fortran path's sources, as on macOS
     - name: fpm dependency (system SDL3)
-      run: scripts/fpm_consumer.sh
+      run: FPM_FFLAGS="-D_WIN32" scripts/fpm_consumer.sh
 
   linux-nvfortran:
     name: Linux (nvfortran)
@@ -341,11 +344,12 @@ jobs:
         fobis build --mode tests-nvf
         bash scripts/run_tests.sh
 
-    # the Fortran path (#15 §2): its modes build into exe/ as the defaults, so the tree is cleared first
-    - name: Tests, the Fortran path (FoBiS)
+    # the Dear ImGui fallback (#15 P26, one release): its modes build into exe/ as the defaults, so the tree is cleared
+    # first
+    - name: Tests, the Dear ImGui fallback (FoBiS)
       run: |
         rm -rf exe
-        fobis build --mode tests-nvf-fortran
+        fobis build --mode tests-nvf-imgui
         bash scripts/run_tests.sh
 
     - name: Examples (FoBiS)
@@ -372,9 +376,10 @@ jobs:
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
     # with --flag fpm drops its own nvfortran flags, -Mbackslash among them: given back, with fobos' -Munixlogical
-    # (.true. is 1, the value of a C bool; also passed to the link by fpm) and -mp (thread-safe I/O, for the tasks)
+    # (.true. is 1, the value of a C bool; also passed to the link by fpm), -mp (thread-safe I/O, for the tasks) and
+    # -Mnofma (the Fortran path's pictures equal to the bit, as fobos' nvfortran modes)
     - name: Tests (fpm)
-      run: scripts/fpm.sh test --compiler nvfortran --flag "-Mbackslash -Munixlogical -mp"
+      run: scripts/fpm.sh test --compiler nvfortran --flag "-Mbackslash -Munixlogical -mp -Mnofma"
 
     # FIGURE as a plain fpm dependency of another project, with gfortran: Ubuntu 24.04 has no SDL3 package, so the
     # static SDL3 the native build installed (lib/, include/) stands in for it
@@ -428,11 +433,12 @@ jobs:
         fobis build --mode tests-ifx
         bash scripts/run_tests.sh
 
-    # the Fortran path (#15 §2): its modes build into exe/ as the defaults, so the tree is cleared first
-    - name: Tests, the Fortran path (FoBiS)
+    # the Dear ImGui fallback (#15 P26, one release): its modes build into exe/ as the defaults, so the tree is cleared
+    # first
+    - name: Tests, the Dear ImGui fallback (FoBiS)
       run: |
         rm -rf exe
-        fobis build --mode tests-ifx-fortran
+        fobis build --mode tests-ifx-imgui
         bash scripts/run_tests.sh
 
     - name: Static library (FoBiS)
@@ -449,13 +455,13 @@ jobs:
         fpm-version: v0.13.0
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
-    # -fpscomp logicals, as fobos' $CIFX: .true. is 1, the value of a C bool (fpm's ifx flags leave it -1)
+    # -fpscomp logicals, as fobos' $CIFX: .true. is 1, the value of a C bool (fpm's ifx flags leave it -1); -fp-model
+    # precise, as fobos' ifx modes: the Fortran path's CPU renderer equal to the bit
     - name: Tests (fpm)
-      run: scripts/fpm.sh test --compiler ifx --flag "-fpscomp logicals"
+      run: scripts/fpm.sh test --compiler ifx --flag "-fpscomp logicals -fp-model precise"
 
-    # FIGURE as a plain fpm dependency of another project, compiled by ifx (the C/C++ by gcc/g++); SDL3 from the
-    # native build (Ubuntu 24.04 has no SDL3 package)
+    # FIGURE as a plain fpm dependency of another project, compiled by ifx (the C by gcc); SDL3 from the native build
+    # (Ubuntu 24.04 has no SDL3 package)
     - name: fpm dependency (SDL3 from the native build)
       run: |
-        scripts/fpm_consumer.sh --sdl-prefix . -- --compiler ifx --c-compiler gcc --cxx-compiler g++ \
-          --flag "-fpscomp logicals"
+        scripts/fpm_consumer.sh --sdl-prefix . -- --compiler ifx --c-compiler gcc --flag "-fpscomp logicals"

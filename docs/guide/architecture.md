@@ -31,6 +31,18 @@ flowchart TD
     BACK --> SDL
 ```
 
+## Two builds
+
+Since v0.9.0 the default build ([szaghi/figure#15](https://github.com/szaghi/figure/issues/15), the Fortran path)
+draws with FIGURE's own Fortran core: the same public API over Fortran ports of Dear ImGui, ImPlot, ImPlot3D,
+ImGuizmo, the code editor and the Markdown renderer (`src/paths/fortran/`), on SDL3 and OpenGL 3 through `bind(C)`
+interfaces, with C only for stb, md4c and miniz; its frame loop, renderers, remote server, processes and tasks are
+Fortran too. The diagram above, and the layers, glue and boundary below, describe the Dear ImGui build, kept for one
+release as the fallback (fobos' `-imgui` modes, [Installation](install)); #15 P27 removes it, and with it the C++.
+Each module of the library has one interface and an implementation per build, chosen by the build's sources
+(`src/paths/imgui/` or `src/paths/fortran/`, [Contributing](contributing)); a program changes nothing to move between
+them.
+
 ## Layers
 
 - **Fortran API** (`figure` and the modules it re-exports, `figure_testing` apart: [the modules](#the-modules)):
@@ -52,20 +64,20 @@ flowchart TD
   `figure_task.cpp` (programs started from the program and their reader threads, tasks on worker threads:
   [Processes and tasks](processes)), `figure_items.cpp` (the items of each frame, for the paths of
   [Headless testing](testing#finding-items-by-path)) and `figure_view3d.cpp` (the 3-D views' rasterizer,
-  [3-D views](view3d); the current path's: on the Fortran path the views are Fortran, `src/paths/fortran/view3d/`, the
-  same pixels, [#15](https://github.com/szaghi/figure/issues/15) G3).
+  [3-D views](view3d); the Dear ImGui build's: in the default build the views are Fortran,
+  `src/paths/fortran/view3d/`, the same pixels, [#15](https://github.com/szaghi/figure/issues/15) G3).
 - **The plot side of the glue** (`native/figure_implot_glue.cpp`, `native/figure_plot_backend.h`): ImPlot's and
-  ImPlot3D's contexts and styles, the current path's plot queries, the canvas's plot layer, the scope record's plot
+  ImPlot3D's contexts and styles, the Dear ImGui build's plot queries, the canvas's plot layer, the scope record's plot
   entries. The rest of the glue reaches it through a table that file registers when it is linked, and a program links
-  it only when something references it: the current path's plots do, the Fortran path's do not. The same holds for
+  it only when something references it: the Dear ImGui build's plots do, the default build's do not. The same holds for
   ImGuizmo (`figure_view3d_gizmo.cpp`), ImGradient (`figure_colormap.cpp`) and the code editor's ImGuiColorTextEdit
-  (`figure_editor.cpp`): a program of the Fortran path links Dear ImGui, SDL3, the backends and FIGURE's own glue, and
-  none of the five ([#15](https://github.com/szaghi/figure/issues/15) G2).
+  (`figure_editor.cpp`): a program of the default build links none of the five, nor Dear ImGui, nor any unit of
+  `native/*.cpp` ([#15](https://github.com/szaghi/figure/issues/15) G2, G3).
 - **Styles and themes** (`native/figure_theme.cpp`, `native/figure_style_generated.cpp`): the theme files of
   `themes/`, embedded at build time and parsed by the glue; every style colour and variable reached by name, through
-  a table of the style fields generated from the libraries' metadata ([Styles](styles)). On the Fortran path the
-  theme files are read in Fortran (`src/paths/fortran/hub/`, the same themes and messages), and the glue's style
-  engine applies what they give ([#15](https://github.com/szaghi/figure/issues/15) G3).
+  a table of the style fields generated from the libraries' metadata ([Styles](styles)). In the default build the
+  theme files are read and applied in Fortran (`src/paths/fortran/hub/`, the same themes and messages,
+  [#15](https://github.com/szaghi/figure/issues/15) G3).
 - **Platform**: SDL3 (window, input, display scale) and OpenGL 3, through the official Dear ImGui backends, in
   window mode. Headless and remote modes open no window and do not start SDL (no `SDL_Init`): SDL3 serves them for
   its portable threads, locks and processes.
@@ -85,7 +97,7 @@ FIGURE has two CPU rasterizers, which do different work:
 - **The CPU renderer** (`native/figure_swrast.cpp`) draws a frame's draw data, the whole interface, as the OpenGL 3
   backend asks a GPU to; it runs only for a picture of headless or remote mode
   ([Screenshots and videos](capture#three-modes-two-renderers)).
-- **The 3-D views' rasterizer** (`native/figure_view3d.cpp`; on the Fortran path its port, `src/paths/fortran/view3d/`,
+- **The 3-D views' rasterizer** (`native/figure_view3d.cpp`; in the default build its port, `src/paths/fortran/view3d/`,
   the same pixels) draws a `view3d_object`'s meshes into an RGBA image, in every mode, window included; the image is then one texture in the draw data, which the GPU, the browser or the CPU
   renderer draws like any other ([Why a software renderer](view3d#why-a-software-renderer)).
 
@@ -151,3 +163,8 @@ The native layer is built once by CMake (`scripts/build_native.sh`): static libr
 is built by FoBiS or fpm, which only link `figure_native`, `SDL3` and the
 platform's libraries (Linux: `stdc++ dl pthread m`; fpm also links `figure_platform`). `scripts/check_sync.py` checks
 that fobos and `fpm.toml` agree on those libraries and on the programs they build.
+
+A program of the default build takes from `libfigure_native.a` only its C members (stb, md4c, miniz, the embedded
+fonts' data) and SDL3; the C++ of the archive is linked by the `-imgui` build alone. The native build still compiles
+it, so a FoBiS build needs CMake and a C++ compiler until #15 P27 removes the Dear ImGui build; the fpm package of
+v0.9.0 has no C++ ([Installation](install)).

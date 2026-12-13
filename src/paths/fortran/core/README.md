@@ -8,7 +8,8 @@ indices, values) the comparison is to the bit; the pictures are compared through
 (`figure_render_cpu`) at the defaults of #15 §4 (0 pixels over threshold 2). Dear ImGui's behaviour is the reference;
 its structure is not (#15 §5: integer handles, structure of arrays, no allocation per item per frame).
 
-The `-fortran` modes build every program on this core (#15 G3 H9): `seam/` holds the core's seam, the modules
+The default modes build every program on this core (#15 G3 H9, the default since P26; the `-imgui` modes build the
+Dear ImGui fallback, implementation A on the current path): `seam/` holds the core's seam, the modules
 `figure_core*` with the names and interfaces of implementation A's (`src/paths/imgui/core/`, `src/paths/core_a/`, over
 Dear ImGui), each over these modules on the one context of `figure_core_state` (`cs_ctx`). The `-fortran-a` modes
 compile this core beside implementation A, its seam left out (fobos' `$SEAM_B`), for the side-by-side tests.

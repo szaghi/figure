@@ -210,7 +210,7 @@ still read after it, as with the C++'s `thread_local` (not covered by the test, 
 palette and theme with look, also divided by the content scales; a sweep of the 32-bit patterns, the special values,
 the powers of ten and the `%g` ties; the texts and the digits each stops at, to the byte.
 
-`src/tests/fortran/figure_test_hub_leaves_paths.F90`, built by the `-fortran` modes, runs the same inputs through the
+`src/tests/fortran/figure_test_hub_leaves_paths.F90`, built by the `-fortran-a` modes, runs the same inputs through the
 C++ (figure_hub_native_ref's entry points, the hooks set to NULL) and through this module in one program, and compares
 them to the byte, every number by its bits: the bundled sources; every theme, look and palette parsed, and malformed
 inputs reaching every message; the roles, the line palettes, luminance and contrast over colour grids, the contrast

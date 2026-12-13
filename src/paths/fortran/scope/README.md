@@ -41,7 +41,7 @@ native/figure_scope.cpp's ImPlot side (`fig_implot`) has no counterpart here: th
 
 ## Tests
 
-`src/tests/fortran/figure_test_scope_paths.F90`, built by the `-fortran` modes, runs one script in each mode through
+`src/tests/fortran/figure_test_scope_paths.F90`, built by the `-fortran-a` modes, runs one script in each mode through
 both records in one headless program on the hub's C++ loop (its frames given to one record, then the other, through
 the hub's hooks) and compares their logs line by line: every answer, last error, report (status, notify, messages) and the sizes of Dear ImGui's stacks at chosen
 points. It covers wrong ends, ends with a stat, no scope open, style pops (too many, none, ImPlot's and ImPlot3D's

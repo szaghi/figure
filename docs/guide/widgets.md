@@ -136,7 +136,7 @@ does ([Headless testing](testing#synthetic-input)), and the documentation's buil
 | `ig_text_colored(text, color)` | Text in `color`, `[r, g, b]` or `[r, g, b, a]` in [0, 1]. Pair the colour with a mark or a word (`[!!]`), so that the meaning does not rest on colour alone. The size is not checked: fewer than three components draw white text, components after the fourth are ignored. |
 | `ig_separator()` | A horizontal line. |
 | `ig_item_rect(xmin, ymin, xmax, ymax)` | Screen rectangle of the last item, in pixels: for tests and custom layout. |
-| `ig_show_demo_window([open])` | The Dear ImGui demo, a live catalogue of every Dear ImGui widget (most are not bound yet). |
+| `ig_show_demo_window([open])` | The Dear ImGui demo, a live catalogue of every Dear ImGui widget (most are not bound yet), in the `-imgui` build only. |
 
 A label level with its field, a field at a fixed distance from the left edge, a hint, a warning that carries a mark
 besides its colour, two buttons of one width (the widest label's), and a paragraph of help:
@@ -146,7 +146,9 @@ besides its colour, two buttons of one width (the widest label's), and a paragra
 `ig_text` draws its text as it is, `ig_text_wrapped` wraps it, `ig_text_disabled` dims it and `ig_text_colored` colours
 it; `ig_separator` draws a line between two parts of a window. `ig_align_text_to_frame_padding` lowers the text that
 follows on the line to the level of a field's text, for a label before a field. `ig_show_demo_window` opens Dear ImGui's
-own demo window, a live catalogue of its widgets, bound or not. Gaps, groups, alignment, widths and sizes that follow
+own demo window, a live catalogue of its widgets, bound or not, in the Dear ImGui build kept for one release (the
+`-imgui` build modes, [Installation](install)); the default build, on FIGURE's own core since v0.9.0, has no Dear ImGui
+and opens a window of the demo's title, place and size that says so. Gaps, groups, alignment, widths and sizes that follow
 the font: [Layout](#layout).
 
 ## Layout

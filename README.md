@@ -10,9 +10,10 @@
 
 ### **F**ortran **I**mmediate-mode **G**UI for **U**ser interfaces, **R**endering and **E**xploration
 
-> Interactive windows, widgets and plots for Fortran programs: Dear ImGui and ImPlot on SDL3 and OpenGL 3, on Linux,
-> macOS and Windows, with gfortran, nvfortran and Intel ifx. No widget objects, handles or callbacks: the interface is
-> declared every frame, and its state is the program's own variables.
+> Interactive windows, widgets and plots for Fortran programs, on Linux, macOS and Windows, with gfortran, nvfortran
+> and Intel ifx. No widget objects, handles or callbacks: the interface is declared every frame, and its state is the
+> program's own variables. Since v0.9.0 FIGURE draws with its own Fortran core on SDL3 and OpenGL 3, Dear ImGui's,
+> ImPlot's and ImPlot3D's behaviour ported to Fortran; the Dear ImGui build stays one release as a fallback.
 
 [![Version](https://img.shields.io/github/v/release/szaghi/figure?label=version)](https://github.com/szaghi/figure/releases)
 [![CI](https://github.com/szaghi/figure/actions/workflows/ci.yml/badge.svg)](https://github.com/szaghi/figure/actions/workflows/ci.yml)
@@ -39,14 +40,14 @@
 </tr>
 <tr>
 <td><b>✅ Headless tests</b><br><sub><code>app%init_headless</code> creates the contexts without a window or a GPU; the <code>figure_testing</code> module clicks, drags and types frame by frame, so the interface's logic is tested in CI as it is. FIGURE's CPU renderer draws the pictures, compared with goldens. <a href="https://szaghi.github.io/figure/guide/testing">Headless testing</a></sub></td>
-<td><b>📦 FoBiS and fpm</b><br><sub>Fortran calls C only, through <code>bind(C)</code>. The native layer is built by CMake for FoBiS, or compiled by fpm itself from the package each release publishes (<code>vX.Y.Z-fpm</code>); the installer puts the library behind <code>pkg-config</code> and CMake. <a href="https://szaghi.github.io/figure/guide/install">Installation</a></sub></td>
+<td><b>📦 FoBiS and fpm</b><br><sub>Fortran calls C only, through <code>bind(C)</code>: SDL3, stb, md4c and miniz. The native layer is built by CMake for FoBiS, or compiled by fpm itself from the package each release publishes (<code>vX.Y.Z-fpm</code>, no C++ in it); the installer puts the library behind <code>pkg-config</code> and CMake. <a href="https://szaghi.github.io/figure/guide/install">Installation</a></sub></td>
 </tr>
 </table>
 </div>
 
 <table>
 <tr>
-<td width="33%"><a href="https://szaghi.github.io/figure/guide/images"><img src="docs/public/media/mandelbrot.png" alt="The Mandelbrot explorer: an iterations slider over a plot of the seahorse valley, computed in Fortran and shown as a texture"></a><br><sub><b>An explorer</b>: ImPlot zooms, Fortran computes the image, a texture shows it</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/figure/guide/images"><img src="docs/public/media/mandelbrot.png" alt="The Mandelbrot explorer: an iterations slider over a plot of the seahorse valley, computed in Fortran and shown as a texture"></a><br><sub><b>An explorer</b>: the plot zooms, Fortran computes the image, a texture shows it</sub></td>
 <td width="33%"><a href="https://szaghi.github.io/figure/manual/tutorial/04-live"><img src="docs/public/media/tut04_live.png" alt="A Jacobi iteration converging while its solution and residual history are plotted"></a><br><sub><b>A live computation</b>: the solver runs inside the frame loop</sub></td>
 <td width="33%"><a href="https://szaghi.github.io/figure/guide/showcase"><img src="docs/public/media/showcase_xall_gui.png" alt="A CFD solver's case window: a toolbar of workspaces, the input sections, a section's parameters with their defaults, the case files and the help"></a><br><sub><b>Built with it</b>: a solver's case, its input, files and runs in one window</sub></td>
 </tr>
@@ -155,8 +156,9 @@ FIGURE is available under the following license:
 |---|---|---|
 | MIT | `MIT` | [LICENSE.mit.md](LICENSE.mit.md) |
 
-Its native layer compiles Dear ImGui, ImPlot, cimgui, cimplot and miniz (MIT) and SDL3 (zlib), and embeds the IBM
-Plex Sans font (OFL-1.1) and the Lucide icons (ISC): see [THIRD_PARTY.md](THIRD_PARTY.md) for what a program built
+A program built with FIGURE links SDL3 (zlib), stb, md4c and miniz (MIT), and embeds the IBM Plex Sans font
+(OFL-1.1) and the Lucide icons (ISC); its Fortran core is a port of Dear ImGui, ImPlot and ImPlot3D (MIT), which the
+native layer also compiles for the Dear ImGui build: see [THIRD_PARTY.md](THIRD_PARTY.md) for what a program built
 with FIGURE must carry when it is distributed.
 
 © [Stefano Zaghi](https://github.com/szaghi)

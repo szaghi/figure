@@ -15,12 +15,13 @@ each release, summarised from its issue; the [changelog](changelog) lists the co
 ## Next
 
 - **The Fortran stack** ([#15](https://github.com/szaghi/figure/issues/15)): FIGURE rebuilt from Fortran, SDL3 and
-  OpenGL 3, layer by layer, each block behind a gate of pictures, behaviour and speed, the current path kept until the
-  switch. Its goal and decisions are recorded in [ADR 0001: the Fortran stack](../adr/0001-fortran-stack); P3 compiles
-  the author's Fortran libraries in every build.
+  OpenGL 3, layer by layer, each block behind a gate of pictures, behaviour and speed. v0.9.0 makes it the default
+  build ([its log](#release-logs)); P27, after it, deletes the Dear ImGui build and the C++ (no C++ compiler, no
+  CMake for FIGURE's own build). Its goal and decisions are recorded in
+  [ADR 0001: the Fortran stack](../adr/0001-fortran-stack).
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
   with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) go
-  with the current path in #15 P27, whichever comes first.
+  with the Dear ImGui build in #15 P27, whichever comes first.
 
 ## Planned, deferred, not planned
 
@@ -579,3 +580,21 @@ The plan is [#13](https://github.com/szaghi/figure/issues/13); the documentation
 - **The documentation (#14):** a chapter on building and running the studio, the tutorial as a build-along, the
   install page in one order, the reference pages completed and ordered for a learner, the cookbook regrouped, the
   known issues as a table, and `check_docs.py` keeping all of it checked.
+
+## v0.9.0 — in progress
+
+The plan is [#15](https://github.com/szaghi/figure/issues/15), the Fortran stack, P1 to P26; what a v0.8.0 program
+meets is in the [migration notes](changelog#migration-to-v0-9-0).
+
+- **The oracle and the speed claim** (P1–P7, gate G1): every public name and interaction class checked by a picture
+  and a behaviour (`scripts/oracle_coverage.py`, [Contributing](contributing)); the benchmark scenes and their
+  baseline; per-pixel decimation, retained item caches and reductions on the device in Fortran.
+- **Above Dear ImGui** (P8–P16, gate G2): the renderers (OpenGL 3 and the CPU renderer), the plots, the 3-D plots,
+  the gizmos, the Markdown renderer and the code editor ported to Fortran over one interface to the core,
+  `figure_core`.
+- **The core** (P17–P24): context, ids, input, draw lists and fonts; windows, layout and scrolling; the widgets FIGURE
+  uses; text input; tables; popups and menus; keyboard navigation; docking as a tiling tree (K2) and the saved layout
+  in FIGURE's own INI (K8).
+- **The platform** (P25): processes, files, tasks, the file browser and the remote mode in Fortran over SDL3 and libc.
+- **The switch** (P26): the default build modes, `figure-static-*`, the installer and the fpm package build the Fortran
+  path; the Dear ImGui build stays one release as the `-imgui` modes; layouts of v0.8.0 reset once.

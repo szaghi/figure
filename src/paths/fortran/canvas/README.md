@@ -27,7 +27,7 @@ What figure_core gained for it (implementation B of the core provides it too): `
 
 ## Tests
 
-`src/tests/fortran/figure_test_canvas_paths.F90`, built by the `-fortran` modes, runs one scripted scenario through
+`src/tests/fortran/figure_test_canvas_paths.F90`, built by the `-fortran-a` modes, runs one scripted scenario through
 both implementations in one headless program and compares them to the bit, frame by frame: the events of three
 canvases (hover, the wheels, clicks of each button, a double click, drags in and out of a canvas, the modifiers, the
 mouse invalid), an invisible button, the cursor, the drawn extents, and the window, foreground and background draw

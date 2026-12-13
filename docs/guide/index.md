@@ -5,10 +5,12 @@ title: About FIGURE
 # About FIGURE
 
 **FIGURE** (Fortran Immediate-mode GUI for User interfaces, Rendering and Exploration) is a Fortran library for
-graphical user interfaces: control panels for a computation, live plots of its data, small interactive tools. It
-binds [Dear ImGui](https://github.com/ocornut/imgui) and [ImPlot](https://github.com/epezent/implot), through their C
-APIs [cimgui](https://github.com/cimgui/cimgui) and [cimplot](https://github.com/cimgui/cimplot), and runs them on
-[SDL3](https://github.com/libsdl-org/SDL) and OpenGL 3.
+graphical user interfaces: control panels for a computation, live plots of its data, small interactive tools. Its
+widgets and plots are those of [Dear ImGui](https://github.com/ocornut/imgui), [ImPlot](https://github.com/epezent/implot)
+and [ImPlot3D](https://github.com/brenocq/implot3d), ported to Fortran in FIGURE's own core since v0.9.0, on
+[SDL3](https://github.com/libsdl-org/SDL) and OpenGL 3; up to v0.8.0 FIGURE bound the C++ libraries through their C
+APIs ([cimgui](https://github.com/cimgui/cimgui), [cimplot](https://github.com/cimgui/cimplot)), and that build stays
+one release as a fallback ([Architecture](architecture#two-builds)).
 
 A FIGURE program is one loop. Every iteration declares the whole interface; each widget call draws the widget and
 returns what the user did with it during that frame:
@@ -81,9 +83,10 @@ The other limits, by subject, are in [Known issues](known-issues); what comes ne
 
 ## Licence
 
-FIGURE is released under the [MIT licence](https://github.com/szaghi/figure/blob/main/LICENSE.mit.md). It compiles
-Dear ImGui, ImPlot, cimgui, cimplot and miniz (MIT) and SDL3 (zlib) into its native libraries, and embeds the IBM Plex Sans
-font (OFL-1.1) and the Lucide icons (ISC);
+FIGURE is released under the [MIT licence](https://github.com/szaghi/figure/blob/main/LICENSE.mit.md). A program
+built with it links SDL3 (zlib), stb, md4c and miniz (MIT), its Fortran core is a port of Dear ImGui, ImPlot and
+ImPlot3D (MIT), which its native libraries also compile for the Dear ImGui build, and it embeds the IBM Plex Sans font
+(OFL-1.1) and the Lucide icons (ISC);
 [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md) lists them, with what a program built
 with FIGURE must carry when it is distributed (the MIT notices; the native build installs them under
 `share/licenses/`).

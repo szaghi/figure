@@ -46,7 +46,7 @@ The protocol's text (arguments, environment entries, the PATH search, the folder
 
 ## Tests
 
-`src/tests/fortran/figure_test_os_paths.F90`, built by the `-fortran` modes, runs the same cases through both
+`src/tests/fortran/figure_test_os_paths.F90`, built by the `-fortran-a` modes, runs the same cases through both
 implementations in one program and compares them to the byte: a child's output bytes (lines, a last one without a
 newline, 2 MiB, standard error merged or not), exit codes, killed and detached flags, the environment and the working
 folder, a program not found, detached processes and their logs; the arguments refused and their messages; a task's

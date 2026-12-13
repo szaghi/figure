@@ -27,12 +27,12 @@ callback data) are mirrored at their offsets in the vendored Dear ImGui 1.93.
 
 ## Tests
 
-`src/tests/fortran/figure_test_os_browser.F90`, built by the `-fortran` modes: the same scripted session (a save
+`src/tests/fortran/figure_test_os_browser.F90`, built by the `-fortran-a` modes: the same scripted session (a save
 browser with two filters; sorted by size, both ways; hidden files; a tooltip; the other filter; a folder entered and
 left; the new folder row's error; a save over a file asked; the path field completed by Tab and entered; cancel) runs
 on the C++ browser and on this one in one headless program on the hub's C++ loop (the loop that draws the C++
 browser); every frame's draw lists (commands, vertices, indices)
 are compared to the bit, and the browsers' texts at each step. `figure_test_files` (the browser's behaviour, every
-check) runs on this implementation in the `-fortran` modes.
+check) runs on this implementation in the default modes (the Fortran path since v0.9.0).
 
 The Windows branches (`_WIN32`: drives, the hidden attribute) are compiled by CI only.

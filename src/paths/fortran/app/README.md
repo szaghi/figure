@@ -56,7 +56,7 @@ give as `core_splitter`. The layer reaches the frame loop's state through figure
 
 ## Tests
 
-`src/tests/fortran/figure_test_app_paths.F90`, built by the `-fortran` modes, runs one headless script through the C++
+`src/tests/fortran/figure_test_app_paths.F90`, built by the `-fortran-a` modes, runs one headless script through the C++
 layer (its hooks NULL, and the style engine's `style_app_hooks` given the C++ layer's memory of the style) on the
 hub's C++ loop, the loop that draws it, and through this one on the Fortran path's loop
 (`app%init_headless`), each from init to `destroy`, and compares their logs line by line: every refusal's status and message (before `init*` and after), the registry's visibility and close-button flags,

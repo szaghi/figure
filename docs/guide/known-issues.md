@@ -33,9 +33,13 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | Remote mode, WSLg | [A copy reaches the browser's clipboard only in a secure context; no drops in remote mode, none from Windows' Explorer under WSLg](#the-clipboard-and-drops) | `localhost` or `https`; FIGURE's file browser | v0.3.0 |
 | Widgets | [Two widgets with the same label in a window are one widget](#unique-labels) | `'label##suffix'` | v0.1.0 |
 | Docking | [Windows cannot be dragged out of the main window](#no-multi-viewports) | None | v0.1.0 |
+| Docking | [No floating nodes of several tabs; a node's menu button undocks one window; a `DockId` naming no node leaves the window floating](#docking-a-tiling-tree) | Dock the windows into the dock space's nodes | v0.9.0 |
+| Layouts | [Layouts saved by v0.8.0 or earlier (`ini_file`, `save_layout`, the preferences' arrangements) are not read](#layouts-of-earlier-versions) | Arrange and save again, once | v0.9.0 |
+| Raw bindings | [`figure_cimgui`, `figure_cimplot` and `figure_cimplot3d` work only in the Dear ImGui build](#raw-bindings-in-the-default-build) | A wrapper (ask for one); the `-imgui` build modes, for one release | v0.9.0 |
+| Demo, style editor | [`ig_show_demo_window` shows Dear ImGui's demo only in the Dear ImGui build; FIGURE's style editor has fewer parts than Dear ImGui's and ImPlot's](#the-demo-window-and-the-style-editor) | The `-imgui` build modes, for one release | v0.9.0 |
 | Text | [A `character` field cuts the text at its length; the multi-line field has no line numbers, highlighting or search](#text-input) | `text_buffer_object`; a log view for a growing log | v0.2.0 |
 | Plots | [`ip_field_image` does not see values rewritten in place](#a-field-changed-in-place) | `changed=.true.` on that frame | v0.4.0 |
-| Plots | [ImPlot's digital bars drew nothing with Dear ImGui 1.93](#implot-s-digital-signals) | Patched by FIGURE | v0.7.0 |
+| Plots | [ImPlot's digital bars drew nothing with Dear ImGui 1.93](#implot-s-digital-signals) | Patched by FIGURE (the `-imgui` build; FIGURE's own plots draw them) | v0.7.0 |
 | 3-D plots | [No depth buffer (crossing surfaces drawn in the wrong order), no lighting, picking only on linear axes, every vertex sent in remote mode](#implot3d) | `view3d_object` for meshes that cross | v0.5.0 |
 | 3-D views | [JPEG artefacts in remote mode while the camera moves; above a million triangles a render takes tens of milliseconds](#_3-d-views) | `init_remote(lossy=.false.)` | v0.3.0 |
 | Gizmos | [Coarse drags at grazing angles, single precision, the mouse taken one frame late, no undo](#gizmos) | Turn the camera so the axis lies across the screen | v0.5.0 |
@@ -230,6 +234,9 @@ show:
   event handling raises them, outside FIGURE's calls: the program stops in the system's frameworks (2026-11-14). FIGURE holds the floating-point environment around its calls into
   the driver and the window system, which raise flags with the exceptions masked.
 
+- **FIGURE's own core** (v0.9.0) chooses its system calls on macOS and Windows by `__APPLE__` and `_WIN32` (fobos'
+  `$OS_DEFINES`, which gfortran needs passed: it predefines neither); it is built and tested there by CI only.
+
 On WSL2, set `GALLIUM_DRIVER=d3d12`, or Mesa renders in software ([Installation](install#wsl2-wslg)).
 
 ### FIGURE's window frame: no snap layouts, full-screen button or window menu {#the-window-s-frame-drawn-by-figure}
@@ -324,6 +331,41 @@ trailing blanks included: pass `trim(...)` of a fixed-length buffer.
 (Dear ImGui's multi-viewports): remote and headless modes cannot have them. (Note for the history: the cimgui tag
 `1.93dock`, pinned until S1, was generated from Dear ImGui's master branch despite its name, and had no docking.)
 
+### Docking: a tiling tree, no floating nodes of several tabs {#docking-a-tiling-tree}
+
+FIGURE's own core (v0.9.0, [#15](https://github.com/szaghi/figure/issues/15) K2) docks windows in a tiling tree:
+splits, tabs, a tab or a window dragged into a split or into a node's tabs, resizable splitters, the dock builder and
+the saved layout, as Dear ImGui did. What Dear ImGui (v0.8.0, and the `-imgui` build) did and it does not: a window
+dropped on a floating window stays floating (Dear ImGui made a floating node of two tabs); dragging a node's
+window-menu button undocks the window shown, not the node; a `DockId` that names no node leaves the window floating
+([What docking does not do](docking#what-docking-does-not-do)).
+
+### Layouts of v0.8.0 and earlier are not read {#layouts-of-earlier-versions}
+
+Since v0.9.0 the layouts are FIGURE's own INI (`[figure] format = 1`, [#15](https://github.com/szaghi/figure/issues/15)
+K8); Dear ImGui's settings text, which v0.8.0 and earlier wrote, is not read and not converted. The `ini_file` of
+`app%init` and the arrangements kept by the preferences reset once: the program starts from its own layout, and the
+next save writes the new format. `app%load_layout` of an old file returns `FIG_ERR_ARGUMENT`, the layout in effect
+kept. The `-imgui` build reads only Dear ImGui's text, so switching between the builds resets the layout each time
+([Layouts of earlier versions](docking#layouts-of-earlier-versions)). `src/tests/figure_test_layout_reset.F90` checks
+the three cases.
+
+### The raw bindings in the default build {#raw-bindings-in-the-default-build}
+
+The generated modules `figure_cimgui`, `figure_cimplot`, `figure_cimplot3d` and their `_enums` compile in every build,
+but their procedures call Dear ImGui, ImPlot and ImPlot3D, which the default build (FIGURE's own core, v0.9.0) does
+not run: a program that calls one links Dear ImGui and fails. They were internal before ([Raw bindings](raw-bindings));
+the `-imgui` build modes keep them working for one release. A function FIGURE does not wrap is a wrapper to ask for.
+
+### The demo window and the style editor {#the-demo-window-and-the-style-editor}
+
+`ig_show_demo_window` is Dear ImGui's own demo, its code Dear ImGui's: the default build has no Dear ImGui and shows,
+in its place, a window of the same title, place and size that says so. `ig_show_style_editor` shows FIGURE's own
+editor: the style's parts, the file, every size and colour by name with a filter, and the plots' editor; Dear ImGui's
+and ImPlot's had a reference style to save and revert to, the style selector, the export as code, the alpha-preview
+modes and ImPlot's Colormaps tab ([Load, tune and save](styles#load-tune-and-save)). Both are in the `-imgui` build for
+one release.
+
 ### Text fields: a `character` field cuts at its length; the multi-line field is plain {#text-input}
 
 `ig_input_text` edits a `character` variable, whose length is the field's capacity: a longer text is cut at it. Text
@@ -348,7 +390,8 @@ FIGURE patches one line of ImPlot (`native/patches/implot-0001-digital-rect-orde
 at once for a negative height, so every digital bar was missing (`ip_digital`, [Grouped bars and digital
 signals](plots#grouped-bars-and-digital-signals)). The patch orders the corners. Found and checked 2026-11-16
 (ImPlot `72de278`, Dear ImGui `cf53467`); `src/tests/figure_test_plot_links.F90` fails without it. A program on the
-raw layer (`ImPlot_PlotDigital_*`) gets the fix too. The report for ImPlot is the owner's to file (#8).
+raw layer (`ImPlot_PlotDigital_*`) gets the fix too. The report for ImPlot is the owner's to file (#8). FIGURE's own
+plots (v0.9.0, the default build) port the patched function: the patch matters to the `-imgui` build only.
 
 ### 3-D plots: no depth buffer, no lighting, heavy in remote mode {#implot3d}
 
@@ -589,6 +632,8 @@ POSIX):
   procedures `recursive`. FIGURE's entry points that refuse a task's drawing calls are `recursive` themselves, so the
   refusal happens in such a build too.
 - **No preemption:** a task with no safe point (`h%cancelled()`) cannot be stopped; its object's end waits for it.
+- **ThreadSanitizer** (`scripts/tsan_check.sh`, in CI) checks the calls a task may make in the `-imgui` build's C++
+  only; FIGURE's own tasks, processes and remote server (v0.9.0, the default build) have no such check yet.
 
 ### Code editor: fallback symbols off the grid; a deletion removes a line's mark {#the-code-editor}
 

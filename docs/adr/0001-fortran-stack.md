@@ -4,7 +4,8 @@ title: "ADR 0001: the Fortran stack"
 
 # ADR 0001: the Fortran stack
 
-- **Status:** accepted, 2026-11-20 (decisions K1–K9 taken by the owner that day).
+- **Status:** accepted, 2026-11-20 (decisions K1–K9 taken by the owner that day). The switch is v0.9.0 (#15 P26):
+  the Fortran path is the default build; the current path is kept one release as the `-imgui` fallback.
 - **Plan:** [szaghi/figure#15](https://github.com/szaghi/figure/issues/15), its steps, gates and logs. This record keeps
   what the plan decided; the issue keeps how each step went.
 
@@ -81,6 +82,11 @@ switch; the Fortran path grows beside it on `main`. There is no long-lived branc
 - CI runs both. The Fortran path is a FoBiS build only; the fpm package ships the current path until the switch.
 - Nothing C++ is deleted before the last step: a step that ports a layer leaves the C++ library in place for the
   current path.
+- At the switch (P26, v0.9.0) the names turned: the default modes, `figure-static-*`, the fpm package and the
+  installer build the Fortran path; the current path's modes take the suffix `-imgui` (`tests-gnu-imgui`,
+  `examples-gnu-imgui`, `figure-static-gnu-imgui`, ...) for one release, and the `-fortran` modes are gone (no
+  aliases); the `-fortran-a` modes keep the side-by-side tests on implementation A until P27. The layouts saved by
+  earlier versions reset once (K8).
 
 ## The oracle
 

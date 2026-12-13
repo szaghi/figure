@@ -53,9 +53,11 @@ the new nodes for more areas, and `ig_dock_window` puts a window, by the name gi
 - **Modes:** the same in window, headless and remote mode. **Threads:** the frame loop's thread only; a task is
   refused (`FIG_ERR_STATE`), as every drawing call.
 
-The layout is the starting point: the user then rearranges it freely. With `app%init(..., ini_file=...)` Dear ImGui
+The layout is the starting point: the user then rearranges it freely. With `app%init(..., ini_file=...)` FIGURE
 keeps the user's arrangement across runs, and `ig_dock_layout_begin` returns `.false.` when a saved layout exists.
-Without an ini file (the default) every run starts from the program's layout.
+Without an ini file (the default) every run starts from the program's layout. The file is FIGURE's own INI since
+v0.9.0; one written by v0.8.0 or earlier is not read: the program starts from its layout once and the file is written
+again in the new format ([Layouts of earlier versions](#layouts-of-earlier-versions)).
 
 **Which tab is in front.** When a layout puts several windows into one node, as tabs, the tab in front is Dear
 ImGui's choice: it depends on how the windows took the focus as they first appeared, and follows neither the order of
@@ -102,17 +104,38 @@ columns) is saved to a file, and loaded back while the program runs:
 
 A recipe for this: [the cookbook](/manual/cookbook#a-toolbar-a-dock-space-and-a-window-that-appears-later).
 
-- The file is Dear ImGui's settings text (`[Window][...]`, `[Docking][Data]`, ...). `comment` lines come first, led
-  by `; `: Dear ImGui skips them, the program reads them back itself (which windows it opens on demand, which panels
-  are shown: what it, not Dear ImGui, decides).
+- The file is FIGURE's INI: `[figure]` with `format = 1`, a `[window.XXXXXXXX]` section per window (its place,
+  size, dock node and order), a `[dock.XXXXXXXX]` section per dock node, a `[table.XXXXXXXX]` section per table.
+  `comment` lines come first, led by `; `: the load skips them, the program reads them back itself (which windows it
+  opens on demand, which panels are shown: what it, not FIGURE, decides).
 - A load clears the settings in effect, then reads the file: the dock nodes are rebuilt and the windows that exist
   take their saved place; a window that appears later takes its own when it does. The dock space keeps its layout:
   `ig_dock_layout_begin` is false for it, as on a start with an ini file. The dock space's id must be the one saved
   (the same `ig_dock_id` name).
-- With `ini_file` in `app%init` Dear ImGui also keeps the layout by itself, between runs; `save_layout` and
+- With `ini_file` in `app%init` FIGURE also keeps the layout by itself, between runs; `save_layout` and
   `load_layout` are for named layouts the user picks.
-- Any mode; a file that cannot be read is `FIG_ERR_FAILED`, one with no `[Window]` or `[Docking]` section
-  `FIG_ERR_ARGUMENT`.
+- Any mode; a file that cannot be read is `FIG_ERR_FAILED`, one with no `[window.]` or `[dock.]` section
+  `FIG_ERR_ARGUMENT` (`load_layout: <file> is not a layout of FIGURE's INI (...)`): a layout saved by v0.8.0 or earlier
+  among them.
+
+### Layouts of earlier versions
+
+Up to v0.8.0 the layouts were Dear ImGui's settings text (`[Window][...]`, `[Docking][Data]`). FIGURE's own core
+(v0.9.0, [#15](https://github.com/szaghi/figure/issues/15) K8) does not read them, and converts none: its dock tree
+has no floating dock nodes ([What docking does not do](#what-docking-does-not-do)), so an old arrangement cannot be
+carried over whole. Each place resets once:
+
+- the `ini_file` of `app%init`: the old text is ignored, the windows open where the program places them, and the first
+  save (a few seconds after the user moves something) writes the file in FIGURE's INI, read from then on;
+- a file of `app%load_layout`: refused with `FIG_ERR_ARGUMENT`, the layout in effect kept; save it again with
+  `app%save_layout`;
+- the arrangements of the [preferences](frame-loop#preferences): the style, the window's size, the windows shown, the
+  current layout and the program's preferences are read as before; a layout's arrangement is not, so the program
+  builds the layout again (`ig_dock_layout_begin` is `.true.`), and the next save writes the arrangement in FIGURE's
+  INI.
+
+The Dear ImGui build kept for one release ([Installation](install), the `-imgui` modes) reads only Dear ImGui's text:
+a program switched between the two builds starts from its own layout at each switch.
 
 ## Windows and layouts
 
@@ -145,8 +168,8 @@ from the program. The arguments of `add_window`:
 - `visible` (default `.true.`): shown at the first run; then as the user left it, when the program keeps its
   [preferences](frame-loop#preferences) and `remember` is `.true.` (the default).
 - `closable` (default `.true.`): `ig_begin(name)` without `open` gets a close button, which hides the window
-  (`window_visible` turns `.false.`; Dear ImGui writes FIGURE's flag, nothing is called back). With `open` given, the
-  program's own flag is used instead.
+  (`window_visible` turns `.false.`; the close button writes FIGURE's flag, nothing is called back). With `open`
+  given, the program's own flag is used instead.
 - `in_view_menu` (default `.true.`): listed in the View menu.
 
 **The View menu.** `app%view_menu()` draws a menu `View` (or `label`) where it is called, in the main menu bar or a
@@ -166,8 +189,8 @@ another.
 
 - `windows`: the registered windows the layout shows; when it becomes current (switched to, or reset), these are
   shown and the other registered windows hidden. Without it, a switch leaves them as they are.
-- **The user's changes are kept by layout.** Switching away keeps the arrangement the user left the layout in (Dear
-  ImGui's settings, as `save_layout` writes them); switching back gives it back before the next frame, and
+- **The user's changes are kept by layout.** Switching away keeps the arrangement the user left the layout in (the
+  settings text, as `save_layout` writes it); switching back gives it back before the next frame, and
   `ig_dock_layout_begin` is `.false.`: the program builds nothing. `reset_layout` forgets the changes of the current
   layout and has it built again. With the preferences, the current layout and each layout's arrangement are kept
   between runs too.
@@ -202,11 +225,20 @@ windows that are not docked by the builder keep their place across a reset.
 
 ## Notes
 
-- Dock ids are Dear ImGui's `ImGuiID` (unsigned 32-bit) carried in `integer(int32)`: pass and compare them, do not
-  compute with them.
+- Dock ids are unsigned 32-bit ids (Dear ImGui's `ImGuiID`, the same hash) carried in `integer(int32)`: pass and
+  compare them, do not compute with them.
 - Docking works the same in remote mode (the browser draws the result) and in headless mode, where tests can check
   where a window ended (`ig_window_dock`).
 - Multi-viewports (windows dragged out of the main window into windows of their own) are not enabled: remote and
   headless modes cannot have them.
-- The dock builder is internal to Dear ImGui (it is not part of its stable API); FIGURE's glue wraps the few calls
-  above, so a later Dear ImGui release that changes it touches the glue only.
+
+### What docking does not do
+
+FIGURE's docking ([#15](https://github.com/szaghi/figure/issues/15) K2, v0.9.0) is a tiling tree: splits, tabs, a
+tab or a window dragged into a split or into a node's tabs, resizable splitters, the dock builder above and the saved
+layout. Where Dear ImGui (v0.8.0, and the `-imgui` build) did more:
+
+- a window dragged out of a node becomes an ordinary floating window; a window dropped on a floating window stays
+  floating: there are no floating nodes with several tabs;
+- dragging a node's window-menu button undocks the window shown, not the whole node;
+- a `DockId` that names no node (a layout saved with nodes since removed) leaves the window floating.

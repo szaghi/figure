@@ -22,10 +22,11 @@ Enumerators are in `figure_cimgui_enums` / `figure_cimplot_enums` / `figure_cimp
 layer (`figure_cimgui`, `figure_cimplot`, `figure_cimplot3d` and their `_enums`) is internal: programs call the
 wrappers (`ig_*`, `ip_*`, `ip3_*`), and a Dear ImGui or ImPlot function without one is listed as "raw only" in
 [Dear ImGui names](imgui-names). Their module files are installed (FIGURE's own tests use them), and they change
-without notice. The raw procedures work on the current path only: the Fortran path's core is FIGURE's own
-(szaghi/figure#15 G3), with no Dear ImGui context, so a program built by a `-fortran` mode that calls one links
-Dear ImGui and fails; FIGURE itself reaches the core through `figure_core`. The enumerators and the layout types
-(`im_vec2`, `im_texture_ref`, ...) hold on both paths.
+without notice. The raw procedures work in the Dear ImGui build only (the `-imgui` build modes, kept for one
+release since v0.9.0): the default build draws with FIGURE's own core (szaghi/figure#15 G3), with no Dear ImGui
+context, so a program of the default build that calls one links Dear ImGui and fails; FIGURE itself reaches the
+core through `figure_core`. The enumerators and the layout types (`im_vec2`, `im_texture_ref`, ...) hold in both
+builds.
 
 | Library | Public functions | Direct | Glue (generated) | Skipped |
 |---|---|---|---|---|

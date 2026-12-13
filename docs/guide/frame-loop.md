@@ -22,10 +22,13 @@ A program has one `app_object`. Its life is one loop:
 - `destroy()` closes the window and destroys the contexts. It is safe in any state, also without a previous `init`
   and inside an open frame.
 
-Window positions and sizes are not saved between runs: FIGURE turns off Dear ImGui's `imgui.ini`, so a layout left in
-the working directory by an earlier run never overrides what the program sets with `ig_set_next_window`. To keep the
-layout, name the file: `app%init(title, width, height, ini_file='my_tool.ini')`. Dear ImGui reads it at the first
-frame and rewrites it while the program runs. Headless mode never uses one, nor does a [capture](capture).
+Window positions and sizes are not saved between runs: FIGURE keeps no settings file by default (no `imgui.ini`), so
+a layout left in the working directory by an earlier run never overrides what the program sets with
+`ig_set_next_window`. To keep the layout, name the file: `app%init(title, width, height, ini_file='my_tool.ini')`.
+FIGURE reads it before the first frame and rewrites it a few seconds after the user changes the arrangement, in
+FIGURE's INI (v0.9.0; a file of v0.8.0 or earlier is not read, and is replaced at the first save:
+[Layouts of earlier versions](docking#layouts-of-earlier-versions)). Headless mode never uses one, nor does a
+[capture](capture).
 The [preferences](#preferences) (`app%open_prefs`) keep the arrangement too, with the window's own place and size
 and the user's settings: a program uses one or the other.
 
@@ -555,8 +558,9 @@ were closed. FIGURE keeps these in one file per program, read at the start and w
 | `app%set_size_limits(min_width, min_height [, max_width] [, max_height] [, stat])` | The least and greatest size of the window [logical pixels]. |
 
 **What is kept.** The values of `save_pref`; the [registered windows](docking#windows-and-layouts)' visibility
-(those with `remember`); the current layout and each layout's arrangement (Dear ImGui's settings, as `save_layout`
-writes them: the docking, the floating windows' places, the tables' columns); the style set by `set_style` (its name,
+(those with `remember`); the current layout and each layout's arrangement (the settings text, as `save_layout`
+writes it: the docking, the floating windows' places, the tables' columns; an arrangement kept by v0.8.0 or earlier is
+not read, [Layouts of earlier versions](docking#layouts-of-earlier-versions)); the style set by `set_style` (its name,
 look, palette, line colours); in window mode the window's position, size and maximized state (the position only when
 it falls on a display that exists: a monitor unplugged since). The style and the window are applied by `open_prefs`,
 the arrangement before the next frame: call `open_prefs` after `init*` and after the program's own defaults

@@ -34,7 +34,7 @@ move with those units, so figure_image.cpp.o stays linked until the hub is porte
 
 ## Tests
 
-`src/tests/fortran/figure_test_image_paths.F90`, built by the `-fortran` modes, runs every case through both
+`src/tests/fortran/figure_test_image_paths.F90`, built by the `-fortran-a` modes, runs every case through both
 implementations in one program and compares them to the byte: reads of PNGs and JPEGs written by the encoder (1 to
 4 channels, JPEG qualities 1 to 100), of independent files embedded in it (palettes, 1-bit and 16-bit grey, grey +
 alpha, 16-bit RGB, Adam7-interlaced; progressive, grey, 4:4:4, 4:2:2, restart markers, CMYK JPEGs) and of the

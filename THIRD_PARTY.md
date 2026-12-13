@@ -10,6 +10,16 @@ below (their licence files in `third_party/palettes/`), and the colormaps of `th
 each, with their licence files): a program linked with FIGURE contains them. Their licences are all permissive and
 compatible with FIGURE's. The native build installs each licence file under `share/licenses/<project>/`.
 
+**Since v0.9.0** a program of the default build ([szaghi/figure#15](https://github.com/szaghi/figure/issues/15), the
+Fortran path) draws with FIGURE's own Fortran core: it links SDL3, stb_image, stb_image_write, md4c, miniz, the
+glyph rasterizer and rectangle packer of Dear ImGui's tree (`imstb_truetype.h`, `imstb_rect_pack.h`: stb_truetype
+and stb_rect_pack as Dear ImGui ships them, through `native/figure_stb_truetype.c`), and the fonts, palettes and
+colormaps below, and none of the C++ projects. The native build still compiles Dear ImGui, ImPlot, ImPlot3D, cimgui,
+cimplot, cimplot3d, ImGuiColorTextEdit (with dtl), ImGuizmo and imgui_rich_md, for the Dear ImGui build kept one
+release (fobos' `-imgui` modes, #15 P27 removes them). FIGURE's core, plots, 3-D plots, gizmos, code editor and
+Markdown renderer are Fortran ports of those projects (their behaviour, their arithmetic, their pictures): the ports
+are derived from them, so their copyright and licence notices below apply to a program of the default build as well.
+
 | Project | Version (pinned in `native/CMakeLists.txt`) | Licence | Copyright | In FIGURE |
 |---|---|---|---|---|
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.1 WIP, docking branch, commit `cf53467` (2026-11-10), vendored with cimgui in `third_party/cimgui/imgui/` (`scripts/gen_cimgui.sh`), unmodified but for FIGURE's one patch of one line (`native/patches/imgui-0001-stretch-weight-zero-sum.patch`, [ocornut/imgui#8718](https://github.com/ocornut/imgui/issues/8718): no 0 / 0 in a `SizingStretchProp` table's first frame), applied by `native/CMakeLists.txt` to a copy in the build directory and by `scripts/fpm_package.py` to the fpm package; a patch whose line changed upstream stops the build. Built with `IMGUI_DISABLE_SSE`: `ImRsqrt` is `1/sqrtf`, not SSE's `rsqrtss` estimate, whose bits differ by CPU vendor | MIT | Omar Cornut | widgets, windows, the OpenGL 3 and SDL3 backends |

@@ -40,12 +40,12 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 
 They draw through `figure_core` only (no ImPlot3D, no `figure_cimplot3d`). libm's `sin`, `cos`, `acos`, `sinf`,
 `cosf`, `atan2f`, `acosf`, `log10`, `pow` are called where ImPlot3D calls them; ImPlot3D's float and double mixing is
-kept (IM_PI a float, the view scale a float, ...); the nvfortran `-fortran` modes build without FMA (`-Mnofma`), as
+kept (IM_PI a float, the view scale a float, ...); the Fortran path's nvfortran modes build without FMA (`-Mnofma`), as
 ImPlot3D is built (`-ffp-contract=off`).
 
 ## Tests
 
-`src/tests/fortran/figure_test_plot_frame_3d_*.F90`, built by the `-fortran` modes: `_canary` (VecFor's products
+`src/tests/fortran/figure_test_plot_frame_3d_*.F90`, built by the `-fortran-a` modes: `_canary` (VecFor's products
 unfused, libm's `sincos`), `_box` (the box, axes, camera at several rotations and box scales), `_axes` (log10, symlog,
 custom ticks, formats, flags), `_lines` (lines, markers, legend, the depth sort), `_surfaces` (triangles, quads,
 surfaces, meshes, images, texts), `_input` (rotation, pan, zoom, fit, animation), `_menus` (the context menus),

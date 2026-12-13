@@ -53,8 +53,8 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 
 ## Tests
 
-`src/tests/fortran/figure_test_code_editor_*.F90`, built by the `-fortran` modes: the same calls of FIGURE's public API
-on `figure_editor_ref`'s `code_editor_object` (C++) and `figure_editor`'s (Fortran), compared after each call.
+`src/tests/fortran/figure_test_code_editor_*.F90`, built by the `-fortran-a` modes: the same calls of FIGURE's public
+API on `figure_editor_ref`'s `code_editor_object` (C++) and `figure_editor`'s (Fortran), compared after each call.
 `_text`: the text, cursors, selections, marks, find, replace, undo and redo, statuses and messages, scripted and over
 1500 random calls (texts with tabs, CR LF, two- and three-byte UTF-8, a wide glyph, sequences cut short); the lines
 `code_diff_lines` reports for 400 random pairs of texts. `_draw`: both editors drawn by the same calls in a window at

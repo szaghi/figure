@@ -101,7 +101,7 @@ Grouped as [Widgets](widgets) is, in its order; menus, popups and shortcuts last
 | `ig_align_text_to_frame_padding()` | the text that follows on the line is level with the text of fields and buttons ([Text and layout](widgets#text-and-layout)) |
 | `ig_text_size(text)` → `real(real64)(2)` | width and height of a text in the current font [pixels] (a label: the part before `##`) ([Text and layout](widgets#text-and-layout)) |
 | `ig_separator()` | horizontal separator ([Text and layout](widgets#text-and-layout)) |
-| `ig_show_demo_window([open])` | the Dear ImGui demo window ([Text and layout](widgets#text-and-layout)) |
+| `ig_show_demo_window([open])` | the Dear ImGui demo window, in the `-imgui` build; a window that says so otherwise ([Text and layout](widgets#text-and-layout)) |
 
 ### Layout
 
@@ -291,7 +291,7 @@ Details: [Docking](docking).
 | `ig_get_style_color(name, rgba [, stat])`, `ip_get_style_color(...)` | a colour by name ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
 | `ig_set_style_var(name, value [, stat])`, `ip_set_style_var(...)` | a style variable by name (number, pair, logical, integer) ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
 | `ig_get_style_var(name, values, n [, stat])`, `ip_get_style_var(...)` | a style variable by name ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
-| `ig_show_style_editor([open] [, stat])` | Dear ImGui's and ImPlot's style editors, in a window; FIGURE's on the Fortran path ([Styles](styles#load-tune-and-save)) <!-- visual --> |
+| `ig_show_style_editor([open] [, stat])` | FIGURE's style editor, in a window; Dear ImGui's and ImPlot's in the `-imgui` build ([Styles](styles#load-tune-and-save)) <!-- visual --> |
 | `ig_push_font(font [, size] [, stat])`, `ig_pop_font([stat])` | another font (`'plex-mono'` for columns that line up) or size for a block of widgets ([Fonts](styles#fonts)) |
 | `ig_push_style_color(name, color [, stat])`, `ig_pop_style_color([n] [, stat])` | a colour for a block of widgets ([Styles](styles#changes-for-a-block)) <!-- visual --> |
 | `ip_push_style_color(name, color [, stat])`, `ip_pop_style_color([n] [, stat])` | a colour for a block of plots ([Styles](styles#changes-for-a-block)) <!-- visual --> |

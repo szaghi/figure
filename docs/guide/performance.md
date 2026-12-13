@@ -264,8 +264,9 @@ per thread: a few milliseconds for a whole window, paid only on the frame that s
   UI's own time. `--write LABEL` records a baseline in `docs/data/bench-scenes.json` (a label is never overwritten),
   `--compare LABEL` compares a run with one. `--against PROGRAM` compares two builds in one session instead: the
   runs alternate between `--program` and PROGRAM scene by scene, and a scene fails when its median's ratio exceeds 1
-  plus the spread of the paired runs' ratios (at least 5%). Use it to compare the Fortran path with the current path
-  (two builds of the benchmark, one copied aside: the modes share `exe/`), or a change with the commit before it.
+  plus the spread of the paired runs' ratios (at least 5%). Use it to compare the default build with the Dear ImGui build
+  (`tests-<compiler>` and `tests-<compiler>-imgui`, one copied aside: the modes share `exe/`), or a change with the
+  commit before it.
   The data the heatmap, field and surface scenes recompute every frame (`src/tests/bench/figure_bench_data.F90`) are compiled with the
   default mode's flags in both builds, so the comparison measures the paths alone.
   `--pin auto|none|CPUS` sets the CPUs both programs run on. `auto`, the default, pins to the performance cores when
@@ -282,8 +283,8 @@ per thread: a few milliseconds for a whole window, paid only on the frame that s
   `--self-test` checks the statistics, the gates, the CPU lists, the core classes and the best-of choice without
   running anything.
 - `scripts/profile_scene.py SCENE` says where a scene's time goes: it runs the scene under valgrind's callgrind on two
-  builds (`--program` and `--against`, or `--build gnu|nvf|ifx` to build the Fortran path and the current path
-  itself) and sums the instructions executed by role: the scene's own data, primitives handed to the draw list,
+  builds (`--program` and `--against`, or `--build gnu|nvf|ifx` to build the default build and the Dear ImGui
+  build itself) and sums the instructions executed by role: the scene's own data, primitives handed to the draw list,
   values mapped to pixels, colormaps, data reads, the items' loops, the plot frame, the rest of Dear ImGui, memory
   copies. Instruction counts do not depend on the machine's load: the same build gives the same count, so two
   versions of a change compare exactly. It prints a Markdown table (`--markdown`, `--json` write it); a scene runs

@@ -8,6 +8,26 @@ Every release, and what is done since the last one (Unreleased). The state of th
 The list is generated from the commit messages by git-cliff (`git cliff -o CHANGELOG.md`; `scripts/release.sh`
 regenerates it for each release).
 
+## Migration to v0.9.0
+
+What a program written for v0.8.0 meets in v0.9.0 (not released yet: the notes grow with the release). FIGURE now
+draws with its own Fortran core ([#15](https://github.com/szaghi/figure/issues/15)): the behaviour of Dear ImGui,
+ImPlot, ImPlot3D, ImGuizmo, the code editor and the Markdown renderer ported to Fortran, on SDL3 and OpenGL 3, with C
+only for stb, md4c and miniz ([Architecture](architecture#two-builds)). The public API (`ig_*`, `ip_*`, `ip3_*`, the
+objects, `figure_testing`) is unchanged, and the pictures are the same within the tolerance of FIGURE's tests. The
+Dear ImGui build of v0.8.0 is kept for one release, as the `-imgui` build modes.
+
+| Change | What to do |
+|---|---|
+| [Saved layouts](docking#layouts-of-earlier-versions) are FIGURE's own INI (`[figure] format = 1`); the `ini_file` of `app%init`, the files of `app%save_layout` and the arrangements kept by `app%open_prefs` that v0.8.0 or earlier wrote are not read: the program starts from its own layout once, and the next save writes the new format; `app%load_layout` of an old file is `FIG_ERR_ARGUMENT` | nothing; delete the old layout files, or arrange the windows again and save. Switching between the default build and the `-imgui` build resets the layout each way |
+| [Docking](docking#what-docking-does-not-do) is a tiling tree: splits, tabs, drags into a split or a node's tabs, splitters, the dock builder and the saved layout as before; a window dragged out is an ordinary floating window, a window dropped on a floating window stays floating (no floating nodes of several tabs); dragging a node's window-menu button undocks the window shown; a `DockId` naming no node leaves the window floating | nothing for a layout built with `ig_dock_split` and `ig_dock_window`; a user who kept tabs in a floating node docks them into the dock space |
+| [`ig_show_demo_window`](widgets#text-and-layout) shows Dear ImGui's demo in the `-imgui` build only; the default build opens a window of its title, place and size that says so | the `-imgui` build, for one release, to browse Dear ImGui's widgets |
+| [`ig_show_style_editor`](styles#load-tune-and-save) shows FIGURE's editor: the style's parts, the file and Save, every size and colour by name with a filter, the plots' editor; not the reference style, the style selector, the export as code, the alpha-preview modes or ImPlot's Colormaps tab | nothing; `app%save_style` writes the style as before |
+| [The raw bindings](raw-bindings) (`figure_cimgui`, `figure_cimplot`, `figure_cimplot3d`) work in the `-imgui` build only: they call Dear ImGui, ImPlot and ImPlot3D, which the default build does not run | a program that called one (they were internal) asks for a wrapper, or builds with the `-imgui` modes for this release |
+| [Plots](plots#grouped-bars-and-digital-signals), [3-D plots](plots#_3-d-plots), [gizmos](view3d#gizmos), the [code editor](editor) and [Markdown](widgets#markdown) are FIGURE's Fortran ports, the known issues of the libraries they come from kept (ImPlot3D's depth order, the gizmos' single precision: [Known issues](known-issues)); the code editor has no features FIGURE never enabled (folding, wrapping, squiggles, a mini-map) | nothing |
+| [Build](install): the default modes (`tests-gnu`, `examples-gnu`, ..., `figure-static-gnu`, `figure-static-nvf`, `figure-static-ifx`), the installer and the fpm package build the Fortran core; the `-fortran` modes are gone (they are the defaults); nvfortran builds use `-Mnofma` and ifx builds `-fp-model precise`, so that the pictures are equal to the bit; the fpm package has no C++ (macOS: no `FPM_CXXFLAGS`, no `--cxx-compiler`); a FoBiS build still needs CMake and a C++ compiler for the native layer until #15 P27; gfortran on macOS and Windows needs the platform's macro, `-D__APPLE__` or `-D_WIN32` (fobos' varsets pass it) | nothing with fobos and the installer; a downstream `mode=figure-static-gnu` now builds the Fortran core; an fpm build with gfortran on macOS or Windows passes the macro (`FPM_FFLAGS`) |
+| The Dear ImGui build, for one release: `fobis build --mode tests-gnu-imgui` (`examples-gnu-imgui`, `figure-static-gnu-imgui`; `-nvf-`, `-ifx-` likewise), downstream `mode=figure-static-gnu-imgui`, `scripts/install.sh --gnu --imgui`; no fpm package of it | report on [#15](https://github.com/szaghi/figure/issues/15) what needs it: #15 P27 removes it after this release |
+
 ## Migration to v0.8.0
 
 What a program written for v0.7.0 meets in v0.8.0, with a link to the section that has the details. Nothing a v0.7.0

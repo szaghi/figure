@@ -58,7 +58,7 @@ their own (nvfortran's FMA), so the three compilers draw the same pixels.
 
 ## Tests
 
-`src/tests/fortran/figure_test_plot_frame*.F90`, built by the `-fortran` modes: each case draws one plot with FIGURE's
+`src/tests/fortran/figure_test_plot_frame*.F90`, built by the `-fortran-a` modes: each case draws one plot with FIGURE's
 current path's API (`ip_*` of `figure_implot_ref`, ImPlot) and with the frame in one headless window, 40 frames apart (a click of one pass must not
 make a double click with the other's), and compares the axis ranges of every frame to the bit and the pictures with
 `test_compare_image(threshold=2, max_failed=0)`. ImPlot normalises a line segment with `1/sqrt`, as the frame does
