@@ -18,41 +18,60 @@
 # output file, which is written all the same, and exits with status 1. Nothing a failed run printed reaches the pages
 # unnoticed.
 #
-# The library is compiled from src/lib/ (and the current path's src/paths/imgui/) by FoBiS command-line options, not by
-# a fobos mode: the modes of fobos run the native build (pre_build) every time, while here the native layer must already
+# The library is compiled from src/lib/ (and the Fortran path's src/paths/fortran/) by FoBiS command-line options, not
+# by a fobos mode: the modes of fobos run the native build (pre_build) every time, while here the native layer must already
 # be in lib/ (scripts/build_native.sh).
 #
 # Usage: bash docs/examples/build.sh [--varset linux|macos|windows] [--path imgui|fortran|fortran_a] [--compiler gnu|nvf|ifx]
 #   (FC=... for another gfortran; build products in build/docs-examples). The varset of fobos gives the native link line
-#   ($NATIVE_LIBS, $NATIVE_LFLAGS), as for the fobos modes: linux by default. --path fortran builds the programs on the
-#   Fortran path (szaghi/figure#15 §2: its seams, fobos' $PATH_FORTRAN, as the -fortran modes), so that
-#   `docs_media.py --check` compares its pictures; --path fortran_a on the Fortran path over implementation A of the core
-#   ($PATH_FORTRAN_A less $SEAM_B, as the -fortran-a modes, #15 G3 H9); the default is the current path (imgui). --compiler nvf or
-#   ifx builds them with nvfortran or ifx and the flags of fobos' tests-nvf / tests-ifx modes (with --path fortran*: of the
-#   -fortran modes, -Mnofma and $NVF_INLINE, -fp-model precise), FC naming the compiler's binary (default nvfortran,
-#   ifx). A build
-#   other than the default one (gnu, imgui) writes the snippets and the runs' outputs under build/docs-examples/pages,
-#   not into docs/examples/: the pages show the default build's, and the runs still fail the build on a bad status.
+#   ($NATIVE_LIBS, $NATIVE_LFLAGS), as for the fobos modes: linux by default; with gfortran, on the Fortran path, also
+#   its $OS_DEFINES (the platform's macro, which gfortran does not predefine). The default path is the Fortran path
+#   (fortran: szaghi/figure#15 P26, its seams, fobos' $PATH_FORTRAN, as the default modes); --path imgui builds the
+#   programs on the -imgui fallback (Dear ImGui, $PATH_IMGUI, as the -imgui modes), so that `docs_media.py --check`
+#   compares its pictures; --path fortran_a on the Fortran path over implementation A of the core ($PATH_FORTRAN_A less
+#   $SEAM_B, as the -fortran-a modes, #15 G3 H9). --compiler nvf or ifx builds them with nvfortran or ifx and the flags
+#   of fobos' tests-nvf / tests-ifx modes (-Mnofma and $NVF_INLINE, -fp-model precise; with --path imgui: of the -imgui
+#   modes, without them), FC naming the compiler's binary (default nvfortran, ifx). A build other than the default one
+#   (gnu, fortran) writes the snippets and the runs' outputs under build/docs-examples/pages, not into docs/examples/:
+#   the pages show the default build's, and the runs still fail the build on a bad status.
 set -euo pipefail
 varset=linux
-path=imgui
+path=fortran
 compiler=gnu
 while [[ $# -gt 0 ]]; do
    case $1 in
       --varset) varset=${2:?build.sh: --varset needs a name}; shift 2 ;;
-      --path) path=${2:?build.sh: --path needs imgui, fortran or fortran_a}; shift 2 ;;
+      --path) path=${2:?build.sh: --path needs fortran, imgui or fortran_a}; shift 2 ;;
       --compiler) compiler=${2:?build.sh: --compiler needs gnu, nvf or ifx}; shift 2 ;;
       *) echo "docs/examples/build.sh: unknown option $1" >&2; exit 2 ;;
    esac
 done
+case $path in
+   fortran | imgui | fortran_a) ;;
+   *) echo "docs/examples/build.sh: --path fortran, imgui or fortran_a, not $path" >&2; exit 2 ;;
+esac
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 ex=$root/docs/examples
 build=$root/build/docs-examples # git-ignored
-# the compiler and its flags: fobos' templates and modes (tests-gnu, tests-nvf, tests-ifx; the -fortran ones on the
-# Fortran path)
+read_varset() { # read_varset NAME: the value of $NAME in fobos's [varset:$varset] (continuation lines joined)
+   awk -v sec="[varset:$varset]" -v key="\$$1" '
+      $0 == sec {on = 1; next} /^\[/ {on = 0}
+      on && $1 == key && $2 == "=" {sub(/^[^=]*= */, ""); v = $0; cont = 1; next}
+      on && cont && /^[ \t]+[^ \t]/ {sub(/^[ \t]+/, ""); v = v " " $0; next}
+      {cont = 0}
+      END {print v}' "$root/fobos"
+}
+# the compiler and its flags: fobos' templates and modes (tests-gnu, tests-nvf, tests-ifx; the -imgui ones on the
+# fallback)
 case $compiler in
    gnu) fc=${FC:-gfortran}; fobis_compiler=gnu; cflags="-c -std=f2018 -ffree-line-length-132 -fimplicit-none -O2"
+        # the Fortran path: the platform's macro (fobos' $OS_DEFINES: -D__APPLE__, -D_WIN32; none on Linux), by which
+        # its sources choose their system calls; gfortran predefines none
+        if [[ $path == fortran* ]]; then
+           os_defines=$(read_varset OS_DEFINES)
+           [[ -n ${os_defines// /} ]] && cflags="$cflags $os_defines"
+        fi
         extra_lflags="" ;;
    # nvf: -mp as tests-nvf's openmp, for nvfortran's I/O runtime is thread-safe with -mp only (the examples whose
    # tasks read and write files on worker threads failed at random without it: FIO-F-209, FIO-F-254)
@@ -67,7 +86,7 @@ case $compiler in
 esac
 # the pages' snippets and outputs: the default build's only
 pages=$ex
-[[ $path == imgui && $compiler == gnu ]] || pages=$build/pages
+[[ $path == fortran && $compiler == gnu ]] || pages=$build/pages
 
 for lib in figure_native SDL3; do
    if [[ ! -f "$root/lib/lib$lib.a" ]]; then
@@ -96,14 +115,6 @@ done
 
 # programs: the library sources and the examples in one FoBiS build, with the flags of fobos (template-gnu, -O2) and the
 # link line of its varset
-read_varset() { # read_varset NAME: the value of $NAME in fobos's [varset:$varset] (continuation lines joined)
-   awk -v sec="[varset:$varset]" -v key="\$$1" '
-      $0 == sec {on = 1; next} /^\[/ {on = 0}
-      on && $1 == key && $2 == "=" {sub(/^[^=]*= */, ""); v = $0; cont = 1; next}
-      on && cont && /^[ \t]+[^ \t]/ {sub(/^[ \t]+/, ""); v = v " " $0; next}
-      {cont = 0}
-      END {print v}' "$root/fobos"
-}
 native_libs=$(read_varset NATIVE_LIBS)
 native_lflags=$(read_varset NATIVE_LFLAGS)
 [[ -n $native_libs ]] || { echo "docs/examples/build.sh: fobos has no \$NATIVE_LIBS in [varset:$varset]" >&2; exit 1; }
@@ -112,7 +123,7 @@ for lib in $native_libs; do ext_libs+=(--ext-libs "$lib"); done
 lflags=()
 native_lflags="$native_lflags${extra_lflags:+ $extra_lflags}"
 [[ -n ${native_lflags// /} ]] && lflags=(--lflags "$native_lflags")
-# the library of the path: src/lib and its seams (szaghi/figure#15 §2; the current path's, src/paths/imgui/, by
+# the library of the path: src/lib and its seams (szaghi/figure#15 §2; the Fortran path's, src/paths/fortran/, by
 # default, as fpm's tree); the .inc: included by figure.F90
 lib_sources=$(python3 "$root/scripts/check_sync.py" --path-sources "$path")
 while IFS= read -r f; do cp "$root/${f%$'\r'}" "$build/src/"; done <<< "$lib_sources"

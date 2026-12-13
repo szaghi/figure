@@ -18,6 +18,7 @@ FIGURE is at v0.8.0; the API can still change before v1.0 ([roadmap](roadmap)).
 fobis fetch                                                      # once: the Fortran libraries (src/third_party/)
 fobis build --mode tests-gnu-debug && exe/figure_test_headless   # runtime checks and FPE traps
 fobis build --mode tests-nvf && exe/figure_test_headless         # rm -rf exe first when switching compilers
+fobis build --mode tests-gnu-imgui --force-compile && bash scripts/run_tests.sh   # the -imgui fallback
 scripts/fpm.sh test
 fobis rule --ex sync                                             # fobos and fpm.toml in sync
 python3 scripts/oracle_coverage.py --check                       # every public name and interaction checked
@@ -32,7 +33,7 @@ interaction), a recording with `# oracle: <class>`; the script verifies each cla
 nothing checks and that no exemption in the script explains, and on a matrix that is not current.
 
 CI runs the tests with coverage on every push (`fobis rule --ex makecoverage-analysis`: the `tests-gnu-debug` mode,
-gfortran, Linux), and after a push to `main` the site publishes the [coverage
+the Fortran path, gfortran, Linux), and after a push to `main` the site publishes the [coverage
 report](https://szaghi.github.io/figure/guide/coverage-analysis): the lines executed in each source file, with a page
 per file. The report (`docs/guide/coverage-analysis.md`, `docs/guide/*.gcov.md`) is written by FoBiS's gcov analyzer
 and the badge's percentage (`docs/public/coverage.json`) by `scripts/compute-coverage.sh`; they are CI outputs, not in
@@ -52,11 +53,15 @@ the repository. The same rule run locally writes them into `docs/guide`.
   `ImVec2_c` (the generator decides); anything taking a larger structure by value goes through the glue. Glue functions are `extern "C"`,
   return a status, take strings as (pointer, length), and never let a C++ exception escape.
 - **Status codes** are defined twice, in `native/figure_native.h` and `src/lib/figure_c_native.F90`: change both.
-- **Two paths** ([#15](https://github.com/szaghi/figure/issues/15) §2). A seam the Fortran rewrite replaces (the core,
-  the renderer, ...) has two implementations under the same module names, outside `src/lib`: `src/paths/imgui/<seam>/`
-  (the current path) and `src/paths/fortran/<seam>/`. fobos' `$PATH_IMGUI` and `$PATH_FORTRAN` name each path's
-  directories (the `-fortran` modes build the second); the fpm builds assemble `src/lib` and the current path in one
-  directory. `scripts/check_sync.py` fails when a mode would compile a module twice. The Fortran path's core is
+- **Two paths** ([#15](https://github.com/szaghi/figure/issues/15) §2). A seam the Fortran rewrite replaced (the core,
+  the renderer, ...) has two implementations under the same module names, outside `src/lib`:
+  `src/paths/fortran/<seam>/` (the Fortran path, which every default mode builds since P26) and
+  `src/paths/imgui/<seam>/` (the path over Dear ImGui, the default up to v0.8, kept for one release as the fallback:
+  the `-imgui` modes, `tests-gnu-imgui`, `tests-gnu-debug-imgui`, `examples-gnu-imgui`, `examples-gnu-traps-imgui`,
+  `figure-static-gnu-imgui` and their nvf and ifx twins, with the flags the default modes had). fobos' `$PATH_FORTRAN`
+  and `$PATH_IMGUI` name each path's directories; the two share `exe/`, so switching path needs `--force-compile` (or
+  `rm -rf exe`), as switching compiler does. The fpm builds assemble `src/lib` and the Fortran path in one directory
+  (`scripts/fpm.sh` passes gfortran the platform's macro, fobos' `$OS_DEFINES`). `scripts/check_sync.py` fails when a mode would compile a module twice. The Fortran path's core is
   implementation B (`src/paths/fortran/core/`: the seam modules in its `seam/` directory, fobos' `$SEAM_B`, over the
   Fortran core's `figure_ui_*`). Implementation A (`src/paths/imgui/core/`, over Dear ImGui, with `src/paths/core_a/`:
   the renderers' frame and textures, the style's commit, the hub's calls of the C++ loop in `figure_core_refloop`,
@@ -64,19 +69,20 @@ the repository. The same rule run locally writes them into `docs/guide`.
   `$PATH_FORTRAN_A` with the `-fortran-a` modes (`tests-{gnu,nvf,ifx}-fortran-a`, `tests-nvf-acc-fortran-a`,
   `examples-{gnu,nvf,ifx}-fortran-a`) builds the Fortran path on A, B's core compiled alongside and B's seam left out,
   into `exe-a/` (`bash scripts/run_tests.sh exe-a`; `bash docs/examples/build.sh --path fortran_a`, then
-  `FIGURE_MEDIA_EXE=exe-a python3 scripts/docs_media.py --check`); the `-fortran` modes leave the side-by-side tests
-  out. The plot seam is `figure_implot`
+  `FIGURE_MEDIA_EXE=exe-a python3 scripts/docs_media.py --check`); the default and `-imgui` modes leave the
+  side-by-side tests out. The plot seam is `figure_implot`
   as a whole (`src/paths/imgui/plot/`; its path-independent part, where an item's arrays are read, is
   `src/lib/figure_plot_series.F90`): the Fortran plot frame grows in `src/paths/fortran/plot/` under its own module
   names until it replaces it. The 3-D seam likewise: `figure_implot3d` (`src/paths/imgui/plot3d/`; its
   path-independent checks `src/lib/figure_plot3d_series.F90`), the Fortran 3-D frame in `src/paths/fortran/plot3d/`.
 - **Nothing above Dear ImGui on the Fortran path** ([#15](https://github.com/szaghi/figure/issues/15) G2). A program
-  built by a `-fortran` mode links Dear ImGui, SDL3, the backends and FIGURE's own glue, and none of ImPlot, ImPlot3D,
+  built by a default mode links Dear ImGui, SDL3, the backends and FIGURE's own glue, and none of ImPlot, ImPlot3D,
   ImGuizmo, ImGradient or TextEditor: the native glue reaches them only through objects a program links when it
   references them (`native/figure_implot_glue.cpp`, `figure_view3d_gizmo.cpp`, `figure_colormap.cpp`,
   `figure_editor.cpp`). `scripts/check_fortran_path_symbols.py` (CI, the `fortran-path` job, after the tests and the
   examples are built; `--self-test` checks its decisions) reads the symbols every program defines and fails on one of
-  theirs. Only the side-by-side tests of `src/tests/fortran` may link them, and only what their reference modules
+  theirs (never run it on an `-imgui` build: those programs link them by design). Only the side-by-side tests of
+  `src/tests/fortran` may link them, and only what their reference modules
   need (`figure_implot_ref`: ImPlot, ImPlot3D, ImGradient; `figure_implot3d_ref`: ImPlot3D, ImPlot;
   `figure_view3d_gizmos_ref`: ImGuizmo; `figure_editor_ref`: TextEditor): the C++ library is their oracle.
 - **Nothing from `native/*.cpp` on the Fortran path** ([#15](https://github.com/szaghi/figure/issues/15) G3, in

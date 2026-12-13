@@ -31,8 +31,8 @@ under a ``--label`` such as ``wsl-gnu-window``):
   (``FRAMES``) records ``p99_valid: false`` and a ``p99_note``: its ``_p99`` values are about the largest frame time.
 
 ``--against PROGRAM`` compares two programs in one session instead (szaghi/figure#16 §5.1): ``--program`` is the
-candidate (e.g. the Fortran path's, ``tests-gnu-fortran``) and PROGRAM the reference (the current path's,
-``tests-gnu``, built the same day; the modes share exe/, so one of the two is a copy kept aside). Every scene's runs
+candidate (e.g. the Fortran path's, ``tests-gnu``) and PROGRAM the reference (the -imgui fallback's,
+``tests-gnu-imgui``, built the same day; the modes share exe/, so one of the two is a copy kept aside). Every scene's runs
 alternate between the two, in the order AB, BA, AB, ... (a slow minute of the machine hits both, and neither always
 runs first), and each pair gives the ratios candidate / reference of the frame median and of the UI median. The gate
 is on the ratio of the medians over the runs: a scene fails when it exceeds 1 + the spread of its pairs' ratios (the

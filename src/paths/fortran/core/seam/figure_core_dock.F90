@@ -223,7 +223,8 @@ contains
    endif
    s = ui_fig_load_layout(path, text)
    if (s == UI_FIG_ERR_ARGUMENT) then
-      status = fail(FIG_ERR_ARGUMENT, 'load_layout: '//path//' is not a layout (no [Window] or [Docking] section)')
+      status = fail(FIG_ERR_ARGUMENT, 'load_layout: '//path//" is not a layout of FIGURE's INI (no [window.] or "// &
+                    '[dock.] section; the layouts of FIGURE 0.8 and earlier are not read)')
       return
    elseif (s /= UI_FIG_OK) then
       status = fail(FIG_ERR_FAILED, 'load_layout: cannot read '//path)

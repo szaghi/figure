@@ -1031,6 +1031,7 @@ contains
                                          nmax(3), half, v1, v2, nlo, nhi, ang_x, ang_y, ndc_limit, zf !< Work.
    integer(int32)                     :: mods !< io.KeyMods.
    logical                            :: dd   !< io.
+   real(real64)                       :: since_click !< Time since the last right click [s].
    type(vector_R8P)                   :: dpix, dndc, an, up, xa, ya, nxa, nya, ez, bestv !< Vectors.
    type(plot3d_quat)                  :: qa, qb !< Rotations.
 
@@ -1341,7 +1342,16 @@ contains
    if (p%held .and. core_mouse_clicked(1_int32) .and. .not. has_flag(p%flags, F3_NO_MENUS)) p%context_click = .true.
    if (rotating .or. (core_mouse_double_clicked(1_int32) .and. allow_rotate)) p%context_click = .false.
    valid = .true.
-   if (allow_rotate) valid = real(core_time() - right_click_time, real32) > 0.30_real32
+   if (allow_rotate) then
+      ! ImPlot3D's `(float)(GetTime() - MouseClickedTime[1]) > MouseDoubleClickTime`; with no right click yet (the time
+      ! -huge) the difference does not fit a real32: past 1 s it is valid without the conversion, which would overflow
+      since_click = core_time() - right_click_time
+      if (since_click > 1.0_real64) then
+         valid = .true.
+      else
+         valid = real(since_click, real32) > 0.30_real32
+      endif
+   endif
    if (p%hovered .and. p%context_click .and. valid .and. .not. core_mouse_down(1_int32)) then
       p%context_click = .false.
       p%open_context = .true.

@@ -2,7 +2,7 @@
 
 szaghi/figure#16 §5.2. Runs ``figure_bench_scenes SCENE`` (src/tests/bench/figure_bench_scenes.F90) under valgrind's
 callgrind on two programs, the candidate (``--program``, e.g. the Fortran path's) and the reference (``--against``, e.g.
-the current path's), reads each profile with ``callgrind_annotate`` (self cost per function, every function) and sums
+the -imgui fallback's), reads each profile with ``callgrind_annotate`` (self cost per function, every function) and sums
 the instructions executed (Ir) by role, the first matching ``BUCKETS`` entry naming a function's role:
 
 - ``scene``: the scene's own data (libm's sin and cos, the program's procedures): left out of ``render``;
@@ -17,7 +17,7 @@ the instructions executed (Ir) by role, the first matching ``BUCKETS`` entry nam
 Instruction counts are deterministic (the same build and scene give the same count), unlike times, which depend on
 the machine's load: a change's effect on Ir is exact, and #16 asks for both measures to agree in direction (D5).
 
-``--build gnu|nvf|ifx`` builds both programs first (``fobis build --mode tests-<c>-fortran`` and ``tests-<c>``, with
+``--build gnu|nvf|ifx`` builds both programs first (``fobis build --mode tests-<c>`` and ``tests-<c>-imgui``, with
 ``--force-compile``: the modes share exe/obj, and an incremental build mixes their objects) and keeps them under
 ``--out`` (default build/profile); the compiler must be on PATH. ``--frames`` and ``--warmup`` default to the scene's
 ``FRAMES`` entry (30 after 2, fewer for the largest scenes: callgrind runs about 50 times slower than the program).
@@ -148,9 +148,9 @@ def net(program: Path, scene: str, frames: int, warmup: int, out: Path, label: s
 
 
 def build(compiler: str, out: Path) -> tuple[Path, Path]:
-    """Both programs of a compiler, built clean and copied under `out`: (Fortran path, current path)."""
+    """Both programs of a compiler, built clean and copied under `out`: (Fortran path, -imgui fallback)."""
     progs = []
-    for mode, tag in ((f"tests-{compiler}-fortran", "fortran"), (f"tests-{compiler}", "imgui")):
+    for mode, tag in ((f"tests-{compiler}", "fortran"), (f"tests-{compiler}-imgui", "imgui")):
         for f in (ROOT / "exe").glob("*"):
             if f.is_file():
                 f.unlink()
@@ -272,7 +272,7 @@ def main(argv: list[str]) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     if args.build:
         prog, against = build(args.build, args.out)
-        names = (f"{args.build} Fortran path", f"{args.build} current path")
+        names = (f"{args.build} Fortran path", f"{args.build} -imgui fallback")
     else:
         prog, against = args.program, args.against
         names = (f"{prog.parent.name}/{prog.name}", f"{against.parent.name}/{against.name}")

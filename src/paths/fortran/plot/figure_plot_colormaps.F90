@@ -222,9 +222,19 @@ contains
    !< The id of a map by name (`GetColormapIndex`); -1 if none.
    character(len=*), intent(in) :: name !< Name.
    integer(int32)               :: id   !< Id.
-   integer(int32)               :: k    !< Counter.
 
    call init()
+   id = find_index(name)
+   endfunction cm_index
+
+   function find_index(name) result(id)
+   !< The id of a registered map by name; -1 if none. Without `init`, which registers ImPlot's maps through
+   !< `cm_register`: a lookup from there through `cm_index` would call `init` again from within it (a recursive call
+   !< of a procedure not declared recursive, which gfortran's -fcheck=recursion stops).
+   character(len=*), intent(in) :: name !< Name.
+   integer(int32)               :: id   !< Id.
+   integer(int32)               :: k    !< Counter.
+
    id = -1_int32
    do k = 1_int32, n_maps
       if (name_len(k) /= len(name, kind=int32)) cycle
@@ -233,7 +243,7 @@ contains
          return
       endif
    enddo
-   endfunction cm_index
+   endfunction find_index
 
    function cm_register(name, colors, qual) result(id)
    !< A map registered (`AddColormap`, `Append`, `_AppendTable`); -1 if the name is taken (ImPlot cannot replace one).
@@ -243,11 +253,9 @@ contains
    integer(int32)               :: id        !< Id.
    integer(int32)               :: n, m, k, i, s !< Keys, table size, slot, counters.
 
-   if (n_maps > 0_int32) then
-      if (cm_index(name) >= 0_int32) then
-         id = -1_int32
-         return
-      endif
+   if (find_index(name) >= 0_int32) then
+      id = -1_int32
+      return
    endif
    n = size(colors, kind=int32)
    if (qual) then

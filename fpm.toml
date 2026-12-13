@@ -1,8 +1,9 @@
 # fpm manifest, kept in sync with fobos (the primary build): scripts/check_sync.py verifies the link libraries and that
 # every program under src/examples/ and src/tests/ is declared here.
 # Build the native layer first (scripts/build_native.sh), then use scripts/fpm.sh, which adds -L lib/ to fpm and
-# writes the library's tree (build/fpm-lib): src/lib and the current path's seams (src/paths/imgui/, szaghi/figure#15
-# §2) in one directory, since fpm takes one source directory and the two paths' seams share their module names.
+# writes the library's tree (build/fpm-lib): src/lib and the Fortran path's seams (src/paths/fortran/, szaghi/figure#15
+# §2, P26) in one directory, since fpm takes one source directory and the paths' seams share their module names; with
+# gfortran on macOS and Windows it passes the platform's macro too (FPM_FFLAGS, fobos' $OS_DEFINES).
 name = "figure"
 version = "0.8.0"
 license = "MIT"
@@ -191,6 +192,11 @@ main = "figure_test_formats.F90"
 name = "figure_test_layout"
 source-dir = "src/tests"
 main = "figure_test_layout.F90"
+
+[[test]]
+name = "figure_test_layout_reset"
+source-dir = "src/tests"
+main = "figure_test_layout_reset.F90"
 
 [[test]]
 name = "figure_test_tables"

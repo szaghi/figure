@@ -1,7 +1,8 @@
 """Check that the Fortran path's programs link none of the C++ libraries above Dear ImGui (szaghi/figure#15 G2).
 
-The Fortran path (the ``-fortran`` modes of fobos) draws its plots, 3-D plots, gizmos, gradient editor and code editor
-in Fortran; its programs must link Dear ImGui, SDL3, the backends and FIGURE's own native glue only. This check reads
+The Fortran path (the default modes of fobos since szaghi/figure#15 P26) draws its plots, 3-D plots, gizmos, gradient
+editor and code editor in Fortran; its programs must link Dear ImGui, SDL3, the backends and FIGURE's own native glue
+only (since G3 H9 they link none of these either: ``--report``). This check reads
 the symbols each program defines (``nm --defined-only``) and fails on any that one of these libraries defines in the
 native archive (``lib/libfigure_native.a``, its members' global text and data symbols; weak symbols, which template
 instantiations share, are left out):
@@ -13,7 +14,7 @@ instantiations share, are left out):
   - TextEditor (ImGuiColorTextEdit): ``TextEditor.cpp.o``, ``TextDiff.cpp.o``.
 
 The only programs allowed to link some are the side-by-side tests of ``src/tests/fortran``, whose oracle is the C++
-library itself, through a reference module (the current path's module under another name). A program is exempt by
+library itself, through a reference module (the -imgui path's module under another name). A program is exempt by
 the reference modules its source uses, and only for the libraries each one needs:
 
   - ``figure_implot_ref``: ImPlot, ImPlot3D (the plot side makes both contexts) and ImGradient (its ``ip_colormap``
@@ -29,7 +30,7 @@ more"): the members of the archive compiled from FIGURE's own C++ (``figure_*.cp
 links, by member: how many programs link it and the entry points the Fortran sources bind in it (``bind(C, name=)`` in
 ``src/lib``, ``src/paths/fortran`` and, until G3 moves programs to the Fortran core, the seam's implementations A,
 ``src/paths/imgui/core`` and ``src/paths/core_a``, built by the ``-fortran-a`` modes; B's is ``src/paths/fortran``'s).
-The side-by-side tests of ``src/tests/fortran`` (built by the ``-fortran-a`` modes) link Dear ImGui and the current
+The side-by-side tests of ``src/tests/fortran`` (built by the ``-fortran-a`` modes) link Dear ImGui and the -imgui
 path's glue on purpose (it is their oracle) and are counted apart. The report exits 0;
 ``--strict`` makes any program outside ``src/tests/fortran`` that links such a member a failure (exit 1), G3's pass
 condition.
@@ -53,8 +54,9 @@ Usage::
     python3 scripts/check_fortran_path_symbols.py --report [--exe DIR] [DIR_OR_PROGRAM ...]
     python3 scripts/check_fortran_path_symbols.py --self-test
 
-Run it after building a ``-fortran`` mode (``tests-gnu-fortran``, ``examples-gnu-fortran``, ...): a directory is
-scanned for executable files (not recursively). Exit status 0 when every program is clean or exempt, 1 otherwise (each
+Run it after building a default mode (``tests-gnu``, ``examples-gnu``, ...), never after an ``-imgui`` mode, whose
+programs link the C++ libraries by design (every one of them would fail): a directory is scanned for executable files
+(not recursively). Exit status 0 when every program is clean or exempt, 1 otherwise (each
 program and the libraries it links printed), 2 when nothing was checked or the archive is missing. ``--self-test`` runs
 the decisions on built-in symbol tables. Standard library only (Python >= 3.11).
 """
@@ -105,7 +107,7 @@ INTERFACE = re.compile(r"^\s*(abstract\s+)?interface\b.*?^\s*end\s*interface\b",
 BOUND_PROC = re.compile(r"(?:subroutine|function)\s+(\w+)\s*\([^)]*\)[^\n]*?(?:&\s*\n[^\n]*?)?"
                         r"bind\s*\(\s*c\s*,\s*name\s*=\s*[\"'](\w+)[\"']", re.I)
 WORD = re.compile(r"\b[a-z_]\w*\b", re.I)
-SIDE_BY_SIDE = "src/tests/fortran"  # the side-by-side tests: the current path is their oracle
+SIDE_BY_SIDE = "src/tests/fortran"  # the side-by-side tests: the -imgui path is their oracle
 PROGRAM = re.compile(r"^\s*program\s+(\w+)", re.I | re.M)
 USE = re.compile(r"^\s*use\s*(?:,\s*\w+\s*)?(?:::)?\s*(\w+)", re.I | re.M)
 
@@ -448,17 +450,17 @@ def main(argv: list[str]) -> int:
     found = programs(args.targets or [str(ROOT / args.exe), str(ROOT / args.exe / "examples")])
     if args.report:
         if not found:
-            print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)
+            print("check_fortran_path_symbols: nothing to check (build a default mode first)", file=sys.stderr)
             return 2
         return report(found, archive)
     if args.native:
         if not found:
-            print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)
+            print("check_fortran_path_symbols: nothing to check (build a default mode first)", file=sys.stderr)
             return 2
         return native_report(found, archive, args.strict)
     own = owners(nm(archive))
     if not found or not own:
-        print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)
+        print("check_fortran_path_symbols: nothing to check (build a default mode first)", file=sys.stderr)
         return 2
     sources = program_uses()
     problems: list[str] = []

@@ -8,9 +8,16 @@ if [[ ! -f "$root/lib/libfigure_native.a" ]]; then
    echo "fpm.sh: lib/libfigure_native.a missing: run scripts/build_native.sh first" >&2
    exit 1
 fi
-# the library's sources: src/lib and the current path's seams (src/paths/imgui/, szaghi/figure#15 §2) in one directory,
-# build/fpm-lib, fpm.toml's library source-dir (fpm takes one directory; the two paths' seams share module names)
+# the library's sources: src/lib and the Fortran path's seams (src/paths/fortran/, szaghi/figure#15 §2, P26) in one
+# directory, build/fpm-lib, fpm.toml's library source-dir (fpm takes one directory; the paths' seams share module names)
 python3 "$root/scripts/check_sync.py" --fpm-tree
+# the platform's macro (fobos' $OS_DEFINES: -D__APPLE__ on macOS, -D_WIN32 on Windows, none on Linux), by which the
+# Fortran path's sources choose their system calls: gfortran predefines none. fpm adds FPM_FFLAGS to its own flags; a
+# --flag on the command line replaces FPM_FFLAGS (nvfortran and ifx, which predefine the macros, need none)
+os_defines="$(python3 "$root/scripts/check_sync.py" --os-defines)"
+if [[ -n ${os_defines// /} ]]; then
+   export FPM_FFLAGS="${FPM_FFLAGS:+$FPM_FFLAGS }$os_defines"
+fi
 # writes lib/libfigure_platform.a (GNU ld: a linker script adding the platform libraries after fpm's objects) and
 # prints what goes in --link-flag (macOS: the platform libraries and frameworks; elsewhere: the varset's lflags)
 fpm_link="$(python3 "$root/scripts/check_sync.py" --fpm-link)"

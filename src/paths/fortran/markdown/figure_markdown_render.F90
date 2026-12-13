@@ -551,12 +551,20 @@ contains
    endfunction cb_text
 
    ! ---- small helpers -----------------------------------------------------------------------------------------------
-   pure function at(o) result(c)
-   !< The fragment's byte at offset o (0-based).
-   integer(c_int), intent(in) :: o !< Offset.
-   character(kind=c_char)     :: c !< Byte.
+   function at(o) result(c)
+   !< The fragment's byte at offset o (0-based). md4c gives some texts from outside the fragment (its static strings: a
+   !< code block's line ends and indentation): their offsets, from the fragment's start (`cb_text`), lie outside it,
+   !< and their bytes are read through the pointer, as `ptr` gives it.
+   integer(c_int), intent(in)      :: o   !< Offset.
+   character(kind=c_char)          :: c   !< Byte.
+   character(kind=c_char), pointer :: t(:) !< The byte, outside the fragment.
 
-   c = frag(o + 1_c_int)
+   if (o >= 0_c_int .and. o < nfrag) then
+      c = frag(o + 1_c_int)
+   else
+      call c_f_pointer(ptr(o), t, [1])
+      c = t(1)
+   endif
    endfunction at
 
    function ptr(o) result(p)
@@ -568,15 +576,24 @@ contains
    endfunction ptr
 
    function slice(b, e) result(s)
-   !< The fragment's bytes [b, e) as a string.
-   integer(c_int), intent(in)    :: b, e !< Offsets.
-   character(len=:), allocatable :: s    !< Text.
-   integer(c_int)                :: k    !< Counter.
+   !< The fragment's bytes [b, e) as a string (a text md4c gives from outside the fragment: through the pointer, as `at`).
+   integer(c_int), intent(in)      :: b, e !< Offsets.
+   character(len=:), allocatable   :: s    !< Text.
+   character(kind=c_char), pointer :: t(:) !< The bytes, outside the fragment.
+   integer(c_int)                  :: k    !< Counter.
 
    allocate(character(len=max(e - b, 0_c_int)) :: s)
-   do k = b, e - 1_c_int
-      s(k - b + 1_c_int:k - b + 1_c_int) = frag(k + 1_c_int)
-   enddo
+   if (e <= b) return
+   if (b >= 0_c_int .and. e <= nfrag) then
+      do k = b, e - 1_c_int
+         s(k - b + 1_c_int:k - b + 1_c_int) = frag(k + 1_c_int)
+      enddo
+   else
+      call c_f_pointer(ptr(b), t, [e - b])
+      do k = 1_c_int, e - b
+         s(k:k) = t(k)
+      enddo
+   endif
    endfunction slice
 
    pure function is_blank(c) result(yes)

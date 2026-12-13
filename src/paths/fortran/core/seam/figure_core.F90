@@ -1619,7 +1619,7 @@ contains
 
    ! private
 
-   function target_list(flush) result(l)
+   recursive function target_list(flush) result(l)
    !< The list the drawing goes to (`cs_layer`: the bound window's, bound at the first drawing call when none is; or the
    !< viewport's foreground or background list, set up for this frame); the indices of a run waiting copied into it
    !< first unless `flush` is false (the runs' own calls).

@@ -66,7 +66,8 @@ FIGURE_MEDIA_EXE=DIR reads a '#! program' under exe/ (the fobos modes' build) un
 of the -fortran-a modes (szaghi/figure#15 G3 H9: the Fortran path over implementation A of the core;
 examples-gnu-fortran-a builds exe-a/examples/; the other programs come from bash docs/examples/build.sh --path
 fortran_a).
-Needs: the programs built (bash docs/examples/build.sh; fobis build --mode examples-gnu), ffmpeg and ImageMagick
+Needs: the programs built (bash docs/examples/build.sh; fobis build --mode examples-gnu: the Fortran path, the default
+since szaghi/figure#15 P26; the -imgui fallback's with --path imgui and examples-gnu-imgui), ffmpeg and ImageMagick
 (--check: ImageMagick only). Without --headless a recording runs in a window, on the GPU: on WSLg set
 GALLIUM_DRIVER=d3d12 (the default, llvmpipe, works too, slower); the site's pictures are recorded --headless.
 """
