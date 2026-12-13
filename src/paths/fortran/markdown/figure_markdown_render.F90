@@ -23,8 +23,8 @@ module figure_markdown_render
 !<
 !< One renderer for the program, as imgui_rich_md's context has one: its state (the selection, the anchor being
 !< reached, the images' textures) is kept between frames; md4c's text and the fragment are read in place.
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_funloc, c_int, c_loc, &
-                                         c_long_long, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_funloc, c_int, c_intptr_t, &
+                                         c_loc, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_base, only : figure_check, figure_draw_refused
 use figure_c_native, only : FIG_OK
@@ -111,6 +111,9 @@ integer(c_int), parameter :: ADMON_NONE = 0_c_int !< Not an admonition.
 integer(c_int), parameter :: MD_FLAGS = ior(ior(ior(MD_FLAG_TABLES, MD_FLAG_UNDERLINE), ior(MD_FLAG_STRIKETHROUGH, &
                                         MD_FLAG_TASKLISTS)), ior(ior(MD_FLAG_PERMISSIVEURLAUTOLINKS,               &
                                         MD_FLAG_PERMISSIVEEMAILAUTOLINKS), MD_FLAG_PERMISSIVEWWWAUTOLINKS)) !< md4c's.
+character(len=*), parameter :: FAR_TEXTS = repeat(' ', 16)//achar(10) !< md4c's static texts (its 16 blanks of a code
+                                                                       !< block's indentation, a line end), kept after
+                                                                       !< the fragment's NUL (`far_text`).
 integer(c_int), parameter :: REPL_NONE = 0_c_int  !< A run shows its bytes.
 integer(c_int), parameter :: REPL_SPACE = 1_c_int !< ... a space (a soft break).
 integer(c_int), parameter :: REPL_LF = 2_c_int    !< ... a newline (a hard break).
@@ -187,7 +190,8 @@ integer(c_int)    :: generation = 0_c_int  !< The application they belong to.
 real(c_float)     :: font_scale = 1.0_c_float !< The scale locked by the render.
 type(md_parser), save :: parser            !< md4c's parser: the flags and the callbacks.
 logical           :: parser_made = .false. !< ... set.
-character(kind=c_char), allocatable, target :: frag(:) !< The fragment, NUL-terminated (its bytes 1..nfrag).
+character(kind=c_char), allocatable, target :: frag(:) !< The fragment, NUL-terminated (its bytes 1..nfrag), then
+                                                        !< `FAR_TEXTS`.
 integer(c_int)    :: nfrag = 0_c_int       !< Its bytes.
 type(c_ptr)       :: base = c_null_ptr     !< Its first byte.
 integer(c_int)    :: fragment_frame = -1_c_int  !< The frame of the last fragment.
@@ -450,15 +454,18 @@ contains
    integer(c_int)               :: n, k !< Bytes, counter.
 
    n = len(text, c_int)
-   if (.not. allocated(frag)) allocate(frag(max(n + 1_c_int, 1024_c_int)))
-   if (size(frag, kind=c_int) < n + 1_c_int) then
+   if (.not. allocated(frag)) allocate(frag(max(n + 1_c_int + len(FAR_TEXTS, c_int), 1024_c_int)))
+   if (size(frag, kind=c_int) < n + 1_c_int + len(FAR_TEXTS, c_int)) then
       deallocate(frag)
-      allocate(frag(2_c_int * n + 1_c_int))
+      allocate(frag(2_c_int * n + 1_c_int + len(FAR_TEXTS, c_int)))
    endif
    do k = 1_c_int, n
       frag(k) = text(k:k)
    enddo
    frag(n + 1_c_int) = achar(0, c_char)
+   do k = 1_c_int, len(FAR_TEXTS, c_int)
+      frag(n + 1_c_int + k) = FAR_TEXTS(k:k)
+   enddo
    nfrag = n
    base = c_loc(frag(1))
    if (.not. parser_made) then
@@ -543,18 +550,48 @@ contains
    type(c_ptr),    value :: userdata !< Unused.
    integer(c_int)        :: res      !< 0: go on.
    integer(c_int)        :: b        !< Offset.
+   integer(c_intptr_t)   :: d        !< The text's distance from the fragment's start [bytes].
 
    res = 0_c_int
    if (c_associated(userdata)) continue
-   b = cl_ptr_diff(text, base)
+   d = transfer(text, 0_c_intptr_t) - transfer(base, 0_c_intptr_t)
+   if (d >= -int(huge(0_c_int), c_intptr_t) - 1_c_intptr_t .and. d <= int(huge(0_c_int), c_intptr_t)) then
+      b = cl_ptr_diff(text, base)
+   else
+      b = far_text(text, size)
+      if (b < 0_c_int) return
+   endif
    call on_text(type, b, b + size)
    endfunction cb_text
+
+   function far_text(text, size) result(b)
+   !< The offset of a text md4c gives from its static strings (a code block's indentation, a space for a line end in a
+   !< code span, a line end, a NUL) when they lie farther than a `c_int` reaches from the fragment (on Windows the
+   !< program's image, where they are, and the heap, where the fragment is, lie more than 2 GiB apart): the same
+   !< bytes in `FAR_TEXTS`, after the fragment's NUL. -1 for any other text (not drawn).
+   type(c_ptr),    intent(in)      :: text !< `const MD_CHAR*`.
+   integer(c_int), intent(in)      :: size !< Bytes.
+   integer(c_int)                  :: b    !< Offset.
+   character(kind=c_char), pointer :: t(:) !< The text's bytes.
+
+   b = -1_c_int
+   if (size <= 0_c_int) return
+   call c_f_pointer(text, t, [size])
+   if (size == 1_c_int .and. t(1) == achar(0, c_char)) then
+      b = nfrag ! the fragment's NUL
+   elseif (size == 1_c_int .and. t(1) == achar(10, c_char)) then
+      b = nfrag + len(FAR_TEXTS, c_int)
+   elseif (size < len(FAR_TEXTS, c_int) .and. all(t == ' ')) then
+      b = nfrag + 1_c_int
+   endif
+   endfunction far_text
 
    ! ---- small helpers -----------------------------------------------------------------------------------------------
    function at(o) result(c)
    !< The fragment's byte at offset o (0-based). md4c gives some texts from outside the fragment (its static strings: a
-   !< code block's line ends and indentation): their offsets, from the fragment's start (`cb_text`), lie outside it,
-   !< and their bytes are read through the pointer, as `ptr` gives it.
+   !< code block's line ends and indentation): their offsets, from the fragment's start (`cb_text`; past its NUL, in
+   !< `FAR_TEXTS`, when they lie too far from it), lie outside it, and their bytes are read through the pointer, as
+   !< `ptr` gives it.
    integer(c_int), intent(in)      :: o   !< Offset.
    character(kind=c_char)          :: c   !< Byte.
    character(kind=c_char), pointer :: t(:) !< The byte, outside the fragment.

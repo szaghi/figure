@@ -10,7 +10,8 @@ module figure_ui_settings
 !< text of the same entries stays available (figure_ui_window's `ui_settings_save`, `ui_settings_load`) for the
 !< side-by-side tests.
 !<
-!< The format (`UI_SETTINGS_FORMAT` 1), one `name = value` per line, as FiNeR writes it:
+!< The format (`UI_SETTINGS_FORMAT` 1), one `name = value` per line, as FiNeR writes it, each line ended by
+!< `new_line('a')` on every system (the file holds `ui_settings_save_string`'s bytes):
 !<
 !<```ini
 !< [figure]
@@ -111,21 +112,29 @@ contains
    ! public
 
    subroutine ui_settings_save_file(ctx, filename, stat)
-   !< The settings written to a file as FIGURE's INI (by FiNeR's `save`).
+   !< The settings written to a file as FIGURE's INI: `ui_settings_save_string`'s bytes, as a stream. Not FiNeR's
+   !< `save`, whose formatted records gfortran ends with CR LF on Windows: the file is the same on every system.
    type(ui_context),         intent(inout) :: ctx      !< Context.
    character(len=*),         intent(in)    :: filename !< File.
    integer(int32), optional, intent(out)   :: stat     !< 0, or `UI_SETTINGS_ERR_WRITE`.
-   type(file_ini)                          :: fini     !< The INI.
-   integer(int32)                          :: ios      !< FiNeR's status.
+   character(len=:), allocatable           :: text     !< INI text.
+   integer(int32)                          :: u, ios   !< Unit, status of the first open, write or close that failed.
 
-   call build_ini(ctx, fini)
-   call fini%save(filename=filename, iostat=ios)
-   call fini%free()
+   call ui_settings_save_string(ctx, text)
+   open(newunit=u, file=filename, access='stream', form='unformatted', status='replace', action='write', iostat=ios)
+   if (ios == 0_int32) then
+      write(u, iostat=ios) text
+      if (ios == 0_int32) then
+         close(u, iostat=ios)
+      else
+         close(u) ! the write error is the one reported
+      endif
+   endif
    if (present(stat)) stat = merge(0_int32, UI_SETTINGS_ERR_WRITE, ios == 0_int32)
    endsubroutine ui_settings_save_file
 
    subroutine ui_settings_save_string(ctx, text)
-   !< The settings as FIGURE's INI text, the same bytes `ui_settings_save_file` writes (lines ended by `new_line`).
+   !< The settings as FIGURE's INI text, the bytes `ui_settings_save_file` writes (lines ended by `new_line`).
    type(ui_context),              intent(inout) :: ctx  !< Context.
    character(len=:), allocatable, intent(out)   :: text !< INI text.
    type(file_ini)                               :: fini !< The INI.
