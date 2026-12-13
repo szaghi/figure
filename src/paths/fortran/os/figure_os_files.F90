@@ -59,11 +59,16 @@ contains
       endif
       return
    endif
-   if (parents == 0_c_int) then ! SDL makes the missing parents: refuse first when one is missing
-      parent = parent_of(s)
-      if (.not. SDL_GetPathInfo(os_cstr(parent%chars()), pinfo)) then
+   parent = parent_of(s)
+   if (.not. SDL_GetPathInfo(os_cstr(parent%chars()), pinfo)) then ! a missing parent
+      if (parents == 0_c_int) then
          status = os_fail(FIG_ERR_FAILED, "figure_make_folder: '"//s//"': "//os_strerror(C_ENOENT))
          return
+      endif
+      ! made first, here: SDL_CreateDirectory makes the missing parents on Linux and macOS, not on Windows
+      if (parent%chars() /= s .and. parent%chars() /= '.') then
+         status = os_make_folder(parent%chars(), int(len(parent%chars()), c_int), parents)
+         if (status /= FIG_OK) return
       endif
    endif
    if (.not. SDL_CreateDirectory(os_cstr(s))) then
