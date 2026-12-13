@@ -30,8 +30,21 @@ character(len=*), parameter :: FONT_KEYS(FONT_COUNT) = [character(len=21) :: 'pl
                                                         'plex-sans-italic', 'plex-sans-bold-italic', 'plex-mono', &
                                                         'lucide', 'noto-math'] !< Their names (the hub's, figure_fonts.h).
 
-type(c_ptr),    bind(C, name='figure_font_data'), protected :: font_data(FONT_COUNT) !< Each font's first byte.
-integer(c_int), bind(C, name='figure_font_size'), protected :: font_size(FONT_COUNT) !< Its size [bytes].
+interface
+   ! A call, not a bind(C) variable: Fortran would define such a variable itself (zero-filled), and the macOS and
+   ! Windows linkers keep that copy and never take figure_font_data.c's object (the fonts' bytes all null there).
+   function figure_font_data_of(k) bind(C, name='figure_font_data_of') result(p)
+   import :: c_int, c_ptr
+   integer(c_int), value :: k !< Font, from 0 (figure_font_data.h's figure_font_index).
+   type(c_ptr)           :: p !< Its first byte (C NULL outside the fonts).
+   endfunction figure_font_data_of
+
+   function figure_font_size_of(k) bind(C, name='figure_font_size_of') result(n)
+   import :: c_int
+   integer(c_int), value :: k !< Font, from 0.
+   integer(c_int)        :: n !< Its size [bytes] (0 outside the fonts).
+   endfunction figure_font_size_of
+endinterface
 
 contains
    function font_bytes(font) result(bytes)
@@ -42,7 +55,8 @@ contains
 
    bytes => null()
    if (font < 1_int32 .or. font > FONT_COUNT) return
-   call c_f_pointer(font_data(font), bytes, [int(font_size(font), int32)])
+   call c_f_pointer(figure_font_data_of(int(font - 1_int32, c_int)), bytes, &
+                [int(figure_font_size_of(int(font - 1_int32, c_int)), int32)])
    endfunction font_bytes
 
    pure function font_index(key) result(font)

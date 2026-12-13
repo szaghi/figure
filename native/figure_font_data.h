@@ -1,7 +1,9 @@
 // FIGURE's bundled fonts (third_party/fonts): their bytes, in a C data file generated at build time
-// (figure_font_data.c, written by native/CMakeLists.txt and by scripts/fpm_package.py, the same text). Data only: the
-// hub (figure_native.cpp) hands these bytes to Dear ImGui and the Fortran path binds the same two arrays
-// (src/lib/figure_font_data.F90), so both see one copy (szaghi/figure#15 G3, H0 a).
+// (figure_font_data.c, written by native/CMakeLists.txt and by scripts/fpm_package.py, the same text). The hub
+// (figure_native.cpp) hands these bytes to Dear ImGui; the Fortran path reads them through figure_font_data_of and
+// figure_font_size_of (src/lib/figure_font_bytes.F90), so both see one copy (szaghi/figure#15 G3, H0 a). A call, not a
+// bind(C) variable: Fortran would define such a variable itself (zero-filled), and the macOS and Windows linkers then
+// keep that copy and never take this object.
 #ifndef FIGURE_FONT_DATA_H
 #define FIGURE_FONT_DATA_H
 
@@ -24,6 +26,10 @@ enum figure_font_index {
 // Each font's first byte and its size in bytes (static, read only).
 extern const unsigned char *const figure_font_data[FIGURE_FONT_COUNT];
 extern const int figure_font_size[FIGURE_FONT_COUNT];
+
+// Font k's first byte and its size (k: figure_font_index; NULL and 0 outside it).
+const unsigned char *figure_font_data_of(int k);
+int figure_font_size_of(int k);
 
 #ifdef __cplusplus
 }

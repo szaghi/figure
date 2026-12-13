@@ -257,6 +257,11 @@ def font_data_text() -> str:
     sizes = "".join(f"(int)sizeof(font{k}), " for k in range(len(FONTS)))
     text += f"_Alignas(64) const unsigned char *const figure_font_data[FIGURE_FONT_COUNT] = {{{ptrs}}};\n"
     text += f"_Alignas(64) const int figure_font_size[FIGURE_FONT_COUNT] = {{{sizes}}};\n"
+    text += (
+        "const unsigned char *figure_font_data_of(int k) "
+        "{ return k >= 0 && k < FIGURE_FONT_COUNT ? figure_font_data[k] : 0; }\n"
+    )
+    text += "int figure_font_size_of(int k) { return k >= 0 && k < FIGURE_FONT_COUNT ? figure_font_size[k] : 0; }\n"
     return text
 
 

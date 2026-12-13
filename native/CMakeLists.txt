@@ -277,8 +277,10 @@ string(APPEND FIGURE_COLORMAPS_INC "};\n")
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/figure_colormaps.inc "${FIGURE_COLORMAPS_INC}")
 # The bundled fonts (third_party/fonts) as one generated C data file, figure_font_data.c (szaghi/figure#15 G3, H0 a):
 # each font's bytes, then figure_font_data[] (each font's first byte) and figure_font_size[] (its size), in the order
-# of native/figure_font_data.h, which declares them. Data only: the hub hands the bytes to Dear ImGui, the Fortran path
-# binds the same arrays (src/lib/figure_font_bytes.F90). scripts/fpm_package.py writes the same text. The fonts: IBM
+# of native/figure_font_data.h, which declares them, and two accessors: the hub hands the bytes to Dear ImGui, the
+# Fortran path calls figure_font_data_of/figure_font_size_of (src/lib/figure_font_bytes.F90; a call, unlike a bind(C)
+# variable the Fortran side would define, makes every linker take this object). scripts/fpm_package.py writes the same
+# text. The fonts: IBM
 # Plex Sans Regular, Bold, Italic, Bold Italic (OFL-1.1; the interface's font, Markdown's emphasis), IBM Plex Mono
 # (OFL-1.1, the monospace one), Lucide (ISC, the icons merged into every text font) and Noto Sans Math (OFL-1.1, the
 # fallback merged after them: Greek, the operators). Rewritten only when its text changes (a 2.6 MB file to compile).
@@ -299,9 +301,11 @@ foreach(font ${FIGURE_FONTS})
    string(APPEND FIGURE_FONT_SIZES "(int)sizeof(font${font_k}), ")
    math(EXPR font_k "${font_k} + 1")
 endforeach()
-# 64-byte aligned: ifx emits the Fortran side's bind(C) arrays as commons aligned to 32 (ld warns at a smaller one)
+# 64-byte aligned (kept from when the Fortran side bound the arrays as bind(C) variables)
 string(APPEND FIGURE_FONT_DATA "_Alignas(64) const unsigned char *const figure_font_data[FIGURE_FONT_COUNT] = {${FIGURE_FONT_PTRS}};\n")
 string(APPEND FIGURE_FONT_DATA "_Alignas(64) const int figure_font_size[FIGURE_FONT_COUNT] = {${FIGURE_FONT_SIZES}};\n")
+string(APPEND FIGURE_FONT_DATA "const unsigned char *figure_font_data_of(int k) { return k >= 0 && k < FIGURE_FONT_COUNT ? figure_font_data[k] : 0; }\n")
+string(APPEND FIGURE_FONT_DATA "int figure_font_size_of(int k) { return k >= 0 && k < FIGURE_FONT_COUNT ? figure_font_size[k] : 0; }\n")
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c.new "${FIGURE_FONT_DATA}")
 file(COPY_FILE ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c.new ${CMAKE_CURRENT_BINARY_DIR}/figure_font_data.c
      ONLY_IF_DIFFERENT)
