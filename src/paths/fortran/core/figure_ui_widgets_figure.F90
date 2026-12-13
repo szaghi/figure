@@ -25,7 +25,15 @@ module figure_ui_widgets_figure
 !<   less its width on the previous frame, kept in the window's state storage under the group's ID; the open groups
 !<   on the context's stack `align_stack`, window, key and frame, never a pointer), `ui_fig_align_end` (the width
 !<   kept, and whether one more frame is wanted to draw the group in place), `ui_fig_align_next` (the next item of a
-!<   known width moved the same way).
+!<   known width moved the same way);
+!< - the last item's key (G3 H9): `ui_set_item_key_owner` (`SetItemKeyOwner(key, flags)`: the key owned by the last
+!<   item while it is hovered or active, as the conditions ask, unless another owner holds it);
+!< - FIGURE's drag and drop of text payloads (G3 H9, native/figure_dnd.cpp over figure_ui_dragdrop, with its
+!<   statuses: 0 done, 2 a bad type, whose message `ui_fig_dnd_type_error` gives): `ui_fig_dnd_source`
+!<   (`fig_dnd_source`: the last item, an ID or not, a source of the text under a type, the text or a preview shown
+!<   under the pointer), `ui_fig_dnd_target` (`fig_dnd_target`: the last item a target of a type, the payload delivered
+!<   kept until `ui_fig_dnd_payload` reads it), `ui_fig_dnd_dragging` (`fig_dnd_dragging`: a payload of a type is being
+!<   dragged). One delivered payload per program, as the native layer's (main thread only).
 !<
 !< `TextLinkOpenURL` opens its URL through the context's `open_in_shell` (`Platform_OpenInShellFn`, G3) and copies it
 !< through `set_clipboard_text` (`SetClipboardText`), nothing without them, as Dear ImGui's.
@@ -35,20 +43,25 @@ module figure_ui_widgets_figure
 !< paths (`figure_items::name_last`: figure_ui_items' `ui_items_name_last`, G3 H8). All act on the context's current
 !< window and return at once when it skips its items.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
-use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
+use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64
 use figure_cimgui_enums, only : ImGuiCol_Text, ImGuiCol_TextLink, ImGuiCol_Separator, ImGuiCol_SeparatorHovered,      &
                                 ImGuiCol_SeparatorActive, ImGuiCol_Button, ImGuiCol_ButtonHovered, ImGuiCol_ButtonActive, &
                                 ImGuiCol_Border, ImGuiCol_CheckMark, ImGuiItemFlags_NoNav, ImGuiMouseCursor_Hand,       &
                                 ImGuiMouseCursor_ResizeNS, ImGuiMouseCursor_ResizeEW, ImGuiButtonFlags_MouseButtonLeft, &
-                                ImGuiButtonFlags_MouseButtonRight, ImGuiButtonFlags_MouseButtonMiddle
+                                ImGuiButtonFlags_MouseButtonRight, ImGuiButtonFlags_MouseButtonMiddle, &
+                                ImGuiDragDropFlags_SourceAllowNullID
 use figure_cimgui_core_enums, only : ImGuiButtonFlags_FlattenChildren
 use figure_ui_atlas, only : atlas_baked
 use figure_ui_clipper, only : ui_list_clipper, ui_clipper_begin, ui_clipper_include_item, ui_clipper_step
 use figure_ui_context
+use figure_ui_dragdrop, only : ui_begin_drag_drop_source, ui_set_drag_drop_payload, ui_end_drag_drop_source, &
+                               ui_begin_drag_drop_target, ui_accept_drag_drop_payload, ui_end_drag_drop_target, &
+                               ui_get_drag_drop_payload
 use figure_ui_drawlist, only : ui_dl_add_rect_filled, ui_dl_add_line_h
 use figure_ui_font, only : text_size
 use figure_ui_io, only : io_mouse_pos_valid
 use figure_ui_items, only : ui_items_name_last
+use figure_ui_keys, only : ui_key_set_owner, ui_key_test_owner
 use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_calc_item_width, ui_pop_item_width, ui_get_frame_height, &
                              ui_push_multi_items_widths, ui_same_line, ui_text_item, ui_invisible_button,             &
                              ui_get_text_line_height_with_spacing
@@ -58,7 +71,7 @@ use figure_ui_window, only : ui_set_item_tooltip
 use figure_ui_render, only : ui_color_u32, ui_color_vec_u32, ui_render_nav_cursor, ui_render_text, ui_add_text
 use figure_ui_scalar, only : UI_SLIDER_FLAGS_READ_ONLY
 use figure_ui_storage, only : storage_get_float, storage_set_float
-use figure_ui_widgets, only : ui_button
+use figure_ui_widgets, only : ui_button, ui_text
 use figure_ui_widgets_basic, only : ui_selectable, ui_color_convert_hsv_to_rgb
 use figure_ui_widgets_color, only : ui_color_convert_rgb_to_hsv
 use figure_ui_widgets_combo, only : ui_begin_list_box, ui_end_list_box
@@ -69,6 +82,8 @@ private
 public :: ui_text_link, ui_text_link_open_url, ui_splitter_behavior
 public :: ui_fig_splitter, ui_fig_tool_button, ui_fig_drag_range, ui_fig_list_box, ui_fig_canvas, ui_canvas_event
 public :: ui_fig_align_begin, ui_fig_align_end, ui_fig_align_next
+public :: ui_set_item_key_owner
+public :: ui_fig_dnd_source, ui_fig_dnd_target, ui_fig_dnd_payload, ui_fig_dnd_dragging, ui_fig_dnd_type_error
 public :: UI_AXIS_X, UI_AXIS_Y, UI_ALIGN_CENTRE, UI_ALIGN_RIGHT
 
 integer(int32), parameter :: UI_AXIS_X = 0_int32 !< ImGuiAxis_X.
@@ -76,6 +91,15 @@ integer(int32), parameter :: UI_AXIS_Y = 1_int32 !< ImGuiAxis_Y.
 integer(int32), parameter :: UI_ALIGN_CENTRE = 1_int32 !< `ig_align_*`'s `where='centre'` (`fig_align_*`'s 1).
 integer(int32), parameter :: UI_ALIGN_RIGHT = 2_int32  !< `ig_align_*`'s `where='right'` (`fig_align_*`'s 2).
 integer(int32), parameter :: ALIGN_FIRST = 8_int32     !< Aligned groups of the first allocation.
+integer(int32), parameter :: COND_HOVERED = 4194304_int32 !< ImGuiInputFlags_CondHovered (1 << 22).
+integer(int32), parameter :: COND_ACTIVE = 8388608_int32  !< ImGuiInputFlags_CondActive (1 << 23).
+integer(int32), parameter :: DND_OK = 0_int32            !< The native layer's FIG_OK.
+integer(int32), parameter :: DND_ERR_ARGUMENT = 2_int32  !< The native layer's FIG_ERR_ARGUMENT.
+integer(int32), parameter :: DND_TYPE_MAX = 32_int32     !< A payload type's length at most (Dear ImGui's).
+
+integer(int8),    allocatable, save :: dnd_bytes(:)            !< A source's text as bytes (grown, never shrunk).
+character(len=:), allocatable, save :: dnd_delivered           !< The last payload delivered (grown, never shrunk).
+integer(int32),                save :: dnd_n_delivered = 0_int32 !< ... its length [bytes] (0: none, or read).
 
 type :: ui_canvas_event
    !< The event of a canvas in a frame (`fig_canvas_event`), per button (left, right, middle).
@@ -700,6 +724,141 @@ contains
    ev%size = p1 - p0
    endsubroutine ui_fig_canvas
 
+   ! the last item's key
+
+   function ui_set_item_key_owner(ctx, key, flags) result(owned)
+   !< `SetItemKeyOwner(key, flags)`: the last item (an ID) takes the key while it is hovered (`ImGuiInputFlags_CondHovered`)
+   !< or active (`_CondActive`; neither given: both), unless another owner holds it (`TestKeyOwner`); the lock flags
+   !< passed on to `SetKeyOwner`. True when it took it.
+   type(ui_context), intent(inout)        :: ctx   !< Context.
+   integer(int32),   intent(in)           :: key   !< `ImGuiKey` (a key, a mouse button or wheel, a modifier).
+   integer(int32),   intent(in), optional :: flags !< `ImGuiInputFlags`: the conditions and the lock flags (default 0).
+   logical                                :: owned !< The key taken.
+   integer(int32)                         :: id    !< The last item.
+   integer(int32)                         :: f     !< Flags.
+
+   owned = .false.
+   id = ctx%last_item_id
+   if (id == 0_int32) return
+   if (ctx%hovered_id /= id .and. ctx%active_id /= id) return
+   f = 0_int32
+   if (present(flags)) f = flags
+   if (iand(f, ior(COND_HOVERED, COND_ACTIVE)) == 0_int32) f = ior(f, ior(COND_HOVERED, COND_ACTIVE))
+   if ((ctx%hovered_id == id .and. iand(f, COND_HOVERED) /= 0_int32) .or. &
+       (ctx%active_id == id .and. iand(f, COND_ACTIVE) /= 0_int32)) then
+      if (.not. ui_key_test_owner(ctx, key, id)) return
+      call ui_key_set_owner(ctx, key, id, iand(f, not(ior(COND_HOVERED, COND_ACTIVE))))
+      owned = .true.
+   endif
+   endfunction ui_set_item_key_owner
+
+   ! FIGURE's drag and drop of text payloads (native/figure_dnd.cpp)
+
+   function ui_fig_dnd_source(ctx, type, payload, dragging, preview) result(status)
+   !< `fig_dnd_source`: the last item (with an ID or not: `SourceAllowNullID`) a drag source of the text `payload`
+   !< under `type` (copied while dragged), `preview` (absent: the payload) shown under the pointer; `dragging` while
+   !< it is dragged. Status 2 (nothing done) for a type of no or more than 32 characters or starting with `_` (Dear
+   !< ImGui's own).
+   type(ui_context), intent(inout)        :: ctx      !< Context.
+   character(len=*), intent(in)           :: type     !< Type of the payload.
+   character(len=*), intent(in)           :: payload  !< Payload.
+   logical,          intent(out)          :: dragging !< Dragged this frame.
+   character(len=*), intent(in), optional :: preview  !< Text under the pointer.
+   integer(int32)                         :: status   !< Status (0 done, 2 a bad type).
+   integer(int32)                         :: n, k     !< Bytes, counter.
+
+   dragging = .false.
+   status = dnd_type_status(type)
+   if (status /= DND_OK) return
+   if (.not. ui_begin_drag_drop_source(ctx, int(ImGuiDragDropFlags_SourceAllowNullID, int32))) return
+   n = len(payload, kind=int32)
+   if (.not. allocated(dnd_bytes)) allocate(dnd_bytes(max(64_int32, n)))
+   if (size(dnd_bytes, kind=int32) < n) then
+      deallocate(dnd_bytes)
+      allocate(dnd_bytes(2_int32 * n))
+   endif
+   do k = 1_int32, n
+      dnd_bytes(k) = int(ichar(payload(k:k)), int8)
+   enddo
+   if (ui_set_drag_drop_payload(ctx, type, dnd_bytes(1:n))) continue
+   if (present(preview)) then
+      call ui_text(ctx, preview)
+   else
+      call ui_text(ctx, payload)
+   endif
+   call ui_end_drag_drop_source(ctx)
+   dragging = .true.
+   endfunction ui_fig_dnd_source
+
+   function ui_fig_dnd_target(ctx, type, n) result(status)
+   !< `fig_dnd_target`: the last item a drop target of payloads of `type`; `n` the length of the payload delivered
+   !< this frame (kept: `ui_fig_dnd_payload` reads it), -1 when none is. Status 2 (nothing done) for a bad type.
+   type(ui_context), intent(inout) :: ctx    !< Context.
+   character(len=*), intent(in)    :: type   !< Type accepted.
+   integer(int32),   intent(out)   :: n      !< Payload length, -1 when nothing is delivered.
+   integer(int32)                  :: status !< Status (0 done, 2 a bad type).
+   integer(int32)                  :: k      !< Byte.
+
+   n = -1_int32
+   status = dnd_type_status(type)
+   if (status /= DND_OK) return
+   if (.not. ui_begin_drag_drop_target(ctx)) return
+   if (ui_accept_drag_drop_payload(ctx, type)) then
+      n = ctx%dd_payload_data_size
+      if (.not. allocated(dnd_delivered)) allocate(character(len=max(64_int32, n)) :: dnd_delivered)
+      if (len(dnd_delivered, kind=int32) < n) then
+         deallocate(dnd_delivered)
+         allocate(character(len=2_int32 * n) :: dnd_delivered)
+      endif
+      do k = 1_int32, n
+         dnd_delivered(k:k) = achar(iand(int(ctx%dd_payload_data(k), int32), 255_int32))
+      enddo
+      dnd_n_delivered = n
+   endif
+   call ui_end_drag_drop_target(ctx)
+   endfunction ui_fig_dnd_target
+
+   subroutine ui_fig_dnd_payload(payload)
+   !< `fig_dnd_payload`: the payload delivered last, its first `len(payload)` bytes copied into `payload` (the rest of
+   !< it untouched), then forgotten.
+   character(len=*), intent(inout) :: payload !< Payload.
+   integer(int32)                  :: k       !< Byte.
+
+   do k = 1_int32, min(len(payload, kind=int32), dnd_n_delivered)
+      payload(k:k) = dnd_delivered(k:k)
+   enddo
+   dnd_n_delivered = 0_int32
+   endsubroutine ui_fig_dnd_payload
+
+   function ui_fig_dnd_dragging(ctx, type) result(dragging)
+   !< `fig_dnd_dragging`: a payload of `type` is being dragged (anywhere).
+   type(ui_context), intent(in) :: ctx      !< Context.
+   character(len=*), intent(in) :: type     !< Type.
+   logical                      :: dragging !< Dragged.
+   integer(int32)               :: n        !< The payload type's length.
+
+   dragging = .false.
+   if (.not. ui_get_drag_drop_payload(ctx)) return
+   n = len_trim(ctx%dd_payload_data_type, kind=int32)
+   if (len(type, kind=int32) /= n) return
+   dragging = type == ctx%dd_payload_data_type(1:n)
+   endfunction ui_fig_dnd_dragging
+
+   function ui_fig_dnd_type_error(type, who) result(msg)
+   !< The native layer's message for a type `ui_fig_dnd_source` (`who` `ig_drag_source`) or `ui_fig_dnd_target`
+   !< (`ig_drop_target`) refuses ('' for a good one).
+   character(len=*), intent(in)  :: type !< Type.
+   character(len=*), intent(in)  :: who  !< The public procedure.
+   character(len=:), allocatable :: msg  !< Message.
+
+   msg = ''
+   if (len(type) == 0 .or. len(type) > DND_TYPE_MAX) then
+      msg = who // ': type ''' // type // ''' must have 1 to 32 characters'
+   elseif (type(1:1) == '_') then
+      msg = who // ': type ''' // type // ''' starts with ''_'' (Dear ImGui''s own types)'
+   endif
+   endfunction ui_fig_dnd_type_error
+
    ! private
 
    subroutine set_item_key_owner(ctx, slot)
@@ -713,6 +872,19 @@ contains
    if (ctx%hovered_id /= id .and. ctx%active_id /= id) return
    call ui_set_key_owner(ctx, slot, id)
    endsubroutine set_item_key_owner
+
+   pure function dnd_type_status(type) result(status)
+   !< `figure_dnd_type_ok`'s test: 0 for a type of 1 to 32 characters not starting with `_`, else 2.
+   character(len=*), intent(in) :: type   !< Type.
+   integer(int32)               :: status !< Status.
+
+   status = DND_OK
+   if (len(type) == 0 .or. len(type) > DND_TYPE_MAX) then
+      status = DND_ERR_ARGUMENT
+   elseif (type(1:1) == '_') then
+      status = DND_ERR_ARGUMENT
+   endif
+   endfunction dnd_type_status
 
    ! FIGURE's aligned groups (native/figure_native.cpp's fig_align_*)
 

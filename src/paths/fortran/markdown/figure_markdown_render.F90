@@ -72,6 +72,9 @@ use figure_md4c, only : md_attribute, md_block_code_detail, md_block_h_detail, m
                         MD_TEXT_LATEXMATH, MD_TEXT_NORMAL, MD_TEXT_NULLCHAR, MD_TEXT_SOFTBR
 use figure_texture, only : texture_object, texture_ref
 use figure_markdown_search, only : find_matches
+use figure_core_refloop, only : REF_C_HUB, ref_markdown_fonts, ref_markdown_generation
+use figure_font_registry, only : font_markdown
+use figure_hub_state, only : hub_generation
 use figure_cimgui, only : im_texture_ref
 
 implicit none
@@ -179,7 +182,7 @@ type :: md_image
 endtype md_image
 
 ! the fonts, the parser, the fragment
-type(c_ptr)       :: fonts(5) = c_null_ptr !< Regular, bold, italic, bold italic, code (fig_markdown_fonts).
+type(c_ptr)       :: fonts(5) = c_null_ptr !< Regular, bold, italic, bold italic, code (`md_ready`).
 integer(c_int)    :: generation = 0_c_int  !< The application they belong to.
 real(c_float)     :: font_scale = 1.0_c_float !< The scale locked by the render.
 type(md_parser), save :: parser            !< md4c's parser: the flags and the callbacks.
@@ -288,22 +291,6 @@ character(len=:), allocatable :: path_pool
 integer(c_int) :: npath_pool = 0_c_int
 character(kind=c_char, len=1), target :: nul = achar(0, c_char) !< An empty C string.
 
-interface
-   function fig_markdown_fonts(f) result(status) bind(C, name='fig_markdown_fonts')
-   !< The renderer's fonts (native/figure_markdown.cpp): regular, bold, italic, bold italic, code.
-   import :: c_int, c_ptr
-   implicit none
-   type(c_ptr), intent(out) :: f(5)   !< C `ImFont*`.
-   integer(c_int)           :: status !< FIG_* status.
-   endfunction fig_markdown_fonts
-
-   function fig_markdown_generation() result(g) bind(C, name='fig_markdown_generation')
-   !< The application the renderer's caches belong to.
-   import :: c_int
-   implicit none
-   integer(c_int) :: g !< Generation.
-   endfunction fig_markdown_generation
-endinterface
 
 contains
    ! ---- the entry point ---------------------------------------------------------------------------------------------
@@ -341,11 +328,19 @@ contains
    endfunction md_last_link
 
    function md_ready() result(status)
-   !< The fonts of this application (made at its first fragment), the caches of an earlier one forgotten.
+   !< The fonts of this application (made at its first fragment), the caches of an earlier one forgotten. Where the C++
+   !< hub answers (figure_core_refloop's `REF_C_HUB`, implementation A) native/figure_markdown.cpp's fonts and
+   !< application (`fig_markdown_fonts`, which takes imgui_rich_md's own fonts when the C++ Markdown drew first;
+   !< `fig_markdown_generation`); else the font registry's (`font_markdown`, the same fonts made the same way) and
+   !< the loop's session count (`hub_generation`).
    integer(c_int) :: status !< FIG_* status.
    integer(c_int) :: g      !< Generation.
 
-   g = fig_markdown_generation()
+   if (REF_C_HUB) then
+      g = ref_markdown_generation()
+   else
+      g = hub_generation()
+   endif
    if (g /= generation) then ! a new application: its textures went with the last one
       nimages = 0_c_int
       npath_pool = 0_c_int
@@ -354,7 +349,11 @@ contains
       if (allocated(anchor_slug)) anchor_slug = ''
       generation = g
    endif
-   status = fig_markdown_fonts(fonts)
+   if (REF_C_HUB) then
+      status = ref_markdown_fonts(fonts)
+   else
+      status = font_markdown(fonts)
+   endif
    endfunction md_ready
 
    subroutine md_render_raw(text)

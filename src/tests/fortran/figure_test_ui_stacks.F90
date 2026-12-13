@@ -22,7 +22,8 @@ module figure_test_ui_stacks_state
 !< - error recovery: on some frames pushes left open in a child window (a colour, a variable, a font) and in a window
 !<   (an item flag, a disabled block, a group, a colour, a variable, a font), repaired by `EndChild` and `End` on both
 !<   sides (FIGURE's checks in mode 'report': Dear ImGui's assertions off, its messages reported by the next
-!<   `next_frame`, counted against B's `error_count`).
+!<   `next_frame`, counted against B's `error_count`; their texts, in order, against the messages B's error callback
+!<   is handed, figure_ui_stack's `ui_error_log`).
 !<
 !< After every push and pop the two styles are compared whole (every field FIGURE names, read on Dear ImGui's side by
 !< the native `fig_style_var`, every colour, `FontSizeBase`), with the current font and font size. After each item its
@@ -32,7 +33,7 @@ module figure_test_ui_stacks_state
 !< baked size of both fonts) to 1e-3 texel; then the two frames drawn by figure_render_cpu and compared pixel by pixel
 !< (no channel may differ by more than 2). FIGURE_TEST_UI_STACKS_DUMP=dir writes the pictures of failing frames (and
 !< every tenth). A last part runs B alone: pops without pushes, a window left open at the end of the frame, the
-!< stacks grown past their first allocation.
+!< stacks grown past their first allocation; B's messages of these errors (Dear ImGui's texts) checked in order.
 !<
 !< The glyphs are loaded before the frames, every size of every font in the same order on both sides (FIGURE's own
 !< start loads some at 15 pixels on Dear ImGui's side first), and the UI's texts avoid the characters that then lie at
@@ -274,6 +275,14 @@ integer(int32)             :: berr_frame = 0_int32 !< B's errors repaired in the
 integer(int32)             :: berr_prev = 0_int32  !< ... in the frame before.
 integer(int32)             :: nerr_b = 0_int32  !< B's errors repaired in the frames compared.
 integer(int32)             :: nerr_d = 0_int32  !< Dear ImGui's, from the reports.
+integer(int32), parameter  :: BMSG_MAX = 32_int32 !< B's error messages kept per frame.
+character(len=64)          :: bmsg(BMSG_MAX) = ''      !< B's error messages (its error callback) as they come.
+character(len=64)          :: bmsg_f(BMSG_MAX) = ''    !< ... those of the frame built (its script).
+character(len=64)          :: bmsg_prev(BMSG_MAX) = '' !< ... of the frame before.
+integer(int32)             :: nbmsg = 0_int32      !< B's error messages as they come.
+integer(int32)             :: nbmsg_f = 0_int32    !< ... of the frame built.
+integer(int32)             :: nbmsg_prev = 0_int32 !< ... of the frame before.
+integer(int32)             :: nmsg_same = 0_int32  !< Error messages found the same, in the same order, on both sides.
 logical(c_bool), target    :: chk_g(3) = .false. !< Check boxes (Dear ImGui's).
 logical                    :: chk_b(3) = .false. !< Check boxes (B's).
 
@@ -302,19 +311,26 @@ contains
          armed = .true.
       endif
       berr_prev = berr_frame
+      bmsg_prev = bmsg_f
+      nbmsg_prev = nbmsg_f
       call next(f)
       armed = .false.
       call ui_new_frame(ctx, rd_f32(io_raw, OI_DT), rd_bool(io_raw, OI_WANT_TEXT))
       frame_now = f
       e0 = ctx%error_count
+      nbmsg = 0_int32
       call script(f)
       berr_frame = ctx%error_count - e0
+      bmsg_f = bmsg
+      nbmsg_f = nbmsg
    enddo
    call ui_end_frame(ctx)
    call ui_render(ctx, bframe, owners)
    bframe%texture_of => ui_texture_of
    armed = .true.
    berr_prev = berr_frame
+   bmsg_prev = bmsg_f
+   nbmsg_prev = nbmsg_f
    call next(NF + 1_int32)
    armed = .false.
    s = int(fig_set_frame_hook(c_null_funptr), int32)
@@ -329,6 +345,7 @@ contains
    write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_stacks: items queried ', nitems, &
       ', styles compared ', nstyles, ' (values ', nvalues, '), pressed ', npressed, ', aligned moves ', nshift, &
       ', redraws asked ', nredraw
+   write(output_unit, '(A,I0)') 'figure_test_ui_stacks: error messages the same as Dear ImGui''s ', nmsg_same
    write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_stacks: errors repaired, B ', nerr_b, ', Dear ImGui ', nerr_d, &
       ', vertices of glyphs at x = 0 of either atlas ', nzero
    do s = 1_int32, NQ
@@ -336,7 +353,8 @@ contains
    enddo
    ok = nfail == 0_int32 .and. nframes >= NF - 2_int32 .and. npix_bad == 0_int64 .and. nprogv > 0_int64 .and. &
         all(nsizev > 0_int64) .and. npressed >= 4_int32 .and. all(qtrue > 0_int32) .and. nshift > 0_int32 .and. &
-        nredraw > 0_int32 .and. nerr_b == 9_int32 * NREC_FRAMES .and. nerr_d == nerr_b .and. nzero == 0_int64 .and. &
+        nredraw > 0_int32 .and. nerr_b == 9_int32 * NREC_FRAMES .and. nerr_d == nerr_b .and. nmsg_same == nerr_b .and. &
+        nzero == 0_int64 .and. &
         any(chk_b)
    write(output_unit, '(A,I0)') 'figure_test_ui_stacks: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
@@ -350,6 +368,8 @@ contains
    integer(int32)             :: s !< Status.
    integer(int32)             :: n !< Messages.
    character(len=:), allocatable :: msg !< Report.
+   integer(int32)             :: k    !< B's message.
+   integer                    :: p, j !< Where the next is looked for, found.
 
    if (.not. app%next_frame(stat=s)) error stop 'figure_test_ui_stacks: next_frame returned false headless'
    n = 0_int32
@@ -362,6 +382,21 @@ contains
    nerr_b = nerr_b + berr_prev
    if (n /= berr_prev) call fail('frame ' // itoa(f - 1_int32) // ': errors repaired (Dear, B) ' // itoa(n) // ' ' // &
                                  itoa(berr_prev))
+   if (nbmsg_prev /= berr_prev) call fail('frame ' // itoa(f - 1_int32) // ': B''s error callback called ' // &
+                                          itoa(nbmsg_prev) // ' times, errors ' // itoa(berr_prev))
+   if (n > 0_int32) then ! Dear ImGui's messages, each 'Dear ImGui: ' and its text, in B's order
+      p = 1
+      do k = 1_int32, min(nbmsg_prev, BMSG_MAX)
+         j = index(msg(p:), 'Dear ImGui: ' // trim(bmsg_prev(k)))
+         if (j == 0) then
+            call fail('frame ' // itoa(f - 1_int32) // ': B''s error "' // trim(bmsg_prev(k)) // &
+                      '" not in Dear ImGui''s report (in order): ' // msg)
+            exit
+         endif
+         p = p + j
+         nmsg_same = nmsg_same + 1_int32
+      enddo
+   endif
    endsubroutine next
 
    ! setup
@@ -374,6 +409,7 @@ contains
    real(c_float),   pointer :: col(:) !< A colour.
 
    call style_default_theme(ctx%style, 1.0_c_float)
+   ctx%error_callback = c_funloc(on_b_error) ! Dear ImGui's error texts (figure_ui_stack's ui_error_log)
    do kk = 0_int32, int(ImGuiCol_COUNT, int32) - 1_int32
       call c_f_pointer(igGetStyleColorVec4(int(kk, c_int)), col, [4])
       if (any(col /= ctx%style%colors(:, kk))) call fail('style colour differs: ' // itoa(kk))
@@ -1403,6 +1439,7 @@ contains
    fs = ctx%font_size
    fb = ctx%style%font_size_base
    e0 = ctx%error_count
+   nbmsg = 0_int32
    call ui_pop_style_color(ctx)
    call ui_pop_style_var(ctx, 3_int32)
    call ui_pop_font(ctx)
@@ -1412,6 +1449,10 @@ contains
    call ui_push_style_var(ctx, 99_int32, 1.0_c_float)
    call ui_push_style_color(ctx, -1_int32, kept)
    if (ctx%error_count - e0 /= 8_int32) call fail('B alone: wrong pops and pushes counted ' // itoa(ctx%error_count - e0))
+   call b_messages('wrong pops and pushes', [character(len=64) :: 'Calling PopStyleColor() too many times!', &
+                   'Calling PopStyleVar() too many times!', 'Calling PopFont() too many times!',          &
+                   'Calling PushStyleVar() variant with wrong type!', 'Calling PushStyleVar() variant with wrong type!', &
+                   'Calling PushStyleVar() variant with wrong type!', 'Calling PushStyleVar() variant with wrong type!'])
    if (ctx%n_color_stack /= 0_int32 .or. ctx%n_var_stack /= 0_int32 .or. ctx%n_font_stack /= 0_int32) &
       call fail('B alone: a wrong push or pop changed a stack')
    ! the stacks grown past their first allocation (16) and popped back
@@ -1432,6 +1473,7 @@ contains
        ctx%font_size /= fs .or. ctx%style%font_size_base /= fb) call fail('B alone: 40 pushes not undone')
    ! a window and a child left open, pushes in both: the frame's end repairs them
    e0 = ctx%error_count
+   nbmsg = 0_int32
    call ui_push_style_color(ctx, int(ImGuiCol_Button, int32), [1.0_c_float, 0.0_c_float, 0.0_c_float, 1.0_c_float])
    v = ui_begin(ctx, 'Left open')
    call ui_push_style_var(ctx, int(ImGuiStyleVar_FramePadding, int32), [7.0_c_float, 7.0_c_float])
@@ -1440,6 +1482,8 @@ contains
    call ui_end_frame(ctx)
    ! errors: 3 windows (the child, 'Left open', 'Alone'), the font, the variable, the colour
    if (ctx%error_count - e0 /= 6_int32) call fail('B alone: the frame''s end repaired ' // itoa(ctx%error_count - e0))
+   call b_messages('the frame''s end', [character(len=64) :: 'Missing EndChild()', 'Missing PopFont()', &
+                   'Missing End()', 'Missing PopStyleVar()', 'Missing End()', 'Missing PopStyleColor()'])
    if (ctx%n_stack /= 0_int32 .or. ctx%n_color_stack /= 0_int32 .or. ctx%n_var_stack /= 0_int32 .or. &
        ctx%n_font_stack /= 0_int32) call fail('B alone: stacks left after the frame''s end')
    if (any(ctx%style%colors(:, ImGuiCol_Button) /= kept) .or. any(ctx%style%frame_padding /= fp) .or. &
@@ -1458,6 +1502,42 @@ contains
    endsubroutine b_alone
 
    ! helpers
+
+   subroutine on_b_error(c, user_data, msg) bind(C)
+   !< B's error callback (`ctx%error_callback`, Dear ImGui's `ImGuiErrorCallback`): the message kept for the frame.
+   type(c_ptr), value              :: c         !< Context (null).
+   type(c_ptr), value              :: user_data !< User data (null).
+   type(c_ptr), value              :: msg       !< Message, NUL-terminated.
+   character(kind=c_char), pointer :: m(:)      !< Its bytes.
+   integer                         :: k         !< Byte.
+
+   nbmsg = nbmsg + 1_int32
+   if (nbmsg > BMSG_MAX) return
+   bmsg(nbmsg) = ''
+   call c_f_pointer(msg, m, [64])
+   do k = 1, 64
+      if (m(k) == c_null_char) exit
+      bmsg(nbmsg)(k:k) = m(k)
+   enddo
+   if (c_associated(c) .or. c_associated(user_data)) call fail('B''s error callback: a context or user data given')
+   endsubroutine on_b_error
+
+   subroutine b_messages(what, expected)
+   !< B's error messages since `nbmsg` was reset: `expected`, in order (Dear ImGui's texts).
+   character(len=*),  intent(in) :: what        !< The case.
+   character(len=64), intent(in) :: expected(:) !< Messages.
+   integer(int32)                :: k           !< Message.
+
+   if (nbmsg /= size(expected, kind=int32)) then
+      call fail('B alone: ' // what // ': error messages ' // itoa(nbmsg) // ', expected ' // &
+                itoa(size(expected, kind=int32)))
+      return
+   endif
+   do k = 1_int32, nbmsg
+      if (bmsg(k) /= expected(k)) call fail('B alone: ' // what // ': message ' // itoa(k) // ' "' // trim(bmsg(k)) // &
+                                            '", expected "' // trim(expected(k)) // '"')
+   enddo
+   endsubroutine b_messages
 
    subroutine check_l(label, a, b)
    !< Two logicals equal.

@@ -1,6 +1,7 @@
 # build products (native layer: build/native; FoBiS: exe mod obj lib; fpm: build/gfortran_* etc.)
 /build/
 /exe/
+/exe-a/
 /mod/
 /obj/
 /mod-traps/

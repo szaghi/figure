@@ -12,7 +12,8 @@ use figure_c_native, only : fig_app_wake, fig_begin_frame, fig_content_scale, fi
                             fig_input_drop, fig_input_key, fig_input_mouse_button,                                       &
                             fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel,  &
                             fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_quit, fig_quit_requested, &
-                            fig_remote_token, fig_request_frames, fig_save_image, fig_set_confirm_quit, fig_set_lazy,    &
+                            fig_remote_token, fig_render_threads, fig_request_frames, fig_save_image,                    &
+                            fig_set_confirm_quit, fig_set_lazy,                                                          &
                             fig_set_remote_compress, fig_set_remote_fps, fig_set_remote_lossy, fig_set_remote_token,     &
                             fig_set_title, fig_shutdown, fig_test_capture, fig_test_run, fig_texture_create,             &
                             fig_texture_destroy, fig_texture_update, fig_title
@@ -29,7 +30,7 @@ public :: loop_texture_create, loop_texture_update, loop_texture_destroy, loop_c
 public :: loop_dropped, loop_dropped_path
 public :: loop_input_next_frame, loop_input_mouse_pos, loop_input_mouse_button, loop_input_wheel, loop_input_key
 public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loop_menu_click, loop_test_run
-public :: loop_opened_url
+public :: loop_opened_url, loop_render_threads
 
 interface
    ! the hub's inits: current-path-only C entries (the Fortran path's loop is Fortran in every mode)
@@ -438,4 +439,13 @@ contains
 
    length = fig_opened_url(buf, len(buf, c_long_long))
    endfunction loop_opened_url
+
+   recursive function loop_render_threads(threads) result(status)
+   !< `fig_render_threads` (tests): the threads of the CPU renderer's pictures, 0 the default, 1 to 64; kept until the
+   !< shutdown. `FIG_ERR_ARGUMENT` outside [0, 64].
+   integer(c_int), intent(in) :: threads !< Threads.
+   integer(c_int)             :: status  !< Status.
+
+   status = fig_render_threads(threads)
+   endfunction loop_render_threads
 endmodule figure_hub_loop

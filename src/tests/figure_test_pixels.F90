@@ -16,7 +16,8 @@ use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, 
                    figure_last_error, ig_begin, ig_button, ig_checkbox, ig_end, ig_image, ig_item_rect, &
                    ig_draw_image, ig_draw_line, ig_draw_rect, ig_set_next_window, ig_slider, ig_text, ip_begin_plot, ip_colormap, &
                    ip_end_plot, ip_field_image, ip_plot_to_pixels, ip_setup_axes_limits, texture_object
-use figure_c_native, only : fig_image_write, fig_render_threads
+use figure_hub_loop, only : loop_render_threads
+use figure_image_files, only : img_write
 use figure_testing, only : test_capture, test_compare_image, test_field_pixel
 
 implicit none
@@ -156,11 +157,11 @@ contains
    !< The same window rendered on 1 and on 7 threads: the same file.
    logical, intent(out) :: ok !< Outcome.
 
-   ok = fig_render_threads(1_c_int) == FIG_OK
+   ok = loop_render_threads(1_c_int) == FIG_OK
    ok = ok .and. frames(1_int32, ONE)
-   ok = ok .and. fig_render_threads(7_c_int) == FIG_OK
+   ok = ok .and. loop_render_threads(7_c_int) == FIG_OK
    ok = ok .and. frames(1_int32, SEVEN)
-   ok = ok .and. fig_render_threads(0_c_int) == FIG_OK
+   ok = ok .and. loop_render_threads(0_c_int) == FIG_OK
    ok = ok .and. same_bytes(ONE, SEVEN) .and. same_bytes(ONE, SHOT1)
    if (.not. ok) write(error_unit, '(A)') 'threads: the pictures differ'
    endsubroutine threads
@@ -348,8 +349,8 @@ contains
    integer(int8), allocatable, target :: rgb(:,:,:) !< Contiguous RGB.
 
    rgb = rgba(1:3,:,:)
-   stat = int(fig_image_write(path, len(path, c_int), c_loc(rgb), 3_c_int, int(size(rgb, 2), c_int), &
-                              int(size(rgb, 3), c_int), 0_c_int), int32)
+   stat = int(img_write(path, c_loc(rgb), 3_c_int, int(size(rgb, 2), c_int), int(size(rgb, 3), c_int), 0_c_int), &
+              int32)
    endsubroutine write_rgb
 
    function exists(path) result(found)

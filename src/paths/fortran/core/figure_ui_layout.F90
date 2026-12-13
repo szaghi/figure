@@ -5,7 +5,7 @@ module figure_ui_layout
 !< szaghi/figure#15 P18, Implementation B of the core, over figure_ui_context: Dear ImGui 1.93's layout section
 !< (imgui.cpp `SameLine`, `Get/SetCursorPos*`, `GetCursorStartPos`, `Indent`, `Unindent`, `SetNextItemWidth`,
 !< `PushItemWidth`, `PushMultiItemsWidths`, `PopItemWidth`, `CalcItemWidth`, `GetTextLineHeight*`, `GetFrameHeight*`,
-!< `BeginGroup`, `EndGroup`, `PushTextWrapPos`, `PopTextWrapPos`, `CalcWrapWidthForPos`), the scrolling API
+!< `BeginGroup`, `EndGroup`, `PushTextWrapPos`, `PopTextWrapPos`, `CalcWrapWidthForPos`, `IsRectVisible`), the scrolling API
 !< (`GetScrollX/Y`, `GetScrollMaxX/Y`, `SetScrollX/Y`, `SetScrollFromPosX/Y`, `SetScrollHereX/Y`), the item-only
 !< widgets (imgui_widgets.cpp `Spacing`, `Dummy`, `NewLine`, `AlignTextToFramePadding`, `InvisibleButton`) and a text
 !< item (`TextEx`: `ui_text_item`, laid out and drawn with figure_ui_render; a text over 2000 bytes not wrapped drawn
@@ -28,7 +28,7 @@ public :: ui_get_frame_height_with_spacing, ui_begin_group, ui_end_group, ui_pus
 public :: ui_calc_wrap_width_for_pos, ui_invisible_button, ui_text_item
 public :: ui_get_scroll_x, ui_get_scroll_y, ui_get_scroll_max_x, ui_get_scroll_max_y, ui_set_scroll_x, ui_set_scroll_y
 public :: ui_set_scroll_from_pos_x, ui_set_scroll_from_pos_y, ui_set_scroll_here_x, ui_set_scroll_here_y
-public :: ui_get_window_pos, ui_get_window_size
+public :: ui_get_window_pos, ui_get_window_size, ui_is_rect_visible
 public :: UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT
 
 integer(int32), parameter :: UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT = 1_int32 !< ImGuiTextFlags_NoWidthForLargeClippedText.
@@ -254,6 +254,16 @@ contains
 
    s = ctx%windows(ctx%current_window)%size
    endfunction ui_get_window_size
+
+   pure function ui_is_rect_visible(ctx, x0, y0, x1, y1) result(visible)
+   !< `IsRectVisible(rect_min, rect_max)`: the rectangle overlaps the current window's clip rect (an empty one does not).
+   type(ui_context), intent(in) :: ctx     !< Context.
+   real(c_float),    intent(in) :: x0, y0  !< Upper-left corner [pixels].
+   real(c_float),    intent(in) :: x1, y1  !< Lower-right corner [pixels].
+   logical                      :: visible !< Visible.
+
+   visible = rect_overlaps(ctx%windows(ctx%current_window)%clip_rect, [x0, y0, x1, y1])
+   endfunction ui_is_rect_visible
 
    ! item widths, heights
 

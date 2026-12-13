@@ -21,12 +21,12 @@ program figure_test_view3d
 !< the mesh ids (each the next one, none given back by remove or clear), and the time of a 3.2e5-triangle render
 !< (printed, not checked).
 ! oracle: drag wheel scrolling view3d-orbit
-use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64, output_unit
 use figure, only : app_object, ig_begin, ig_end, ig_item_rect, ig_set_next_window, ip_colormap, view3d_object, &
                    ImGuiWindowFlags_NoDecoration, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure, only : ig_begin_child, ig_end_child
-use figure_cimgui, only : igDummy, igGetScrollY, im_vec2
+use figure_core, only : core_dummy
+use figure_core_window, only : core_scroll_y
 use figure_plot_hooks, only : plot_colormap_sample
 use figure_testing, only : test_mouse_button, test_mouse_move, test_wheel
 
@@ -386,8 +386,8 @@ contains
       if (ig_begin_child('child', 380.0_real64, 300.0_real64)) then
          call view%draw('view', real(N, real64), real(N, real64))
          call ig_item_rect(rect(1), rect(2), rect(3), rect(4))
-         call igDummy(im_vec2(10.0_c_float, 800.0_c_float))
-         scroll = real(igGetScrollY(), real64)
+         call core_dummy(10.0_real64, 800.0_real64)
+         scroll = core_scroll_y()
       endif
       call ig_end_child()
    endif

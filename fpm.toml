@@ -73,6 +73,11 @@ source-dir = "src/tests"
 main = "figure_test_frame.F90"
 
 [[test]]
+name = "figure_test_before_init"
+source-dir = "src/tests"
+main = "figure_test_before_init.F90"
+
+[[test]]
 name = "figure_test_process"
 source-dir = "src/tests"
 main = "figure_test_process.F90"
@@ -336,8 +341,3 @@ main = "figure_test_plot_cache.F90"
 name = "figure_test_device"
 source-dir = "src/tests"
 main = "figure_test_device.F90"
-
-[[test]]
-name = "figure_test_core"
-source-dir = "src/tests"
-main = "figure_test_core.F90"

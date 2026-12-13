@@ -59,9 +59,10 @@ module figure_ui_settings
 !<   leaf); `flags`, its saved `ImGuiDockNodeFlags` (`DockSpace`, `CentralNode`, `NoTabBar`, `HiddenTabBar`, ...);
 !<   `selected`, a leaf's selected tab (a window's `TabId`, 8 hexadecimal digits); `pos`, `size`, `size_ref` as the
 !<   windows' (two values each, to the bit). A window section docked has `dock_id` (its node's ID, 8 hexadecimal
-!<   digits) and `dock_order` (its tab's order, -1: none). Read, the nodes are rebuilt (the windows that exist undocked
-!<   and docked again where their `dock_id`s name: Dear ImGui's `DockSettingsHandler_ApplyAll`); a node whose parent
-!<   was not read before it is a root.
+!<   digits) and `dock_order` (its tab's order, -1: none). Read, the nodes are cleared first (the windows that exist
+!<   undocked, their dock IDs cleared: the docking handler's `ReadInitFn`, `DockSettingsHandler_ClearAll`), then
+!<   rebuilt once the windows' entries are applied (the windows docked again where their `dock_id`s name: Dear ImGui's
+!<   `DockSettingsHandler_ApplyAll`); a node whose parent was not read before it is a root.
 !< - Kept: every other section and every other key of a window section (FiNeR's values: trimmed, without inline
 !<   comments) are kept in the context (`ctx%settings_extra`) and written back with the next save, after the windows'
 !<   entries, so that sections of later versions or of the application survive a save; each read replaces them.
@@ -87,8 +88,7 @@ use figure_ui_window, only : ui_settings_gather, ui_settings_open, ui_settings_a
 use figure_ui_table_core, only : ui_table_settings_create, ui_table_settings_apply_all
 use figure_ui_dock_data, only : ui_dock_node_settings
 use figure_ui_dock, only : ui_dock_settings_count, ui_dock_settings_get, ui_dock_settings_clear, ui_dock_settings_add, &
-                           ui_dock_settings_apply, ui_dock_builder_remove_node_docked_windows,                   &
-                           ui_dock_builder_remove_node_child_nodes
+                           ui_dock_settings_apply
 
 implicit none
 private
@@ -184,8 +184,6 @@ contains
    enddo
    ctx%n_table_settings = 0_int32
    call ui_dock_settings_clear(ctx) ! DockSettingsHandler_ClearAll
-   call ui_dock_builder_remove_node_docked_windows(ctx, 0_int32, .true.)
-   call ui_dock_builder_remove_node_child_nodes(ctx, 0_int32)
    endsubroutine ui_settings_clear
 
    subroutine ui_settings_set_file(ctx, filename, stat)

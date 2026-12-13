@@ -100,7 +100,7 @@ use figure_ui_tabbar_data
 use figure_ui_drawlist, only : ui_dl_add_rect_filled, ui_dl_path_line_to, ui_dl_path_arc_to_fast, ui_dl_path_stroke, &
                                ui_dl_add_line
 use figure_ui_render, only : ui_color_u32, ui_render_text_ellipsis, ui_render_bullet, ui_render_nav_cursor
-use figure_ui_stack, only : ui_push_style_color, ui_pop_style_color
+use figure_ui_stack, only : ui_error_log, ui_push_style_color, ui_pop_style_color
 use figure_ui_widgets, only : ui_arrow_button
 use figure_ui_widgets_basic, only : ui_close_button, ui_selectable
 use figure_ui_widgets_combo, only : ui_begin_combo, ui_end_combo
@@ -568,7 +568,7 @@ contains
    if (ctx%windows(w)%skip_items) return
    b = ctx%current_tab_bar
    if (b == 0_int32) then
-      ctx%error_count = ctx%error_count + 1_int32 ! Mismatched BeginTabBar()/EndTabBar()
+      call ui_error_log(ctx, 'Mismatched BeginTabBar()/EndTabBar()!')
       return
    endif
    if (ctx%tab_bars(b)%want_layout) call tab_bar_layout(ctx, b)
@@ -605,7 +605,7 @@ contains
    if (ctx%windows(w)%skip_items) return
    b = ctx%current_tab_bar
    if (b == 0_int32) then
-      ctx%error_count = ctx%error_count + 1_int32 ! Needs to be called between BeginTabBar() and EndTabBar()
+      call ui_error_log(ctx, 'Needs to be called between BeginTabBar() and EndTabBar()!')
       return
    endif
    f = 0_int32
@@ -624,7 +624,7 @@ contains
    if (ctx%windows(w)%skip_items) return
    b = ctx%current_tab_bar
    if (b == 0_int32) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Needs to be called between BeginTabBar() and EndTabBar()!')
       return
    endif
    t = ctx%tab_bars(b)%last_tab_item_idx
@@ -645,7 +645,7 @@ contains
    if (ctx%windows(w)%skip_items) return
    b = ctx%current_tab_bar
    if (b == 0_int32) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Needs to be called between BeginTabBar() and EndTabBar()!')
       return
    endif
    f = 0_int32

@@ -12,7 +12,7 @@ path the frame loop is Fortran too (szaghi/figure#15 G3 H6): `src/paths/fortran/
 
 - `figure_remote_server`: the server: connections and textures by integer handle, HTTP (headers read with StringiFor),
   the handshake (SHA-1 and BeFoR64's base64), WebSocket frames, input events into Dear ImGui's IO, the frame messages
-  from Dear ImGui's draw data (`figure_render_imgui`'s frame), deflate (miniz) and JPEG (stb_image_write, through
+  the core gives (figure_core_render's frame and texture requests), deflate (miniz) and JPEG (stb_image_write, through
   `native/figure_stb_image_write.c`) kept as C (K1), compression modes, lossy textures, the wake socket.
 - `figure_remote_net`: sockets and system services: libc on POSIX (`poll`, non-blocking sockets), Winsock loaded at run
   time on Windows (`SDL_LoadObject`, `SDL_LoadFunction`), the random token's bytes, SDL's clock and mutex. The platform

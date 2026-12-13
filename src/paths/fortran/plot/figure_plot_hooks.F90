@@ -30,6 +30,7 @@ use figure_plot_style_editor, only : pse_draw
 use figure_style_engine, only : style_plot_store
 use figure_plot3d_style, only : pf3_pop_style_color, pf3_pop_style_var, ps3_color_named, ps3_push_named, ps3_reset, &
                                 ps3_var_named
+use figure_core_refloop, only : ref_plot_style_hooks
 
 implicit none
 private
@@ -38,22 +39,6 @@ public :: plot_native_install, plot_colormap_count, plot_colormap_size, plot_col
 public :: plot_style_color_name, plot_lines_map
 
 character(len=2), parameter :: AXIS_NAMES(0:5) = ['x1', 'x2', 'x3', 'y1', 'y2', 'y3'] !< ImAxis names.
-
-interface
-   subroutine fig_plot_style_hooks(color, var, push, pop, theme, field, editor) bind(C, name='fig_plot_style_hooks')
-   !< The plots' styles in Fortran (native/figure_native.h): the store the native layer's style functions read and
-   !< every change reaches.
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: color  !< `int (*)(int lib, const char *name, int name_len, int mode, float *rgba)`.
-   type(c_funptr), value :: var    !< `int (*)(int lib, const char *name, int name_len, int set, double *v, int *n)`.
-   type(c_funptr), value :: push   !< `int (*)(int lib, int vars, const char *name, int name_len, const double *v, int n)`.
-   type(c_funptr), value :: pop    !< `void (*)(int lib, int vars)`.
-   type(c_funptr), value :: theme  !< `int (*)(int op, const char *name, int name_len, const double *v, int n)`.
-   type(c_funptr), value :: field  !< `int (*)(int which, int colour, int index, char *name, int cap, double *v, int *t)`.
-   type(c_funptr), value :: editor !< `void (*)(void)`.
-   endsubroutine fig_plot_style_hooks
-endinterface
 
 integer(int32), parameter :: NAME_MAX = 64_int32 !< A style name's length at most (the longest is 18).
 
@@ -64,7 +49,7 @@ contains
    !< style editor) and, called directly, by the Fortran style engine (figure_style_engine).
    call ps_reset()
    call ps3_reset()
-   call fig_plot_style_hooks(c_funloc(style_color), c_funloc(style_var), c_funloc(style_push), c_funloc(style_pop), &
+   call ref_plot_style_hooks(c_funloc(style_color), c_funloc(style_var), c_funloc(style_push), c_funloc(style_pop), &
                              c_funloc(style_theme), c_funloc(style_field), c_funloc(style_editor))
    call style_plot_store(style_color, style_var, style_push, style_pop, style_theme, style_field) ! the style engine's
    endsubroutine plot_native_install

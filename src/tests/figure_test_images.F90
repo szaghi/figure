@@ -4,19 +4,26 @@ module figure_test_images_work
 !< figure_test_images_work, the work procedure of figure_test_images and its file helpers (module procedures: the work
 !< runs on a task's thread).
 use, intrinsic :: iso_c_binding, only : c_int, c_loc
-use, intrinsic :: iso_fortran_env, only : int8, int32
+use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use figure, only : FIG_OK, fig_read_image, figure_last_error, task_handle_object, texture_object
-use figure_c_native, only : fig_image_write
+use figure_image_files, only : img_write
 
 implicit none
 private
 public :: read_job, read_work, load_work, write_image, write_bytes
+public :: frames_drawn
+
+integer(int32), volatile :: frames_drawn = 0_int32 !< Frames the main thread has drawn, read by the task (volatile: set
+                                                   !< by another thread; an aligned 32-bit store, read whole)
 
 type :: read_job
    !< A PNG read `times` times on a task's thread, compared with the pixels expected; then a missing file read.
    character(len=256)         :: path = ''         !< The PNG.
    character(len=256)         :: missing = ''      !< A file that does not exist.
    integer(int32)             :: times = 0_int32   !< Reads.
+   integer(int32)             :: wait_frames = 0_int32 !< After the first read, wait until the main thread has drawn
+                                                       !< this many frames (`frames_drawn`; at most 10 s).
+   integer(int32)             :: frames_seen = -1_int32 !< `frames_drawn` when the wait ended.
    integer(int8), allocatable :: expected(:,:,:)   !< The pixels the PNG holds.
    integer(int32)             :: equal = 0_int32   !< Reads equal to `expected`.
    integer(int32)             :: stat = -1_int32   !< Status of the missing file's read.
@@ -31,6 +38,7 @@ contains
    integer(int8), allocatable              :: rgba(:,:,:) !< Pixels read.
    integer(int32)                          :: k           !< Read.
    integer(int32)                          :: s           !< Status.
+   integer(int64)                          :: t0, t, rate !< Clock: the wait's start, now, ticks a second.
 
    select type (data)
    type is (read_job)
@@ -41,6 +49,15 @@ contains
             if (all(shape(rgba) == shape(data%expected))) then
                if (all(rgba == data%expected)) data%equal = data%equal + 1_int32
             endif
+         endif
+         if (k == 1_int32 .and. data%wait_frames > 0_int32) then ! the main thread draws while this task is not done
+            call system_clock(t0, rate)
+            do
+               if (frames_drawn >= data%wait_frames .or. h%cancelled()) exit
+               call system_clock(t)
+               if (t - t0 > 10_int64 * rate) exit ! the main thread is not drawing: the check fails, nothing hangs
+            enddo
+            data%frames_seen = frames_drawn
          endif
       enddo
       call fig_read_image(trim(data%missing), rgba, data%stat)
@@ -70,8 +87,8 @@ contains
    integer(int32),   intent(in)         :: quality       !< 0: PNG; 1-100: JPEG.
    integer(int32),   intent(out)        :: stat          !< Status.
 
-   stat = int(fig_image_write(path, len(path, c_int), c_loc(pixels), int(size(pixels, 1), c_int), &
-                              int(size(pixels, 2), c_int), int(size(pixels, 3), c_int), int(quality, c_int)), int32)
+   stat = int(img_write(path, c_loc(pixels), int(size(pixels, 1), c_int), int(size(pixels, 2), c_int), &
+                        int(size(pixels, 3), c_int), int(quality, c_int)), int32)
    endsubroutine write_image
 
    subroutine write_bytes(path, bytes)
@@ -96,7 +113,7 @@ program figure_test_images
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, output_unit, real64
 use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_read_image, &
                    figure_last_error, ig_begin, ig_end, ig_image, ig_text, task_object, texture_object
-use figure_test_images_work, only : load_work, read_job, read_work, write_bytes, write_image
+use figure_test_images_work, only : frames_drawn, load_work, read_job, read_work, write_bytes, write_image
 
 implicit none
 character(len=*), parameter :: PNG = 'figure_test_images.rgba.png.tmp'    !< RGBA PNG.
@@ -369,8 +386,10 @@ contains
    endsubroutine texture_load
 
    subroutine load_in_task(ok)
-   !< 40 reads of the RGBA PNG in a task, all equal, while the main thread draws frames (more than one); the task's
-   !< failure (a missing file) is its own message, and the main thread's last message is left alone.
+   !< 40 reads of the RGBA PNG in a task, all equal, while the main thread draws frames: after its first read the task
+   !< waits until the main thread has drawn two frames (`frames_drawn`, at most 10 s), so it cannot end before them
+   !< however fast it reads, and a task that blocked the main thread would see none; the task's failure (a missing
+   !< file) is its own message, and the main thread's last message is left alone.
    logical, intent(out)          :: ok(2)       !< Outcomes: the reads and frames; the messages.
    type(task_object)             :: t           !< Task.
    class(*), allocatable         :: data        !< Result.
@@ -387,7 +406,9 @@ contains
    job%path = PNG       ! component by component: a structure constructor here breaks nvfortran 26.9 (internal
    job%missing = NONE   ! compiler error) and ifx 2026.2 (the named constants passed later with a length of 256)
    job%times = 40_int32
+   job%wait_frames = 2_int32
    job%expected = rgba
+   frames_drawn = 0_int32
    call t%start(read_work, job)
    frames = 0_int32
    do while (.not. t%done())
@@ -395,6 +416,7 @@ contains
       frames = frames + 1_int32
       if (ig_begin('drawing')) call ig_text('the main thread draws while the task reads')
       call ig_end()
+      frames_drawn = frames
       if (frames > 10000000_int32) exit
    enddo
    after = figure_last_error()
@@ -402,12 +424,13 @@ contains
    ok = .false.
    select type (data)
    type is (read_job)
-      ok(1) = s(2) == FIG_OK .and. data%equal == 40_int32 .and. frames > 1_int32
+      ok(1) = s(2) == FIG_OK .and. data%equal == 40_int32 .and. data%frames_seen >= 2_int32 .and. frames > 1_int32
       ok(2) = s(1) == FIG_ERR_FAILED .and. data%stat == FIG_ERR_FAILED .and. after == before .and. &
               index(data%message, "fig_read_image: '"//NONE//"' cannot be read: ") == 1 .and. &
               index(before, "fig_read_image: '"//OTHER//"' cannot be read: ") == 1
-      if (.not. all(ok)) write(error_unit, '(A,4(1X,I0),6A)') 'load in task: statuses, equal reads, frames', s, &
-                                                              data%equal, frames, ', task: ', trim(data%message), &
+      if (.not. all(ok)) write(error_unit, '(A,5(1X,I0),6A)') 'load in task: statuses, equal reads, frames, seen', &
+                                                              s, data%equal, frames, data%frames_seen, ', task: ', &
+                                                              trim(data%message), &
                                                               ', main before: ', before, ', after: ', after
    endselect
    endsubroutine load_in_task

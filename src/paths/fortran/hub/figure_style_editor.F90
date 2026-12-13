@@ -26,7 +26,8 @@ module figure_style_editor
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_null_char
 use, intrinsic :: iso_fortran_env, only : int32, real32
 use figure_base, only : figure_last_error
-use figure_c_native, only : FIG_ERR_STATE, FIG_OK, fig_set_last_error
+use figure_c_native, only : FIG_ERR_STATE, FIG_OK
+use figure_hub_error, only : hub_last_error_set
 use figure_cimgui_enums, only : ImGuiColorEditFlags_AlphaBar, ImGuiColorEditFlags_AlphaPreviewHalf, ImGuiCond_Once, &
                                 ImGuiSliderFlags_AlwaysClamp
 use figure_core, only : core_begin_combo, core_begin_window, core_button, core_color_edit4, core_drag_float, &
@@ -83,7 +84,7 @@ contains
    character(len=*), parameter             :: NO_FRAME = 'ig_show_style_editor: no frame is open' !< Its message.
 
    if (.not. core_scope_in_frame()) then
-      call fig_set_last_error(NO_FRAME, len(NO_FRAME, c_int))
+      call hub_last_error_set(NO_FRAME)
       status = FIG_ERR_STATE
       return
    endif

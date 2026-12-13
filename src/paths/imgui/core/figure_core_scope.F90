@@ -61,7 +61,15 @@ integer(c_int), parameter :: CORE_POP_FONT            = 14_c_int !< PopFont.
 integer(c_int), parameter :: CORE_END_GROUP           = 15_c_int !< EndGroup.
 integer(c_int), parameter :: CORE_POP_ITEM_WIDTH      = 16_c_int !< PopItemWidth.
 integer(c_int), parameter :: CORE_END_TOOLTIP         = 17_c_int !< EndTooltip.
-integer(c_int), parameter :: CORE_END_MULTI_SELECT    = 18_c_int !< EndMultiSelect (its requests not read).
+integer(c_int), parameter :: CORE_END_MULTI_SELECT    = 18_c_int !< EndMultiSelect (its requests not read), and the
+                                                                   !< multi-selection's open count reset.
+
+interface
+   subroutine fig_multi_select_reset() bind(C, name='fig_multi_select_reset')
+   !< The multi-selection's requests dropped (native/figure_select.cpp: its open count reset).
+   implicit none
+   endsubroutine fig_multi_select_reset
+endinterface
 
 contains
    recursive function core_scope_in_frame() result(yes)
@@ -170,6 +178,7 @@ contains
       call igEndTooltip()
    case (CORE_END_MULTI_SELECT)
       io = igEndMultiSelect()
+      call fig_multi_select_reset() ! its open count: the next item is outside any selection
    endselect
    endsubroutine core_scope_end
 endmodule figure_core_scope

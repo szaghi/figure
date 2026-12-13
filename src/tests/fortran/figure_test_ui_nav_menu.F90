@@ -17,7 +17,8 @@ module figure_test_ui_nav_menu_state
 !< forgets the focused item, Down finds its first item again, Enter on a button closes it) and the combo (Down, Enter
 !< picks); Ctrl+R presses the button that owns it, Ctrl+S and
 !< Ctrl+Q fire FIGURE's shortcuts; the arrows walk the table's cells; the mouse opens the main menu bar's `File`, then
-!< the keys walk it, Right opens `Recent`, Left closes it, Escape closes the menus.
+!< the keys walk it, Right opens `Recent`, Left closes it, Escape closes the menus; at the end the mouse rests on the
+!< button owning Ctrl+R: its shortcut shown in a tooltip after the hover delay (`ItemHoverable`'s, `GetKeyChordName`).
 !<
 !< Compared on each frame: the navigation's state (figure_ui_nav_harness), every widget's and menu's result, the item
 !< queries and rect after each, the windows' positions, sizes and scroll, `IsPopupOpen` (any); the picks are logged.
@@ -46,12 +47,13 @@ implicit none
 private
 public :: run
 
-integer(int32), parameter :: NF = 300_int32 !< Frames.
+integer(int32), parameter :: NF = 360_int32 !< Frames.
 character(len=5), parameter :: COMBO_ITEMS(3) = ['one  ', 'two  ', 'three'] !< The combo's items.
 integer(int32)          :: npick = 0_int32          !< Picks logged.
 character(len=24)       :: picks(64) = ''           !< Picks: frame:item.
 integer(int32)          :: combo_cur = 0_int32      !< The combo's item (0-based, both agreeing).
 integer(int32)          :: nshortcut = 0_int32      !< FIGURE's shortcuts fired (both agreeing).
+integer(int32)          :: ntooltip = 0_int32       !< Frames with B's shortcut tooltip shown (the lists agreeing).
 
 contains
    subroutine run()
@@ -68,12 +70,13 @@ contains
    enddo
    write(output_unit, '(2A)') 'figure_test_ui_nav_menu: focused items in order:', trim(n_path())
    write(output_unit, '(2A)') 'figure_test_ui_nav_menu: picks (frame:item):', trim(s)
-   write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_nav_menu: navigation states compared ', &
+   write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_nav_menu: navigation states compared ', &
       nnav_cmp, ', frames with the cursor ', ncursor, ', on the menu layer ', nmenu_layer, ', with an activation ', &
-      nactivate, ', focus changes ', nfocus_changes, ', shortcuts fired ', nshortcut
+      nactivate, ', focus changes ', nfocus_changes, ', shortcuts fired ', nshortcut, ', frames with the shortcut''s tooltip ', &
+      ntooltip
    ok = h_summary_line(NF) .and. nnav_cmp >= 2_int32 * (NF - 2_int32) .and. ncursor > 100_int32 .and. &
         nmenu_layer >= 10_int32 .and. nactivate >= 8_int32 .and. nfocus_changes >= 25_int32 .and. npick >= 4_int32 .and. &
-        nshortcut >= 3_int32
+        nshortcut >= 3_int32 .and. ntooltip >= 10_int32
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
    if (.not. ok) error stop 1
    endsubroutine run
@@ -163,6 +166,8 @@ contains
    if (f == 181_int32) call h_btn(0_int32, .true.)
    if (f == 182_int32) call h_btn(0_int32, .false.)
    if (f == 183_int32) call h_pos(780.0_c_float, 590.0_c_float)
+   if (f == 284_int32) call h_aim('Run') ! resting on the button owning Ctrl+R: its tooltip after the hover delay
+   if (f == 344_int32) call h_pos(780.0_c_float, 590.0_c_float)
    call n_inject_keys(f)
    endsubroutine inject
 
@@ -287,6 +292,10 @@ contains
    call h_both_end()
    call h_check_any_popup('end', .true.)
    call n_cmp('UI')
+   k = h_wnd('##Tooltip_00')
+   if (k > 0_int32) then
+      if (ctx%windows(k)%active) ntooltip = ntooltip + 1_int32
+   endif
    if (f < 0_int32) write(output_unit, *) f
    endsubroutine script
 

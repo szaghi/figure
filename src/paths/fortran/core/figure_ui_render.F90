@@ -60,7 +60,7 @@ use figure_cimgui_enums, only : ImGuiMouseCursor_None, ImGuiMouseCursor_Arrow, I
 use figure_render, only : render_frame, render_texture, RENDER_DRAW, RENDER_RESET, RENDER_SAMPLER_FROM_TEXTURE
 use figure_ui_atlas, only : atlas_baked, atlas_char_advance, atlas_find_glyph, atlas_bind_refs, atlas_texture_from_ref, &
                             atlas_mouse_cursor_tex_data, ATLAS_NO_BAKED_CORNERS, ATLAS_NO_BAKED_LINES,             &
-                            ATLAS_MAX_TEXTURES
+                            ATLAS_MAX_TEXTURES, GLYPH_NOT_FOUND, GLYPH_UNUSED
 use figure_ui_context
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_shared_set_circle_max_error, ui_dl_reset,          &
                                ui_dl_set_pixel_density, ui_dl_push_texture, ui_dl_push_clip_rect, ui_dl_pop_clip_rect, &
@@ -76,7 +76,8 @@ implicit none
 private
 public :: ui_color_u32, ui_color_vec_u32, ui_color_convert_u32
 public :: ui_render_frame, ui_render_frame_border, ui_render_text, ui_render_text_wrapped, ui_render_text_clipped_ex
-public :: ui_render_text_clipped, ui_render_text_ellipsis, ui_render_char, ui_render_arrow, ui_render_bullet
+public :: ui_render_text_clipped, ui_render_text_ellipsis, ui_render_char, ui_render_chars, ui_render_arrow
+public :: ui_render_bullet
 public :: ui_render_check_mark, ui_render_rect_filled_in_range_h, ui_render_color_rect_with_alpha_checkerboard
 public :: ui_render_nav_cursor, ui_calc_rounding_flags_for_rect_in_rect
 public :: ui_setup_draw_shared, ui_sync_atlas, ui_set_font, ui_background_draw_list, ui_foreground_draw_list
@@ -701,21 +702,26 @@ contains
                  0.0_c_float)
    endsubroutine ui_render_text
 
-   subroutine ui_add_text(ctx, x, y, col, text, size)
-   !< `GetWindowDrawList()->AddText(GetFont(), size, pos, col, text)`: the whole text in a colour, at a font size
-   !< (default: the context's), into the current window's list (nothing without a font, for a transparent colour or an
-   !< empty text).
-   type(ui_context),   intent(inout)        :: ctx  !< Context.
-   real(c_float),      intent(in)           :: x, y !< Position [pixels].
-   integer(c_int32_t), intent(in)           :: col  !< Colour (packed `ImU32`).
-   character(len=*),   intent(in)           :: text !< Text.
-   real(c_float),      intent(in), optional :: size !< Font size [pixels].
-   real(c_float)                            :: kept !< The context's font size kept.
+   subroutine ui_add_text(ctx, x, y, col, text, size, fine_clip)
+   !< `GetWindowDrawList()->AddText(GetFont(), size, pos, col, text, NULL, 0, cpu_fine_clip_rect)`: the whole text in a
+   !< colour, at a font size (default: the context's), into the current window's list, clipped exactly to `fine_clip`
+   !< when given (nothing without a font, for a transparent colour or an empty text).
+   type(ui_context),   intent(inout)        :: ctx          !< Context.
+   real(c_float),      intent(in)           :: x, y         !< Position [pixels].
+   integer(c_int32_t), intent(in)           :: col          !< Colour (packed `ImU32`).
+   character(len=*),   intent(in)           :: text         !< Text.
+   real(c_float),      intent(in), optional :: size         !< Font size [pixels].
+   real(c_float),      intent(in), optional :: fine_clip(4) !< CPU fine clip rectangle x0, y0, x1, y1 [pixels].
+   real(c_float)                            :: kept         !< The context's font size kept.
 
    if (len(text) == 0) return
    kept = ctx%font_size
    if (present(size)) ctx%font_size = size
-   call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, col, text, 0.0_c_float)
+   if (present(fine_clip)) then
+      call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, col, text, 0.0_c_float, fine_clip)
+   else
+      call add_text(ctx, ctx%windows(ctx%current_window)%dl_window, x, y, col, text, 0.0_c_float)
+   endif
    ctx%font_size = kept
    endsubroutine ui_add_text
 
@@ -889,6 +895,65 @@ contains
    endif
    call ui_dl_prim_rect_uv(ctx%windows(lw)%draw_list, x1, y1, x2, y2, u1, v1, u2, v2, col)
    endsubroutine ui_render_char
+
+   subroutine ui_render_chars(ctx, lw, size, n, x, y, col, cp)
+   !< n glyphs of one row at y, in order, each `ui_render_char(ctx, lw, size, x(k), y, col(k), cp(k))` (no fine clip),
+   !< to the bit: the bake is looked up again only after a glyph was loaded (`atlas_baked` hits its cache, changing
+   !< nothing, until then), a glyph already loaded is read from the bake's lookup without a call, the atlas synced after
+   !< a load as `ui_render_char` does.
+   type(ui_context),   intent(inout) :: ctx    !< Context.
+   integer(int32),     intent(in)    :: lw     !< Window whose list is drawn into.
+   real(c_float),      intent(in)    :: size   !< Font size [pixels].
+   integer(int32),     intent(in)    :: n      !< Glyphs.
+   real(c_float),      intent(in)    :: x(*)   !< Their x [pixels].
+   real(c_float),      intent(in)    :: y      !< The row's y [pixels].
+   integer(c_int32_t), intent(in)    :: col(*) !< Their colours.
+   integer(int32),     intent(in)    :: cp(*)  !< Their code points.
+   integer(int32)                    :: k, bk, g, c !< Glyph, bake, its glyph, code point.
+   logical                           :: have_bk, snap !< The bake known; pixel snapping.
+   real(c_float)                     :: scale, xs, ys, x1, x2, y1, y2 !< Geometry.
+
+   if (ctx%font <= 0_int32) return
+   snap = iand(ctx%windows(lw)%draw_list%flags, TEXT_NO_PIXEL_SNAP) == 0_c_int
+   ys = y
+   if (snap) ys = im_trunc(y)
+   have_bk = .false.
+   bk = 0_int32
+   scale = 1.0_c_float
+   do k = 1_int32, n
+      c = cp(k)
+      if (.not. have_bk) then
+         bk = atlas_baked(ctx%atlas, ctx%font, size)
+         have_bk = .true.
+         scale = 1.0_c_float
+         if (size >= 0.0_c_float) scale = size / ctx%atlas%baked(bk)%size
+      endif
+      g = GLYPH_UNUSED
+      if (ctx%atlas%tex_version == ctx%atlas_version .and. c >= 0_int32) then
+         if (c < ctx%atlas%baked(bk)%n_index) g = ctx%atlas%baked(bk)%index_lookup(c)
+      endif
+      if (g == GLYPH_NOT_FOUND) then ! atlas_find_glyph's fallback
+         g = ctx%atlas%baked(bk)%fallback_glyph
+      elseif (g == GLYPH_UNUSED) then ! ui_render_char's way: maybe a load, then the sync
+         g = atlas_find_glyph(ctx%atlas, bk, c)
+         call ui_sync_atlas(ctx)
+         have_bk = .false.
+         scale = 1.0_c_float
+         if (size >= 0.0_c_float) scale = size / ctx%atlas%baked(bk)%size
+      endif
+      if (g <= 0_int32) cycle
+      if (.not. ctx%atlas%baked(bk)%g_visible(g)) cycle
+      xs = x(k)
+      if (snap) xs = im_trunc(xs)
+      x1 = xs + ctx%atlas%baked(bk)%g_box(1, g) * scale
+      x2 = xs + ctx%atlas%baked(bk)%g_box(3, g) * scale
+      y1 = ys + ctx%atlas%baked(bk)%g_box(2, g) * scale
+      y2 = ys + ctx%atlas%baked(bk)%g_box(4, g) * scale
+      call ui_dl_prim_rect_uv(ctx%windows(lw)%draw_list, x1, y1, x2, y2, ctx%atlas%baked(bk)%g_uv(1, g), &
+                              ctx%atlas%baked(bk)%g_uv(2, g), ctx%atlas%baked(bk)%g_uv(3, g),         &
+                              ctx%atlas%baked(bk)%g_uv(4, g), col(k))
+   enddo
+   endsubroutine ui_render_chars
 
    ! symbols
 

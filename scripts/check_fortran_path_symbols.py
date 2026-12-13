@@ -27,15 +27,30 @@ With ``--native`` it reports G3's measure instead (#15 G3: "on the Fortran path,
 more"): the members of the archive compiled from FIGURE's own C++ (``figure_*.cpp.o``; the C libraries of K1 there,
 ``figure_stb_truetype.c.o``, ``figure_stb_image.c.o`` and ``figure_stb_image_write.c.o``, are allowed) that each program
 links, by member: how many programs link it and the entry points the Fortran sources bind in it (``bind(C, name=)`` in
-``src/lib``, ``src/paths/fortran`` and, until G3 moves programs to the Fortran core, ``src/paths/imgui/core``). The
-side-by-side tests of ``src/tests/fortran`` link the current path on purpose (it is their oracle) and are counted apart.
-The report exits 0; ``--strict`` makes any program outside ``src/tests/fortran`` that links such a member a failure
-(exit 1), G3's pass condition.
+``src/lib``, ``src/paths/fortran`` and, until G3 moves programs to the Fortran core, the seam's implementations A,
+``src/paths/imgui/core`` and ``src/paths/core_a``, built by the ``-fortran-a`` modes; B's is ``src/paths/fortran``'s).
+The side-by-side tests of ``src/tests/fortran`` (built by the ``-fortran-a`` modes) link Dear ImGui and the current
+path's glue on purpose (it is their oracle) and are counted apart. The report exits 0;
+``--strict`` makes any program outside ``src/tests/fortran`` that links such a member a failure (exit 1), G3's pass
+condition.
+
+With ``--report`` it reports instead, per program, what G3 has left in it (#15 G3 H9): whether it links Dear ImGui
+(a global symbol of ``imgui*.cpp.o``, ``cimgui.cpp.o`` or ``figure_glue_generated*.cpp.o``, the Dear ImGui group), the
+native members of ``--native``, and the entry points bound from Fortran that it defines (an archive member linked
+defines all its entries), each counted in one category by the Fortran sources that call it (outside interface
+blocks): ``lib`` (``src/lib``), else ``path`` (``src/paths/fortran``), else ``seam`` (implementation A of the seam
+only: ``src/paths/imgui/core``, ``src/paths/core_a``), else ``tests`` (``src/tests`` only); then the totals over the
+programs outside ``src/tests/fortran``. An entry leaves ``lib`` and ``path`` as their calls go through the seam, and
+``seam`` at the core's switch; the report exits 0.
+
+``--exe DIR`` names the build directory whose programs are checked by default (``exe``; ``exe-a`` for the
+``-fortran-a`` modes, the side-by-side tests among them): DIR and DIR/examples.
 
 Usage::
 
-    python3 scripts/check_fortran_path_symbols.py [DIR_OR_PROGRAM ...]   # default: exe and exe/examples
-    python3 scripts/check_fortran_path_symbols.py --native [--strict] [DIR_OR_PROGRAM ...]
+    python3 scripts/check_fortran_path_symbols.py [--exe DIR] [DIR_OR_PROGRAM ...]   # default: exe and exe/examples
+    python3 scripts/check_fortran_path_symbols.py --native [--strict] [--exe DIR] [DIR_OR_PROGRAM ...]
+    python3 scripts/check_fortran_path_symbols.py --report [--exe DIR] [DIR_OR_PROGRAM ...]
     python3 scripts/check_fortran_path_symbols.py --self-test
 
 Run it after building a ``-fortran`` mode (``tests-gnu-fortran``, ``examples-gnu-fortran``, ...): a directory is
@@ -75,7 +90,21 @@ REFERENCES: dict[str, frozenset[str]] = {
 GLOBAL = set("TDBR")  # nm's global text, data, bss, read-only data
 NATIVE_GLUE = re.compile(r"^figure_\w+\.cpp\.o$")  # FIGURE's own C++ in native/ (its C files are K1's libraries)
 BIND = re.compile(r"""bind\s*\(\s*c\s*,\s*name\s*=\s*["'](\w+)["']""", re.I)
-BINDING_SOURCES = ("src/lib", "src/paths/fortran", "src/paths/imgui/core")  # the Fortran path's sources (its core: A)
+# the Fortran path's sources: its core's implementation B (src/paths/fortran/core) and A (src/paths/imgui/core,
+# src/paths/core_a: the -fortran-a modes)
+BINDING_SOURCES = ("src/lib", "src/paths/fortran", "src/paths/imgui/core", "src/paths/core_a")
+DEAR_IMGUI = re.compile(r"^(imgui\w*|cimgui|figure_glue_generated\w*)\.cpp\.o$")  # the Dear ImGui group (--report)
+# --report's categories of a bound entry, by the sources that call it: the first that does
+CATEGORIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("lib", ("src/lib",)),
+    ("path", ("src/paths/fortran",)),
+    ("seam", ("src/paths/imgui/core", "src/paths/core_a")),
+    ("tests", ("src/tests",)),
+)
+INTERFACE = re.compile(r"^\s*(abstract\s+)?interface\b.*?^\s*end\s*interface\b", re.I | re.M | re.S)
+BOUND_PROC = re.compile(r"(?:subroutine|function)\s+(\w+)\s*\([^)]*\)[^\n]*?(?:&\s*\n[^\n]*?)?"
+                        r"bind\s*\(\s*c\s*,\s*name\s*=\s*[\"'](\w+)[\"']", re.I)
+WORD = re.compile(r"\b[a-z_]\w*\b", re.I)
 SIDE_BY_SIDE = "src/tests/fortran"  # the side-by-side tests: the current path is their oracle
 PROGRAM = re.compile(r"^\s*program\s+(\w+)", re.I | re.M)
 USE = re.compile(r"^\s*use\s*(?:,\s*\w+\s*)?(?:::)?\s*(\w+)", re.I | re.M)
@@ -184,6 +213,92 @@ def bound_names() -> dict[str, set[str]]:
     return out
 
 
+def fortran_names() -> dict[str, set[str]]:
+    """Entry point -> the Fortran names its interfaces give it (lower case), in the Fortran path's sources and tests."""
+    out: dict[str, set[str]] = {}
+    for where in (*BINDING_SOURCES, "src/tests"):
+        for path in sorted((ROOT / where).rglob("*.F90")):
+            for fname, cname in BOUND_PROC.findall(path.read_text(errors="replace")):
+                out.setdefault(cname, set()).add(fname.lower())
+    return out
+
+
+def code_words(text: str) -> set[str]:
+    """The words (lower case) of a Fortran source's code: interface blocks, comments and public statements left out."""
+    text = INTERFACE.sub("", text)
+    lines = [line.split("!", 1)[0] for line in text.splitlines()]
+    return {w.lower() for line in lines if not line.strip().lower().startswith("public") for w in WORD.findall(line)}
+
+
+def categorise(names: dict[str, set[str]], callers: dict[str, set[str]]) -> dict[str, str]:
+    """Entry point -> its --report category, from its Fortran names and the words of each category's sources."""
+    out: dict[str, str] = {}
+    for cname, fnames in names.items():
+        out[cname] = next((cat for cat, _ in CATEGORIES if fnames & callers.get(cat, set())), "other")
+    return out
+
+
+def category_callers() -> dict[str, set[str]]:
+    """Category -> the words of the code of its sources (code_words)."""
+    out: dict[str, set[str]] = {}
+    for cat, dirs in CATEGORIES:
+        for where in dirs:
+            for path in sorted((ROOT / where).rglob("*.F90")):
+                out.setdefault(cat, set()).update(code_words(path.read_text(errors="replace")))
+    return out
+
+
+def program_report(program_nm: str, symbol_member: dict[str, str], category: dict[str, str]) -> tuple[bool, set[str],
+                                                                                                    dict[str, int]]:
+    """A program's Dear ImGui (linked or not), native members, and bound entries it defines by category."""
+    imgui = False
+    natives: set[str] = set()
+    counts = {cat: 0 for cat, _ in CATEGORIES}
+    for line in program_nm.splitlines():
+        fields = line.split()
+        if len(fields) != 3 or fields[2] not in symbol_member:
+            continue
+        member = symbol_member[fields[2]]
+        imgui = imgui or bool(DEAR_IMGUI.match(member))
+        if NATIVE_GLUE.match(member):
+            natives.add(member)
+        cat = category.get(fields[2])
+        if cat in counts:
+            counts[cat] += 1
+    return imgui, natives, counts
+
+
+def report(found: list[Path], archive: Path) -> int:
+    """The per-program report of --report (see the module docstring)."""
+    symbol_member = members(nm(archive))
+    category = categorise(fortran_names(), category_callers())
+    tests = side_by_side()
+    cats = [cat for cat, _ in CATEGORIES]
+    print(f"{'program':44s} {'imgui':>5s} {'native':>6s} " + " ".join(f"{c:>5s}" for c in cats))
+    path_imgui = 0
+    path_natives: set[str] = set()
+    path_entries = {c: set() for c in cats}
+    for p in found:
+        text = nm(p)
+        imgui, natives, counts = program_report(text, symbol_member, category)
+        side = p.name.lower() in tests
+        print(f"{p.name + (' (side-by-side)' if side else ''):44s} {'yes' if imgui else 'no':>5s} {len(natives):6d} "
+              + " ".join(f"{counts[c]:5d}" for c in cats))
+        if side:
+            continue
+        path_imgui += imgui
+        path_natives |= natives
+        for line in text.splitlines():
+            fields = line.split()
+            if len(fields) == 3 and category.get(fields[2]) in path_entries and fields[2] in symbol_member:
+                path_entries[category[fields[2]]].add(fields[2])
+    n_path = sum(1 for p in found if p.name.lower() not in tests)
+    print(f"check_fortran_path_symbols --report: {len(found)} programs, {n_path} outside {SIDE_BY_SIDE}: {path_imgui} "
+          f"link Dear ImGui, {len(path_natives)} native members linked; bound entries they define, by category: "
+          + ", ".join(f"{c} {len(path_entries[c])}" for c in cats))
+    return 0
+
+
 def side_by_side() -> set[str]:
     """The programs of src/tests/fortran (lower case)."""
     return {n.lower() for path in sorted((ROOT / SIDE_BY_SIDE).rglob("*.F90"))
@@ -280,6 +395,35 @@ def self_test() -> int:
     ok = names == ["fig_init", "fig_x"]
     failed += not ok
     print(f"{'ok' if ok else 'FAIL'}: --native, bound names read ({names})")
+    for what, syms, expect in [
+        ("--report, Dear ImGui by imgui.cpp.o", "0 T _ZN5ImGui5BeginEv", (True, set())),
+        ("--report, Dear ImGui by the generated glue", "0 T figure_ImDrawData_get",
+         (True, {"figure_glue_generated.cpp.o"})),
+        ("--report, no Dear ImGui in K1's C files", "0 T fig_stbtt_init", (False, set())),
+        ("--report, a native member", "0 T fig_init", (False, {"figure_native.cpp.o"})),
+    ]:
+        table = members(archive + "\nlib/libfigure_native.a:figure_stb_truetype.c.o:0000000000000010 T fig_stbtt_init"
+                        "\nlib/libfigure_native.a:figure_glue_generated.cpp.o:0000000000000010 T figure_ImDrawData_get")
+        got = program_report(syms, table, {})[:2]
+        ok = got == expect
+        failed += not ok
+        print(f"{'ok' if ok else 'FAIL'}: {what}: expected {expect}, got {got}")
+    found = {f: n for f, n in BOUND_PROC.findall(
+        "interface\n function igBegin(name) result(r) bind(C, name='igBegin')\n"
+        " subroutine fig_x(a, b) &\n   bind(C, name=\"fig_x\")\nend interface")}
+    ok = found == {"igBegin": "igBegin", "fig_x": "fig_x"}
+    failed += not ok
+    print(f"{'ok' if ok else 'FAIL'}: --report, bound names and their Fortran names read ({found})")
+    words = code_words("module m\npublic :: ig_a\ninterface\n subroutine ig_b() bind(C, name='ig_b')\n end subroutine\n"
+                       "end interface\ncontains\n call ig_c() ! ig_d\nend module")
+    ok = "ig_c" in words and not {"ig_a", "ig_b", "ig_d"} & words
+    failed += not ok
+    print(f"{'ok' if ok else 'FAIL'}: --report, a source's calls read (interfaces, comments, public left out)")
+    cat = categorise({"a": {"fa"}, "b": {"fb"}, "c": {"fc"}, "d": {"fd"}, "e": {"fe"}},
+                     {"lib": {"fa"}, "path": {"fa", "fb"}, "seam": {"fc", "fb"}, "tests": {"fd", "fc"}})
+    ok = cat == {"a": "lib", "b": "path", "c": "seam", "d": "tests", "e": "other"}
+    failed += not ok
+    print(f"{'ok' if ok else 'FAIL'}: --report, an entry's category is the first that calls it ({cat})")
     print(f"check_fortran_path_symbols --self-test: {'all passed' if not failed else f'{failed} failed'}")
     return 1 if failed else 0
 
@@ -287,11 +431,13 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     """Check the programs named (or found in the directories named)."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("targets", nargs="*", help="programs, or directories of programs (default: exe exe/examples)")
+    ap.add_argument("targets", nargs="*", help="programs, or directories of programs (default: EXE EXE/examples)")
+    ap.add_argument("--exe", default="exe", help="the build directory checked by default (exe; exe-a: the -fortran-a modes)")
     ap.add_argument("--archive", default=str(ARCHIVE), help="the native archive (default: lib/libfigure_native.a)")
     ap.add_argument("--self-test", action="store_true", help="run the decisions on built-in tables, check nothing")
     ap.add_argument("--native", action="store_true", help="report the native/*.cpp members linked (#15 G3)")
     ap.add_argument("--strict", action="store_true", help="with --native: fail when a program of the path links one")
+    ap.add_argument("--report", action="store_true", help="report Dear ImGui, native members, bound entries per program")
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -299,7 +445,12 @@ def main(argv: list[str]) -> int:
     if not archive.is_file():
         print(f"check_fortran_path_symbols: no archive {archive} (scripts/build_native.sh)", file=sys.stderr)
         return 2
-    found = programs(args.targets or [str(ROOT / "exe"), str(ROOT / "exe" / "examples")])
+    found = programs(args.targets or [str(ROOT / args.exe), str(ROOT / args.exe / "examples")])
+    if args.report:
+        if not found:
+            print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)
+            return 2
+        return report(found, archive)
     if args.native:
         if not found:
             print("check_fortran_path_symbols: nothing to check (build a -fortran mode first)", file=sys.stderr)

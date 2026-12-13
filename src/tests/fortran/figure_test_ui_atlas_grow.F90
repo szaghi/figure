@@ -18,18 +18,29 @@ program figure_test_ui_atlas_grow
 !< command samples (the replaced ones still there), size and bytes; then the pictures drawn by figure_render_cpu,
 !< pixel by pixel (no channel may differ by more than 2). The test asks that textures were replaced in the middle of
 !< frames, by measured texts and by texts drawn directly, and that some frame drew from two textures.
+!<
+!< G3 H9: the textures' protocol (`ImTextureData`'s status, renderer id, frames unused, update rectangles) after each
+!< frame, Dear ImGui's `PlatformIO.Textures` against B's atlas textures by creation (`UniqueID` order): the same
+!< textures, statuses, ids, frames unused and `Updates` lists, rectangle by rectangle. The requests are then answered
+!< on both sides as FIGURE's headless back end answers them (`figure_loop_textures_ack`, B's `atlas_textures_ack`),
+!< except after frame 4 (a texture made and replaced before any answer, freed without one), and the lists compared
+!< again. The test asks that the lists held textures in every status (to create, to update, to destroy, OK,
+!< destroyed) and some update rectangles.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_int, c_int8_t, &
                                         c_int16_t, c_int64_t, c_long_long, c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit
 use figure_cimgui, only : im_vec2, igBegin, igCreateContext, igDestroyContext, igEnd, igGetFontSize, igGetIO_Nil, &
                           igNewFrame, igPopFont, igPushFont, igRender, igSeparator, igSetCurrentContext,         &
                           igSetNextWindowPos, igSetNextWindowSize, igTextUnformatted
+use figure_cimgui_core, only : figure_ImDrawData_texture, figure_ImDrawData_textures, figure_ImTextureData_rect, &
+                               figure_ImTextureData_state, figure_loop_textures_ack
 use figure_cimgui_enums, only : ImGuiBackendFlags_RendererHasTextures, ImGuiBackendFlags_RendererHasVtxOffset, &
                                 ImGuiWindowFlags_NoDecoration, ImGuiWindowFlags_NoDocking
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
 use figure_render_imgui, only : render_frame_from_imgui
-use figure_ui_atlas, only : font_config, atlas_init, atlas_add_font_default_bitmap, atlas_texture_data
+use figure_ui_atlas, only : font_config, atlas_init, atlas_add_font_default_bitmap, atlas_texture_data, &
+                            atlas_textures_ack, ATLAS_MAX_TEXTURES
 use figure_ui_context, only : ui_context
 use figure_ui_render, only : ui_render, ui_set_font, ui_render_text
 use figure_ui_widgets, only : ui_text, ui_separator
@@ -138,6 +149,8 @@ integer(int64)            :: nidx = 0_int64          !< Indices compared.
 integer(int64)            :: ntexbytes = 0_int64     !< Texture bytes compared.
 integer(int64)            :: npix_bad = 0_int64      !< Pixels over the threshold.
 integer(int64)            :: npix_diff = 0_int64     !< Pixels differing at all.
+integer(int32)            :: nstatus(0:4) = 0_int32  !< Textures seen in each status (ImTextureStatus), both sides equal.
+integer(int64)            :: nrects = 0_int64        !< Update rectangles compared.
 integer(int32)            :: f                       !< Frame.
 logical                   :: ok                      !< Passed.
 
@@ -152,6 +165,12 @@ do f = 1_int32, NF
    call ui_render(ctx, bframe)
    call render_frame_from_imgui(dframe)
    call compare(f)
+   call compare_protocol(f)
+   if (f /= 4_int32) then ! the requests answered as the headless back end answers them
+      call figure_loop_textures_ack()
+      call atlas_textures_ack(ctx%atlas)
+      call compare_protocol(f) ! the answers: OK, destroyed
+   endif
 enddo
 call igDestroyContext(dctx)
 write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_atlas_grow: frames ', NF, ', commands ', ncmd, &
@@ -160,8 +179,10 @@ write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_atlas_grow: textures repl
    grow_measured, ', while drawing ', grow_drawn, '; frames drawing from two textures or more ', frames_two_tex
 write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_atlas_grow: pixels differing ', npix_diff, ', over ', &
    PIX_THRESHOLD, ': ', npix_bad
+write(output_unit, '(A,5(1X,I0),A,I0)') 'figure_test_ui_atlas_grow: textures seen by status (OK, Destroyed, ' // &
+   'WantCreate, WantUpdates, WantDestroy)', nstatus, '; update rectangles compared ', nrects
 ok = nfail == 0_int32 .and. npix_bad == 0_int64 .and. grow_measured > 0_int32 .and. grow_drawn > 0_int32 .and. &
-     frames_two_tex > 1_int32
+     frames_two_tex > 1_int32 .and. all(nstatus > 0_int32) .and. nrects > 0_int64
 write(output_unit, '(A,I0)') 'figure_test_ui_atlas_grow: failures ', nfail
 write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
 if (.not. ok) error stop 1
@@ -430,6 +451,57 @@ contains
    enddo
    call compare_pictures(f)
    endsubroutine compare
+
+   subroutine compare_protocol(f)
+   !< After frame f's Render: Dear ImGui's textures (`PlatformIO.Textures`) against B's atlas textures by creation, their
+   !< ids, statuses, sizes, renderer ids, frames unused and update rectangles.
+   integer(int32), intent(in)        :: f       !< Frame.
+   integer(int32)                    :: na, nb, k, j, r, slot !< Counts, counters, rank, B's slot.
+   integer(c_int)                    :: st, fmt, tw, th, unused, refs, nup !< Dear ImGui's texture's state.
+   integer(c_long_long)              :: tid     !< Its renderer id.
+   integer(c_int)                    :: rect(4) !< An update rectangle.
+   type(c_ptr)                       :: pa      !< Dear ImGui's texture.
+   type(atlas_texture_data), pointer :: tb      !< B's.
+   character(len=:), allocatable     :: who     !< Where.
+
+   na = int(figure_ImDrawData_textures(c_null_ptr), int32)
+   nb = count(ctx%atlas%tex(:)%unique_id > 0_int32)
+   if (na /= nb) then
+      call fail('frame ' // itoa(f) // ': textures held ' // itoa(na) // ' and ' // itoa(nb))
+      return
+   endif
+   do k = 1_int32, na
+      pa = figure_ImDrawData_texture(c_null_ptr, int(k - 1_int32, c_int))
+      slot = 0_int32
+      do j = 1_int32, ATLAS_MAX_TEXTURES ! B's k-th texture by creation
+         if (ctx%atlas%tex(j)%unique_id <= 0_int32) cycle
+         r = count(ctx%atlas%tex(:)%unique_id > 0_int32 .and. ctx%atlas%tex(:)%unique_id <= ctx%atlas%tex(j)%unique_id)
+         if (r == k) slot = j
+      enddo
+      tb => ctx%atlas%tex(slot)
+      who = 'frame ' // itoa(f) // ' texture ' // itoa(tb%unique_id)
+      nup = figure_ImTextureData_state(pa, st, fmt, tw, th, tid, unused, refs)
+      if (dear_uid(pa) /= tb%unique_id) call fail(who // ': unique ids ' // itoa(dear_uid(pa)))
+      if (int(st, int32) /= tb%status) call fail(who // ': status ' // itoa(int(st, int32)) // ' and ' // itoa(tb%status))
+      if (int(tw, int32) /= tb%width .or. int(th, int32) /= tb%height) call fail(who // ': sizes')
+      if (int(tid, int64) /= tb%tex_id) call fail(who // ': renderer ids')
+      if (int(unused, int32) /= tb%unused_frames) call fail(who // ': frames unused ' // itoa(int(unused, int32)) // &
+                                                           ' and ' // itoa(tb%unused_frames))
+      if (refs /= 1_c_int) call fail(who // ': references ' // itoa(int(refs, int32)))
+      if (st >= 0_c_int .and. st <= 4_c_int .and. int(st, int32) == tb%status) nstatus(st) = nstatus(st) + 1_int32
+      if (int(nup, int32) /= tb%n_updates) then
+         call fail(who // ': update rectangles ' // itoa(int(nup, int32)) // ' and ' // itoa(tb%n_updates))
+         cycle
+      endif
+      do j = 1_int32, int(nup, int32)
+         call figure_ImTextureData_rect(pa, int(j - 1_int32, c_int), rect)
+         nrects = nrects + 1_int64
+         if (any(int(rect, int32) /= tb%updates(:, j))) call fail(who // ': update rectangle ' // itoa(j))
+      enddo
+      write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_atlas_grow: frame ', f, ' texture ', &
+         tb%unique_id, ': status ', tb%status, ', frames unused ', tb%unused_frames, ', update rectangles ', tb%n_updates
+   enddo
+   endsubroutine compare_protocol
 
    subroutine compare_texture(f, pa, pb)
    !< A texture sampled by frame f: Dear ImGui's and B's, size and bytes.

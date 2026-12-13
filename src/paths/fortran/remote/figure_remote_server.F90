@@ -14,8 +14,8 @@ module figure_remote_server
 !<
 !< The Fortran path's frame loop calls this module directly (figure_hub_remote_loop, szaghi/figure#15 G3 H6):
 !< `start`, `serve` (wait on the
-!< network for input, at most a time-out), `send_frame` (the frame just rendered, read from Dear ImGui's draw data as
-!< figure_render's frame, figure_render_imgui), the user textures, the clipboard, `wake` (from any thread: a datagram to
+!< network for input, at most a time-out), `send_frame` (the frame just rendered, the core's frame as figure_render's,
+!< figure_core_render), the user textures, the clipboard, `wake` (from any thread: a datagram to
 !< the wake socket, under a mutex; recursive, as what it calls) and `stop`. Connections, textures and the frame's textures are held
 !< by integer handle (#15 §5); textures stay sorted by id (figure_remote.cpp's std::map order: the byte stream
 !< depends on it), their pixels moved, never copied, when the table grows or shrinks, so `texture_pixels` stays valid
@@ -27,8 +27,8 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 use befor64, only : b64_encode, b64_init
 use figure_core_loop, only : core_io_add_chars, core_io_add_key, core_io_add_mouse_button, core_io_add_mouse_pos, &
                             core_io_add_wheel, core_io_display_size
-use figure_cimgui_core, only : figure_ImDrawData_texture, figure_ImDrawData_textures, figure_ImTextureData_id, &
-                               figure_ImTextureData_pixels, figure_ImTextureData_set, figure_ImTextureData_state
+use figure_core_render, only : core_render_frame, core_texture_at, core_texture_count, core_texture_id, &
+                               core_texture_pixels, core_texture_set, core_texture_state
 use figure_cimgui_enums, only : ImGuiKey_A, ImGuiKey_Backspace, ImGuiKey_C, ImGuiKey_Delete, ImGuiKey_DownArrow, &
                                 ImGuiKey_End, ImGuiKey_Enter, ImGuiKey_Escape, ImGuiKey_Home, ImGuiKey_Insert, &
                                 ImGuiKey_KeypadEnter, ImGuiKey_LeftAlt, ImGuiKey_LeftArrow, ImGuiKey_LeftCtrl, &
@@ -47,7 +47,6 @@ use figure_remote_net, only : NO_SOCKET, POLL_DONE, POLL_IN, POLL_OUT, SOCK, net
 use figure_remote_page, only : remote_page, REMOTE_PAGE_LEN
 use figure_remote_sha1, only : sha1
 use figure_render, only : render_frame, RENDER_DRAW
-use figure_render_imgui, only : render_frame_from_imgui
 use stringifor, only : string
 
 implicit none
@@ -79,7 +78,7 @@ type :: texture_t
    integer(int32)             :: width = 0_int32   !< Width [pixels].
    integer(int32)             :: height = 0_int32  !< Height [pixels].
    logical                    :: linear = .false.  !< Linear filtering, else nearest.
-   logical                    :: user = .false.    !< A program's texture, not Dear ImGui's.
+   logical                    :: user = .false.    !< A program's texture, not the core's.
    logical                    :: dirty = .false.   !< Updated since it was last sent.
    logical                    :: moving = .false.  !< Its last two updates came in consecutive frames.
    logical                    :: lossy = .false.   !< The client holds a JPEG of it.
@@ -353,7 +352,7 @@ contains
    endsubroutine remote_token
 
    function remote_new_texture_id() result(id)
-   !< A new texture id, shared by Dear ImGui's and the user's textures.
+   !< A new texture id, shared by the core's and the user's textures.
    integer(int64) :: id !< Id.
 
    id = next_id
@@ -467,7 +466,7 @@ contains
    endsubroutine remote_texture_destroy
 
    subroutine remote_send_frame()
-   !< Send the frame just rendered to the client, if any: Dear ImGui's texture requests answered (also without a
+   !< Send the frame just rendered to the client, if any: the core's texture requests answered (also without a
    !< client), the textures it needs, then its draw lists.
    call send_frame_body()
    frame_no = frame_no + 1_int64 ! updates from now on belong to the next frame
@@ -1509,25 +1508,25 @@ contains
 
    ! ---- frames --------------------------------------------------------------------------------------------------------
 
-   subroutine imgui_textures()
-   !< Dear ImGui's own textures (the font atlas) as it asks: RGBA copies kept (created, updated), or forgotten
+   subroutine atlas_textures()
+   !< The core's own textures (the font atlas) as it asks: RGBA copies kept (created, updated), or forgotten
    !< (destroyed), whether or not a client is connected; each request then marked handled.
    integer(c_int)       :: n, k       !< Textures, counter.
-   type(c_ptr)          :: td         !< ImTextureData.
+   type(c_ptr)          :: td         !< A texture of the core's.
    type(c_ptr)          :: p          !< Its pixels.
    integer(c_int)       :: status, format, w, h, unused, refs, nup, ch !< Its state.
    integer(c_long_long) :: id         !< Its id.
    integer(int8), pointer :: px(:)    !< Its pixels.
    integer(int64)       :: m, i       !< Pixels, counter.
 
-   n = figure_ImDrawData_textures(c_null_ptr)
+   n = core_texture_count(.false.)
    do k = 0_c_int, n - 1_c_int
-      td = figure_ImDrawData_texture(c_null_ptr, k)
-      nup = figure_ImTextureData_state(td, status, format, w, h, id, unused, refs)
+      td = core_texture_at(k, .false.)
+      nup = core_texture_state(td, status, format, w, h, id, unused, refs)
       if (status == ImTextureStatus_WantCreate .or. status == ImTextureStatus_WantUpdates) then
          if (id == 0_c_long_long) id = int(remote_new_texture_id(), c_long_long)
          m = int(w, int64) * int(h, int64)
-         if (figure_ImTextureData_pixels(td, p, w, h, ch) == 1_c_int) then
+         if (core_texture_pixels(td, p, w, h, ch)) then
             if (format == ImTextureFormat_Alpha8) then
                call c_f_pointer(p, px, [m])
                if (allocated(rgba_tmp)) then
@@ -1544,13 +1543,13 @@ contains
                call keep_texture(int(id, int64), int(w, int32), int(h, int32), px, .true., .false.)
             endif
          endif
-         call figure_ImTextureData_set(td, id, ImTextureStatus_OK)
+         call core_texture_set(td, id, ImTextureStatus_OK)
       elseif (status == ImTextureStatus_WantDestroy) then
          call remote_texture_destroy(int(id, int64))
-         call figure_ImTextureData_set(td, 0_c_long_long, ImTextureStatus_Destroyed)
+         call core_texture_set(td, 0_c_long_long, ImTextureStatus_Destroyed)
       endif
    enddo
-   endsubroutine imgui_textures
+   endsubroutine atlas_textures
 
    subroutine send_frame_body()
    !< The frame's textures, then the frame.
@@ -1562,7 +1561,7 @@ contains
    logical              :: compact     !< Its vertices fit 12 bytes each.
    integer(int64)       :: flags_at    !< Where its flags are.
 
-   call imgui_textures()
+   call atlas_textures()
    c = client()
    if (c <= 0_int32) return
    if (resend) then ! a new client: the background and every live texture first, exact
@@ -1586,7 +1585,7 @@ contains
       call flush(c)
       return
    endif
-   call render_frame_from_imgui(frame)
+   call core_render_frame(frame)
    ! the textures this frame draws; then the ones updated since the last frame sent (their latest pixels), and the
    ! exact pixels of those the client holds as JPEG that this frame draws without updating them
    ndrawn = 0_int32
@@ -1676,7 +1675,7 @@ contains
    integer(int64)             :: id   !< Id.
 
    if (c_associated(frame%lists(l)%tex_data(j))) then
-      id = int(figure_ImTextureData_id(frame%lists(l)%tex_data(j)), int64)
+      id = int(core_texture_id(frame%lists(l)%tex_data(j)), int64)
    else
       id = int(frame%lists(l)%tex_id(j), int64)
    endif

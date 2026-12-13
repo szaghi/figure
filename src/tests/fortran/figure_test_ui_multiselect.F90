@@ -28,7 +28,8 @@ module figure_test_ui_multiselect_state
 !< tree nodes opened by their arrow and by a double click, Ctrl+A and Escape (the scope's shortcuts; P23 owns the
 !< keyboard's navigation).
 !<
-!< Compared on each frame: the statuses and range sources of the glue, each scope's requests as Begin and End return
+!< Compared on each frame: the statuses and range sources of the glue (its refusals too, around the single list: a
+!< second begin, an item past the last, an item with none open), each scope's requests as Begin and End return
 !< them (count, types, selected, directions, first and last items, the `IO`'s range source, focused item, items count),
 !< the selection flags after Begin and after End, each scope's persistent state (`GetMultiSelectState`: range source,
 !< its selected state, focused item and its state, last selection size), the box-selection's state while active
@@ -565,8 +566,36 @@ contains
       call igPopID()
       call ui_pop_id(ctx)
    enddo
+   call glue_refusals('single', N1, .true.)
    call glue_end('single', of_d, of_b, N1)
+   call glue_refusals('single', N1, .false.)
    endsubroutine single_list
+
+   subroutine glue_refusals(what, n, open)
+   !< FIGURE's glue refusing, Dear ImGui's and B's statuses compared (FIG_ERR_STATE, FIG_ERR_ARGUMENT): with the scope
+   !< `what` of `n` items open, a second begin and an item past the last; with none open, an item.
+   character(len=*), intent(in) :: what !< Scope.
+   integer(int32),   intent(in) :: n    !< Its items.
+   logical,          intent(in) :: open !< It is open.
+   integer(c_int)               :: sd, nd !< Status, count or range source (Dear).
+   integer(int32)               :: sb, nb !< Status, count or range source (B).
+
+   if (open) then
+      sd = fig_multi_select_begin(int(ImGuiMultiSelectFlags_SingleSelect, c_int), of_d, int(n, c_int), nd)
+      sb = ui_fig_multi_select_begin(ctx, int(ImGuiMultiSelectFlags_SingleSelect, int32), of_b, n, nb)
+      call h_check_i(what // ' a second fig_multi_select_begin status', int(sd, int32), sb)
+      call h_check_i(what // ' a second fig_multi_select_begin range source', int(nd, int32), nb)
+      sd = fig_multi_select_item(int(n, c_int), nd)
+      sb = ui_fig_multi_select_item(ctx, n, nb)
+      call h_check_i(what // ' fig_multi_select_item past the last status', int(sd, int32), sb)
+      call h_check_i(what // ' fig_multi_select_item past the last count', int(nd, int32), nb)
+   else
+      sd = fig_multi_select_item(0_c_int, nd)
+      sb = ui_fig_multi_select_item(ctx, 0_int32, nb)
+      call h_check_i(what // ' fig_multi_select_item with none open status', int(sd, int32), sb)
+      call h_check_i(what // ' fig_multi_select_item with none open count', int(nd, int32), nb)
+   endif
+   endsubroutine glue_refusals
 
    subroutine table_ui()
    !< The table: Dear ImGui's multi-selection called directly, B's figure_ui_multiselect; its rows through clippers.

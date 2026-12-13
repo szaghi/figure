@@ -20,7 +20,10 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
     `["#rrggbb", alpha]` and `[r, g, b, a]`, every message), the palettes' contrast rule (`hub_theme_check_contrast`:
     WCAG luminance with libm's `pow`, the ratio formatted as `%.2f` exactly), the line palettes, the role names, the
     bundled sources by kind and name;
-  - the last error, one message per thread in SDL's thread-local storage (`hub_error_set`, `hub_error_get`);
+  - the last error, one message per thread in SDL's thread-local storage (`hub_error_set`, `hub_error_get`): the store
+    is `figure_hub_error`, a leaf below figure_os_sdl (`hub_last_error_set`, `hub_last_error_get`), so that every
+    module of the path, figure_os_sdl's `os_fail` included, sets the last error in Fortran, not through the C++
+    entry; its first use registers its own two hooks (the hub's other leaves stay the C++'s until `hub_attach`);
   - the clock (`hub_time`): seconds since the first call, `clock_gettime(CLOCK_MONOTONIC)` (SDL's performance counter
     on macOS and Windows, as the C++), the origin read once under an SDL atomic;
   - the window frame's hit test (`hub_frame_hit`, a pure function of the packed geometry), the key names
@@ -56,8 +59,10 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   at `app%init*`): the context's first font, a theme's of the hub's own engine, test_glyph's, Markdown's fonts made by
   figure_markdown.cpp (adopted), the program's fallbacks and their merge at a frame's start, the default font's name,
   the clear at the context's end. Current-path-only C entries, deleted with the hub's loop (P27).
-- `figure_style_imgui`: the commit into Dear ImGui while the core is A: `ImGuiStyle` mirrored as an interoperable
-  type, read into and written from a `ui_style` through cimgui's `igGetStyle` (at the core's switch, `ctx%style`).
+- `figure_style_imgui` (src/paths/core_a/, the `-fortran-a` modes only): the commit into Dear ImGui when the core is
+  A: `ImGuiStyle` mirrored as an interoperable type, read into and written from a `ui_style` through cimgui's
+  `igGetStyle`. The style engine and the font registry reach it through the seam's `figure_core_style` only
+  (implementation A, src/paths/core_a/; B's, src/paths/fortran/core/seam/: `ctx%style`).
 - `figure_style_editor` (a seam: the current path's, src/paths/imgui/hub/, wraps the hub's `fig_show_style_editor`,
   Dear ImGui's and ImPlot's `ShowStyleEditor`): what `ig_show_style_editor` shows on this path, FIGURE's own editor
   (the hub map's H0 b) in the same window "Style editor", with the same argument, statuses and messages. The style's
@@ -112,18 +117,32 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
   `cpu_pictures` (headless and remote: the CPU renderer's picture drawn once a frame for the capture, save_image and
   test_capture, into figure_hub_pictures' buffer); the headless clipboard, the link opener (kept in every mode, then
   the window's or the page's) and the four samplers' callbacks as `bind(C)` procedures. Every entry answers from the
-  Fortran state while this loop runs (`hub_loop_active`) and calls the hub's C entry otherwise: no program of the
+  Fortran state while this loop runs (`hub_loop_active`). Otherwise, on implementation A, it calls the hub's C entry
+  through the seam figure_core_refloop (`REF_C_HUB`, the `ref_*` names; src/paths/core_a/): no program of the
   Fortran path reaches the C++ loop any more (every mode runs this one), only the side-by-side tests whose oracle is
   that loop (figure_hub_loop_ref's `ref_app_init*` start it, then the program's `next_frame` and `destroy` come here).
+  On implementation B (src/paths/core_b/, no C++ hub) it answers as the C++ does before its init: a task refused,
+  "figure is not initialized", an argument the C++ checks first refused first, the queries' empty answers; the same
+  holds for figure_hub_state, figure_hub_frame and figure_hub_textures. The settings made before init (lazy redraw,
+  the remote settings, confirm-quit, a quit, the frames asked for, the frame options, the render threads of
+  `loop_render_threads`) are kept in Fortran on both and last into the session, as the C++'s `st`, which only a
+  shutdown resets (with or without a session: `settings_forget`, figure_hub_state's `hub_settings_forget`); while the
+  C++ loop runs (A's side-by-side tests) they are its alone. src/tests/figure_test_before_init.F90 holds both paths to
+  the C++'s answers.
   The Fortran path's modules the hub reaches through hooks are called directly (the scope record, the application
   layer, the file browser, the style engine, the font registry, the processes, the renderer). While it runs, the hub's
   entries still reached through implementation A see its mode, frame and capture through `fig_loop_mirror`, and
   forward their frames and textures here through `fig_set_loop_hooks`; the hub's lists of the parts linked where
-  referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`), the pending layout
-  (`fig_apply_layout`), the test's frame hook (`fig_call_frame_hook`), its render threads
-  (`fig_render_threads_value`), figure_items' frame (`fig_items_frame_begin`, `fig_items_reset`) and ImPlot's and
-  ImPlot3D's contexts where the plot side is linked (`fig_implot_contexts`) are temporary C entries P27 deletes with
-  the hub's loop. Dear ImGui is reached through A's figure_core_loop (B's counterparts named
+  referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`), the test's frame hook (`fig_call_frame_hook`), its
+  render threads (`fig_render_threads_value`) and ImPlot's and ImPlot3D's contexts where the plot side is linked
+  (`fig_implot_contexts`) are temporary C entries P27 deletes with the hub's loop, reached through figure_core_refloop
+  (A; B's do nothing); the pending layout (`fig_apply_layout`) and figure_items' frame (`fig_items_frame_begin`,
+  `fig_items_reset`) are A's figure_core_loop's. The registrations of the path's modules with the C++ loop
+  (`fig_set_hub_hooks`, `fig_set_theme_hooks`, `fig_set_font_hooks`, `fig_set_app_hooks`,
+  `fig_set_file_browser_hooks`, `fig_set_process_hooks`, `fig_set_task_hooks`, `fig_set_scope_hooks`,
+  `fig_scope_plot_hooks`, `fig_plot_style_hooks`), the C++ thread's last error taken over (`fig_last_error`) and the
+  C++ plot style stores of the side-by-side tests (`fig_style_implot`, `fig_style_color`, `fig_style_var`) go through
+  the same seam: B links none of native/*.cpp through them. Dear ImGui is reached through A's figure_core_loop (B's counterparts named
   there). FIGURE's title bar and the notifications are figure_hub_frame's, owned by this loop from its init
   (`frame_init`: the options' bar and buttons, a window's program captured headless) to its shutdown (`frame_reset`),
   drawn where the hub draws its own (`frame_bar_open` right after `NewFrame`, `frame_bar_close` after the scope
@@ -169,7 +188,8 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 The hub, still C++ and running every frame on the Fortran path, reaches these through hooks that `hub_attach`
 registers (`fig_set_hub_hooks` in figure_native.cpp, `fig_set_theme_hooks` in figure_theme.cpp: current-path C++ that
 P27 deletes), from `app%init*` and at the first use of the last error from any thread (a message the C++ left on the
-calling thread before then is carried over). Hooked, the hub's failures and `fig_last_error` are this store, its
+calling thread before then is carried over; figure_hub_error registers its two hooks alone at its own first use, and
+the two registrations are serialised, so that the one with every hook is never overwritten). Hooked, the hub's failures and `fig_last_error` are this store, its
 `fig_time` this clock (one origin for both), its window frame and shortcuts use these tables, and its style engine
 parses and checks palettes with these procedures, the theme handed back into the C++'s `theme_t` as puts. On the
 current path no hook is set and the C++ is as before. figure_theme.cpp stays linked: the hub's style engine (H3)

@@ -23,7 +23,9 @@ use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_loc, c_long_lo
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_fail, figure_last_error
 use figure_core_query, only : core_drawn_extent, core_popup_rect, core_test_glyph, core_window_rect
-use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, fig_items_record, fig_item_find, fig_item_value, fig_items_list
+use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT
+use figure_core_items, only : core_item_value, core_items_list
+use figure_core_loop, only : core_item_find, core_items_record
 use figure_hub_frame, only : frame_hit, frame_rect, frame_state, notification_alpha, notification_rect
 use figure_hub_leaves, only : hub_error_set
 use figure_hub_loop, only : loop_input_drop, loop_input_key, loop_input_mouse_button, loop_input_mouse_pos,          &
@@ -688,7 +690,8 @@ contains
    logical,        intent(in)            :: on   !< Record.
    integer(int32), intent(out), optional :: stat !< Status.
 
-   call figure_check(fig_items_record(merge(1_c_int, 0_c_int, on)), stat)
+   call core_items_record(on)
+   call figure_check(FIG_OK, stat)
    endsubroutine test_record_items
 
    function test_item_exists(path, stat) result(exists)
@@ -801,8 +804,7 @@ contains
 
    n = 0_c_int
    e = 0_c_int
-   call figure_check(fig_item_value(path, len_trim(path, c_int), text, len(text, c_int), e, buf, len(buf, c_int), n), &
-                     stat)
+   call figure_check(int(core_item_value(path(1:len_trim(path)), text, e, buf, n), c_int), stat)
    equal = e == 1_c_int
    if (present(shown)) shown = buf(1:max(0_c_int, min(n, len(buf, c_int))))
    endfunction test_item_value
@@ -1100,7 +1102,7 @@ contains
    endfunction ltoa
 
    function item_query(path, must, found, rect, state, full) result(status)
-   !< fig_item_find of a path (trailing blanks dropped).
+   !< core_item_find of a path (trailing blanks dropped).
    character(len=*),              intent(in)  :: path    !< Path.
    integer(c_int),                intent(in)  :: must    !< 1: no item is a failure.
    integer(c_int),                intent(out) :: found   !< 1: found.
@@ -1108,19 +1110,15 @@ contains
    integer(c_int),                intent(out) :: state   !< State bits.
    character(len=:), allocatable, intent(out) :: full    !< Its full path.
    integer(c_int)                             :: status  !< Status.
-   character(kind=c_char, len=1024)           :: buf     !< Full path.
-   integer(c_int)                             :: n       !< Its length.
 
    found = 0_c_int
    state = 0_c_int
    rect = 0.0_c_float
-   n = 0_c_int
-   status = fig_item_find(path, len_trim(path, c_int), must, found, rect, state, buf, len(buf, c_int), n)
-   full = buf(1:max(0_c_int, min(n, len(buf, c_int))))
+   status = core_item_find(path(1:len_trim(path)), must, found, rect, state, full)
    endfunction item_query
 
    subroutine item_check(status, who, stat)
-   !< A failure of fig_item_find reported under the caller's name.
+   !< A failure of core_item_find reported under the caller's name.
    integer(c_int),   intent(in)            :: status !< Native status.
    character(len=*), intent(in)            :: who    !< Caller.
    integer(int32),   intent(out), optional :: stat   !< Status.
@@ -1133,7 +1131,7 @@ contains
    endsubroutine item_check
 
    subroutine items_list(what, count, list)
-   !< A list of fig_items_list, blank-padded to the longest.
+   !< A list of core_items_list, blank-padded to the longest.
    integer(c_int),                intent(in)            :: what    !< 1 conflicts, 2 unnamed.
    integer(int32),                intent(out)           :: count   !< How many.
    character(len=:), allocatable, intent(out), optional :: list(:) !< Paths.
@@ -1145,17 +1143,17 @@ contains
 
    c = 0_c_int
    n = 0_c_int
-   call figure_check(fig_items_list(what, 0_c_int, buf, len(buf, c_int), n, c))
+   call figure_check(int(core_items_list(int(what, int32), 0_int32, buf, n, c), c_int))
    count = int(c, int32)
    if (.not. present(list)) return
    longest = 0_c_int
    do i = 1_c_int, c
-      call figure_check(fig_items_list(what, i, buf, len(buf, c_int), n, c))
+      call figure_check(int(core_items_list(int(what, int32), int(i, int32), buf, n, c), c_int))
       longest = max(longest, min(n, len(buf, c_int)))
    enddo
    allocate(character(len=longest) :: list(c))
    do i = 1_c_int, c
-      call figure_check(fig_items_list(what, i, buf, len(buf, c_int), n, c))
+      call figure_check(int(core_items_list(int(what, int32), int(i, int32), buf, n, c), c_int))
       list(i) = buf(1:max(0_c_int, min(n, len(buf, c_int))))
    enddo
    endsubroutine items_list

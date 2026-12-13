@@ -24,6 +24,7 @@ use figure_c_native, only : fig_layout_add, fig_layout_current, fig_layout_reset
 use figure_cimgui, only : igBegin, igBeginMainMenuBar, igEnd, igEndMainMenuBar, igGetDrawData
 use figure_cimgui_core, only : figure_ImDrawData_cmd, figure_ImDrawData_get, figure_ImDrawData_list
 use figure_hub_loop, only : loop_begin_frame, loop_end_frame
+use figure_style_engine, only : style_app_hooks
 
 implicit none
 private
@@ -57,6 +58,20 @@ interface
    implicit none
    type(c_funptr), value :: frame_begin, draw, layout_rebuild, style_parts, style_forget, shutdown !< Hooks.
    endsubroutine fig_set_app_hooks
+
+   subroutine fig_app_style_parts(name, name_len, look, look_len, palette, palette_len, auto_dark, auto_dark_len, &
+                                  auto_light, auto_light_len, lines, lines_len) bind(C, name='fig_app_style_parts')
+   !< native/figure_app.cpp's memory of the style set by parts (its hooks NULL: its own).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: name(*), look(*), palette(*), auto_dark(*), auto_light(*), lines(*) !< Parts.
+   integer(c_int), value              :: name_len, look_len, palette_len, auto_dark_len, auto_light_len, lines_len !< Lengths.
+   endsubroutine fig_app_style_parts
+
+   subroutine fig_app_style_forget() bind(C, name='fig_app_style_forget')
+   !< native/figure_app.cpp's memory of the style forgotten (a theme file loaded).
+   implicit none
+   endsubroutine fig_app_style_forget
 endinterface
 
 integer    :: impl = 1                  !< The implementation running: 1 C++, 2 Fortran.
@@ -75,10 +90,25 @@ contains
    nlog(log) = 0
    if (which == 1) then
       call fig_set_app_hooks(c_null_funptr, c_null_funptr, c_null_funptr, c_null_funptr, c_null_funptr, c_null_funptr)
+      call style_app_hooks(cxx_style_parts, cxx_style_forget) ! the style engine tells the C++ layer
    else
       call ap_attach(force=.true.)
    endif
    endsubroutine set_impl
+
+   recursive subroutine cxx_style_parts(name, look, palette, auto_dark, auto_light, lines)
+   !< The style set by parts, told to the C++ layer (impl 1).
+   character(len=*), intent(in) :: name, look, palette, auto_dark, auto_light, lines !< Parts.
+
+   call fig_app_style_parts(name, len(name, c_int), look, len(look, c_int), palette, len(palette, c_int), auto_dark, &
+                            len(auto_dark, c_int), auto_light, len(auto_light, c_int), lines, len(lines, c_int))
+   endsubroutine cxx_style_parts
+
+   recursive subroutine cxx_style_forget()
+   !< The style forgotten, told to the C++ layer (impl 1).
+
+   call fig_app_style_forget()
+   endsubroutine cxx_style_forget
 
    ! ---- the interface ------------------------------------------------------------------------------------------------
    subroutine draw_ui(s)

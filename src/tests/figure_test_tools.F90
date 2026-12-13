@@ -22,7 +22,7 @@ use figure, only : app_object, ICON_ACTIVITY, ICON_HOUSE, ig_align_text_to_frame
                    ig_open_popup, ig_same_line, ig_selectable, ig_set_next_window, ig_text, ig_tool_button, &
                    ig_text_size, list_clipper_object, ig_progress_bar, FIG_ERR_ARGUMENT, FIG_OK, ig_get_style_var, &
                    ig_get_clipboard, ig_input_text, ig_set_clipboard
-use figure_cimgui, only : igIsWindowFocused
+use figure_core_app, only : core_app_window_focused
 use figure_testing, only : test_click, test_drawn_extent, test_drop, test_item_center, test_key, test_notification_rect
 
 implicit none
@@ -104,7 +104,7 @@ do while (app%next_frame())
    ! two windows, overlapping: W2 drawn last is in front; W1 brought forward on frame 20; a popup in W2 from frame 30
    call ig_set_next_window(450.0_real64, 10.0_real64, 300.0_real64, 200.0_real64)
    if (ig_begin('W1')) call ig_text('one')
-   w1_focused = igIsWindowFocused(0_int32)
+   w1_focused = core_app_window_focused(0_int32)
    call ig_end()
    call ig_set_next_window(470.0_real64, 30.0_real64, 300.0_real64, 200.0_real64)
    if (ig_begin('W2')) then

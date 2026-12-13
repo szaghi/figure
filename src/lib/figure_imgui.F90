@@ -11,39 +11,41 @@ module figure_imgui
 !< frame it is clicked, `ig_checkbox` is true when it changed the value). Values are ordinary Fortran
 !< variables, updated in place: no handles, no callbacks, no `target` requirements (the C `bool*` of a checkbox is a
 !< local copy, written back).
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_loc, &
-                                        c_null_char, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_float, c_int, c_loc, c_null_char, c_ptr
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
-use figure_base, only : cstr, cstr_fix, CSTR_ROOM, figure_check, figure_draw_refused, figure_fail, figure_refused, &
+use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused, &
                         figure_scope_open, figure_scope_refused, figure_usage_error, SCOPE_ITEM_WIDTH, SCOPE_TOOLTIP, &
                         SCOPE_WINDOW
 use figure_core_dock, only : core_begin_side_bar
 use figure_core_widgets, only : core_get_clipboard, core_image_sampling, core_input_text, &
                                 core_item_status, core_last_item, core_mark_last_item_edited, core_set_clipboard, &
                                 core_tool_button
-use figure_c_native, only : fig_items_tooltip, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, &
-                            fig_dnd_source, fig_dnd_target, fig_dnd_payload, fig_dnd_dragging, &
-                            fig_multi_select_item
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_core, only : core_any_item_active, core_any_item_hovered, core_begin_combo, core_color_edit4, &
+                        core_content_region_avail, core_dummy, core_end_combo, core_end_window, core_font_size, &
+                        core_frame_height, core_item_rect_max, core_pop_id, core_push_id_int, core_push_item_width, &
+                        core_same_line, core_style_color_rgba, core_text_size, core_text_unformatted, core_time
+use figure_core_app, only : core_app_next_window_pos, core_app_pop_text_wrap_pos, core_app_push_text_wrap_pos, &
+                            core_app_separator, core_app_spacing
+use figure_core_controls, only : core_button_size, core_checkbox, core_color_picker4, core_image, &
+                                 core_item_tooltip_begin, core_progress_bar, core_selectable, core_separator_text, &
+                                 core_text_link, core_text_link_url, core_tooltip_begin, core_tooltip_end
+use figure_core_group, only : core_multi_select_item
+use figure_core_items, only : core_dnd_dragging, core_dnd_payload, core_dnd_source, core_dnd_target, core_items_tooltip
+use figure_core_menu, only : core_is_popup_open
+use figure_core_window, only : core_align_text_to_frame_padding, core_cursor_start_pos, core_frame_height_with_spacing, &
+                               core_indent, core_item_hovered_ex, core_item_rect_min, core_item_width_pop, &
+                               core_new_line, core_next_window_size, core_pop_style_color, core_push_style_color, &
+                               core_same_line_ex, core_scroll_max_x, core_scroll_max_y, core_scroll_x, core_scroll_y, &
+                               core_set_item_default_focus, core_set_keyboard_focus_here, core_set_next_item_width, &
+                               core_set_scroll_from_pos_x, core_set_scroll_from_pos_y, core_set_scroll_here_x, &
+                               core_set_scroll_here_y, core_set_scroll_x, core_set_scroll_y, core_show_demo_window, &
+                               core_text_line_height, core_text_line_height_with_spacing, core_unindent, &
+                               core_window_begin, core_window_focus
 use figure_hub_text, only : text_get, text_input_multiline, text_length, text_release, text_set
 use figure_texture, only : texture_object, texture_ref
 use figure_app_layer, only : ap_splitter, ap_window_open_flag
-use figure_cimgui, only : igGetTime, igProgressBar, &
-                          im_vec2, igBegin, igBeginCombo, igBeginItemTooltip, igEndCombo, igEndTooltip, igPopID, &
-                          igPushID_Int, igSelectable_Bool, igSetItemDefaultFocus, igButton, igCheckbox, igEnd, &
-                          igGetItemRectMax, igGetItemRectMin, igImage, igSameLine, &
-                          igSeparator, igSetNextItemWidth, igSetNextWindowPos, igSetNextWindowSize, igShowDemoWindow, &
-                          igTextUnformatted, im_vec4, igGetStyleColorVec4, igPopStyleColor, &
-                          igPopTextWrapPos, igPushStyleColor_Vec4, igPushTextWrapPos, igAlignTextToFramePadding, &
-                          igIsPopupOpen_Str, igSetWindowFocus_Str, igCalcTextSize, igColorEdit4, igIsAnyItemActive, &
-                          igColorPicker4, &
-                          igIsAnyItemHovered, igIsItemHovered, igGetCursorStartPos, igGetScrollMaxX, igGetScrollMaxY, &
-                          igGetScrollX, igGetScrollY, igSetKeyboardFocusHere, igSetScrollFromPosX_Float,           &
-                          igSetScrollFromPosY_Float, igSetScrollHereX, igSetScrollHereY, igSetScrollX_Float,       &
-                          igSetScrollY_Float, igDummy, igGetContentRegionAvail, igGetFontSize, igGetFrameHeight, &
-                          igGetFrameHeightWithSpacing, igGetTextLineHeight, igGetTextLineHeightWithSpacing,          &
-                          igIndent, igNewLine, igPopItemWidth, igPushItemWidth, igSeparatorText, igSpacing, igUnindent, &
-                          igBeginTooltip, igTextLink, igTextLinkOpenURL
 use figure_cimgui_enums, only : ImGuiCond_Always, ImGuiCond_FirstUseEver, &
                                 ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiPopupFlags_AnyPopup, &
                                 ImGuiInputTextFlags_AllowTabInput, ImGuiInputTextFlags_ReadOnly, &
@@ -134,7 +136,7 @@ contains
    endif
    f = 0_c_int
    if (present(flags)) f = int(flags, c_int)
-   visible = logical(igBegin(cstr(name), p, f))
+   visible = core_window_begin(name, p, int(f, int32))
    if (present(open)) open = logical(o)
    call figure_scope_open(SCOPE_WINDOW, 'ig_begin', name, visible)
    endfunction ig_begin
@@ -176,15 +178,15 @@ contains
 
    focused = .false.
    if (figure_draw_refused('ig_focus_window')) return ! a task does not draw
-   focused = .not. logical(igIsPopupOpen_Str(c_null_char, ImGuiPopupFlags_AnyPopup))
-   if (focused) call igSetWindowFocus_Str(cstr(name))
+   focused = .not. core_is_popup_open('', int(ImGuiPopupFlags_AnyPopup, int32))
+   if (focused) call core_window_focus(name)
    endfunction ig_focus_window
 
    recursive subroutine ig_end()
    !< End the window opened by `ig_begin` or `ig_begin_side_bar` (whatever it returned). Refused (`FIG_ERR_STATE`,
    !< reported by `app%next_frame`) when the innermost open scope is not a window: errors.md, "Pairing and frames".
    if (figure_scope_refused(SCOPE_WINDOW, 'ig_end')) return ! a task, no frame, or not the innermost scope
-   call igEnd()
+   call core_end_window()
    endsubroutine ig_end
 
    recursive subroutine ig_set_next_window(x, y, width, height, always)
@@ -201,9 +203,8 @@ contains
    if (present(always)) then
       if (always) cond = ImGuiCond_Always
    endif
-   call igSetNextWindowPos(im_vec2(real(x, c_float), real(y, c_float)), cond, im_vec2(0.0_c_float, 0.0_c_float))
-   if (present(width) .and. present(height)) &
-      call igSetNextWindowSize(im_vec2(real(width, c_float), real(height, c_float)), cond)
+   call core_app_next_window_pos(real(x, c_float), real(y, c_float), cond, 0.0_c_float, 0.0_c_float)
+   if (present(width) .and. present(height)) call core_next_window_size(width, height, int(cond, int32))
    endsubroutine ig_set_next_window
 
    recursive function ig_button(label, width, height) result(pressed)
@@ -212,20 +213,15 @@ contains
    real(real64),     intent(in), optional :: width   !< Width [pixels] (default: fit the label).
    real(real64),     intent(in), optional :: height  !< Height [pixels] (default: fit the label).
    logical                                :: pressed !< Clicked this frame.
-   type(im_vec2)                          :: extent   !< Size (not `size`: see docs/guide/known-issues.md).
-   character(kind=c_char, len=CSTR_ROOM)   :: cl       !< `label` NUL-terminated (no allocation).
+   real(real64)                           :: w, h    !< Size (0: the label's).
 
    pressed = .false.
    if (figure_draw_refused('ig_button')) return ! a task does not draw
-   extent = im_vec2(0.0_c_float, 0.0_c_float)
-   if (present(width)) extent%x = real(width, c_float)
-   if (present(height)) extent%y = real(height, c_float)
-   if (len(label) < CSTR_ROOM) then
-      call cstr_fix(label, cl)
-      pressed = logical(igButton(cl, extent))
-   else
-      pressed = logical(igButton(cstr(label), extent))
-   endif
+   w = 0.0_real64
+   h = 0.0_real64
+   if (present(width)) w = width
+   if (present(height)) h = height
+   pressed = core_button_size(label, w, h)
    endfunction ig_button
 
    recursive function ig_tool_button(label, icon, width, height, selected, accent) result(clicked)
@@ -266,19 +262,17 @@ contains
    !< buttons of one width, a column as wide as its longest value.
    character(len=*), intent(in) :: text    !< Text (UTF-8).
    real(real64)                 :: extent(2) !< Width, height.
-   type(im_vec2)                :: ext     !< Its extent.
 
    extent = 0.0_real64
    if (figure_refused('ig_text_size')) return ! a task does not draw
-   ext = igCalcTextSize(cstr(text), c_null_ptr, .true._c_bool, -1.0_c_float)
-   extent = [real(ext%x, real64), real(ext%y, real64)]
+   call core_text_size(text, extent(1), extent(2), hide_after_hash=.true.)
    endfunction ig_text_size
 
    recursive subroutine ig_align_text_to_frame_padding()
    !< The text that follows on this line is lowered to the text of framed widgets (fields, buttons): a label or a value
    !< beside fields, in a table row of fields.
    if (figure_draw_refused('ig_align_text_to_frame_padding')) return ! a task does not draw
-   call igAlignTextToFramePadding()
+   call core_align_text_to_frame_padding()
    endsubroutine ig_align_text_to_frame_padding
 
    recursive function ig_checkbox(label, value) result(changed)
@@ -286,19 +280,10 @@ contains
    character(len=*), intent(in)    :: label   !< Label.
    logical,          intent(inout) :: value   !< Value.
    logical                         :: changed !< Toggled this frame.
-   logical(c_bool), target         :: v       !< C copy of `value`.
-   character(kind=c_char, len=CSTR_ROOM) :: cl !< `label` NUL-terminated (no allocation).
 
    changed = .false.
    if (figure_draw_refused('ig_checkbox')) return ! a task does not draw
-   v = logical(value, c_bool)
-   if (len(label) < CSTR_ROOM) then
-      call cstr_fix(label, cl)
-      changed = logical(igCheckbox(cl, c_loc(v)))
-   else
-      changed = logical(igCheckbox(cstr(label), c_loc(v)))
-   endif
-   value = logical(v)
+   changed = core_checkbox(label, value)
    endfunction ig_checkbox
 
    recursive function ig_input_text(label, value, hint, flags) result(changed)
@@ -480,7 +465,7 @@ contains
    endif
    c = 1.0_c_float
    c(1:n) = real(rgba, c_float)
-   changed = logical(igColorEdit4(cstr(label), c_loc(c), flags))
+   changed = core_color_edit4(label, c, int(flags, int32))
    if (changed) then
       if (iand(flags, ImGuiColorEditFlags_NoAlpha) /= 0_c_int) then
          rgba(1:3) = real(c(1:3), real64)
@@ -531,7 +516,7 @@ contains
    endif
    c = 1.0_c_float
    c(1:n) = real(rgba, c_float)
-   changed = logical(igColorPicker4(cstr(label), c_loc(c), flags, c_null_ptr))
+   changed = core_color_picker4(label, c, int(flags, int32))
    if (changed) then
       if (iand(flags, ImGuiColorEditFlags_NoAlpha) /= 0_c_int) then
          rgba(1:3) = real(c(1:3), real64)
@@ -556,22 +541,21 @@ contains
    if (figure_draw_refused('ig_combo')) return ! a task does not draw
    changed = .false.
    if (current >= 1_int32 .and. current <= size(items, kind=int32)) then
-      if (.not. logical(igBeginCombo(cstr(label), cstr(trim(items(current))), 0_c_int))) return
+      if (.not. core_begin_combo(label, trim(items(current)), 0_int32)) return
    else
-      if (.not. logical(igBeginCombo(cstr(label), cstr(''), 0_c_int))) return
+      if (.not. core_begin_combo(label, '', 0_int32)) return
    endif
    do i = 1_int32, size(items, kind=int32)
       chosen = i == current
-      call igPushID_Int(int(i, c_int))                ! items may repeat a text: the index tells them apart
-      if (logical(igSelectable_Bool(cstr(trim(items(i))), logical(chosen, c_bool), 0_c_int, &
-                                    im_vec2(0.0_c_float, 0.0_c_float)))) then
+      call core_push_id_int(i)                        ! items may repeat a text: the index tells them apart
+      if (core_selectable(trim(items(i)), chosen)) then
          current = i
          changed = .true.
       endif
-      if (chosen) call igSetItemDefaultFocus()        ! keyboard navigation starts from the current item
-      call igPopID()
+      if (chosen) call core_set_item_default_focus()  ! keyboard navigation starts from the current item
+      call core_pop_id()
    enddo
-   call igEndCombo()
+   call core_end_combo()
    if (changed) call core_mark_last_item_edited() ! as Dear ImGui's Combo: ig_last_item reports the pick as an edit
    endfunction ig_combo
 
@@ -580,10 +564,10 @@ contains
    character(len=*), intent(in) :: text !< Text.
 
    if (figure_draw_refused('ig_tooltip')) return ! a task does not draw
-   call fig_items_tooltip()                       ! the item has a tooltip (test_unnamed_items), hovered or not
-   if (.not. logical(igBeginItemTooltip())) return
-   call igTextUnformatted(cstr(text), c_null_ptr)
-   call igEndTooltip()
+   call core_items_tooltip()                      ! the item has a tooltip (test_unnamed_items), hovered or not
+   if (.not. core_item_tooltip_begin()) return
+   call core_text_unformatted(text)
+   call core_tooltip_end()
    endsubroutine ig_tooltip
 
    recursive function ig_begin_tooltip() result(shown)
@@ -596,7 +580,7 @@ contains
 
    shown = .false.
    if (figure_draw_refused('ig_begin_tooltip')) return ! a task does not draw
-   shown = logical(igBeginTooltip())
+   shown = core_tooltip_begin()
    call figure_scope_open(SCOPE_TOOLTIP, 'ig_begin_tooltip', '', shown)
    endfunction ig_begin_tooltip
 
@@ -609,8 +593,8 @@ contains
 
    shown = .false.
    if (figure_draw_refused('ig_begin_item_tooltip')) return ! a task does not draw
-   call fig_items_tooltip() ! the item has a tooltip (test_unnamed_items), hovered or not
-   shown = logical(igBeginItemTooltip())
+   call core_items_tooltip() ! the item has a tooltip (test_unnamed_items), hovered or not
+   shown = core_item_tooltip_begin()
    call figure_scope_open(SCOPE_TOOLTIP, 'ig_begin_item_tooltip', '', shown)
    endfunction ig_begin_item_tooltip
 
@@ -619,7 +603,7 @@ contains
    !< begin, or with another scope innermost) is refused and reported (`FIG_ERR_STATE`; errors.md, "Pairing and
    !< frames").
    if (figure_scope_refused(SCOPE_TOOLTIP, 'ig_end_tooltip')) return ! a task, no frame, or not the innermost scope
-   call igEndTooltip()
+   call core_tooltip_end()
    endsubroutine ig_end_tooltip
 
    recursive function ig_text_link(label) result(clicked)
@@ -631,7 +615,7 @@ contains
 
    clicked = .false.
    if (figure_draw_refused('ig_text_link')) return ! a task does not draw
-   clicked = logical(igTextLink(cstr(label)))
+   clicked = core_text_link(label)
    endfunction ig_text_link
 
    recursive subroutine ig_text_link_url(label, url)
@@ -643,16 +627,9 @@ contains
    !< (`FIG_ERR_STATE`).
    character(len=*), intent(in)                      :: label !< Label (also its id).
    character(len=*), intent(in)                      :: url   !< The address, e.g. `'https://...'`.
-   character(kind=c_char, len=1), allocatable, target :: u(:)  !< `url`, NUL-terminated.
-   integer                                           :: i     !< Character.
 
    if (figure_draw_refused('ig_text_link_url')) return ! a task does not draw
-   allocate(u(len(url) + 1))
-   do i = 1, len(url)
-      u(i) = url(i:i)
-   enddo
-   u(len(url) + 1) = c_null_char
-   if (igTextLinkOpenURL(cstr(label), c_loc(u))) continue
+   call core_text_link_url(label, url)
    endsubroutine ig_text_link_url
 
    recursive subroutine ig_set_next_item_width(width)
@@ -660,7 +637,7 @@ contains
    real(real64), intent(in) :: width !< Width [pixels].
 
    if (figure_draw_refused('ig_set_next_item_width')) return ! a task does not draw
-   call igSetNextItemWidth(real(width, c_float))
+   call core_set_next_item_width(width)
    endsubroutine ig_set_next_item_width
 
    recursive subroutine ig_push_item_width(width)
@@ -672,14 +649,14 @@ contains
    real(real64), intent(in) :: width !< Width [pixels]; < 0: up to that distance from the right edge; 0: the default.
 
    if (figure_draw_refused('ig_push_item_width')) return ! a task does not draw
-   call igPushItemWidth(real(width, c_float))
+   call core_push_item_width(width)
    call figure_scope_open(SCOPE_ITEM_WIDTH, 'ig_push_item_width', '')
    endsubroutine ig_push_item_width
 
    recursive subroutine ig_pop_item_width()
    !< Back to the width of the fields before the last `ig_push_item_width` (Dear ImGui's `PopItemWidth`).
    if (figure_scope_refused(SCOPE_ITEM_WIDTH, 'ig_pop_item_width')) return ! a task, no frame, or not innermost
-   call igPopItemWidth()
+   call core_item_width_pop()
    endsubroutine ig_pop_item_width
 
    recursive subroutine ig_text(text)
@@ -687,7 +664,7 @@ contains
    character(len=*), intent(in) :: text !< Text.
 
    if (figure_draw_refused('ig_text')) return ! a task does not draw
-   call igTextUnformatted(cstr(text), c_null_ptr)
+   call core_text_unformatted(text)
    endsubroutine ig_text
 
    recursive subroutine ig_same_line(offset)
@@ -697,9 +674,9 @@ contains
 
    if (figure_draw_refused('ig_same_line')) return ! a task does not draw
    if (present(offset)) then
-      call igSameLine(real(offset, c_float), -1.0_c_float)
+      call core_same_line_ex(offset, -1.0_real64)
    else
-      call igSameLine(0.0_c_float, -1.0_c_float)
+      call core_same_line()
    endif
    endsubroutine ig_same_line
 
@@ -720,8 +697,7 @@ contains
    if (present(index)) then
       if (item_index_refused('ig_selectable', index, stat)) return
    endif
-   clicked = logical(igSelectable_Bool(cstr(label), logical(selected, c_bool), 0_c_int, &
-                                       im_vec2(0.0_c_float, 0.0_c_float)))
+   clicked = core_selectable(label, selected)
    if (present(stat)) stat = FIG_OK
    endfunction ig_selectable
 
@@ -737,18 +713,14 @@ contains
    character(len=*), intent(in),  optional :: preview  !< Text under the pointer (default: the payload).
    integer(int32),   intent(out), optional :: stat     !< Status.
    logical                                 :: dragging !< The item is being dragged this frame.
-   integer(c_int)                          :: d        !< C copy of dragging.
-   integer(c_int)                          :: s        !< Status.
+   logical                                 :: d        !< Dragged, as the core answers.
+   integer(int32)                          :: s        !< Status.
 
    dragging = .false.
    if (figure_draw_refused('ig_drag_source', stat)) return ! a task does not draw
-   if (present(preview)) then
-      s = fig_dnd_source(type, len(type, c_int), payload, len(payload, c_int), preview, len(preview, c_int), d)
-   else
-      s = fig_dnd_source(type, len(type, c_int), payload, len(payload, c_int), '', -1_c_int, d)
-   endif
-   call figure_check(s, stat)
-   dragging = d /= 0_c_int
+   s = core_dnd_source(type, payload, d, preview)
+   call figure_check(int(s, c_int), stat)
+   dragging = d
    endfunction ig_drag_source
 
    recursive function ig_drop_target(type, payload, stat) result(dropped)
@@ -759,15 +731,15 @@ contains
    character(len=:), allocatable, intent(inout)         :: payload !< The payload dropped (unchanged otherwise).
    integer(int32),                intent(out), optional :: stat    !< Status.
    logical                                              :: dropped !< A payload was dropped this frame.
-   integer(c_int)                                       :: n       !< Payload length.
-   integer(c_int)                                       :: s       !< Status.
+   integer(int32)                                       :: n       !< Payload length.
+   integer(int32)                                       :: s       !< Status.
 
    dropped = .false.
    if (figure_draw_refused('ig_drop_target', stat)) return ! a task does not draw
-   s = fig_dnd_target(type, len(type, c_int), n)
-   call figure_check(s, stat)
-   if (s == FIG_OK .and. n >= 0_c_int) then
-      call take_payload(n, payload)
+   s = core_dnd_target(type, n)
+   call figure_check(int(s, c_int), stat)
+   if (s == FIG_OK .and. n >= 0_int32) then
+      call take_payload(int(n, c_int), payload)
       dropped = .true.
    endif
    endfunction ig_drop_target
@@ -779,7 +751,7 @@ contains
 
    dragging = .false.
    if (figure_draw_refused('ig_dragging')) return ! a task does not draw
-   dragging = fig_dnd_dragging(type, len(type, c_int)) /= 0_c_int
+   dragging = core_dnd_dragging(type)
    endfunction ig_dragging
 
    recursive subroutine ig_text_wrapped(text)
@@ -787,21 +759,21 @@ contains
    character(len=*), intent(in) :: text !< Text.
 
    if (figure_draw_refused('ig_text_wrapped')) return ! a task does not draw
-   call igPushTextWrapPos(0.0_c_float)
-   call igTextUnformatted(cstr(text), c_null_ptr)
-   call igPopTextWrapPos()
+   call core_app_push_text_wrap_pos(0.0_c_float)
+   call core_text_unformatted(text)
+   call core_app_pop_text_wrap_pos()
    endsubroutine ig_text_wrapped
 
    recursive subroutine ig_text_disabled(text)
    !< Text in the style's disabled colour (a default value, a hint, something that does not apply).
-   character(len=*), intent(in) :: text  !< Text.
-   type(im_vec4), pointer       :: muted !< The style's TextDisabled colour.
+   character(len=*), intent(in) :: text     !< Text.
+   real(real64)                 :: muted(4) !< The style's TextDisabled colour.
 
    if (figure_draw_refused('ig_text_disabled')) return ! a task does not draw
-   call c_f_pointer(igGetStyleColorVec4(ImGuiCol_TextDisabled), muted)
-   call igPushStyleColor_Vec4(ImGuiCol_Text, muted)
-   call igTextUnformatted(cstr(text), c_null_ptr)
-   call igPopStyleColor(1_c_int)
+   call core_style_color_rgba(int(ImGuiCol_TextDisabled, int32), muted)
+   call core_push_style_color(int(ImGuiCol_Text, int32), muted)
+   call core_text_unformatted(text)
+   call core_pop_style_color(1_int32)
    endsubroutine ig_text_disabled
 
    recursive subroutine ig_text_colored(text, color)
@@ -809,19 +781,15 @@ contains
    !< that it does not rest on colour alone.
    character(len=*), intent(in) :: text     !< Text.
    real(real64),     intent(in) :: color(:) !< [r, g, b] or [r, g, b, a].
-   type(im_vec4)                :: c        !< Colour.
+   real(real64)                 :: c(4)     !< Colour.
 
    if (figure_draw_refused('ig_text_colored')) return ! a task does not draw
-   c = im_vec4(1.0_c_float, 1.0_c_float, 1.0_c_float, 1.0_c_float)
-   if (size(color) >= 3) then
-      c%x = real(color(1), c_float)
-      c%y = real(color(2), c_float)
-      c%z = real(color(3), c_float)
-   endif
-   if (size(color) >= 4) c%w = real(color(4), c_float)
-   call igPushStyleColor_Vec4(ImGuiCol_Text, c)
-   call igTextUnformatted(cstr(text), c_null_ptr)
-   call igPopStyleColor(1_c_int)
+   c = 1.0_real64
+   if (size(color) >= 3) c(1:3) = color(1:3)
+   if (size(color) >= 4) c(4) = color(4)
+   call core_push_style_color(int(ImGuiCol_Text, int32), c)
+   call core_text_unformatted(text)
+   call core_pop_style_color(1_int32)
    endsubroutine ig_text_colored
 
    recursive subroutine ig_progress_bar(fraction, label, width)
@@ -832,28 +800,21 @@ contains
    real(real64),     intent(in)           :: fraction !< Done, in [0, 1]; < 0: indeterminate.
    character(len=*), intent(in), optional :: label    !< Text over the bar.
    real(real64),     intent(in), optional :: width    !< Width [pixels].
-   character(kind=c_char, len=:), allocatable, target :: text !< C copy of `label`.
    real(c_float)                          :: f        !< Fraction.
    real(c_float)                          :: w        !< Width.
-   type(c_ptr)                            :: overlay  !< Label or null.
 
    if (figure_draw_refused('ig_progress_bar')) return ! a task does not draw
    f = real(fraction, c_float)
-   if (fraction < 0.0_real64) f = -real(igGetTime(), c_float) ! Dear ImGui's indeterminate form: a moving negative
+   if (fraction < 0.0_real64) f = -real(core_time(), c_float) ! Dear ImGui's indeterminate form: a moving negative
    w = -tiny(1.0_c_float)                                      ! -FLT_MIN: the width left
    if (present(width)) w = real(width, c_float)
-   overlay = c_null_ptr
-   if (present(label)) then
-      text = cstr(label)
-      overlay = c_loc(text)
-   endif
-   call igProgressBar(f, im_vec2(w, 0.0_c_float), overlay)
+   call core_progress_bar(real(f, real64), real(w, real64), label)
    endsubroutine ig_progress_bar
 
    recursive subroutine ig_separator()
    !< Horizontal separator.
    if (figure_draw_refused('ig_separator')) return ! a task does not draw
-   call igSeparator()
+   call core_app_separator()
    endsubroutine ig_separator
 
    recursive subroutine ig_separator_text(label)
@@ -863,7 +824,7 @@ contains
    character(len=*), intent(in) :: label !< Text of the separator.
 
    if (figure_draw_refused('ig_separator_text')) return ! a task does not draw
-   call igSeparatorText(cstr(label))
+   call core_separator_text(label)
    endsubroutine ig_separator_text
 
    recursive function ig_font_size() result(size_px)
@@ -875,7 +836,7 @@ contains
 
    size_px = 0.0_real64
    if (figure_draw_refused('ig_font_size')) return ! a task does not draw
-   size_px = real(igGetFontSize(), real64)
+   size_px = core_font_size()
    endfunction ig_font_size
 
    recursive function ig_line_height(spacing) result(height)
@@ -891,9 +852,9 @@ contains
    sp = .false.
    if (present(spacing)) sp = spacing
    if (sp) then
-      height = real(igGetTextLineHeightWithSpacing(), real64)
+      height = core_text_line_height_with_spacing()
    else
-      height = real(igGetTextLineHeight(), real64)
+      height = core_text_line_height()
    endif
    endfunction ig_line_height
 
@@ -910,9 +871,9 @@ contains
    sp = .false.
    if (present(spacing)) sp = spacing
    if (sp) then
-      height = real(igGetFrameHeightWithSpacing(), real64)
+      height = core_frame_height_with_spacing()
    else
-      height = real(igGetFrameHeight(), real64)
+      height = core_frame_height()
    endif
    endfunction ig_frame_height
 
@@ -923,7 +884,7 @@ contains
 
    length = 0.0_real64
    if (figure_draw_refused('ig_em')) return ! a task does not draw
-   length = x * real(igGetFontSize(), real64)
+   length = x * core_font_size()
    endfunction ig_em_r64
 
    recursive function ig_em_i32(x) result(length)
@@ -933,7 +894,7 @@ contains
 
    length = 0.0_real64
    if (figure_draw_refused('ig_em')) return ! a task does not draw
-   length = real(x, real64) * real(igGetFontSize(), real64)
+   length = real(x, real64) * core_font_size()
    endfunction ig_em_i32
 
    recursive subroutine ig_available(width, height)
@@ -943,20 +904,17 @@ contains
    !< open or a task: zeros (a usage error, reported by `app%next_frame`).
    real(real64), intent(out) :: width  !< Width left [pixels].
    real(real64), intent(out) :: height !< Height left [pixels].
-   type(im_vec2)             :: avail  !< Dear ImGui's answer.
 
    width = 0.0_real64
    height = 0.0_real64
    if (figure_draw_refused('ig_available')) return ! a task does not draw
-   avail = igGetContentRegionAvail()
-   width = real(avail%x, real64)
-   height = real(avail%y, real64)
+   call core_content_region_avail(width, height)
    endsubroutine ig_available
 
    recursive subroutine ig_spacing()
    !< A vertical gap of the style's item spacing before the next item (Dear ImGui's `Spacing`).
    if (figure_draw_refused('ig_spacing')) return ! a task does not draw
-   call igSpacing()
+   call core_app_spacing()
    endsubroutine ig_spacing
 
    recursive subroutine ig_dummy(width, height)
@@ -966,7 +924,7 @@ contains
    real(real64), intent(in) :: height !< Height [pixels].
 
    if (figure_draw_refused('ig_dummy')) return ! a task does not draw
-   call igDummy(im_vec2(real(width, c_float), real(height, c_float)))
+   call core_dummy(width, height)
    endsubroutine ig_dummy
 
    recursive function ig_splitter(id, sizes, vertical, min_size, stat) result(changed)
@@ -1007,7 +965,7 @@ contains
    recursive subroutine ig_new_line()
    !< End the line (after `ig_same_line`), or add an empty line of text's height (Dear ImGui's `NewLine`).
    if (figure_draw_refused('ig_new_line')) return ! a task does not draw
-   call igNewLine()
+   call core_new_line()
    endsubroutine ig_new_line
 
    recursive subroutine ig_indent(width)
@@ -1018,9 +976,9 @@ contains
 
    if (figure_draw_refused('ig_indent')) return ! a task does not draw
    if (present(width)) then
-      call igIndent(real(width, c_float))
+      call core_indent(width)
    else
-      call igIndent(0.0_c_float)
+      call core_indent(0.0_real64)
    endif
    endsubroutine ig_indent
 
@@ -1031,25 +989,18 @@ contains
 
    if (figure_draw_refused('ig_unindent')) return ! a task does not draw
    if (present(width)) then
-      call igUnindent(real(width, c_float))
+      call core_unindent(width)
    else
-      call igUnindent(0.0_c_float)
+      call core_unindent(0.0_real64)
    endif
    endsubroutine ig_unindent
 
    recursive subroutine ig_show_demo_window(open)
    !< The Dear ImGui demo window (a live catalogue of every widget).
    logical, intent(inout), optional :: open !< Window open (close button).
-   logical(c_bool), target          :: o    !< C copy of `open`.
 
    if (figure_draw_refused('ig_show_demo_window')) return ! a task does not draw
-   if (present(open)) then
-      o = logical(open, c_bool)
-      call igShowDemoWindow(c_loc(o))
-      open = logical(o)
-   else
-      call igShowDemoWindow(c_null_ptr)
-   endif
+   call core_show_demo_window(open)
    endsubroutine ig_show_demo_window
 
    recursive subroutine ig_item_rect(xmin, ymin, xmax, ymax)
@@ -1058,19 +1009,14 @@ contains
    real(real64), intent(out) :: ymin !< Top.
    real(real64), intent(out) :: xmax !< Right.
    real(real64), intent(out) :: ymax !< Bottom.
-   type(im_vec2)             :: v    !< Corner.
 
    xmin = 0.0_real64
    ymin = 0.0_real64
    xmax = 0.0_real64
    ymax = 0.0_real64
    if (figure_draw_refused('ig_item_rect')) return ! a task does not draw
-   v = igGetItemRectMin()
-   xmin = real(v%x, real64)
-   ymin = real(v%y, real64)
-   v = igGetItemRectMax()
-   xmax = real(v%x, real64)
-   ymax = real(v%y, real64)
+   call core_item_rect_min(xmin, ymin)
+   call core_item_rect_max(xmax, ymax)
    endsubroutine ig_item_rect
 
    recursive function ig_last_item() result(s)
@@ -1132,7 +1078,7 @@ contains
          return
       endselect
    endif
-   hovered = logical(igIsItemHovered(flags))
+   hovered = core_item_hovered_ex(int(flags, int32))
    if (present(stat)) stat = FIG_OK
    endfunction ig_item_hovered
 
@@ -1143,7 +1089,7 @@ contains
 
    hovered = .false.
    if (figure_draw_refused('ig_any_item_hovered')) return ! a task does not draw
-   hovered = logical(igIsAnyItemHovered())
+   hovered = core_any_item_hovered()
    endfunction ig_any_item_hovered
 
    recursive function ig_any_item_active() result(active)
@@ -1153,7 +1099,7 @@ contains
 
    active = .false.
    if (figure_draw_refused('ig_any_item_active')) return ! a task does not draw
-   active = logical(igIsAnyItemActive())
+   active = core_any_item_active()
    endfunction ig_any_item_active
 
    recursive subroutine ig_scroll_here(ratio, axis, stat)
@@ -1172,9 +1118,9 @@ contains
    if (figure_draw_refused('ig_scroll_here', stat)) return ! a task does not draw
    if (.not. scroll_arguments('ig_scroll_here', ratio, axis, r, a, stat)) return
    if (a == 1_int32) then
-      call igSetScrollHereX(real(r, c_float))
+      call core_set_scroll_here_x(r)
    else
-      call igSetScrollHereY(real(r, c_float))
+      call core_set_scroll_here_y(r)
    endif
    if (present(stat)) stat = FIG_OK
    endsubroutine ig_scroll_here
@@ -1194,10 +1140,10 @@ contains
    if (present(x)) x = 0.0_real64
    if (present(xmax)) xmax = 0.0_real64
    if (figure_draw_refused('ig_get_scroll')) return ! a task does not draw
-   y = real(igGetScrollY(), real64)
-   ymax = real(igGetScrollMaxY(), real64)
-   if (present(x)) x = real(igGetScrollX(), real64)
-   if (present(xmax)) xmax = real(igGetScrollMaxX(), real64)
+   y = core_scroll_y()
+   ymax = core_scroll_max_y()
+   if (present(x)) x = core_scroll_x()
+   if (present(xmax)) xmax = core_scroll_max_x()
    endsubroutine ig_get_scroll
 
    recursive subroutine ig_set_scroll(y, x)
@@ -1209,8 +1155,8 @@ contains
    real(real64), intent(in), optional :: x !< Horizontal scroll [pixels].
 
    if (figure_draw_refused('ig_set_scroll')) return ! a task does not draw
-   if (present(y)) call igSetScrollY_Float(real(y, c_float))
-   if (present(x)) call igSetScrollX_Float(real(x, c_float))
+   if (present(y)) call core_set_scroll_y(y)
+   if (present(x)) call core_set_scroll_x(x)
    endsubroutine ig_set_scroll
 
    recursive subroutine ig_scroll_to_pos(pos, ratio, axis, stat)
@@ -1227,15 +1173,15 @@ contains
    integer(int32),   intent(out), optional :: stat  !< Status.
    real(real64)                            :: r     !< Ratio.
    integer(int32)                          :: a     !< Axis: 1 x, 2 y.
-   type(im_vec2)                           :: start !< Where the content starts, in window coordinates.
+   real(real64)                            :: sx, sy !< Where the content starts, in window coordinates.
 
    if (figure_draw_refused('ig_scroll_to_pos', stat)) return ! a task does not draw
    if (.not. scroll_arguments('ig_scroll_to_pos', ratio, axis, r, a, stat)) return
-   start = igGetCursorStartPos() ! the content's origin, relative to the window (it moves with the scroll)
+   call core_cursor_start_pos(sx, sy) ! the content's origin, relative to the window (it moves with the scroll)
    if (a == 1_int32) then
-      call igSetScrollFromPosX_Float(start%x + real(pos, c_float), real(r, c_float))
+      call core_set_scroll_from_pos_x(real(real(sx, c_float) + real(pos, c_float), real64), r) ! in single precision
    else
-      call igSetScrollFromPosY_Float(start%y + real(pos, c_float), real(r, c_float))
+      call core_set_scroll_from_pos_y(real(real(sy, c_float) + real(pos, c_float), real64), r) ! as Dear ImGui's
    endif
    if (present(stat)) stat = FIG_OK
    endsubroutine ig_scroll_to_pos
@@ -1301,7 +1247,7 @@ contains
       call figure_fail(FIG_ERR_ARGUMENT, 'ig_focus_here: offset '//trim(text)//' is below -1', stat)
       return
    endif
-   call igSetKeyboardFocusHere(int(o, c_int))
+   call core_set_keyboard_focus_here(o)
    if (present(stat)) stat = FIG_OK
    endsubroutine ig_focus_here
 
@@ -1313,7 +1259,7 @@ contains
    !< navigation), a field is edited after enter. No frame open or a task: nothing done (a usage error, reported by
    !< `app%next_frame`). The same in window, headless and remote mode.
    if (figure_draw_refused('ig_default_focus')) return ! a task does not draw
-   call igSetItemDefaultFocus()
+   call core_set_item_default_focus()
    endsubroutine ig_default_focus
 
    recursive subroutine ig_image(tex, width, height)
@@ -1322,14 +1268,15 @@ contains
    type(texture_object), intent(in)           :: tex    !< Texture.
    real(real64),         intent(in), optional :: width  !< Width [pixels].
    real(real64),         intent(in), optional :: height !< Height [pixels].
-   type(im_vec2)                              :: extent !< Size (named so: a local `size` crashes nvfortran 26.9).
+   real(real64)                               :: w, h   !< Size (not `size`: a local `size` crashes nvfortran 26.9).
 
    if (figure_draw_refused('ig_image')) return ! a task does not draw
-   extent = im_vec2(real(tex%width(), c_float), real(tex%height(), c_float))
-   if (present(width)) extent%x = real(width, c_float)
-   if (present(height)) extent%y = real(height, c_float)
+   w = real(real(tex%width(), c_float), real64)
+   h = real(real(tex%height(), c_float), real64)
+   if (present(width)) w = width
+   if (present(height)) h = height
    call core_image_sampling(.true.) ! the texture's own filter (nearest unless created smooth)
-   call igImage(texture_ref(tex), extent, im_vec2(0.0_c_float, 0.0_c_float), im_vec2(1.0_c_float, 1.0_c_float))
+   call core_image(texture_ref(tex), w, h)
    call core_image_sampling(.false.)
    endsubroutine ig_image
    recursive function item_index_refused(who, index, stat) result(refused)
@@ -1339,11 +1286,11 @@ contains
    integer(int32),   intent(in)            :: index   !< The item, from 1.
    integer(int32),   intent(out), optional :: stat    !< Status.
    logical                                 :: refused !< Refused: return.
-   integer(c_int)                          :: n       !< The selection's items.
-   integer(c_int)                          :: s       !< Status.
+   integer(int32)                          :: n       !< The selection's items.
+   integer(int32)                          :: s       !< Status.
    character(len=12)                       :: t1, t2  !< Numbers, printed.
 
-   s = fig_multi_select_item(int(index, c_int) - 1_c_int, n)
+   s = core_multi_select_item(index - 1_int32, n)
    refused = s /= FIG_OK
    if (s == FIG_ERR_STATE) then
       call figure_usage_error(who//': index is given, but no multi-selection is open (ig_begin_multi_select)', stat)
@@ -1361,6 +1308,6 @@ contains
 
    if (allocated(payload)) deallocate(payload)
    allocate(character(len=n) :: payload)
-   if (n > 0_c_int) call fig_dnd_payload(payload, n)
+   if (n > 0_c_int) call core_dnd_payload(payload)
    endsubroutine take_payload
 endmodule figure_imgui

@@ -25,11 +25,16 @@ program figure_test_ui_io
 !< (`config_input_trickle_event_queue` false), one never told of the text field (`want_text_input` absent); each must
 !< differ from Dear ImGui's on some frame, the click count must reach 3, a double click must be seen on two frames
 !< at least, and `WantTextInput` must be set on 20 frames at least.
+!<
+!< G3 H9: on every frame, each button's drag delta (`GetMouseDragDelta` against `io_get_mouse_drag_delta`, at lock
+!< thresholds -1, 0, 3 and 40 pixels) to the bit, some of them not zero; during the right button's drag the delta is
+!< reset (`ResetMouseDragDelta` against `io_reset_mouse_drag_delta`), the frames after compared as before.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_f_pointer, c_float, c_funptr, c_int, c_int16_t, &
                                         c_int8_t, c_null_char, c_null_funptr, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real64
 use figure, only : app_object
 use figure_cimgui, only : im_vec2, igBegin, igEnd, igGetIO_Nil, igGetMouseClickedCount, igGetMousePos, igGetTime, &
+                          igGetMouseDragDelta, igResetMouseDragDelta, &
                           igIsKeyDown_Nil, igIsMouseDown_Nil, igSetKeyboardFocusHere, igSetNextWindowPos
 use figure_cimgui_enums, only : ImGuiKey_A, ImGuiKey_B, ImGuiKey_C, ImGuiKey_K, ImGuiKey_Z, ImGuiKey_Space, &
                                 ImGuiKey_LeftArrow, ImGuiKey_RightArrow, ImGuiKey_Home, ImGuiKey_LeftCtrl,   &
@@ -38,6 +43,7 @@ use figure_cimgui_enums, only : ImGuiKey_A, ImGuiKey_B, ImGuiKey_C, ImGuiKey_K, 
 use figure_ui_io, only : io_state, io_add_char, io_add_chars_utf8, io_add_focus, io_add_key, io_add_key_analog, &
                          io_add_mouse_button, io_add_mouse_pos, io_add_mouse_source, io_add_mouse_wheel,        &
                          io_end_frame, io_new_frame, io_key_index, IO_KEYS, IO_MOUSE_BUTTONS,                   &
+                         io_get_mouse_drag_delta, io_reset_mouse_drag_delta,                                    &
                          IO_MOUSE_SOURCE_MOUSE, IO_MOUSE_SOURCE_TOUCH
 
 implicit none
@@ -190,7 +196,11 @@ integer(int32)                :: nbad          !< Values differing (all frames).
 integer(int64)                :: ncmp          !< Values compared.
 integer(int32)                :: nwant         !< Frames with WantTextInput.
 logical                       :: offsets_ok    !< The offsets read what Dear ImGui's API returns.
-logical                       :: test_passed(3) !< Offsets, states, the script's reach.
+logical                       :: test_passed(4) !< Offsets, states, the script's reach, the drag deltas.
+integer(int32)                :: ndrag_bad     !< Drag deltas differing (all frames).
+integer(int32)                :: ndrag_cmp     !< Drag deltas compared.
+integer(int32)                :: ndrag_nonzero !< Drag deltas not zero.
+real(c_float), parameter      :: LOCKS(4) = [-1.0_c_float, 0.0_c_float, 3.0_c_float, 40.0_c_float] !< Thresholds.
 type(im_vec2)                 :: mp            !< Dear ImGui's mouse position.
 real(c_float)                 :: dt            !< The frame's time.
 logical                       :: want_text     !< WantTextInput this frame.
@@ -217,6 +227,9 @@ tbuf = c_null_char
 nbad = 0_int32
 ncmp = 0_int64
 nwant = 0_int32
+ndrag_bad = 0_int32
+ndrag_cmp = 0_int32
+ndrag_nonzero = 0_int32
 do f = 1_int32, NF
    call inject(f)
    call io_end_frame(b)
@@ -246,6 +259,11 @@ do f = 1_int32, NF
       if (nbad <= 20_int32) write(output_unit, '(A,I0,A,A,A,ES24.16,A,ES24.16)') 'frame ', f, ': ', trim(vname(i)), &
                                                                                 ' Dear ImGui', va(i), ', B', vb(i)
    enddo
+   call drag_deltas_cmp(f)
+   if (f == 32_int32) then ! the right button's drag: its delta reset on both
+      call igResetMouseDragDelta(1_c_int)
+      call io_reset_mouse_drag_delta(b, 1_int32)
+   endif
    call igSetNextWindowPos(im_vec2(400.0_c_float, 300.0_c_float), 0_c_int, im_vec2(0.0_c_float, 0.0_c_float))
    if (igBegin('io window' // c_null_char, c_null_ptr, 0_c_int)) then
       if (f >= TEXT_ON .and. f < TEXT_OFF) then
@@ -261,17 +279,42 @@ test_passed(1) = offsets_ok
 test_passed(2) = nbad == 0_int32
 test_passed(3) = nwant >= 20_int32 .and. nflat > 0_int32 .and. nplain > 0_int32 .and. max_count >= 3_int32 .and. &
                  ndouble >= 2_int32
+test_passed(4) = ndrag_bad == 0_int32 .and. ndrag_nonzero > 0_int32
 
 write(output_unit, '(A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_io: frames ', NF, ', values compared ', ncmp, &
                                             ', differing ', nbad, ', frames wanting text ', nwant
 write(output_unit, '(A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_io: frames differing without trickling ', nflat, &
                                             ', without the text field ', nplain, '; highest click count ', max_count, &
                                             ', frames with a double click ', ndouble
+write(output_unit, '(A,I0,A,I0,A,I0)') 'figure_test_ui_io: drag deltas compared ', ndrag_cmp, ', not zero ', &
+                                      ndrag_nonzero, ', differing ', ndrag_bad
 write(output_unit, '(A,*(L2))') 'figure_test_ui_io checks:', test_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
 if (.not. all(test_passed)) error stop 1
 
 contains
+   subroutine drag_deltas_cmp(f)
+   !< Each button's drag delta on both sides at each lock threshold, compared to the bit (the values in locals of a
+   !< procedure: nvfortran 26.9 loses the `GetMouseDragDelta` result kept in a main program's variable).
+   integer(int32), intent(in) :: f     !< Frame.
+   type(im_vec2)              :: dd    !< Dear ImGui's drag delta.
+   real(c_float)              :: db(2) !< B's.
+   integer(int32)             :: j, t  !< Button, threshold.
+
+   do j = 0_int32, NB - 1_int32 ! the drag deltas
+      do t = 1_int32, size(LOCKS, kind=int32)
+         dd = igGetMouseDragDelta(int(j, c_int), LOCKS(t))
+         db = io_get_mouse_drag_delta(b, j, LOCKS(t))
+         ndrag_cmp = ndrag_cmp + 1_int32
+         if (dd%x /= 0.0_c_float .or. dd%y /= 0.0_c_float) ndrag_nonzero = ndrag_nonzero + 1_int32
+         if (dd%x == db(1) .and. dd%y == db(2)) cycle
+         ndrag_bad = ndrag_bad + 1_int32
+         if (ndrag_bad <= 20_int32) write(output_unit, '(A,I0,A,I0,A,F7.1,A,2ES16.8,A,2ES16.8)') 'frame ', f, &
+            ': drag delta of button ', j, ' lock', LOCKS(t), ' Dear ImGui', dd%x, dd%y, ', B', db
+      enddo
+   enddo
+   endsubroutine drag_deltas_cmp
+
    ! the script
 
    subroutine inject(f)

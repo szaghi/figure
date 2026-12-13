@@ -9,12 +9,12 @@ module figure_render_gl3
 !<
 !< - `init`: the context's version (`GL_MAJOR_VERSION`, `GL_MINOR_VERSION`), profile and texture size limit; the
 !<   GLSL version line; what the context has (glPolygonMode on desktop GL, sampler objects from 3.3, the base vertex
-!<   of a draw from 3.2); registered in Dear ImGui by `figure_renderer_backend` (its name, the back-end flags
+!<   of a draw from 3.2); registered in the core by figure_core_render's `core_renderer_backend` (its name, the back-end flags
 !<   RendererHasTextures and RendererHasVtxOffset, the texture size limit, the samplers' callbacks);
 !< - `new_frame`: the shader program, buffers and samplers made on the first frame (the backend's shaders: GLSL 1.20,
 !<   1.30, 3.00 ES or 4.10 core, chosen by the version line);
-!< - `textures`: Dear ImGui's textures created, updated (their update rectangles) and destroyed as the frame asks
-!<   (`ImDrawData::Textures`, ImTextureData's protocol), RGBA8, linear, clamped to the edge;
+!< - `textures`: the core's textures created, updated (their update rectangles) and destroyed as the frame asks
+!<   (figure_core_render: Dear ImGui's ImTextureData protocol), RGBA8, linear, clamped to the edge;
 !< - `render`: the GL state saved, the render state set (blending, no culling, depth or stencil test, scissor test,
 !<   polygon fill, the orthographic projection, the vertex layout of `ImDrawVert`), each list's buffers uploaded and
 !<   its commands drawn with their scissor rectangle and texture (the samplers' callbacks followed, a program's own
@@ -27,9 +27,9 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_f_p
                                         c_funptr, c_int, c_intptr_t, c_loc, c_long_long, c_null_char, c_null_ptr, &
                                         c_ptr, c_signed_char, c_size_t
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64
-use figure_cimgui_core, only : figure_ImDrawData_callback, figure_ImDrawData_texture, figure_ImDrawData_textures, &
-                               figure_ImTextureData_id, figure_ImTextureData_pixels, figure_ImTextureData_rect,     &
-                               figure_ImTextureData_set, figure_ImTextureData_state, figure_renderer_backend
+use figure_core_render, only : core_render_callback, core_renderer_backend, core_texture_at, core_texture_count, &
+                               core_texture_id, core_texture_pixels, core_texture_rect, core_texture_set,         &
+                               core_texture_state
 use figure_cimgui_enums, only : ImTextureStatus_Destroyed, ImTextureStatus_OK, ImTextureStatus_WantCreate, &
                                 ImTextureStatus_WantDestroy, ImTextureStatus_WantUpdates
 use figure_render, only : render_frame, renderer_object, RENDER_CALLBACK, RENDER_DRAW, RENDER_RESET, &
@@ -260,11 +260,10 @@ type, extends(renderer_object) :: gl3_renderer
    logical           :: use_tex_filter = .false.   !< The filter set on each texture instead.
    integer(c_int)    :: sampler = 0               !< The bound sampler.
    integer(c_int)    :: tex_filter = 0            !< The filter set on each texture.
-   type(c_ptr)       :: dd = c_null_ptr           !< The frame's `ImDrawData*` (its programs' callbacks).
    contains
-      procedure :: init      !< The context's properties; registered in Dear ImGui.
+      procedure :: init      !< The context's properties; registered in the core.
       procedure :: new_frame !< The device objects, made on the first frame.
-      procedure :: textures  !< Dear ImGui's textures created, updated, destroyed as a frame asks.
+      procedure :: textures  !< The core's textures created, updated, destroyed as a frame asks.
       procedure :: render    !< Draw a frame into the bound framebuffer.
       procedure :: shutdown  !< Device objects and textures released; unregistered.
       procedure, private :: create_objects !< Shader program, buffers, samplers.
@@ -276,7 +275,7 @@ endtype gl3_renderer
 contains
    function init(self, glsl_version) result(ok)
    !< The context's version, profile and limits, what it has, the GLSL version line (`glsl_version`, or the version's
-   !< default when empty); registered in Dear ImGui (back-end name and flags, texture size, samplers' callbacks). The
+   !< default when empty); registered in the core (back-end name and flags, texture size, samplers' callbacks). The
    !< GL functions are loaded first: `.false.` when one is missing.
    class(gl3_renderer), intent(inout) :: self         !< Renderer.
    character(len=*),    intent(in)    :: glsl_version !< `#version ...`, or empty.
@@ -300,8 +299,8 @@ contains
    mask = 0
    if (.not. self%es3 .and. self%gl_version >= 320_c_int) call glGetIntegerv(GL_CONTEXT_PROFILE_MASK, mask)
    self%compat = iand(mask(1), GL_CONTEXT_COMPATIBILITY_PROFILE_BIT) /= 0_c_int
-   call figure_renderer_backend(1_c_int, merge(1_c_int, 0_c_int, self%gl_version >= 320_c_int), self%max_texture, &
-                                c_funloc(cb_reset), c_funloc(cb_from_texture), c_funloc(cb_linear), c_funloc(cb_nearest))
+   call core_renderer_backend(.true., self%gl_version >= 320_c_int, self%max_texture, c_funloc(cb_reset), &
+                              c_funloc(cb_from_texture), c_funloc(cb_linear), c_funloc(cb_nearest))
    if (len_trim(glsl_version) > 0) then
       self%glsl = glsl_version//new_line('a')
    elseif (self%gl_version >= 410_c_int) then
@@ -322,20 +321,18 @@ contains
    endif
    endsubroutine new_frame
 
-   subroutine textures(self, dd)
-   !< Dear ImGui's textures created, updated and destroyed as the frame asks (ImDrawData::Textures).
+   subroutine textures(self)
+   !< The core's textures created, updated and destroyed as the frame just rendered asks (its list of textures).
    class(gl3_renderer), intent(inout) :: self !< Renderer.
-   type(c_ptr),         intent(in)    :: dd   !< `ImDrawData*`.
    integer(c_int)                     :: n, k !< Textures, counter.
-   type(c_ptr)                        :: td   !< `ImTextureData*`.
+   type(c_ptr)                        :: td   !< A texture of the core's.
    integer(c_int)                     :: status, format, w, h, unused, refs, nup !< Its state.
    integer(c_long_long)               :: id   !< Its GL name.
 
-   self%dd = dd
-   n = figure_ImDrawData_textures(dd)
+   n = core_texture_count(.true.)
    do k = 0_c_int, n - 1_c_int
-      td = figure_ImDrawData_texture(dd, k)
-      nup = figure_ImTextureData_state(td, status, format, w, h, id, unused, refs)
+      td = core_texture_at(k, .true.)
+      nup = core_texture_state(td, status, format, w, h, id, unused, refs)
       if (status /= ImTextureStatus_OK) call self%update_texture(td)
    enddo
    endsubroutine textures
@@ -422,7 +419,7 @@ contains
                self%use_bind_sampler = .false.
                self%use_tex_filter = .false.
             case (RENDER_CALLBACK)
-               call figure_ImDrawData_callback(self%dd, int(l - 1_int32, c_int), int(c - 1_int32, c_int))
+               call core_render_callback(l, c)
             case (RENDER_DRAW)
                ! the scissor rectangle in the framebuffer (Y up), as the backend computes it in single precision
                cmin = (lst%clip(1:2, c) - frame%pos) * frame%fb_scale
@@ -431,7 +428,7 @@ contains
                call glScissor(int(cmin(1), c_int), int(real(fb_h, c_float) - cmax(2), c_int), &
                               int(cmax(1) - cmin(1), c_int), int(cmax(2) - cmin(2), c_int))
                tex = lst%tex_id(c)
-               if (c_associated(lst%tex_data(c))) tex = figure_ImTextureData_id(lst%tex_data(c))
+               if (c_associated(lst%tex_data(c))) tex = core_texture_id(lst%tex_data(c))
                call glBindTexture(GL_TEXTURE_2D, int(tex, c_int))
                if (self%use_tex_filter) then
                   call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, self%tex_filter)
@@ -482,12 +479,12 @@ contains
    endsubroutine render
 
    subroutine shutdown(self)
-   !< The device objects released, Dear ImGui's textures this renderer alone holds destroyed (RefCount 1), the
-   !< renderer unregistered from Dear ImGui (as the backend's Shutdown).
+   !< The device objects released, the core's textures this renderer alone holds destroyed (RefCount 1), the
+   !< renderer unregistered from the core (as the backend's Shutdown).
    class(gl3_renderer), intent(inout) :: self !< Renderer.
    integer(c_int)                     :: n, k, status, format, w, h, unused, refs, nup !< Textures, a texture's state.
    integer(c_long_long)               :: id   !< Its GL name.
-   type(c_ptr)                        :: td   !< `ImTextureData*`.
+   type(c_ptr)                        :: td   !< A texture of the core's.
 
    if (.not. associated(glDeleteProgram)) return ! never initialized
    if (self%samplers(1) /= 0_c_int) then
@@ -500,15 +497,14 @@ contains
    self%vbo = 0_c_int
    self%ebo = 0_c_int
    self%shader = 0_c_int
-   n = figure_ImDrawData_textures(c_null_ptr) ! the platform's textures
+   n = core_texture_count(.false.) ! every texture the core holds
    do k = 0_c_int, n - 1_c_int
-      td = figure_ImDrawData_texture(c_null_ptr, k)
-      nup = figure_ImTextureData_state(td, status, format, w, h, id, unused, refs)
+      td = core_texture_at(k, .false.)
+      nup = core_texture_state(td, status, format, w, h, id, unused, refs)
       if (refs == 1_c_int) call destroy_texture(td, id)
    enddo
-   call figure_renderer_backend(0_c_int, 0_c_int, 0_c_int, c_funloc(cb_reset), c_funloc(cb_from_texture), &
-                                c_funloc(cb_linear), c_funloc(cb_nearest))
-   self%dd = c_null_ptr
+   call core_renderer_backend(.false., .false., 0_c_int, c_funloc(cb_reset), c_funloc(cb_from_texture), &
+                              c_funloc(cb_linear), c_funloc(cb_nearest))
    endsubroutine shutdown
 
    function create_objects(self) result(ok)
@@ -738,10 +734,10 @@ contains
    endsubroutine set_sampler
 
    subroutine update_texture(self, td)
-   !< One of Dear ImGui's textures: created (RGBA8, linear, clamped), its update rectangles uploaded, or destroyed
+   !< One of the core's textures: created (RGBA8, linear, clamped), its update rectangles uploaded, or destroyed
    !< once unused, as its status asks (the backend's UpdateTexture); its status set back.
    class(gl3_renderer), intent(inout) :: self !< Renderer.
-   type(c_ptr),         intent(in)    :: td   !< `ImTextureData*`.
+   type(c_ptr),         intent(in)    :: td   !< A texture of the core's.
    integer(c_int)       :: status, format, w, h, unused, refs, nup, k, ch !< Its state, updates, counter, channels.
    integer(c_long_long) :: id                 !< Its GL name.
    integer(c_int)       :: last_row(1), last_align(1), last_texture(1), name(1), rect(4) !< Saved state, a name.
@@ -751,7 +747,7 @@ contains
 
    associate(s => self)
    endassociate
-   nup = figure_ImTextureData_state(td, status, format, w, h, id, unused, refs)
+   nup = core_texture_state(td, status, format, w, h, id, unused, refs)
    save = status == ImTextureStatus_WantCreate .or. status == ImTextureStatus_WantUpdates
    if (save) then
       call glGetIntegerv(GL_UNPACK_ROW_LENGTH, last_row)
@@ -759,7 +755,7 @@ contains
       call glPixelStorei(GL_UNPACK_ALIGNMENT, 1_c_int)
    endif
    if (status == ImTextureStatus_WantCreate) then
-      if (figure_ImTextureData_pixels(td, pixels, w, h, ch) /= 1_c_int) pixels = c_null_ptr
+      if (.not. core_texture_pixels(td, pixels, w, h, ch)) pixels = c_null_ptr
       call glGetIntegerv(GL_TEXTURE_BINDING_2D, last_texture)
       call glGenTextures(1_c_int, name)
       call glBindTexture(GL_TEXTURE_2D, name(1))
@@ -769,21 +765,21 @@ contains
       call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
       call glPixelStorei(GL_UNPACK_ROW_LENGTH, 0_c_int)
       call glTexImage2D(GL_TEXTURE_2D, 0_c_int, GL_RGBA, w, h, 0_c_int, GL_RGBA, GL_UNSIGNED_BYTE, addr(pixels))
-      call figure_ImTextureData_set(td, int(name(1), c_long_long), ImTextureStatus_OK)
+      call core_texture_set(td, int(name(1), c_long_long), ImTextureStatus_OK)
       call glBindTexture(GL_TEXTURE_2D, last_texture(1))
    elseif (status == ImTextureStatus_WantUpdates) then
       call glGetIntegerv(GL_TEXTURE_BINDING_2D, last_texture)
       call glBindTexture(GL_TEXTURE_2D, int(id, c_int))
       call glPixelStorei(GL_UNPACK_ROW_LENGTH, w)
-      if (figure_ImTextureData_pixels(td, pixels, w, h, ch) == 1_c_int) then
+      if (core_texture_pixels(td, pixels, w, h, ch)) then
          call c_f_pointer(pixels, px, [int(w, int64) * int(h, int64) * int(ch, int64)])
          do k = 0_c_int, nup - 1_c_int
-            call figure_ImTextureData_rect(td, k, rect) ! x, y, w, h; the pixels at (x, y)
+            call core_texture_rect(td, k, rect) ! x, y, w, h; the pixels at (x, y)
             call glTexSubImage2D(GL_TEXTURE_2D, 0_c_int, rect(1), rect(2), rect(3), rect(4), GL_RGBA, GL_UNSIGNED_BYTE, &
                                  addr(c_loc(px(1_int64 + (int(rect(1), int64) + int(rect(2), int64) * int(w, int64)) * ch))))
          enddo
       endif
-      call figure_ImTextureData_set(td, id, ImTextureStatus_OK)
+      call core_texture_set(td, id, ImTextureStatus_OK)
       call glBindTexture(GL_TEXTURE_2D, last_texture(1))
    elseif (status == ImTextureStatus_WantDestroy .and. unused > 0_c_int) then
       call destroy_texture(td, id)
@@ -795,12 +791,12 @@ contains
    endsubroutine update_texture
 
    subroutine destroy_texture(td, id)
-   !< One of Dear ImGui's textures deleted; its id cleared, its status Destroyed.
-   type(c_ptr),          intent(in) :: td !< `ImTextureData*`.
+   !< One of the core's textures deleted; its id cleared, its status Destroyed.
+   type(c_ptr),          intent(in) :: td !< A texture of the core's.
    integer(c_long_long), intent(in) :: id !< Its GL name.
 
    call glDeleteTextures(1_c_int, [int(id, c_int)])
-   call figure_ImTextureData_set(td, 0_c_long_long, ImTextureStatus_Destroyed)
+   call core_texture_set(td, 0_c_long_long, ImTextureStatus_Destroyed)
    endsubroutine destroy_texture
 
    subroutine capability(cap, on)
@@ -939,8 +935,8 @@ contains
       endfunction get
    endfunction load
 
-   ! the samplers' callbacks registered in Dear ImGui: never called by this renderer, which tells them apart by their
-   ! addresses (figure_render_imgui: RENDER_RESET, RENDER_SAMPLER_*) and follows them itself
+   ! the samplers' callbacks registered in the core: never called by this renderer, which tells them apart by their
+   ! addresses (a frame's command kinds: RENDER_RESET, RENDER_SAMPLER_*) and follows them itself
    subroutine cb_reset(list, cmd) bind(C)
    !< The render state's reset.
    type(c_ptr), value :: list !< `const ImDrawList*`.

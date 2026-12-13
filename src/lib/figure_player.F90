@@ -8,13 +8,16 @@ module figure_player
 !< each) and asks for frames, so lazy redraw does not stop it. The player is made of the public widgets of FIGURE
 !< (buttons, a slider, a context menu with a number field and radio buttons, inside a group and an id scope), so the
 !< scope record of the frame sees it balanced. widgets.md, "Players".
-use, intrinsic :: iso_c_binding, only : c_int, c_loc
+use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail
+use figure_base, only : figure_check, figure_draw_refused, figure_fail
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_hub_loop, only : loop_request_frames
-use figure_cimgui, only : igCalcItemWidth, igGetCursorPosX, igGetFrameCount, igGetFrameHeight, igGetTime, igSliderInt
+use figure_core, only : core_frame_count, core_frame_height, core_time
+use figure_core_app, only : core_app_cursor_pos_x
+use figure_core_numbers, only : core_slider_int
+use figure_core_window, only : core_calc_item_width
 use figure_cimgui_enums, only : ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_NoInput
 use figure_group, only : ig_begin_group, ig_end_group, ig_pop_id, ig_push_id
 use figure_icons, only : ICON_PAUSE, ICON_PLAY, ICON_STEP_BACK, ICON_STEP_FORWARD
@@ -113,8 +116,8 @@ contains
    player%index = max(1_int32, min(player%count, player%index))
 
    ! the clock: once per frame, on a frame that follows one drawn while playing
-   f = int(igGetFrameCount(), int32)
-   t = real(igGetTime(), real64)
+   f = core_frame_count()
+   t = core_time()
    if (f /= player%frame_last) then
       if (player%playing .and. player%was_playing .and. player%frame_last == f - 1_int32) then
          player%phase = player%phase + (t - player%t_last) * player%speed
@@ -125,9 +128,9 @@ contains
    endif
 
    call ig_push_id(id)
-   width = real(igCalcItemWidth(), real64) ! before the buttons, which take what ig_set_next_item_width set
-   fh = real(igGetFrameHeight(), real64)
-   x0 = real(igGetCursorPosX(), real64)
+   width = core_calc_item_width() ! before the buttons, which take what ig_set_next_item_width set
+   fh = core_frame_height()
+   x0 = real(core_app_cursor_pos_x(), real64)
    call ig_begin_group()
    if (ig_button(ICON_STEP_BACK//'##previous', fh, fh)) then
       player%playing = .false.
@@ -164,10 +167,10 @@ contains
       write(num, '(I0)') player%count
       shown = '%d / '//trim(num)
    endif
-   call ig_set_next_item_width(max(fh, width - (real(igGetCursorPosX(), real64) - x0)))
+   call ig_set_next_item_width(max(fh, width - (real(core_app_cursor_pos_x(), real64) - x0)))
    v = int(player%index, c_int)
-   if (igSliderInt(cstr('##snapshot'), c_loc(v), 1_c_int, int(player%count, c_int), cstr(shown), &
-                   ior(ImGuiSliderFlags_NoInput, ImGuiSliderFlags_AlwaysClamp))) then
+   if (core_slider_int('##snapshot', v, 1_int32, player%count, shown, &
+                       int(ior(ImGuiSliderFlags_NoInput, ImGuiSliderFlags_AlwaysClamp), int32))) then
       player%index = max(1_int32, min(player%count, int(v, int32)))
       player%playing = .false.
    endif

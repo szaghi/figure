@@ -4,11 +4,12 @@ program figure_test_process
 !<
 !< The children are this program itself, started again with `--child MODE`: the same on every system, no shell
 !< needed. The checks a shell is needed for (a working directory) use `sh -c` on POSIX and `cmd /c` on Windows.
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_int, c_ptr
+use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, int64, output_unit, real64
 use figure, only : app_object, FIG_ERR_STATE, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK, ig_begin, ig_end,         &
                    ig_get_style_var, ig_item_rect, ig_set_next_window, log_view_object, process_object
-use figure_cimgui, only : igGetClipboardText, igGetTextLineHeightWithSpacing
+use figure, only : ig_get_clipboard
+use figure_core_window, only : core_text_line_height_with_spacing
 use figure_testing, only : test_click, test_key, test_mouse_move, test_wheel
 
 implicit none
@@ -467,7 +468,7 @@ contains
       endif
       call ig_set_next_window(10.0_real64, 10.0_real64, 600.0_real64, 440.0_real64, always=.true.)
       if (ig_begin('Logs')) then
-         pitch = real(igGetTextLineHeightWithSpacing(), real64)
+         pitch = core_text_line_height_with_spacing()
          call log%draw('log', height=120.0_real64)
          call ig_item_rect(rect(1), rect(2), rect(3), rect(4))
          log_at = [0.5_real64 * (rect(1) + rect(3)), 0.5_real64 * (rect(2) + rect(4))]
@@ -517,18 +518,8 @@ contains
 
    function clipboard() result(text)
    !< Dear ImGui's clipboard (in headless mode its own).
-   character(len=:), allocatable   :: text !< Text.
-   type(c_ptr)                     :: p    !< C string.
-   character(kind=c_char), pointer :: s(:) !< Its characters.
-   integer(int32)                  :: i    !< Counter.
+   character(len=:), allocatable :: text !< Text.
 
-   text = ''
-   p = igGetClipboardText()
-   if (.not. c_associated(p)) return
-   call c_f_pointer(p, s, [1048576])
-   do i = 1_int32, 1048576_int32
-      if (s(i) == achar(0)) exit
-      text = text//s(i)
-   enddo
+   text = ig_get_clipboard()
    endfunction clipboard
 endprogram figure_test_process

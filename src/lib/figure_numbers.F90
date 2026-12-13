@@ -15,7 +15,7 @@ module figure_numbers
 !< arguments Dear ImGui would assert on (`FIG_ERR_ARGUMENT`); `stat` is optional: absent, a failure stops with
 !< `error stop` and the message (usage errors: reported by the next `app%next_frame`). None opens a scope: the list
 !< box's begin and end are inside `ig_list_box`. widgets.md, "Numbers" and "Choices".
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_long_long, c_loc, c_null_char, &
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long, c_loc, c_null_char, &
                                         c_null_ptr, c_ptr
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
@@ -23,8 +23,9 @@ use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail, fo
                         FORMAT_REAL
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core_widgets, only : core_drag_range, core_list_box
-use figure_cimgui, only : igDragScalar, igDragScalarN, igInputScalar, igInputScalarN, igRadioButton_Bool, igSliderAngle, &
-                          igSliderScalar, igSliderScalarN
+use figure_core, only : core_radio_button
+use figure_core_numbers, only : core_drag_scalar, core_drag_scalar_n, core_input_scalar, core_input_scalar_n, &
+                                core_slider_angle, core_slider_scalar, core_slider_scalar_n
 use figure_cimgui_enums, only : ImGuiDataType_Double, ImGuiDataType_Float, ImGuiDataType_S32, ImGuiDataType_S64,    &
                                 ImGuiInputTextFlags_EnterReturnsTrue, ImGuiInputTextFlags_ReadOnly,                &
                                 ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_ClampZeroRange, ImGuiSliderFlags_Logarithmic
@@ -115,7 +116,7 @@ contains
 
    clicked = .false.
    if (figure_draw_refused('ig_radio', stat)) return ! a task does not draw
-   clicked = logical(igRadioButton_Bool(cstr(label), logical(current == value, c_bool)))
+   clicked = core_radio_button(label, current == value)
    if (clicked) current = value
    call figure_check(FIG_OK, stat)
    endfunction ig_radio
@@ -1089,9 +1090,9 @@ contains
       if (read_only) flags = ior(flags, ImGuiInputTextFlags_ReadOnly)
    endif
    if (scalar) then
-      changed = logical(igInputScalar(cstr(label), k%dtype, p, pstep, pfast, pfmt, flags))
+      changed = core_input_scalar(label, int(k%dtype, int32), p, pstep, pfast, pfmt, int(flags, int32))
    else
-      changed = logical(igInputScalarN(cstr(label), k%dtype, p, int(n, c_int), pstep, pfast, pfmt, flags))
+      changed = core_input_scalar_n(label, int(k%dtype, int32), p, n, pstep, pfast, pfmt, int(flags, int32))
    endif
    call figure_check(FIG_OK, stat)
    endfunction input_core
@@ -1130,9 +1131,9 @@ contains
    if (allocated(fmt)) pfmt = c_loc(fmt)
    flags = ior(flags, ImGuiSliderFlags_ClampZeroRange) ! vmin = vmax given: the value is held there
    if (scalar) then
-      changed = logical(igDragScalar(cstr(label), k%dtype, p, s, plo, phi, pfmt, flags))
+      changed = core_drag_scalar(label, int(k%dtype, int32), p, s, plo, phi, pfmt, int(flags, int32))
    else
-      changed = logical(igDragScalarN(cstr(label), k%dtype, p, int(n, c_int), s, plo, phi, pfmt, flags))
+      changed = core_drag_scalar_n(label, int(k%dtype, int32), p, n, s, plo, phi, pfmt, int(flags, int32))
    endif
    call figure_check(FIG_OK, stat)
    endfunction drag_core
@@ -1161,9 +1162,9 @@ contains
    pfmt = c_null_ptr
    if (allocated(fmt)) pfmt = c_loc(fmt)
    if (scalar) then
-      changed = logical(igSliderScalar(cstr(label), k%dtype, p, plo, phi, pfmt, flags))
+      changed = core_slider_scalar(label, int(k%dtype, int32), p, plo, phi, pfmt, int(flags, int32))
    else
-      changed = logical(igSliderScalarN(cstr(label), k%dtype, p, int(n, c_int), plo, phi, pfmt, flags))
+      changed = core_slider_scalar_n(label, int(k%dtype, int32), p, n, plo, phi, pfmt, int(flags, int32))
    endif
    call figure_check(FIG_OK, stat)
    endfunction slider_core
@@ -1212,11 +1213,9 @@ contains
        'deg_min', 'deg_max')) return
    if (present(format)) then
       if (format_refused('ig_slider_angle', 'format', format, FORMAT_REAL, stat)) return
-      changed = logical(igSliderAngle(cstr(label), c_loc(v), real(d(1), c_float), real(d(2), c_float), cstr(format), &
-                                      0_c_int))
+      changed = core_slider_angle(label, v, d(1), d(2), format, 0_int32)
    else
-      changed = logical(igSliderAngle(cstr(label), c_loc(v), real(d(1), c_float), real(d(2), c_float), &
-                                      cstr('%.0f deg'), 0_c_int))
+      changed = core_slider_angle(label, v, d(1), d(2), '%.0f deg', 0_int32)
    endif
    call figure_check(FIG_OK, stat)
    endfunction angle_core

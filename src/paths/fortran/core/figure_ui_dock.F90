@@ -3193,10 +3193,13 @@ contains
    endfunction ui_dock_settings_get
 
    subroutine ui_dock_settings_clear(ctx)
-   !< `DockSettingsHandler_ClearAll`: the nodes read so far forgotten (a read starts anew).
+   !< `DockSettingsHandler_ClearAll` (the docking handler's `ClearAllFn` and `ReadInitFn`: a read starts anew): the
+   !< nodes read so far forgotten, and the nodes themselves (`DockContextClearNodes(0, true)`: the docked windows
+   !< undocked, the windows' and the settings' dock IDs cleared), before the windows' entries read set them again.
    type(ui_context), intent(inout) :: ctx !< Context.
 
    ctx%dock%n_node_settings = 0_int32
+   call dock_context_clear_nodes(ctx, 0_int32, .true.)
    endsubroutine ui_dock_settings_clear
 
    subroutine ui_dock_settings_add(ctx, rec)
@@ -3218,16 +3221,15 @@ contains
    endsubroutine ui_dock_settings_add
 
    subroutine ui_dock_settings_apply(ctx)
-   !< `DockSettingsHandler_ApplyAll`: the nodes rebuilt from the layout read (`DockContextClearNodes(0, false)`,
-   !< `DockContextBuildNodesFromSettings`, `DockContextBuildAddWindowsToNodes(0)`): the windows that exist are undocked
-   !< and docked again where their dock IDs name.
+   !< `DockSettingsHandler_ApplyAll`: the nodes rebuilt from the layout read (`DockContextBuildNodesFromSettings`,
+   !< `DockContextBuildAddWindowsToNodes(0)`, the nodes cleared when the read began: `ui_dock_settings_clear`): the
+   !< windows that exist docked where their dock IDs (their entries applied) name.
    type(ui_context), intent(inout) :: ctx !< Context.
    integer(int32)                  :: k   !< Node read.
    integer(int32)                  :: n   !< Node.
    integer(int32)                  :: p   !< Parent.
 
    if (ctx%dock%n_node_settings == 0_int32) return
-   call dock_context_clear_nodes(ctx, 0_int32, .false.)
    do k = 1_int32, ctx%dock%n_node_settings
       if (ctx%dock%node_settings(k)%id == 0_int32) cycle
       if (ui_dock_find_node(ctx%dock, ctx%dock%node_settings(k)%id) /= 0_int32) cycle

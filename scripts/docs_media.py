@@ -62,6 +62,10 @@ Usage: python3 scripts/docs_media.py [name ...]          (default: every docs/me
 --check writes no committed file. CI runs it on every push (.github/workflows/checks.yml): every committed poster is
 the CPU renderer's (--headless), since the documentation pass of v0.5.0 (#7 S9) recorded them all again with it;
 remote recordings (a browser's picture) are not checked.
+FIGURE_MEDIA_EXE=DIR reads a '#! program' under exe/ (the fobos modes' build) under DIR instead: exe-a for the programs
+of the -fortran-a modes (szaghi/figure#15 G3 H9: the Fortran path over implementation A of the core;
+examples-gnu-fortran-a builds exe-a/examples/; the other programs come from bash docs/examples/build.sh --path
+fortran_a).
 Needs: the programs built (bash docs/examples/build.sh; fobis build --mode examples-gnu), ffmpeg and ImageMagick
 (--check: ImageMagick only). Without --headless a recording runs in a window, on the GPU: on WSLg set
 GALLIUM_DRIVER=d3d12 (the default, llvmpipe, works too, slower); the site's pictures are recorded --headless.
@@ -251,8 +255,13 @@ def chrome() -> str:
 
 
 def program_path(header: dict[str, str]) -> Path:
-    """The program of '#! program', from the repository root; NAME.exe where only that is built (Windows)."""
-    program = ROOT / header["program"]
+    """The program of '#! program', from the repository root (exe/ read as FIGURE_MEDIA_EXE, when set); NAME.exe where
+    only that is built (Windows)."""
+    where = PurePosixPath(header["program"])
+    exe_dir = os.environ.get("FIGURE_MEDIA_EXE", "")
+    if exe_dir and where.parts and where.parts[0] == "exe":
+        where = PurePosixPath(exe_dir, *where.parts[1:])
+    program = ROOT / where
     exe = program.with_name(program.name + ".exe")
     return exe if not program.is_file() and exe.is_file() else program
 

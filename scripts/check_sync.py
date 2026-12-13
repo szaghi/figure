@@ -9,14 +9,17 @@ Checked:
   - every program under src/examples/, src/tests/ and src/tests/bench/ (the benchmark and its scene data, its fpm
     source-dir) is declared in fpm.toml (fobos discovers them by itself);
   - the two paths (szaghi/figure#15 §2): every mode of fobos builds the library from ``src/lib`` and one path's set of
-    seam implementations, ``$PATH_IMGUI`` (the current path) or, for the ``-fortran`` modes, ``$PATH_FORTRAN``; each
-    set defines every module once (one implementation of each seam); fpm.toml's library is the assembled tree of the
-    current path (``[library] source-dir`` is ``build/fpm-lib``, written by ``--fpm-tree``);
+    seam implementations, ``$PATH_IMGUI`` (the current path) or, for the ``-fortran`` modes, ``$PATH_FORTRAN`` (the
+    Fortran path, its core implementation B) or, for the ``-fortran-a`` modes, ``$PATH_FORTRAN_A`` (the Fortran path
+    over implementation A of the core, the side-by-side tests' build, szaghi/figure#15 G3 H9), less the directories
+    the path leaves out (``$SEAM_B``, B's seam, for ``-fortran-a``: its modes' ``exclude_dirs``); each set defines
+    every module once (one implementation of each seam); fpm.toml's library is the assembled tree of the current path
+    (``[library] source-dir`` is ``build/fpm-lib``, written by ``--fpm-tree``);
   - every program declared in fpm.toml exists;
   - the benchmark's per-frame scene data (``$BENCH_DATA``, szaghi/figure#16 C7): each ``bench-data-<m>`` mode builds it
     with the compiler and flags of the test mode ``tests-<m>``; every mode that compiles src/tests leaves it out and
-    depends on one ``bench-data-*`` mode of its compiler, a ``-fortran`` mode on its template's, so the two paths'
-    benchmarks compute their scenes with the same code;
+    depends on one ``bench-data-*`` mode of its compiler, a ``-fortran`` or ``-fortran-a`` mode on its template's, so
+    the paths' benchmarks compute their scenes with the same code;
   - the static-library modes (``figure-static-*``) build from ``src/lib/figure_library.F90``, which uses every public
     module (``figure``, ``figure_testing``): FoBiS archives a target and what it uses, so a module left out of that
     root is missing from ``lib/libfigure.a`` and ``lib/mod`` (what ``fobis fetch`` gives a downstream project).
@@ -31,8 +34,8 @@ Checked:
 
 ``--fpm-tree`` writes the current path's library, ``src/lib`` and ``$PATH_IMGUI`` in one directory (``build/fpm-lib``,
 the source-dir of fpm.toml's library: fpm takes one directory and scans it recursively), for scripts/fpm.sh;
-``--path-sources PATH`` prints the library sources of a path (``imgui`` or ``fortran``), one per line, for
-docs/examples/build.sh.
+``--path-sources PATH`` prints the library sources of a path (``imgui``, ``fortran`` or ``fortran_a``), one per line,
+for docs/examples/build.sh.
 
 ``--link-flags [PLATFORM]`` prints instead the platform's native link line: the varset's ``$NATIVE_LIBS`` as ``-l``
 options, in order (``figure_native SDL3`` first), then its ``$NATIVE_LFLAGS``, for scripts/fpm.sh and for linking a
@@ -69,7 +72,10 @@ COMPILER_MODULES = {
 }  # fmt: skip
 LIB_SOURCE_SUFFIXES = (".f90", ".F90", ".inc", ".INC", ".h", ".H")  # sources and the files they include
 # the two paths (szaghi/figure#15 §2): the fobos variable naming each path's seam implementations, and the fpm tree
-PATH_VARIABLES = {"imgui": "$PATH_IMGUI", "fortran": "$PATH_FORTRAN"}
+PATH_VARIABLES = {"imgui": "$PATH_IMGUI", "fortran": "$PATH_FORTRAN", "fortran_a": "$PATH_FORTRAN_A"}
+# the directories a path leaves out of its variable's (szaghi/figure#15 G3 H9: B's seam out of the A build, whose
+# modes exclude it): fobos variables
+PATH_EXCLUDES = {"fortran_a": "$SEAM_B"}
 FPM_TREE = "build/fpm-lib"
 PROGRAM_DIRS = ("src/tests", "src/examples")  # what a mode's `src` adds to the library: programs (and their modules)
 # the benchmark's per-frame scene data (szaghi/figure#16 C7): the fobos variable naming its source, its modes' prefix
@@ -542,8 +548,15 @@ def mode_options(parser: configparser.ConfigParser, mode: str) -> dict[str, str]
     return options
 
 
+def mode_path(mode: str) -> str:
+    """Return the path a mode builds, by its suffix: ``fortran_a`` (-fortran-a), ``fortran`` (-fortran), else ``imgui``."""
+    if mode.endswith("-fortran-a"):
+        return "fortran_a"
+    return "fortran" if mode.endswith("-fortran") else "imgui"
+
+
 def path_dirs(path: str) -> list[str]:
-    """Return the library directories of a path (``imgui`` or ``fortran``): ``src/lib`` and the path's seams."""
+    """Return the library directories of a path (a key of PATH_VARIABLES): ``src/lib`` and the path's seams."""
     variables = fobos_variables(fobos_parser())
     return ["src/lib", *(d.rstrip("/") for d in expand(PATH_VARIABLES[path], variables))]
 
@@ -559,9 +572,17 @@ def sources_under(dirs: list[str], excluded: list[str] | None = None) -> list[Pa
     return found
 
 
+def path_excluded(path: str) -> list[str]:
+    """Return the directories a path leaves out of its own (PATH_EXCLUDES; none for most)."""
+    if path not in PATH_EXCLUDES:
+        return []
+    variables = fobos_variables(fobos_parser())
+    return [d.rstrip("/") for d in expand(PATH_EXCLUDES[path], variables)]
+
+
 def path_sources(path: str) -> list[Path]:
-    """Return the library sources of a path (``imgui``: the current one; ``fortran``)."""
-    return sources_under(path_dirs(path))
+    """Return the library sources of a path (``imgui``: the current one; ``fortran``; ``fortran_a``)."""
+    return sources_under(path_dirs(path), path_excluded(path))
 
 
 def duplicated_modules(files: list[Path]) -> dict[str, list[str]]:
@@ -574,7 +595,7 @@ def duplicated_modules(files: list[Path]) -> dict[str, list[str]]:
 
 
 def paths() -> list[str]:
-    """Check the two paths: each mode's library is one path's set, defining each module once; fpm's is the current.
+    """Check the paths: each mode's library is one path's set, defining each module once; fpm's is the current.
 
     Returns
     -------
@@ -584,9 +605,9 @@ def paths() -> list[str]:
     errors: list[str] = []
     parser = fobos_parser()
     variables = fobos_variables(parser)
-    missing = [v for v in PATH_VARIABLES.values() if v not in variables]
+    missing = [v for v in [*PATH_VARIABLES.values(), *PATH_EXCLUDES.values()] if v not in variables]
     if missing:
-        return [f"fobos [common-variables] lacks {', '.join(missing)} (the two paths, #15 §2)"]
+        return [f"fobos [common-variables] lacks {', '.join(missing)} (the paths, #15 §2)"]
     sets = {path: set(path_dirs(path)) for path in PATH_VARIABLES}
     modes = parser.get("modes", "modes", fallback="").split() if parser.has_section("modes") else []
     for mode in modes:
@@ -595,14 +616,17 @@ def paths() -> list[str]:
         options = mode_options(parser, mode)
         src = [d.rstrip("/") for d in expand(options.get("src", ""), variables)]
         library = {d for d in src if not d.startswith(PROGRAM_DIRS)}
-        path = "fortran" if mode.endswith("-fortran") else "imgui"
+        path = mode_path(mode)
         if library != sets[path]:
             errors.append(
                 f"fobos [{mode}]: its library is {' '.join(sorted(library))}, not src/lib and "
                 f"{PATH_VARIABLES[path]} ({' '.join(sorted(sets[path] - {'src/lib'}))})"
             )
-        excluded = expand(options.get("exclude_dirs", ""), variables)
-        files = sources_under(src, [x.rstrip("/") for x in excluded])
+        excluded = [x.rstrip("/") for x in expand(options.get("exclude_dirs", ""), variables)]
+        left = [d for d in path_excluded(path) if d not in excluded]
+        if left:
+            errors.append(f"fobos [{mode}]: must leave out {' '.join(left)} (exclude_dirs: {PATH_EXCLUDES[path]})")
+        files = sources_under(src, excluded)
         for module, where in sorted(duplicated_modules(files).items()):
             errors.append(f"fobos [{mode}]: module {module} defined {len(where)} times: {', '.join(where)}")
     for path in PATH_VARIABLES:
@@ -625,8 +649,8 @@ def bench_data() -> list[str]:
 
     Each ``bench-data-<m>`` mode builds ``$BENCH_DATA`` (its target), with the compiler, cflags and OpenMP setting of
     the test mode ``tests-<m>``. Every mode that compiles src/tests excludes ``$BENCH_DATA`` (``exclude``) and depends
-    (``dependon``) on one ``bench-data-*`` mode of its own compiler; a ``-fortran`` mode on the same one as its template
-    (its default mode).
+    (``dependon``) on one ``bench-data-*`` mode of its own compiler; a ``-fortran`` or ``-fortran-a`` mode on the same
+    one as its template (its default mode, its -fortran mode).
 
     Returns
     -------
@@ -673,7 +697,7 @@ def bench_data() -> list[str]:
         if words(mode_options(parser, deps[0]), "compiler") != words(options, "compiler"):
             errors.append(f"fobos [{mode}]: depends on {deps[0]}, built by another compiler")
         template = parser.get(mode, "template", fallback="")
-        if mode.endswith("-fortran") and template in modes:
+        if mode_path(mode) != "imgui" and template in modes:
             ref_deps = [d.removeprefix("fobos:") for d in mode_options(parser, template).get("dependon", "").split()]
             if deps[0] not in ref_deps:
                 errors.append(f"fobos [{mode}]: must link [{template}]'s scene data, not {deps[0]}")

@@ -10,10 +10,11 @@ module figure_os_browser
 !< ImGui at the end of each frame, so it works the same in window, remote and headless modes. The native frame loop
 !< draws it through the hook registered at the first browser (fig_set_file_browser_hooks: draw, at the place of the
 !< frame where the C++ browser is drawn, and reset, at init and shutdown); the Fortran frame loop (H4) calls them
-!< directly (`browser_draw`, `browser_reset`). It draws through the Fortran path's Dear
-!< ImGui calls (figure_cimgui, figure_cimgui_core, figure_c_native's clipper and sort glue) with the C++ browser's
-!< calls in its order, its sizes in single precision as the C++ computes them, so its draw lists are the C++
-!< browser's to the bit (figure_test_os_browser). The folder is read with SDL's filesystem API when entered and when
+!< directly (`browser_draw`, `browser_reset`). It draws through the core's seam (figure_core,
+!< figure_core_app, figure_core_layout, figure_core_widgets, and figure_core_browser for the tables, the closable modal,
+!< the tooltip and the text field: szaghi/figure#15 G3 H9) with the C++ browser's calls in its order, its sizes in
+!< single precision as the C++ computes them, so that on implementation A of the core (Dear ImGui) its draw lists are
+!< the C++ browser's to the bit (figure_test_os_browser). The folder is read with SDL's filesystem API when entered and when
 !< Refresh is pressed; a failure is shown in the browser, never fatal. The recent folders are kept in FIGURE's
 !< settings file (settings.ini in SDL_GetPrefPath("", "figure")) in window and remote modes; in headless mode and
 !< during a capture in memory only, unless a test names a file (`os_file_browser_settings`). Sizes are formatted by
@@ -24,8 +25,6 @@ module figure_os_browser
 !< SDL_ShowOpenFolderDialog; the callback (possibly on another thread) stores the answer under an SDL mutex and wakes
 !< the loop; `os_file_dialog_result` gives it once, by id (an id with no dialog: the browser's answer).
 !<
-!< The C structures read here (ImGuiViewport's work rectangle, ImGuiStyle's DisabledAlpha, the input field's
-!< callback data) are mirrored at their offsets in the vendored Dear ImGui 1.93 (third_party/cimgui/imgui/imgui.h).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_float, c_funloc, c_funptr,    &
                                         c_int, c_int32_t, c_int64_t, c_loc, c_long, c_null_char, c_null_funptr,    &
                                         c_null_ptr, c_ptr, c_size_t
@@ -34,29 +33,31 @@ use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG
 use figure_core_widgets, only : core_clipper, core_clipper_begin, core_clipper_end, core_clipper_step, core_table_sort
 use figure_style_engine, only : style_palette_color
 use figure_hub_state, only : hub_capture_on, hub_mode, hub_window_handle
-use figure_cimgui, only : im_vec2, im_vec4, igAlignTextToFramePadding, igBeginChild_Str, igBeginCombo,               &
-                          igBeginDisabled, igBeginPopupModal, igBeginTable, igButton, igCalcTextSize, igCheckbox,  &
-                          igCloseCurrentPopup, igEndChild, igEndCombo, igEndDisabled, igEndPopup, igEndTable,      &
-                          igEndTooltip, igGetColorU32_Col, igGetColorU32_Vec4, igGetContentRegionAvail,           &
-                          igGetCursorPosX, igGetCursorScreenPos, igGetFontSize, igGetFrameHeightWithSpacing,       &
-                          igGetItemRectMax, igGetItemRectMin, igGetMainViewport, igGetStyle, igGetStyleColorVec4,  &
-                          igGetWindowDrawList, igIsAnyItemActive, igIsItemHovered, igIsKeyPressed_Bool,            &
-                          igIsMouseDoubleClicked_Nil, igIsPopupOpen_Str, igIsWindowFocused, igOpenPopup_Str,       &
-                          igPopID, igPopStyleColor, igPopTextWrapPos, igPushID_Int, igPushStyleColor_Vec4,         &
-                          igPushTextWrapPos, igSameLine, igSelectable_Bool, igSetCursorPosX, igSetNextItemWidth,   &
-                          igSetNextWindowPos, igSetNextWindowSize, igSpacing, igTableGetColumnName_Int,            &
-                          igTableHeader, igTableNextRow, igTableSetColumnIndex, igTableSetupColumn,                &
-                          igTableSetupScrollFreeze, igTextUnformatted
-use figure_cimgui_core, only : igClearActiveID, ImDrawList_AddText_Vec2
+use figure_core, only : core_any_item_active, core_begin_disabled, core_end_disabled, core_key_pressed, &
+                       core_mouse_double_clicked, core_style_var, core_style_vec2
+use figure_core_app, only : core_app_begin_popup_modal, core_app_cursor_pos_x, core_app_end_popup, &
+                            core_app_open_popup, core_app_pop_text_wrap_pos, core_app_popup_open, &
+                            core_app_push_text_wrap_pos, core_app_spacing, core_app_work_rect
+use figure_core_browser, only : core_text_buf, cb_begin_popup_modal_closable, cb_begin_table, cb_input_text_hint, &
+                                cb_item_tooltip, cb_set_next_window_size, cb_table_column_header, cb_table_next_row, &
+                                cb_table_set_column_index, cb_table_setup_column, cb_table_setup_scroll_freeze
+use figure_core_layout, only : cl_align_text_to_frame_padding, cl_begin_child, cl_begin_combo, cl_button, cl_checkbox, &
+                               cl_clear_active_id, cl_close_current_popup, cl_color_u32, cl_color_u32_rgba,          &
+                               cl_content_avail, cl_cursor_screen_pos, cl_draw_text, cl_end_child, cl_end_combo,     &
+                               cl_end_table, cl_font_size, cl_frame_height_with_spacing, cl_item_rect_max,           &
+                               cl_item_rect_min, cl_pop_id, cl_pop_style_color, cl_push_id_int, cl_push_style_color, &
+                               cl_same_line, cl_selectable, cl_set_cursor_pos_x, cl_set_next_item_width,             &
+                               cl_set_next_window_pos, cl_style_color, cl_text_str, cl_text_width_str,               &
+                               cl_window_focused
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCond_Appearing, &
                                 ImGuiFocusedFlags_RootAndChildWindows, ImGuiHoveredFlags_ForTooltip,              &
-                                ImGuiInputTextFlags_CallbackCompletion, ImGuiInputTextFlags_CallbackResize,        &
                                 ImGuiInputTextFlags_ElideLeft, ImGuiInputTextFlags_EnterReturnsTrue, ImGuiKey_Escape, &
                                 ImGuiSelectableFlags_AllowDoubleClick, ImGuiSelectableFlags_SpanAllColumns,        &
                                 ImGuiTableColumnFlags_DefaultSort, ImGuiTableColumnFlags_WidthFixed,               &
                                 ImGuiTableColumnFlags_WidthStretch, ImGuiTableFlags_BordersOuter,                  &
                                 ImGuiTableFlags_Resizable, ImGuiTableFlags_RowBg, ImGuiTableFlags_ScrollY,          &
                                 ImGuiTableFlags_SizingFixedFit, ImGuiTableFlags_Sortable, ImGuiTableRowFlags_Headers, &
+                                ImGuiStyleVar_FramePadding, ImGuiStyleVar_ItemSpacing,                             &
                                 ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoSavedSettings
 use figure_os_sdl, only : os_cstr, os_errno, os_fail, os_from_c, os_sdl_error, os_strerror, os_wake, sdl_date_time,  &
                           sdl_path_info, SDL_CreateDirectory, SDL_CreateMutex, SDL_EnumerateDirectory, SDL_free,    &
@@ -65,6 +66,7 @@ use figure_os_sdl, only : os_cstr, os_errno, os_fail, os_from_c, os_sdl_error, o
 use figure_os_task, only : os_task_refuse
 use foresight_format, only : c_real
 use stringifor, only : string
+use figure_core_refloop, only : ref_set_file_browser_hooks
 
 implicit none
 private
@@ -85,36 +87,17 @@ character(len=*), parameter :: I_RECENT     = char(238)//char(130)//char(135) !<
 character(len=*), parameter :: I_ALERT      = char(238)//char(134)//char(147) !< ICON_TRIANGLE_ALERT, U+E193.
 character(len=1), parameter :: LF = achar(10)                                    !< Newline.
 integer,          parameter :: RECENT_KEEP = 8                                   !< Recent folders kept.
-integer(c_int),   parameter :: TOOLTIP_OVERRIDE_PREVIOUS = 2_c_int               !< ImGuiTooltipFlags_OverridePrevious.
 #ifdef _WIN32
 character(len=1), parameter :: SEP = achar(92)  !< The preferred separator (std::filesystem's).
 #else
 character(len=1), parameter :: SEP = '/'        !< The preferred separator.
 #endif
 
-type, bind(C) :: input_callback_data
-   !< ImGuiInputTextCallbackData (imgui.h, 1.93): the members read and written here, at their offsets.
-   type(c_ptr)        :: ctx                    !< Ctx (offset 0).
-   integer(c_int)     :: event_flag = 0_c_int   !< EventFlag (8).
-   integer(c_int)     :: flags = 0_c_int        !< Flags (12).
-   type(c_ptr)        :: user_data              !< UserData (16).
-   integer(c_int32_t) :: pad1(4) = 0_c_int32_t  !< ID, EventActivated, EventKey, EventChar, BufDirty (24-39).
-   type(c_ptr)        :: buf                    !< Buf (40).
-   integer(c_int)     :: buf_text_len = 0_c_int !< BufTextLen (48).
-   integer(c_int)     :: buf_size = 0_c_int     !< BufSize (52).
-   integer(c_int32_t) :: pad2(4) = 0_c_int32_t  !< CursorPos, SelectionStart, SelectionEnd (56-71).
-endtype input_callback_data
-
 type, bind(C) :: dialog_filter
    !< SDL_DialogFileFilter.
    type(c_ptr) :: name    !< Its name (NUL-terminated).
    type(c_ptr) :: pattern !< Its pattern (NUL-terminated).
 endtype dialog_filter
-
-type :: text_buf
-   !< A text field's buffer, given to Dear ImGui (grown by its resize callback).
-   character(kind=c_char), allocatable :: b(:) !< Bytes, the text NUL-terminated.
-endtype text_buf
 
 type :: c_text
    !< A NUL-terminated string kept alive while C points to it.
@@ -163,7 +146,7 @@ type :: browser_t
    logical                       :: asking = .false.     !< A save over an existing file asks first.
    character(len=:), allocatable :: asking_path          !< ... that file.
    logical                       :: done = .false.       !< Answered: closed at the end of this frame.
-   type(text_buf)                :: tpath, tname, tnew   !< The fields' buffers.
+   type(core_text_buf)           :: tpath, tname, tnew   !< The fields' buffers.
 endtype browser_t
 
 type :: answer_t
@@ -197,58 +180,6 @@ type :: dialog_slot
 endtype dialog_slot
 
 interface
-   subroutine fig_set_file_browser_hooks(draw, reset) bind(C, name='fig_set_file_browser_hooks')
-   !< Native's frame loop: draw the Fortran path's browser too, and reset it at init and shutdown.
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: draw  !< void draw(void).
-   type(c_funptr), value :: reset !< void reset(int init, int keep).
-   endsubroutine fig_set_file_browser_hooks
-
-   function igInputTextWithHint(label, hint, buf, buf_size, flags, callback, user_data) result(res) &
-            bind(C, name='igInputTextWithHint')
-   !< ImGui::InputTextWithHint, with a callback.
-   import :: c_bool, c_char, c_funptr, c_int, c_ptr, c_size_t
-   implicit none
-   character(kind=c_char), intent(in) :: label(*)  !< Label, NUL-terminated.
-   character(kind=c_char), intent(in) :: hint(*)   !< Hint, NUL-terminated.
-   type(c_ptr),            value      :: buf       !< Buffer.
-   integer(c_size_t),      value      :: buf_size  !< Its size [bytes].
-   integer(c_int),         value      :: flags     !< ImGuiInputTextFlags.
-   type(c_funptr),         value      :: callback  !< ImGuiInputTextCallback.
-   type(c_ptr),            value      :: user_data !< Its user data.
-   logical(c_bool)                    :: res       !< Edited (Enter, with EnterReturnsTrue).
-   endfunction igInputTextWithHint
-
-   subroutine ImGuiInputTextCallbackData_DeleteChars(self, pos, bytes_count) &
-              bind(C, name='ImGuiInputTextCallbackData_DeleteChars')
-   !< Delete bytes of the field's text (in a callback).
-   import :: c_int, c_ptr
-   implicit none
-   type(c_ptr),    value :: self        !< Callback data.
-   integer(c_int), value :: pos         !< From.
-   integer(c_int), value :: bytes_count !< Bytes.
-   endsubroutine ImGuiInputTextCallbackData_DeleteChars
-
-   subroutine ImGuiInputTextCallbackData_InsertChars(self, pos, text, text_end) &
-              bind(C, name='ImGuiInputTextCallbackData_InsertChars')
-   !< Insert text in the field (in a callback).
-   import :: c_char, c_int, c_ptr
-   implicit none
-   type(c_ptr),            value      :: self     !< Callback data.
-   integer(c_int),         value      :: pos      !< At.
-   character(kind=c_char), intent(in) :: text(*)  !< Text, NUL-terminated.
-   type(c_ptr),            value      :: text_end !< NULL.
-   endsubroutine ImGuiInputTextCallbackData_InsertChars
-
-   function igBeginTooltipEx(tooltip_flags, extra_window_flags) result(res) bind(C, name='igBeginTooltipEx')
-   !< ImGui::BeginTooltipEx (imgui_internal.h).
-   import :: c_bool, c_int
-   implicit none
-   integer(c_int), value :: tooltip_flags      !< ImGuiTooltipFlags.
-   integer(c_int), value :: extra_window_flags !< ImGuiWindowFlags.
-   logical(c_bool)       :: res                !< Shown.
-   endfunction igBeginTooltipEx
 
    function SDL_GetUserFolder(folder) result(path) bind(C, name='SDL_GetUserFolder')
    !< A user folder (SDL_FOLDER_HOME 0), with a trailing separator; NULL if unknown.
@@ -381,8 +312,6 @@ integer,                              save :: nrecent = 0            !< Recent f
 logical,                              save :: settings_override = .false. !< A test named the settings file.
 character(len=:), allocatable,        save :: settings_named         !< ... this one ('' none: memory only).
 logical,                              save :: hooks_set = .false.    !< The native hooks are registered.
-type(text_buf), pointer,              save :: cb_buf => null()       !< The field being drawn (its callbacks).
-logical,                              save :: cb_complete = .false.  !< ... completes paths (Tab).
 type(dialog_slot), allocatable,       save :: dialogs(:)             !< Open system dialogs (dialogs(1:ndialogs)).
 integer,                              save :: ndialogs = 0           !< System dialogs.
 type(c_ptr),                          save :: dialogs_m = c_null_ptr !< SDL_Mutex guarding the dialogs' states.
@@ -1293,13 +1222,14 @@ contains
    ! ---- drawing helpers ----------------------------------------------------------------------------------------------
    recursive subroutine part(name)
    !< The last item's rectangle, as the browser's part `name`.
-   character(len=*), intent(in) :: name    !< Part.
+   character(len=*), intent(in) :: name     !< Part.
    type(part_t), allocatable    :: grown(:) !< The parts, grown.
-   type(im_vec2)                :: a, z    !< Corners.
-   integer                      :: k       !< Part.
+   real(c_float)                :: ax, ay   !< Top left corner.
+   real(c_float)                :: zx, zy   !< Bottom right corner.
+   integer                      :: k        !< Part.
 
-   a = igGetItemRectMin()
-   z = igGetItemRectMax()
+   call cl_item_rect_min(ax, ay)
+   call cl_item_rect_max(zx, zy)
    do k = 1, nparts
       if (parts(k)%name == name) exit
    enddo
@@ -1314,57 +1244,57 @@ contains
       k = nparts
       parts(k)%name = name
    endif
-   parts(k)%rect = [a%x, a%y, z%x, z%y]
+   parts(k)%rect = [ax, ay, zx, zy]
    endsubroutine part
 
    recursive function role(name) result(c)
    !< A palette role's colour, opaque.
    character(len=*), intent(in) :: name !< Role.
-   type(im_vec4)                :: c    !< Colour.
-   real(c_float)                :: rgba(4) !< Its components.
+   real(c_float)                :: c(4) !< Colour (RGBA).
    integer(c_int)               :: s    !< Status (not used).
 
-   rgba = 1.0_c_float
-   s = style_palette_color(name, rgba)
-   c = im_vec4(rgba(1), rgba(2), rgba(3), 1.0_c_float)
+   c = 1.0_c_float
+   s = style_palette_color(name, c)
+   c(4) = 1.0_c_float
    endfunction role
 
-   recursive function style_vec(index) result(v)
-   !< Members of ImGuiStyle (floats, from 1): 5 DisabledAlpha, 20-21 FramePadding, 24-25 ItemSpacing.
-   integer, intent(in)    :: index !< Float index.
-   real(c_float)          :: v     !< Value.
-   real(c_float), pointer :: s(:)  !< The style, as floats.
+   recursive subroutine style_pair(idx, x, y)
+   !< A pair of the style (`ImGuiStyleVar_*` of an ImVec2: FramePadding, ItemSpacing).
+   integer(c_int), intent(in)  :: idx  !< `ImGuiStyleVar_*`.
+   real(c_float),  intent(out) :: x, y !< Its components.
+   real(real64)                :: a, b !< As the seam gives them.
 
-   call c_f_pointer(igGetStyle(), s, [32])
-   v = s(index)
-   endfunction style_vec
+   call core_style_vec2(int(idx, int32), a, b)
+   x = real(a, c_float)
+   y = real(b, c_float)
+   endsubroutine style_pair
 
-   recursive subroutine tooltip(text)
-   !< SetItemTooltip("%s", text).
-   character(len=*), intent(in) :: text !< Text.
+   recursive function disabled_alpha() result(alpha)
+   !< The style's DisabledAlpha.
+   real(c_float)  :: alpha     !< Alpha.
+   real(real64)   :: values(2) !< As the seam gives them.
+   integer(int32) :: n         !< How many.
 
-   if (.not. igIsItemHovered(ImGuiHoveredFlags_ForTooltip)) return
-   if (.not. igBeginTooltipEx(TOOLTIP_OVERRIDE_PREVIOUS, 0_c_int)) return
-   call igTextUnformatted(os_cstr(text), c_null_ptr)
-   call igEndTooltip()
-   endsubroutine tooltip
+   call core_style_var('DisabledAlpha', values, n)
+   alpha = real(values(1), c_float)
+   endfunction disabled_alpha
 
    recursive subroutine text_colored(col, text)
    !< TextColored(col, "%s", text).
-   type(im_vec4),    intent(in) :: col  !< Colour.
-   character(len=*), intent(in) :: text !< Text.
+   real(c_float),    intent(in) :: col(4) !< Colour (RGBA).
+   character(len=*), intent(in) :: text   !< Text.
 
-   call igPushStyleColor_Vec4(ImGuiCol_Text, col)
-   call igTextUnformatted(os_cstr(text), c_null_ptr)
-   call igPopStyleColor(1_c_int)
+   call cl_push_style_color(ImGuiCol_Text, col)
+   call cl_text_str(text)
+   call cl_pop_style_color(1_c_int)
    endsubroutine text_colored
 
    recursive subroutine text_disabled(text)
    !< TextDisabled("%s", text).
    character(len=*), intent(in) :: text !< Text.
-   type(im_vec4), pointer       :: c    !< The style's disabled text colour.
+   real(c_float)                :: c(4) !< The style's disabled text colour.
 
-   call c_f_pointer(igGetStyleColorVec4(ImGuiCol_TextDisabled), c)
+   call cl_style_color(ImGuiCol_TextDisabled, c)
    call text_colored(c, text)
    endsubroutine text_disabled
 
@@ -1372,28 +1302,17 @@ contains
    !< TextWrapped("%s", text) (no wrap position set around it).
    character(len=*), intent(in) :: text !< Text.
 
-   call igPushTextWrapPos(0.0_c_float)
-   call igTextUnformatted(os_cstr(text), c_null_ptr)
-   call igPopTextWrapPos()
+   call core_app_push_text_wrap_pos(0.0_c_float)
+   call cl_text_str(text)
+   call core_app_pop_text_wrap_pos()
    endsubroutine text_wrapped
-
-   recursive function text_x(text) result(w)
-   !< CalcTextSize(text).x.
-   character(len=*), intent(in) :: text !< Text.
-   real(c_float)                :: w    !< Width.
-   type(im_vec2)                :: s    !< Size.
-
-   s = igCalcTextSize(os_cstr(text), c_null_ptr, .false._c_bool, -1.0_c_float)
-   w = s%x
-   endfunction text_x
 
    recursive function avail_x() result(w)
    !< GetContentRegionAvail().x.
    real(c_float) :: w !< Width.
-   type(im_vec2) :: a !< Region.
+   real(c_float) :: h !< Height (not used).
 
-   a = igGetContentRegionAvail()
-   w = a%x
+   call cl_content_avail(w, h)
    endfunction avail_x
 
    recursive function button(label, w) result(pressed)
@@ -1402,86 +1321,36 @@ contains
    real(c_float),    intent(in) :: w       !< Width (0: the label's).
    logical                      :: pressed !< Pressed.
 
-   pressed = igButton(os_cstr(label), im_vec2(w, 0.0_c_float))
+   pressed = cl_button(label, w, 0.0_c_float)
    endfunction button
 
-   recursive function text_callback(data) result(r) bind(C, name='figure_os_browser_text_callback')
-   !< The text fields' callback: the buffer grown on Dear ImGui's request; Tab completes the path field.
-   type(c_ptr), value                  :: data   !< ImGuiInputTextCallbackData.
-   integer(c_int)                      :: r      !< 0.
-   type(input_callback_data), pointer  :: cb     !< ... its members.
-   character(kind=c_char), allocatable :: grown(:) !< The buffer, grown.
-   character(kind=c_char), pointer     :: raw(:)   !< The text.
-   character(len=:), allocatable       :: text, done !< The text, completed.
-   integer                             :: k      !< Byte.
+   recursive subroutine complete_front(text, done)
+   !< The path field's Tab completion: in the front browser's folder.
+   character(len=*),              intent(in)  :: text !< The field's text.
+   character(len=:), allocatable, intent(out) :: done !< Completed.
 
-   r = 0_c_int
-   call c_f_pointer(data, cb)
-   if (iand(cb%event_flag, ImGuiInputTextFlags_CallbackResize) /= 0_c_int) then
-      if (.not. associated(cb_buf)) return
-      allocate(grown(max(int(cb%buf_size), int(cb%buf_text_len) + 1, size(cb_buf%b))))
-      grown = c_null_char
-      grown(1:size(cb_buf%b)) = cb_buf%b
-      call move_alloc(grown, cb_buf%b)
-      cb%buf = c_loc(cb_buf%b)
-      return
-   endif
-   if (iand(cb%event_flag, ImGuiInputTextFlags_CallbackCompletion) /= 0_c_int .and. cb_complete .and.          &
-       nbrowsers > 0) then
-      allocate(character(len=max(int(cb%buf_text_len), 0)) :: text)
-      if (cb%buf_text_len > 0_c_int) then
-         call c_f_pointer(cb%buf, raw, [cb%buf_text_len])
-         do k = 1, int(cb%buf_text_len)
-            text(k:k) = raw(k)
-         enddo
-      endif
+   if (nbrowsers > 0) then
       done = complete(browsers(1), text)
-      if (done /= text .or. len(done) /= len(text)) then
-         call ImGuiInputTextCallbackData_DeleteChars(data, 0_c_int, cb%buf_text_len)
-         call ImGuiInputTextCallbackData_InsertChars(data, 0_c_int, os_cstr(done), c_null_ptr)
-      endif
+   else
+      done = text
    endif
-   endfunction text_callback
+   endsubroutine complete_front
 
    recursive function text_field(label, hint, s, tb, flags, completion) result(entered)
-   !< A text field over `s` (Dear ImGui's resize callback), with Tab completion when `completion`.
-   character(len=*),              intent(in)            :: label      !< Label.
-   character(len=*),              intent(in)            :: hint       !< Hint.
-   character(len=:), allocatable, intent(inout)         :: s          !< Text.
-   type(text_buf),   target,      intent(inout)         :: tb         !< Its buffer.
-   integer(c_int),                intent(in)            :: flags      !< ImGuiInputTextFlags.
-   logical,                       intent(in)            :: completion !< Tab completes paths.
-   logical                                              :: entered    !< Enter pressed.
-   integer(c_int)                                       :: f          !< Flags with the callbacks'.
-   integer                                              :: k, n       !< Byte, length.
+   !< A text field over `s` (its buffer grows with the text), with Tab completion when `completion`.
+   character(len=*),              intent(in)    :: label      !< Label.
+   character(len=*),              intent(in)    :: hint       !< Hint.
+   character(len=:), allocatable, intent(inout) :: s          !< Text.
+   type(core_text_buf), target,   intent(inout) :: tb         !< Its buffer.
+   integer(c_int),                intent(in)    :: flags      !< ImGuiInputTextFlags.
+   logical,                       intent(in)    :: completion !< Tab completes paths.
+   logical                                      :: entered    !< Enter pressed.
 
-   if (.not. allocated(s)) s = ''
-   if (allocated(tb%b)) then
-      if (size(tb%b) < len(s) + 1) deallocate(tb%b)
+   if (completion) then
+      entered = cb_input_text_hint(label, hint, s, tb, flags, complete_front)
+   else
+      entered = cb_input_text_hint(label, hint, s, tb, flags)
    endif
-   if (.not. allocated(tb%b)) allocate(tb%b(max(16, len(s) + 1)))
-   tb%b = c_null_char
-   do k = 1, len(s)
-      tb%b(k) = s(k:k)
-   enddo
-   f = ior(flags, ImGuiInputTextFlags_CallbackResize)
-   if (completion) f = ior(f, ImGuiInputTextFlags_CallbackCompletion)
-   cb_buf => tb
-   cb_complete = completion
-   entered = igInputTextWithHint(os_cstr(label), os_cstr(hint), c_loc(tb%b), int(size(tb%b), c_size_t), f,       &
-                                 c_funloc(text_callback), c_null_ptr)
-   cb_buf => null()
-   cb_complete = .false.
-   n = 0
-   do while (n < size(tb%b))
-      if (tb%b(n + 1) == c_null_char) exit
-      n = n + 1
-   enddo
-   deallocate(s)
-   allocate(character(len=n) :: s)
-   do k = 1, n
-      s(k:k) = tb%b(k)
-   enddo
    endfunction text_field
 
    ! ---- drawing ------------------------------------------------------------------------------------------------------
@@ -1494,10 +1363,10 @@ contains
    character(len=*), intent(in)    :: key     !< Its part's name.
    logical                         :: entered !< Entered (not used).
 
-   if (igSelectable_Bool(os_cstr(icon//'  '//label//'##'//key), logical(b%folder == where, c_bool), 0_c_int,       &
-                         im_vec2(0.0_c_float, 0.0_c_float))) entered = go(b, where)
+   if (cl_selectable(icon//'  '//label//'##'//key, b%folder == where, 0_c_int, 0.0_c_float, 0.0_c_float)) &
+      entered = go(b, where)
    call part(key)
-   call tooltip(where)
+   call cb_item_tooltip(where)
    endsubroutine place
 
    recursive subroutine draw_places(b)
@@ -1533,7 +1402,7 @@ contains
       p = recent(k)%chars()
       if (.not. is_dir(p)) cycle ! gone, or out of reach: not offered (kept in the file)
       if (.not. title) then
-         call igSpacing()
+         call core_app_spacing()
          call text_disabled('Recent')
          title = .true.
       endif
@@ -1550,9 +1419,8 @@ contains
    real(c_float),   intent(in)    :: height !< Its height [pixels].
    character(len=13), parameter   :: KEYS(3) = ['sort:name    ', 'sort:size    ', 'sort:modified'] !< Headers' parts.
    real(c_float)                  :: fs     !< Font size.
-   type(im_vec4)                  :: accent !< The folders' icon colour.
-   type(im_vec4)                  :: ic     !< An icon's colour.
-   type(im_vec4), pointer         :: dis    !< The disabled text colour.
+   real(c_float)                  :: accent(4) !< The folders' icon colour.
+   real(c_float)                  :: ic(4)  !< An icon's colour.
    integer(c_int)                 :: text   !< The text colour.
    integer(c_int)                 :: col_ix, column, code !< Column, sort key, native answer.
    logical                        :: descending, changed !< Sort state.
@@ -1561,29 +1429,28 @@ contains
    logical                        :: more   !< Rows to draw.
    real(real64)                   :: item_h !< Row height (not used).
    type(core_clipper)             :: clip   !< The clipper.
-   type(c_ptr)                    :: dl     !< The window's draw list.
-   type(im_vec2)                  :: at     !< A row's top left.
+   real(c_float)                  :: at_x, at_y !< A row's top left.
    logical                        :: off    !< A file, choosing a folder.
    logical                        :: hit    !< The row was clicked.
    logical                        :: entered !< Entered (not used).
    real(c_float)                  :: alpha  !< Disabled alpha.
    integer(c_int)                 :: icol   !< Packed colour.
    integer(c_int)                 :: tf     !< The table's flags.
-   logical(c_bool)                :: column_set !< TableSetColumnIndex's answer (not used).
+   logical                        :: column_set !< TableSetColumnIndex's answer (not used).
 
-   fs = igGetFontSize()
+   fs = cl_font_size()
    tf = ior(ior(ior(ImGuiTableFlags_Sortable, ImGuiTableFlags_ScrollY), ior(ImGuiTableFlags_RowBg,               &
             ImGuiTableFlags_BordersOuter)), ior(ImGuiTableFlags_Resizable, ImGuiTableFlags_SizingFixedFit))
-   if (.not. igBeginTable(os_cstr('##entries'), 3_c_int, tf, im_vec2(0.0_c_float, height), 0.0_c_float)) return
-   call igTableSetupScrollFreeze(0_c_int, 1_c_int)
-   call igTableSetupColumn(os_cstr('Name'), ior(ImGuiTableColumnFlags_WidthStretch,                               &
-                           ImGuiTableColumnFlags_DefaultSort), 0.0_c_float, 0_c_int)
-   call igTableSetupColumn(os_cstr('Size'), ImGuiTableColumnFlags_WidthFixed, 5.5_c_float * fs, 1_c_int)
-   call igTableSetupColumn(os_cstr('Modified'), ImGuiTableColumnFlags_WidthFixed, 8.0_c_float * fs, 2_c_int)
-   call igTableNextRow(ImGuiTableRowFlags_Headers, 0.0_c_float)
+   if (.not. cb_begin_table('##entries', 3_c_int, tf, 0.0_c_float, height)) return
+   call cb_table_setup_scroll_freeze(0_c_int, 1_c_int)
+   call cb_table_setup_column('Name', ior(ImGuiTableColumnFlags_WidthStretch, ImGuiTableColumnFlags_DefaultSort), &
+                              0.0_c_float, 0_c_int)
+   call cb_table_setup_column('Size', ImGuiTableColumnFlags_WidthFixed, 5.5_c_float * fs, 1_c_int)
+   call cb_table_setup_column('Modified', ImGuiTableColumnFlags_WidthFixed, 8.0_c_float * fs, 2_c_int)
+   call cb_table_next_row(ImGuiTableRowFlags_Headers)
    do col_ix = 0_c_int, 2_c_int
-      column_set = igTableSetColumnIndex(col_ix)
-      call igTableHeader(os_cstr(os_from_c(igTableGetColumnName_Int(col_ix))))
+      column_set = cb_table_set_column_index(col_ix)
+      call cb_table_column_header(col_ix)
       call part(trim(KEYS(col_ix + 1)))
    enddo
    code = core_table_sort(column, descending, changed)
@@ -1593,7 +1460,7 @@ contains
       call apply_view(b)
    endif
    accent = role('accent')
-   text = igGetColorU32_Col(ImGuiCol_Text, 1.0_c_float)
+   text = cl_color_u32(ImGuiCol_Text, 1.0_c_float)
    go_to = 0
    choose = 0
    call core_clipper_begin(clip, int(b%nshown, c_int), -1.0_real64) ! only the rows in view: folders of many files
@@ -1603,39 +1470,36 @@ contains
       do r = int(first), int(last)
          i = b%shown(r)
          off = b%kind == 2 .and. .not. b%all(i)%folder ! choosing a folder: the files are shown, not chosen
-         call igTableNextRow(0_c_int, 0.0_c_float)
-         column_set = igTableSetColumnIndex(0_c_int)
-         call igPushID_Int(int(r - 1, c_int))
-         if (off) call igBeginDisabled(.true._c_bool)
-         at = igGetCursorScreenPos()
-         hit = igSelectable_Bool(os_cstr('##entry'), logical(b%selected == i, c_bool),                         &
-                                 ior(ImGuiSelectableFlags_SpanAllColumns, ImGuiSelectableFlags_AllowDoubleClick), &
-                                 im_vec2(0.0_c_float, 0.0_c_float))
+         call cb_table_next_row(0_c_int)
+         column_set = cb_table_set_column_index(0_c_int)
+         call cl_push_id_int(int(r - 1, c_int))
+         if (off) call core_begin_disabled(.true.)
+         call cl_cursor_screen_pos(at_x, at_y)
+         hit = cl_selectable('##entry', b%selected == i,                                                      &
+                             ior(ImGuiSelectableFlags_SpanAllColumns, ImGuiSelectableFlags_AllowDoubleClick),    &
+                             0.0_c_float, 0.0_c_float)
          call part('entry:'//b%all(i)%name)
          alpha = 1.0_c_float
-         if (off) alpha = style_vec(5)
+         if (off) alpha = disabled_alpha()
          if (b%all(i)%folder) then
             ic = accent
          else
-            call c_f_pointer(igGetStyleColorVec4(ImGuiCol_TextDisabled), dis)
-            ic = dis
+            call cl_style_color(ImGuiCol_TextDisabled, ic)
          endif
-         ic%w = ic%w * alpha
-         dl = igGetWindowDrawList()
-         icol = igGetColorU32_Vec4(ic)
+         ic(4) = ic(4) * alpha
+         icol = cl_color_u32_rgba(ic)
          if (b%all(i)%folder) then
-            call ImDrawList_AddText_Vec2(dl, at, icol, os_cstr(I_FOLDER), c_null_ptr)
+            call cl_draw_text(at_x, at_y, icol, I_FOLDER)
          else
-            call ImDrawList_AddText_Vec2(dl, at, icol, os_cstr(I_FILE), c_null_ptr)
+            call cl_draw_text(at_x, at_y, icol, I_FILE)
          endif
          if (off) then
-            icol = igGetColorU32_Col(ImGuiCol_TextDisabled, 1.0_c_float)
+            icol = cl_color_u32(ImGuiCol_TextDisabled, 1.0_c_float)
          else
             icol = text
          endif
-         call ImDrawList_AddText_Vec2(dl, im_vec2(at%x + 1.6_c_float * fs, at%y), icol, os_cstr(b%all(i)%name),  &
-                                      c_null_ptr)
-         if (off) call igEndDisabled()
+         call cl_draw_text(at_x + 1.6_c_float * fs, at_y, icol, b%all(i)%name)
+         if (off) call core_end_disabled()
          if (hit) then
             b%selected = i
             if (.not. b%all(i)%folder) then
@@ -1643,7 +1507,7 @@ contains
             elseif (b%kind == 0) then
                b%name_text = ''
             endif
-            if (igIsMouseDoubleClicked_Nil(0_c_int)) then
+            if (core_mouse_double_clicked(0_int32)) then
                if (b%all(i)%folder) then
                   go_to = i
                else
@@ -1651,15 +1515,15 @@ contains
                endif
             endif
          endif
-         column_set = igTableSetColumnIndex(1_c_int)
+         column_set = cb_table_set_column_index(1_c_int)
          call text_disabled(b%all(i)%size_text)
-         column_set = igTableSetColumnIndex(2_c_int)
+         column_set = cb_table_set_column_index(2_c_int)
          call text_disabled(b%all(i)%date_text)
-         call igPopID()
+         call cl_pop_id()
       enddo
    enddo
    call core_clipper_end(clip)
-   call igEndTable()
+   call cl_end_table()
    if (go_to > 0) then
       entered = go(b, join(b%folder, b%all(go_to)%name))
    elseif (choose > 0) then
@@ -1672,31 +1536,30 @@ contains
    type(browser_t), intent(inout) :: b    !< Browser.
    character(len=*), parameter    :: NAME = 'Replace the file?###figure file browser replace' !< The modal.
    logical                        :: keep !< Kept.
-   logical(c_bool)                :: opened !< OpenPopup's answer (not used).
 
    if (b%asking) then
-      if (.not. igIsPopupOpen_Str(os_cstr(NAME), 0_c_int)) opened = igOpenPopup_Str(os_cstr(NAME), 0_c_int)
+      if (.not. core_app_popup_open(NAME)) call core_app_open_popup(NAME)
    endif
-   if (.not. igBeginPopupModal(os_cstr(NAME), c_null_ptr,                                                       &
-                               ior(ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoSavedSettings))) return
+   if (.not. core_app_begin_popup_modal(NAME, ior(ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoSavedSettings))) &
+      return
    call text_colored(role('warning'), I_ALERT)
-   call igSameLine(0.0_c_float, -1.0_c_float)
-   call igTextUnformatted(os_cstr(file_name(b%asking_path)//' exists. Replace it?'), c_null_ptr)
+   call cl_same_line()
+   call cl_text_str(file_name(b%asking_path)//' exists. Replace it?')
    if (button('Replace', 0.0_c_float)) then
       b%asking = .false.
       call answer(b, 1, b%asking_path)
-      call igCloseCurrentPopup()
+      call cl_close_current_popup()
    endif
    call part('replace')
-   call igSameLine(0.0_c_float, -1.0_c_float)
+   call cl_same_line()
    keep = button('Cancel##keep', 0.0_c_float)
-   if (.not. keep) keep = igIsKeyPressed_Bool(ImGuiKey_Escape, .false._c_bool)
+   if (.not. keep) keep = core_key_pressed(ImGuiKey_Escape, repeat=.false.)
    if (keep) then
       b%asking = .false.
-      call igCloseCurrentPopup()
+      call cl_close_current_popup()
    endif
    call part('keep')
-   call igEndPopup()
+   call core_app_end_popup()
    endsubroutine draw_question
 
    recursive subroutine draw_browser(b)
@@ -1705,37 +1568,36 @@ contains
    character(len=15), parameter   :: TITLES(0:2) = ['Open a file    ', 'Save as        ', 'Choose a folder'] !< Titles.
    character(len=:), allocatable  :: name             !< The modal's name.
    character(len=:), allocatable  :: keep, action, chosen, made !< Texts.
-   real(c_float), pointer         :: vp(:)            !< The main viewport, as floats.
+   real(c_float)                  :: wx, wy, ww, wh   !< The main viewport's work area.
    real(c_float)                  :: fs, sx, sy       !< Font size, the modal's size.
    real(c_float)                  :: new_w, create_w, filter_w, footer, body, bw !< Widths and heights.
-   logical(c_bool), target        :: open, hidden     !< The modal's close button, the hidden files' box.
+   logical                        :: open, hidden     !< The modal's close button, the hidden files' box.
    logical                        :: editing, root, enter, create, sel, entered !< States.
    integer                        :: k                !< Entry, filter.
    character(len=:), allocatable  :: p                !< A new folder.
    character(len=:), allocatable  :: reason           !< Why it was not made.
-   real(c_float)                  :: fpx, isx, isy    !< FramePadding.x, ItemSpacing.
-   logical(c_bool)                :: opened           !< OpenPopup's answer (not used).
+   real(c_float)                  :: fpx, fpy, isx, isy !< FramePadding, ItemSpacing.
 
    nparts = 0
    name = trim(TITLES(b%kind))//'###figure file browser '//b%id
-   if (.not. igIsPopupOpen_Str(os_cstr(name), 0_c_int)) opened = igOpenPopup_Str(os_cstr(name), 0_c_int) ! again
-   call c_f_pointer(igGetMainViewport(), vp, [12])
-   fs = igGetFontSize()
-   sx = min(vp(11) - 2.0_c_float * fs, max(0.6_c_float * vp(11), 44.0_c_float * fs))
-   sy = min(vp(12) - 2.0_c_float * fs, max(0.6_c_float * vp(12), 26.0_c_float * fs))
-   call igSetNextWindowSize(im_vec2(sx, sy), ImGuiCond_Appearing)
-   call igSetNextWindowPos(im_vec2(vp(9) + 0.5_c_float * vp(11), vp(10) + 0.5_c_float * vp(12)), ImGuiCond_Appearing, &
-                           im_vec2(0.5_c_float, 0.5_c_float))
-   open = .true._c_bool
-   if (.not. igBeginPopupModal(os_cstr(name), c_loc(open), ImGuiWindowFlags_NoSavedSettings)) then
+   if (.not. core_app_popup_open(name)) call core_app_open_popup(name) ! again
+   call core_app_work_rect(wx, wy, ww, wh)
+   fs = cl_font_size()
+   sx = min(ww - 2.0_c_float * fs, max(0.6_c_float * ww, 44.0_c_float * fs))
+   sy = min(wh - 2.0_c_float * fs, max(0.6_c_float * wh, 26.0_c_float * fs))
+   call cb_set_next_window_size(sx, sy, ImGuiCond_Appearing)
+   call cl_set_next_window_pos(wx + 0.5_c_float * ww, wy + 0.5_c_float * wh, ImGuiCond_Appearing, 0.5_c_float, &
+                               0.5_c_float)
+   open = .true.
+   if (.not. cb_begin_popup_modal_closable(name, open, ImGuiWindowFlags_NoSavedSettings)) then
       if (.not. open) call answer(b, 2, '')
       return
    endif
    ! Escape cancels (a field being edited takes its own Escape first; the new folder row closes on its own)
-   editing = igIsAnyItemActive()
+   editing = core_any_item_active()
    if (.not. editing .and. .not. b%asking) then
-      if (igIsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) then
-         if (igIsKeyPressed_Bool(ImGuiKey_Escape, .false._c_bool)) then
+      if (cl_window_focused(ImGuiFocusedFlags_RootAndChildWindows)) then
+         if (core_key_pressed(ImGuiKey_Escape, repeat=.false.)) then
             if (b%new_folder) then
                b%new_folder = .false.
             else
@@ -1744,17 +1606,16 @@ contains
          endif
       endif
    endif
-   fpx = style_vec(20)
-   isx = style_vec(24)
-   isy = style_vec(25)
+   call style_pair(ImGuiStyleVar_FramePadding, fpx, fpy)
+   call style_pair(ImGuiStyleVar_ItemSpacing, isx, isy)
    ! the path: parent, refresh, the field (Enter goes, Tab completes), new folder
    root = len(b%folder) <= root_len(b%folder)
-   if (root) call igBeginDisabled(.true._c_bool)
+   if (root) call core_begin_disabled(.true.)
    if (button(I_UP, 0.0_c_float)) entered = go(b, parent_path(b%folder))
-   if (root) call igEndDisabled()
+   if (root) call core_end_disabled()
    call part('parent')
-   call tooltip('Parent folder')
-   call igSameLine(0.0_c_float, -1.0_c_float)
+   call cb_item_tooltip('Parent folder')
+   call cl_same_line()
    if (button(I_REFRESH, 0.0_c_float)) then ! the selection kept by name
       keep = ''
       if (b%selected > 0) keep = b%all(b%selected)%name
@@ -1765,32 +1626,32 @@ contains
       call apply_view(b)
    endif
    call part('refresh')
-   call tooltip('Read the folder again')
-   call igSameLine(0.0_c_float, -1.0_c_float)
-   new_w = text_x(I_NEW_FOLDER) + 2.0_c_float * fpx
-   call igSetNextItemWidth(avail_x() - new_w - isx)
+   call cb_item_tooltip('Read the folder again')
+   call cl_same_line()
+   new_w = cl_text_width_str(I_NEW_FOLDER) + 2.0_c_float * fpx
+   call cl_set_next_item_width(avail_x() - new_w - isx)
    if (text_field('##path', 'folder', b%path_text, b%tpath,                                                       &
                   ior(ImGuiInputTextFlags_EnterReturnsTrue, ImGuiInputTextFlags_ElideLeft), .true.)) then
       call path_entered(b)
-      call igClearActiveID() ! shows the text set from code
+      call cl_clear_active_id() ! shows the text set from code
    endif
    call part('path')
-   call igSameLine(0.0_c_float, -1.0_c_float)
+   call cl_same_line()
    if (button(I_NEW_FOLDER, 0.0_c_float)) then
       b%new_folder = .not. b%new_folder
       b%new_text = ''
    endif
    call part('new folder')
-   call tooltip('New folder')
+   call cb_item_tooltip('New folder')
    if (b%new_folder) then
-      call igAlignTextToFramePadding()
-      call igTextUnformatted(os_cstr('New folder'), c_null_ptr)
-      call igSameLine(0.0_c_float, -1.0_c_float)
-      create_w = text_x('Create') + 2.0_c_float * fpx
-      call igSetNextItemWidth(avail_x() - create_w - isx)
+      call cl_align_text_to_frame_padding()
+      call cl_text_str('New folder')
+      call cl_same_line()
+      create_w = cl_text_width_str('Create') + 2.0_c_float * fpx
+      call cl_set_next_item_width(avail_x() - create_w - isx)
       enter = text_field('##new folder', 'name', b%new_text, b%tnew, ImGuiInputTextFlags_EnterReturnsTrue, .false.)
       call part('new folder name')
-      call igSameLine(0.0_c_float, -1.0_c_float)
+      call cl_same_line()
       create = button('Create', 0.0_c_float)
       call part('create')
       if ((enter .or. create) .and. len(b%new_text) > 0) then
@@ -1810,27 +1671,26 @@ contains
    endif
    if (len(b%error) > 0) then
       call text_colored(role('error'), I_ALERT)
-      call igSameLine(0.0_c_float, -1.0_c_float)
-      call igPushStyleColor_Vec4(ImGuiCol_Text, role('error'))
+      call cl_same_line()
+      call cl_push_style_color(ImGuiCol_Text, role('error'))
       call text_wrapped(b%error)
-      call igPopStyleColor(1_c_int)
+      call cl_pop_style_color(1_c_int)
    endif
    ! the body: places on the left, the entries on the right; the footer below
-   footer = 2.0_c_float * igGetFrameHeightWithSpacing() + isy
+   footer = 2.0_c_float * cl_frame_height_with_spacing() + isy
    body = max(4.0_c_float * fs, content_avail_y() - footer)
-   if (igBeginChild_Str(os_cstr('##places'), im_vec2(11.0_c_float * fs, body), ImGuiChildFlags_Borders, 0_c_int)) &
-      call draw_places(b)
-   call igEndChild()
-   call igSameLine(0.0_c_float, -1.0_c_float)
+   if (cl_begin_child('##places', 11.0_c_float * fs, body, ImGuiChildFlags_Borders, 0_c_int)) call draw_places(b)
+   call cl_end_child()
+   call cl_same_line()
    call draw_entries(b, body)
    ! the footer: the name and the filter, hidden files, then cancel and the action
    if (b%kind /= 2) then
-      call igAlignTextToFramePadding()
-      call igTextUnformatted(os_cstr('Name'), c_null_ptr)
-      call igSameLine(0.0_c_float, -1.0_c_float)
+      call cl_align_text_to_frame_padding()
+      call cl_text_str('Name')
+      call cl_same_line()
       filter_w = 0.0_c_float
       if (b%nfilter > 0) filter_w = 14.0_c_float * fs + isx
-      call igSetNextItemWidth(avail_x() - filter_w)
+      call cl_set_next_item_width(avail_x() - filter_w)
       if (b%kind == 0) then
          enter = text_field('##name', 'file to open', b%name_text, b%tname, ImGuiInputTextFlags_EnterReturnsTrue, &
                             .false.)
@@ -1841,18 +1701,17 @@ contains
       if (enter) call confirm(b)
       call part('name')
       if (b%nfilter > 0) then
-         call igSameLine(0.0_c_float, -1.0_c_float)
-         call igSetNextItemWidth(14.0_c_float * fs)
-         if (igBeginCombo(os_cstr('##filter'), os_cstr(b%filter_names(b%filter)%chars()), 0_c_int)) then
+         call cl_same_line()
+         call cl_set_next_item_width(14.0_c_float * fs)
+         if (cl_begin_combo('##filter', b%filter_names(b%filter)%chars(), 0_c_int)) then
             do k = 1, b%nfilter
-               if (igSelectable_Bool(os_cstr(b%filter_names(k)%chars()), logical(k == b%filter, c_bool), 0_c_int, &
-                                     im_vec2(0.0_c_float, 0.0_c_float))) then
+               if (cl_selectable(b%filter_names(k)%chars(), k == b%filter, 0_c_int, 0.0_c_float, 0.0_c_float)) then
                   b%filter = k
                   call apply_view(b)
                endif
                call part('filter:'//int_text(int(k, int64)))
             enddo
-            call igEndCombo()
+            call cl_end_combo()
          endif
          call part('filter')
       endif
@@ -1861,13 +1720,13 @@ contains
       if (b%selected > 0) sel = b%all(b%selected)%folder
       chosen = b%folder
       if (sel) chosen = join(b%folder, b%all(b%selected)%name)
-      call igAlignTextToFramePadding()
+      call cl_align_text_to_frame_padding()
       call text_disabled('Folder')
-      call igSameLine(0.0_c_float, -1.0_c_float)
-      call igTextUnformatted(os_cstr(chosen), c_null_ptr)
+      call cl_same_line()
+      call cl_text_str(chosen)
    endif
-   hidden = logical(b%hidden, c_bool)
-   if (igCheckbox(os_cstr('Hidden files'), c_loc(hidden))) then
+   hidden = b%hidden
+   if (cl_checkbox('Hidden files', hidden)) then
       b%hidden = hidden
       call apply_view(b)
    endif
@@ -1881,25 +1740,24 @@ contains
    case default
       action = 'Choose'
    endselect
-   bw = max(6.0_c_float * fs, text_x(action) + 2.0_c_float * fpx)
-   call igSameLine(0.0_c_float, -1.0_c_float)
-   call igSetCursorPosX(igGetCursorPosX() + max(0.0_c_float, avail_x() - 2.0_c_float * bw - isx))
+   bw = max(6.0_c_float * fs, cl_text_width_str(action) + 2.0_c_float * fpx)
+   call cl_same_line()
+   call cl_set_cursor_pos_x(core_app_cursor_pos_x() + max(0.0_c_float, avail_x() - 2.0_c_float * bw - isx))
    if (button('Cancel', bw)) call answer(b, 2, '')
    call part('cancel')
-   call igSameLine(0.0_c_float, -1.0_c_float)
+   call cl_same_line()
    if (button(action, bw)) call confirm(b)
    call part('ok')
    call draw_question(b)
-   if (b%done) call igCloseCurrentPopup()
-   call igEndPopup()
+   if (b%done) call cl_close_current_popup()
+   call core_app_end_popup()
    contains
       recursive function content_avail_y() result(h)
       !< GetContentRegionAvail().y.
       real(c_float) :: h !< Height.
-      type(im_vec2) :: a !< Region.
+      real(c_float) :: w !< Width (not used).
 
-      a = igGetContentRegionAvail()
-      h = a%y
+      call cl_content_avail(w, h)
       endfunction content_avail_y
    endsubroutine draw_browser
 
@@ -1964,7 +1822,7 @@ contains
    !< Register the native hooks, once.
 
    if (hooks_set) return
-   call fig_set_file_browser_hooks(c_funloc(browser_draw), c_funloc(browser_reset))
+   call ref_set_file_browser_hooks(c_funloc(browser_draw), c_funloc(browser_reset))
    hooks_set = .true.
    endsubroutine hooks_ready
 

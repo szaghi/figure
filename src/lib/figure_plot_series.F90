@@ -10,7 +10,7 @@ module figure_plot_series
 !< documentation: without it nvfortran copies a strided section at the inner call).
 use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_intptr_t, c_loc, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
-use figure_cimgui, only : igGetFrameCount
+use figure_core, only : core_frame_count
 
 implicit none
 private
@@ -274,7 +274,7 @@ contains
    integer(int32) :: age !< Frames since the last copy.
 
    if (kept_frame >= 0_int32) then
-      age = int(igGetFrameCount(), int32) - kept_frame
+      age = core_frame_count() - kept_frame
       if (age /= 0_int32 .and. age /= 1_int32) then
          do k = 1_int32, 3_int32
             if (allocated(kept_r32(k)%v)) deallocate(kept_r32(k)%v)
@@ -285,7 +285,7 @@ contains
       endif
    endif
    if (scratch_frame < 0_int32) return
-   age = int(igGetFrameCount(), int32) - scratch_frame
+   age = core_frame_count() - scratch_frame
    if (age == 0_int32 .or. age == 1_int32) return
    do k = 1_int32, 4_int32
       if (allocated(scratch_r32(k)%v)) deallocate(scratch_r32(k)%v)
@@ -338,7 +338,7 @@ contains
       if (allocated(scratch_r32(k)%v)) deallocate(scratch_r32(k)%v)
       allocate(scratch_r32(k)%v(max(n, c + c / 2_int64)))
    endif
-   scratch_frame = int(igGetFrameCount(), int32)
+   scratch_frame = core_frame_count()
    endsubroutine scratch_reserve_r32
 
 
@@ -409,7 +409,7 @@ contains
       if (allocated(scratch_r64(k)%v)) deallocate(scratch_r64(k)%v)
       allocate(scratch_r64(k)%v(max(n, c + c / 2_int64)))
    endif
-   scratch_frame = int(igGetFrameCount(), int32)
+   scratch_frame = core_frame_count()
    endsubroutine scratch_reserve_r64
 
 

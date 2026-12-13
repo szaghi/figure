@@ -31,6 +31,7 @@ use, intrinsic :: iso_fortran_env, only : int16, int32, int64
 use figure_cimgui_enums, only : ImGuiWindowFlags_ChildWindow, ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip, &
                                 ImGuiWindowFlags_ChildMenu, ImGuiWindowFlags_Modal, ImGuiItemFlags_Disabled
 use figure_render, only : render_frame, RENDER_DRAW
+use figure_drawlist, only : draw_vert
 use figure_ui_context
 use figure_ui_hash, only : ui_hash_int, ui_hash_str, ui_hash_str_len
 use figure_ui_idstack, only : ids_top
@@ -116,6 +117,7 @@ type :: item_table
    integer(int32), allocatable     :: ids(:)            !< ...
    integer(int32)                  :: nchars = 0_int32  !< Characters.
    character(len=:), allocatable   :: chars             !< ...
+   integer(int32)                  :: chars_cap = 0_int32 !< `len(chars)` (0: not allocated yet).
    integer(int32)                  :: ng = 0_int32      !< Glyphs.
    type(glyph_record), allocatable :: glyphs(:)         !< ...
 endtype item_table
@@ -152,6 +154,7 @@ type :: glyph_info
    real(c_float)  :: x0 = 0.0_c_float, x1 = 0.0_c_float, y0 = 0.0_c_float !< Its box at the baked size.
    real(c_float)  :: advance = 0.0_c_float, size = 0.0_c_float, space = 0.0_c_float !< Advance, size, a space's.
    real(c_float)  :: u1 = 0.0_c_float, v1 = 0.0_c_float                !< Its lower-right texture coordinates.
+   real(c_float)  :: u0 = 0.0_c_float, v0 = 0.0_c_float                !< Its upper-left ones (its key).
 endtype glyph_info
 
 type(item_table), target, save :: tabs(2)          !< The tables.
@@ -462,6 +465,7 @@ contains
    !< The atlas's baked glyphs by their upper-left texture coordinates (read again when the atlas changed).
    type(ui_context), intent(in) :: ctx  !< Context.
    integer(int64)               :: key  !< The atlas's state.
+   integer(int64)               :: uk   !< A glyph's key.
    integer(int32)               :: k, g !< Baked size, glyph.
    real(c_float)                :: space !< A space's advance.
    type(glyph_info)             :: gi   !< A glyph.
@@ -485,10 +489,12 @@ contains
       enddo
       do g = 1_int32, b%nglyph
          if (.not. b%g_visible(g) .or. b%g_box(3, g) <= b%g_box(1, g)) cycle
+         uk = uv_key(b%g_uv(1, g), b%g_uv(2, g))
+         if (uk < 0_int64) cycle ! not a texture coordinate in [0, 4): no vertex of a glyph has it
          gi = glyph_info(b%g_cp(g), b%g_box(1, g), b%g_box(3, g), b%g_box(2, g), b%g_adv(g), b%size, space, &
-                         b%g_uv(3, g), b%g_uv(4, g))
+                         b%g_uv(3, g), b%g_uv(4, g), b%g_uv(1, g), b%g_uv(2, g))
          call ginfo_add(gi)
-         call map_put(glyph_map, uv_key(b%g_uv(1, g), b%g_uv(2, g)), ngi)
+         call map_put(glyph_map, uk, ngi)
       enddo
       endassociate
    enddo
@@ -497,76 +503,143 @@ contains
    subroutine read_glyphs(ctx, frame, owners, t)
    !< The glyphs the frame drew, in each list's commands: two triangles (a quad's six indices) whose upper-left
    !< texture coordinates are a baked glyph's and lower-right ones match it, the quad's centre in the command's clip.
+   !< Each command scanned by `scan_command` over plain arrays (the glyphs' room made first for all its quads), the
+   !< last lookup remembered across commands and lists.
    type(ui_context),   intent(in)    :: ctx       !< Context.
    type(render_frame), intent(in)    :: frame     !< Draw data.
    integer(int32),     intent(in)    :: owners(:) !< Lists' windows.
    type(item_table),   intent(inout) :: t         !< Table.
-   integer(int32)                    :: l, c, i, a, j0, gi, v0, v2 !< List, command, index, vertex, glyph, vertices.
-   real(c_float)                     :: s, cx, cy, pen !< Scale, centre, pen.
-   type(glyph_record)                :: gr        !< A glyph.
+   integer(int32)                    :: l, c, n, need !< List, command, its indices, glyphs' room needed.
+   real(c_float)                     :: lu, lv    !< The last lookup's upper-left texture coordinates ...
+   integer(int32)                    :: lgi       !< ... its glyph (0: none; -1: no lookup yet).
 
    call build_glyph_map(ctx)
    if (glyph_map%n == 0_int32 .or. frame%nlists <= 0_int32) return
+   if (.not. allocated(t%glyphs)) allocate(t%glyphs(1024))
+   lu = 0.0_c_float
+   lv = 0.0_c_float
+   lgi = -1_int32
    do l = 1_int32, frame%nlists
-      associate(dl => frame%lists(l))
-      do c = 1_int32, dl%ncmd
-         if (dl%kind(c) /= RENDER_DRAW .or. dl%count(c) < 6_int32) cycle
-         j0 = dl%idx_offset(c)
-         i = 0_int32
-         do while (i + 6_int32 <= dl%count(c))
-            a = u16(dl%idx(j0 + i + 1_int32))
-            if (u16(dl%idx(j0 + i + 2_int32)) == a + 1_int32 .and. u16(dl%idx(j0 + i + 3_int32)) == a + 2_int32 .and. &
-                u16(dl%idx(j0 + i + 4_int32)) == a .and. u16(dl%idx(j0 + i + 5_int32)) == a + 2_int32 .and. &
-                u16(dl%idx(j0 + i + 6_int32)) == a + 3_int32) then
-               v0 = dl%vtx_offset(c) + a + 1_int32
-               v2 = v0 + 2_int32
-               gi = map_get(glyph_map, uv_key(dl%vtx(v0)%u, dl%vtx(v0)%v))
-               if (gi > 0_int32) then
-                  if (ginfo(gi)%u1 == dl%vtx(v2)%u .and. ginfo(gi)%v1 == dl%vtx(v2)%v) then
-                     associate(gg => ginfo(gi))
-                     s = (dl%vtx(v2)%x - dl%vtx(v0)%x) / (gg%x1 - gg%x0)
-                     cx = 0.5_c_float * (dl%vtx(v0)%x + dl%vtx(v2)%x)
-                     cy = 0.5_c_float * (dl%vtx(v0)%y + dl%vtx(v2)%y)
-                     if (cx >= dl%clip(1, c) .and. cx <= dl%clip(3, c) .and. cy >= dl%clip(2, c) .and. &
-                         cy <= dl%clip(4, c)) then
-                        pen = dl%vtx(v0)%x - gg%x0 * s
-                        gr%dl = owners(l)
-                        gr%cp = gg%cp
-                        gr%pen = pen
-                        gr%fin = pen + gg%advance * s
-                        gr%cy = (dl%vtx(v0)%y - gg%y0 * s) + (0.5_c_float * gg%size) * s
-                        gr%height = gg%size * s
-                        gr%space = gg%space * s
-                        gr%box = [dl%vtx(v0)%x, dl%vtx(v0)%y, dl%vtx(v2)%x, dl%vtx(v2)%y]
-                        call glyph_add(t, gr)
-                     endif
-                     endassociate
-                     i = i + 6_int32
-                     cycle
-                  endif
-               endif
-            endif
-            i = i + 3_int32
-         enddo
+      do c = 1_int32, frame%lists(l)%ncmd
+         if (frame%lists(l)%kind(c) /= RENDER_DRAW) cycle
+         n = frame%lists(l)%count(c)
+         if (n < 6_int32) cycle
+         need = t%ng + n / 6_int32
+         if (need > size(t%glyphs, kind=int32)) call glyphs_grow(t, need)
+         call scan_command(n, frame%lists(l)%idx, frame%lists(l)%idx_offset(c), frame%lists(l)%vtx, &
+                           frame%lists(l)%vtx_offset(c), frame%lists(l)%clip(:, c), owners(l), glyph_map%keys, &
+                           glyph_map%vals, glyph_map%cap - 1_int32, ginfo, t%glyphs, t%ng, lu, lv, lgi)
       enddo
-      endassociate
    enddo
    endsubroutine read_glyphs
 
-   elemental function u16(i) result(v)
-   !< A 16-bit index's unsigned value.
-   integer(int16), intent(in) :: i !< Index bits.
-   integer(int32)             :: v !< Value.
+   subroutine scan_command(n, idx, j0, vtx, vo, cl, own, keys, vals, mask, gin, gl, ng, lu, lv, lgi)
+   !< One command's glyphs appended (`read_glyphs`): its n indices from idx(j0 + 1), its vertices from vtx(vo + 1);
+   !< the glyph map's slots and the glyphs known as plain arrays, the room for every quad already made. The lookup
+   !< depends on the upper-left coordinates' values only: the last one is remembered (lu, lv, lgi), a run of quads with
+   !< the same coordinates (a line's segments, a marker's) looking the map up once. A quad passed (a glyph or not) is
+   !< passed whole: no quad starts at its second triangle `(a, a + 2, a + 3)`, its second index not `a + 1`.
+   integer(int32),     intent(in)    :: n          !< Indices.
+   integer(int16),     intent(in)    :: idx(*)     !< The list's indices.
+   integer(int32),     intent(in)    :: j0         !< The command's first index (0-based).
+   type(draw_vert),    intent(in)    :: vtx(*)     !< The list's vertices.
+   integer(int32),     intent(in)    :: vo         !< The command's vertex offset (0-based).
+   real(c_float),      intent(in)    :: cl(4)      !< Its clip rectangle.
+   integer(int32),     intent(in)    :: own        !< The list's window.
+   integer(int32),     intent(in)    :: mask       !< The map's slots - 1.
+   integer(int64),     intent(in)    :: keys(0:mask) !< The map's keys.
+   integer(int32),     intent(in)    :: vals(0:mask) !< ... values.
+   type(glyph_info),   intent(in)    :: gin(*)     !< The glyphs known.
+   type(glyph_record), intent(inout) :: gl(*)      !< The table's glyphs.
+   integer(int32),     intent(inout) :: ng         !< ... appended so far.
+   real(c_float),      intent(inout) :: lu, lv     !< The last lookup's coordinates ...
+   integer(int32),     intent(inout) :: lgi        !< ... its glyph (0: none; -1: no lookup yet).
+   integer(int32)                    :: i, a, gi, v0, v2, sl !< Index, its vertex, glyph, vertices, slot.
+   integer(int64)                    :: key, h     !< A glyph's key, its hash.
+   real(c_float)                     :: s, cx, cy, pen !< Scale, centre, pen.
 
-   v = iand(int(i, int32), 65535_int32)
-   endfunction u16
+   i = 0_int32
+   do while (i + 6_int32 <= n)
+      a = iand(int(idx(j0 + i + 1_int32), int32), 65535_int32) ! unsigned 16-bit, as figure_items' (no call, no branch)
+      quad: block
+         if (iand(int(idx(j0 + i + 2_int32), int32), 65535_int32) /= a + 1_int32) exit quad
+         if (iand(int(idx(j0 + i + 3_int32), int32), 65535_int32) /= a + 2_int32) exit quad
+         if (iand(int(idx(j0 + i + 4_int32), int32), 65535_int32) /= a) exit quad
+         if (iand(int(idx(j0 + i + 5_int32), int32), 65535_int32) /= a + 2_int32) exit quad
+         if (iand(int(idx(j0 + i + 6_int32), int32), 65535_int32) /= a + 3_int32) exit quad
+         v0 = vo + a + 1_int32
+         v2 = v0 + 2_int32
+         i = i + 6_int32 ! a quad: passed whole whatever follows
+         if (lgi >= 0_int32 .and. vtx(v0)%u == lu .and. vtx(v0)%v == lv) then ! the last lookup's coordinates
+            gi = lgi
+         else
+            gi = lookup()
+            lu = vtx(v0)%u
+            lv = vtx(v0)%v
+            lgi = gi
+         endif
+         if (gi <= 0_int32) cycle
+         if (gin(gi)%u1 /= vtx(v2)%u .or. gin(gi)%v1 /= vtx(v2)%v) cycle
+         s = (vtx(v2)%x - vtx(v0)%x) / (gin(gi)%x1 - gin(gi)%x0)
+         cx = 0.5_c_float * (vtx(v0)%x + vtx(v2)%x)
+         cy = 0.5_c_float * (vtx(v0)%y + vtx(v2)%y)
+         if (cx >= cl(1) .and. cx <= cl(3) .and. cy >= cl(2) .and. cy <= cl(4)) then
+            ng = ng + 1_int32
+            pen = vtx(v0)%x - gin(gi)%x0 * s
+            gl(ng)%dl = own
+            gl(ng)%cp = gin(gi)%cp
+            gl(ng)%pen = pen
+            gl(ng)%fin = pen + gin(gi)%advance * s
+            gl(ng)%cy = (vtx(v0)%y - gin(gi)%y0 * s) + (0.5_c_float * gin(gi)%size) * s
+            gl(ng)%height = gin(gi)%size * s
+            gl(ng)%space = gin(gi)%space * s
+            gl(ng)%box(1) = vtx(v0)%x
+            gl(ng)%box(2) = vtx(v0)%y
+            gl(ng)%box(3) = vtx(v2)%x
+            gl(ng)%box(4) = vtx(v2)%y
+         endif
+         cycle
+      endblock quad
+      i = i + 3_int32
+   enddo
+
+   contains
+      function lookup() result(g)
+      !< The glyph whose upper-left coordinates are vtx(v0)'s (0: none): `map_get(glyph_map, uv_key(u, v))`, the
+      !< coordinates then compared exactly; uv_key and slot_of written out (nvfortran does not inline them).
+      integer(int32) :: g !< Glyph.
+
+      g = 0_int32
+      if (.not. (vtx(v0)%u >= 0.0_c_float .and. vtx(v0)%u < 4.0_c_float .and. vtx(v0)%v >= 0.0_c_float .and. &
+                 vtx(v0)%v < 4.0_c_float)) return
+      key = ior(ishft(int(vtx(v0)%u * 16777216.0_c_float, int64), 27), int(vtx(v0)%v * 16777216.0_c_float, int64))
+      h = ieor(key, ishft(key, -29))
+      h = ieor(h, ishft(h, 17))
+      h = ieor(h, ishft(h, -31))
+      h = ieor(h, ishft(h, -13))
+      sl = int(iand(h, int(mask, int64)), int32)
+      do while (vals(sl) /= 0_int32)
+         if (keys(sl) == key) then
+            g = vals(sl)
+            exit
+         endif
+         sl = iand(sl + 1_int32, mask)
+      enddo
+      if (g <= 0_int32) return
+      if (gin(g)%u0 /= vtx(v0)%u .or. gin(g)%v0 /= vtx(v0)%v) g = 0_int32
+      endfunction lookup
+   endsubroutine scan_command
 
    pure function uv_key(u, v) result(key)
-   !< Texture coordinates' bits as one key.
+   !< Texture coordinates as one key: each scaled by 2**24 (exactly, a power of two) and truncated, 27 bits each; -1
+   !< outside [0, 4) (NaN included). Coordinates of distinct texels (a texture under 2**24 pixels wide) have distinct
+   !< keys; the lookup compares the coordinates themselves after (no `transfer`: nvfortran calls its runtime for it).
    real(c_float), intent(in) :: u, v !< Coordinates.
    integer(int64)            :: key  !< Key.
 
-   key = ior(ishft(iand(int(transfer(u, 0_int32), int64), M32), 32), iand(int(transfer(v, 0_int32), int64), M32))
+   key = -1_int64
+   if (.not. (u >= 0.0_c_float .and. u < 4.0_c_float .and. v >= 0.0_c_float .and. v < 4.0_c_float)) return
+   key = ior(ishft(int(u * 16777216.0_c_float, int64), 27), int(v * 16777216.0_c_float, int64))
    endfunction uv_key
 
    function shown_value(f_index) result(text)
@@ -1555,21 +1628,21 @@ contains
    t%rec(t%n) = r
    endsubroutine rec_add
 
-   subroutine glyph_add(t, g)
-   !< A glyph appended.
-   type(item_table),   intent(inout) :: t !< Table.
-   type(glyph_record), intent(in)    :: g !< Glyph.
-   type(glyph_record), allocatable   :: grown(:) !< Grown.
+   subroutine glyphs_grow(t, need)
+   !< The glyphs' room doubled until it holds `need`, the glyphs kept.
+   type(item_table), intent(inout) :: t        !< Table.
+   integer(int32),   intent(in)    :: need     !< Glyphs needed.
+   type(glyph_record), allocatable  :: grown(:) !< Grown.
+   integer(int32)                   :: cap      !< Room.
 
-   if (.not. allocated(t%glyphs)) allocate(t%glyphs(1024))
-   if (t%ng >= size(t%glyphs, kind=int32)) then
-      allocate(grown(2_int32 * size(t%glyphs, kind=int32)))
-      grown(1:t%ng) = t%glyphs(1:t%ng)
-      call move_alloc(grown, t%glyphs)
-   endif
-   t%ng = t%ng + 1_int32
-   t%glyphs(t%ng) = g
-   endsubroutine glyph_add
+   cap = size(t%glyphs, kind=int32)
+   do while (cap < need)
+      cap = 2_int32 * cap
+   enddo
+   allocate(grown(cap))
+   grown(1:t%ng) = t%glyphs(1:t%ng)
+   call move_alloc(grown, t%glyphs)
+   endsubroutine glyphs_grow
 
    subroutine ids_add(t, ids, n, at)
    !< An ID stack appended to the pool.
@@ -1594,28 +1667,44 @@ contains
    endsubroutine ids_add
 
    subroutine pool_add(t, s, at, n)
-   !< A text appended to the pool.
+   !< A text appended to the pool (copied character by character, the growth apart: no runtime call a label on
+   !< nvfortran).
    type(item_table), intent(inout) :: t     !< Table.
    character(len=*), intent(in)    :: s     !< Text.
    integer(int32),   intent(out)   :: at, n !< Its start, length.
+   integer(int32)                  :: k     !< Character.
+
+   n = len(s, kind=int32)
+   if (t%nchars + n > t%chars_cap) call pool_grow(t, t%nchars + n)
+   at = t%nchars + 1_int32
+   do k = 1_int32, n
+      t%chars(t%nchars + k:t%nchars + k) = s(k:k)
+   enddo
+   t%nchars = t%nchars + n
+   endsubroutine pool_add
+
+   subroutine pool_grow(t, need)
+   !< The pool's room made at least `need` characters (4096 first, then doubled), the text kept.
+   type(item_table), intent(inout) :: t     !< Table.
+   integer(int32),   intent(in)    :: need  !< Characters needed.
    character(len=:), allocatable   :: grown !< Grown.
    integer(int32)                  :: cap   !< Room.
 
-   if (.not. allocated(t%chars)) allocate(character(len=4096) :: t%chars)
-   n = len(s, kind=int32)
+   if (.not. allocated(t%chars)) then
+      allocate(character(len=4096) :: t%chars)
+      t%chars_cap = 4096_int32
+   endif
    cap = len(t%chars, kind=int32)
-   if (t%nchars + n > cap) then
-      do while (t%nchars + n > cap)
+   if (need > cap) then
+      do while (need > cap)
          cap = 2_int32 * cap
       enddo
       allocate(character(len=cap) :: grown)
       grown(1:t%nchars) = t%chars(1:t%nchars)
       call move_alloc(grown, t%chars)
    endif
-   at = t%nchars + 1_int32
-   if (n > 0_int32) t%chars(at:at + n - 1_int32) = s
-   t%nchars = t%nchars + n
-   endsubroutine pool_add
+   t%chars_cap = cap
+   endsubroutine pool_grow
 
    subroutine ginfo_add(g)
    !< A baked glyph appended.

@@ -47,15 +47,14 @@ module figure_implot
 !< call ip_line('residual', it, res, spec=ip_spec(line_color=[1.0_real64, 0.0_real64, 0.0_real64, 1.0_real64], &
 !<                                               line_weight=2.0_real64, marker=ImPlotMarker_Circle))
 !<```
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, c_loc, c_ptr
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, c_loc, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite, ieee_is_nan
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused, figure_scope_open, &
                         figure_scope_refused, figure_usage_error, format_refused, FORMAT_REAL, SCOPE_PLOT, SCOPE_SUBPLOTS, &
                         SCOPE_ALIGNED, SCOPE_LEGEND_POPUP
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
-use figure_cimgui, only : igGetCurrentContext
-use figure_core, only : core_end_popup
+use figure_core, only : core_end_popup, core_has_context
 use figure_plot_series, only : plot_copies, plot_stride, series_gap
 use figure_texture, only : texture_object
 use figure_plot_colorbar, only : pf_colormap_legend, pf_colormap_legend_edit
@@ -2697,7 +2696,7 @@ contains
       endif
       n = levels
    endif
-   if (.not. c_associated(igGetCurrentContext())) then ! fig_colormap's refusals and messages, in its order
+   if (.not. core_has_context()) then ! fig_colormap's refusals and messages, in its order
       call figure_fail(FIG_ERR_STATE, 'ip_colormap: figure is not initialized', stat)
       return
    endif
@@ -2794,7 +2793,7 @@ contains
 
    allocate(positions(0), colours(3, 0))
    if (figure_refused('ip_colormap_stops', stat)) return
-   if (.not. c_associated(igGetCurrentContext())) then ! fig_colormap_stops' refusals and messages, in its order
+   if (.not. core_has_context()) then ! fig_colormap_stops' refusals and messages, in its order
       call figure_fail(FIG_ERR_STATE, 'ip_colormap_stops: figure is not initialized', stat)
       return
    endif

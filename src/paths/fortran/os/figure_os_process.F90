@@ -32,21 +32,12 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointe
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_os_sdl
 use stringifor, only : string
+use figure_core_refloop, only : ref_set_process_hooks
 
 implicit none
 private
 public :: os_process_info, os_process_kill, os_process_pending, os_process_release, os_process_start, os_process_take
 public :: processes_busy, processes_shutdown
-
-interface
-   subroutine fig_set_process_hooks(busy, shutdown) bind(C, name='fig_set_process_hooks')
-   !< Native's frame loop: ask this registry too.
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: busy     !< int busy(int output).
-   type(c_funptr), value :: shutdown !< void shutdown(void).
-   endsubroutine fig_set_process_hooks
-endinterface
 
 type :: c_text
    !< A NUL-terminated string, kept alive while a C array points to it.
@@ -101,7 +92,7 @@ contains
          reg_m = SDL_CreateMutex()
          if (c_associated(reg_m)) then
             allocate(reg(8))
-            call fig_set_process_hooks(c_funloc(processes_busy), c_funloc(processes_shutdown))
+            call ref_set_process_hooks(c_funloc(processes_busy), c_funloc(processes_shutdown))
             r = c_atexit(c_funloc(processes_at_exit))
             old = SDL_SetAtomicInt(reg_state, 2_c_int)
          else

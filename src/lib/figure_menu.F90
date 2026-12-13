@@ -20,16 +20,18 @@ module figure_menu
 !< the user clicks outside it (a plain popup) or when the program calls `ig_close_current_popup` inside it. Open and
 !< begin must use the same id in the same id scope (the same window). A context menu (`ig_begin_popup_context`) opens
 !< itself, on a click of the right button over an item, a window's empty space or the display's background.
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_int, c_loc, c_null_char, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32
-use figure_base, only : cstr, cstr_fix, CSTR_ROOM, figure_check, figure_draw_refused, figure_fail, figure_scope_open, &
+use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_scope_open, &
                         figure_scope_refused, SCOPE_MAIN_MENU_BAR, SCOPE_MENU, SCOPE_MENU_BAR, SCOPE_POPUP
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_core, only : core_begin_popup, core_end_popup, core_open_popup
+use figure_core_app, only : core_app_close_current_popup, core_app_end_menu
+use figure_core_frame, only : core_main_menu_bar_end, core_main_menu_bar_reopen
+use figure_core_menu, only : core_begin_menu, core_begin_popup_context_item, core_begin_popup_context_void, &
+                             core_begin_popup_context_window, core_begin_popup_modal, core_menu_bar_begin, &
+                             core_menu_bar_end, core_menu_item_ex
 use figure_core_widgets, only : core_set_next_item_shortcut, core_shortcut
-use figure_cimgui, only : igBeginMainMenuBar, igBeginMenu, igBeginMenuBar, igEndMainMenuBar, igEndMenu, igEndMenuBar, &
-                          igMenuItem_BoolPtr, igBeginPopup, igBeginPopupModal,         &
-                          igCloseCurrentPopup, igEndPopup, igOpenPopup_Str, igBeginPopupContextItem,          &
-                          igBeginPopupContextVoid, igBeginPopupContextWindow
 use figure_cimgui_enums, only : ImGuiWindowFlags_AlwaysAutoResize, ImGuiPopupFlags_MouseButtonLeft,           &
                                 ImGuiPopupFlags_MouseButtonMiddle, ImGuiPopupFlags_MouseButtonRight,          &
                                 ImGuiPopupFlags_NoOpenOverItems
@@ -48,14 +50,14 @@ contains
 
    visible = .false.
    if (figure_draw_refused('ig_begin_main_menu_bar')) return ! a task does not draw
-   visible = logical(igBeginMainMenuBar())
+   visible = core_main_menu_bar_reopen()
    call figure_scope_open(SCOPE_MAIN_MENU_BAR, 'ig_begin_main_menu_bar', '', visible)
    endfunction ig_begin_main_menu_bar
 
    recursive subroutine ig_end_main_menu_bar()
    !< End the main menu bar (only after `ig_begin_main_menu_bar` returned true).
    if (figure_scope_refused(SCOPE_MAIN_MENU_BAR, 'ig_end_main_menu_bar')) return ! a task, no frame, or not innermost
-   call igEndMainMenuBar()
+   call core_main_menu_bar_end()
    endsubroutine ig_end_main_menu_bar
 
    recursive function ig_begin_menu_bar() result(visible)
@@ -64,14 +66,14 @@ contains
 
    visible = .false.
    if (figure_draw_refused('ig_begin_menu_bar')) return ! a task does not draw
-   visible = logical(igBeginMenuBar())
+   visible = core_menu_bar_begin()
    call figure_scope_open(SCOPE_MENU_BAR, 'ig_begin_menu_bar', '', visible)
    endfunction ig_begin_menu_bar
 
    recursive subroutine ig_end_menu_bar()
    !< End the window's menu bar (only after `ig_begin_menu_bar` returned true).
    if (figure_scope_refused(SCOPE_MENU_BAR, 'ig_end_menu_bar')) return ! a task, no frame, or not the innermost scope
-   call igEndMenuBar()
+   call core_menu_bar_end()
    endsubroutine ig_end_menu_bar
 
    recursive function ig_begin_menu(label, enabled) result(open)
@@ -79,26 +81,20 @@ contains
    character(len=*), intent(in)           :: label   !< Label (also its id).
    logical,          intent(in), optional :: enabled !< The menu can be opened (default true).
    logical                                :: open    !< The menu is open.
-   logical(c_bool)                        :: e       !< C copy of `enabled`.
-   character(kind=c_char, len=CSTR_ROOM)   :: cl      !< `label` NUL-terminated (no allocation: menus are drawn open).
+   logical                                :: e       !< `enabled`, default true.
 
    open = .false.
    if (figure_draw_refused('ig_begin_menu')) return ! a task does not draw
-   e = .true._c_bool
-   if (present(enabled)) e = logical(enabled, c_bool)
-   if (len(label) < CSTR_ROOM) then
-      call cstr_fix(label, cl)
-      open = logical(igBeginMenu(cl, e))
-   else
-      open = logical(igBeginMenu(cstr(label), e))
-   endif
+   e = .true.
+   if (present(enabled)) e = enabled
+   open = core_begin_menu(label, e)
    call figure_scope_open(SCOPE_MENU, 'ig_begin_menu', label, open)
    endfunction ig_begin_menu
 
    recursive subroutine ig_end_menu()
    !< End a menu (only after `ig_begin_menu` returned true).
    if (figure_scope_refused(SCOPE_MENU, 'ig_end_menu')) return ! a task, no frame, or not the innermost scope
-   call igEndMenu()
+   call core_app_end_menu()
    endsubroutine ig_end_menu
 
    recursive function ig_menu_item(label, shortcut, selected, enabled) result(picked)
@@ -110,41 +106,17 @@ contains
    logical,          intent(inout), optional :: selected !< Check mark, toggled by a pick.
    logical,          intent(in),    optional :: enabled  !< The item can be picked (default true).
    logical                                   :: picked   !< Picked this frame.
-   logical(c_bool)                           :: e        !< C copy of `enabled`.
-   logical(c_bool), target                   :: s        !< C copy of `selected`.
-   character(kind=c_char, len=CSTR_ROOM)      :: cl       !< `label` NUL-terminated (no allocation: menus are drawn open).
-   character(kind=c_char, len=CSTR_ROOM)      :: ck       !< Shortcut text, NUL-terminated (empty when absent).
-   character(len=:), allocatable             :: keys     !< ... when either is too long for the fixed buffers.
-   type(c_ptr)                               :: ps       !< `selected`'s C copy, or none.
+   logical                                   :: e        !< `enabled`, default true.
 
    picked = .false.
    if (figure_draw_refused('ig_menu_item')) return ! a task does not draw
-   e = .true._c_bool
-   if (present(enabled)) e = logical(enabled, c_bool)
-   ps = c_null_ptr
-   if (present(selected)) then
-      s = logical(selected, c_bool)
-      ps = c_loc(s)
-   endif
-   if (len(label, kind=int32) < CSTR_ROOM .and. shortcut_len() < CSTR_ROOM) then
-      call cstr_fix(label, cl)
-      call cstr_fix('', ck)
-      if (present(shortcut)) call cstr_fix(shortcut, ck)
-      picked = logical(igMenuItem_BoolPtr(cl, ck, ps, e))
+   e = .true.
+   if (present(enabled)) e = enabled
+   if (present(shortcut)) then
+      picked = core_menu_item_ex(label, shortcut, e, selected)
    else
-      keys = cstr('')
-      if (present(shortcut)) keys = cstr(shortcut)
-      picked = logical(igMenuItem_BoolPtr(cstr(label), keys, ps, e))
+      picked = core_menu_item_ex(label, '', e, selected)
    endif
-   if (present(selected)) selected = logical(s)
-   contains
-      pure function shortcut_len() result(n)
-      !< The shortcut's length (0 when absent).
-      integer(int32) :: n !< Length.
-
-      n = 0_int32
-      if (present(shortcut)) n = len(shortcut, kind=int32)
-      endfunction shortcut_len
    endfunction ig_menu_item
 
    recursive function ig_shortcut(keys, scope, repeat, stat) result(pressed)
@@ -210,7 +182,7 @@ contains
    character(len=*), intent(in) :: id !< Popup id, as given to `ig_begin_popup` or `ig_begin_popup_modal`.
 
    if (figure_draw_refused('ig_open_popup')) return ! a task does not draw
-   if (igOpenPopup_Str(cstr(id), 0_c_int)) continue
+   call core_open_popup(id)
    endsubroutine ig_open_popup
 
    recursive function ig_begin_popup(id) result(open)
@@ -221,7 +193,7 @@ contains
 
    open = .false.
    if (figure_draw_refused('ig_begin_popup')) return ! a task does not draw
-   open = logical(igBeginPopup(cstr(id), 0_c_int))
+   open = core_begin_popup(id)
    call figure_scope_open(SCOPE_POPUP, 'ig_begin_popup', id, open)
    endfunction ig_begin_popup
 
@@ -232,17 +204,10 @@ contains
    character(len=*), intent(in)              :: title !< Title and id.
    logical,          intent(inout), optional :: open  !< Close button.
    logical                                   :: shown !< The dialog is open.
-   logical(c_bool), target                   :: o     !< C copy of `open`.
 
    shown = .false.
    if (figure_draw_refused('ig_begin_popup_modal')) return ! a task does not draw
-   if (present(open)) then
-      o = logical(open, c_bool)
-      shown = logical(igBeginPopupModal(cstr(title), c_loc(o), ImGuiWindowFlags_AlwaysAutoResize))
-      open = logical(o)
-   else
-      shown = logical(igBeginPopupModal(cstr(title), c_null_ptr, ImGuiWindowFlags_AlwaysAutoResize))
-   endif
+   shown = core_begin_popup_modal(title, int(ImGuiWindowFlags_AlwaysAutoResize, int32), open)
    call figure_scope_open(SCOPE_POPUP, 'ig_begin_popup_modal', title, shown)
    endfunction ig_begin_popup_modal
 
@@ -265,8 +230,6 @@ contains
    logical                                 :: open   !< The menu is open.
    integer(c_int)                          :: flags  !< Dear ImGui's popup flags.
    character(len=:), allocatable           :: where  !< `on`, or its default.
-   character(kind=c_char, len=1), allocatable, target :: cid(:) !< `id`, NUL-terminated.
-   integer                                 :: i      !< Character.
 
    open = .false.
    if (figure_draw_refused('ig_begin_popup_context', stat)) return ! a task does not draw
@@ -286,18 +249,13 @@ contains
    endif
    where = 'item'
    if (present(on)) where = on
-   allocate(cid(len(id) + 1))
-   do i = 1, len(id)
-      cid(i) = id(i:i)
-   enddo
-   cid(len(id) + 1) = c_null_char
    select case (where)
    case ('item')
-      open = logical(igBeginPopupContextItem(c_loc(cid), flags))
+      open = core_begin_popup_context_item(id, int(flags, int32))
    case ('window')
-      open = logical(igBeginPopupContextWindow(c_loc(cid), ior(flags, ImGuiPopupFlags_NoOpenOverItems)))
+      open = core_begin_popup_context_window(int(ior(flags, ImGuiPopupFlags_NoOpenOverItems), int32), id)
    case ('void')
-      open = logical(igBeginPopupContextVoid(c_loc(cid), flags))
+      open = core_begin_popup_context_void(id, int(flags, int32))
    case default
       call figure_fail(FIG_ERR_ARGUMENT, 'ig_begin_popup_context: unknown place "'//where// &
                        '" (''item'', ''window'' or ''void'')', stat)
@@ -310,12 +268,12 @@ contains
    recursive subroutine ig_end_popup()
    !< End a popup, context menu or modal (only after its begin returned true).
    if (figure_scope_refused(SCOPE_POPUP, 'ig_end_popup')) return ! a task, no frame, or not the innermost scope
-   call igEndPopup()
+   call core_end_popup()
    endsubroutine ig_end_popup
 
    recursive subroutine ig_close_current_popup()
    !< Close the popup or modal being declared (call it inside, e.g. when its OK button is pressed).
    if (figure_draw_refused('ig_close_current_popup')) return ! a task does not draw
-   call igCloseCurrentPopup()
+   call core_app_close_current_popup()
    endsubroutine ig_close_current_popup
 endmodule figure_menu

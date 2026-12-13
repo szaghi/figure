@@ -15,14 +15,15 @@ program figure_test_text
 !< as Plex's; a program's own fallback gives only what the bundled fonts lack, also in a font loaded after it; the
 !< statuses of add_fallback_font.
 ! oracle: click wheel scrolling text-typing text-undo text-clipboard
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_null_char, c_ptr
+use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64, output_unit
 use figure, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure, only : app_object, ig_begin, ig_begin_child, ig_end, ig_end_child, ig_input_text_multiline, ig_item_rect, &
                    ig_pop_font, ig_push_font, ig_same_line, ig_selectable, ig_set_next_window, ig_text, &
                    ig_text_colored, ig_text_disabled, ig_text_size, ig_text_wrapped, text_buffer_object
-use figure_cimgui, only : im_vec4, igGetClipboardText, igGetScrollY, igGetStyleColorVec4, igGetTextLineHeight, &
-                          igSetClipboardText
+use figure_core, only : core_style_color_rgba
+use figure, only : ig_get_clipboard, ig_set_clipboard
+use figure_core_window, only : core_scroll_y, core_text_line_height
 use figure_cimgui_enums, only : ImGuiCol_Text
 use figure_testing, only : test_click, test_glyph, test_item_center, test_key, test_mouse_move, test_type, test_wheel
 
@@ -45,9 +46,8 @@ real(c_float)             :: child_scroll       !< Scroll of the region, last fr
 real(c_float)             :: window_scroll      !< Scroll of its window, last frame.
 real(real64)              :: col_x              !< Left of the text placed with ig_same_line(offset).
 real(real64)              :: win_x              !< Left of its window.
-type(im_vec4), pointer    :: text_color         !< The style's text colour.
-type(im_vec4)             :: color_before       !< ... before the coloured texts.
-type(im_vec4)             :: color_after        !< ... after them.
+real(real64)              :: color_before(4)    !< The style's text colour before the coloured texts.
+real(real64)              :: color_after(4)     !< ... after them.
 integer(int32)            :: frame              !< Frame counter.
 integer(int32)            :: k                  !< Counter.
 
@@ -71,12 +71,11 @@ do frame = 1_int32, FRAMES
       endif
       call ig_end_child()
       call ig_item_rect(x0, y0, help_right, y1)
-      line_height = real(igGetTextLineHeight(), real64)
-      call c_f_pointer(igGetStyleColorVec4(ImGuiCol_Text), text_color)
-      color_before = text_color
+      line_height = core_text_line_height()
+      call core_style_color_rgba(int(ImGuiCol_Text, int32), color_before)
       call ig_text_colored('[!!] not a number', [0.9_real64, 0.3_real64, 0.3_real64])
       call ig_text_disabled('default: CC/cc')
-      color_after = text_color
+      call core_style_color_rgba(int(ImGuiCol_Text, int32), color_after)
       call ig_text('label')
       call ig_same_line(offset=200.0_real64)
       call ig_text('field')
@@ -91,7 +90,7 @@ do frame = 1_int32, FRAMES
          do k = 1_int32, 40_int32
             call ig_text('row')
          enddo
-         child_scroll = igGetScrollY()
+         child_scroll = real(core_scroll_y(), c_float)
       endif
       call ig_end_child()
       call ig_item_rect(x0, y0, x1, y1)
@@ -99,7 +98,7 @@ do frame = 1_int32, FRAMES
       do k = 1_int32, 15_int32                        ! the window is taller than it shows: it could scroll too
          call ig_text('below the region')
       enddo
-      window_scroll = igGetScrollY()
+      window_scroll = real(core_scroll_y(), c_float)
    endif
    call ig_end()
    select case (frame)
@@ -116,8 +115,7 @@ call app%destroy()
 test_passed(1) = current == 2_int32 .and. clicks == 1_int32                       ! a click selects line 2, once
 test_passed(2) = wrap_rect(4) - wrap_rect(2) > 1.5_real64 * line_height           ! wrapped: more than one line
 test_passed(3) = wrap_rect(3) <= help_right + 0.5_real64                          ! ... inside the region
-test_passed(4) = color_after%x == color_before%x .and. color_after%y == color_before%y .and. &
-                 color_after%z == color_before%z .and. color_after%w == color_before%w ! colours restored
+test_passed(4) = all(color_after == color_before) ! colours restored
 test_passed(5) = child_scroll > 0.0_c_float                                       ! the region scrolled
 test_passed(6) = window_scroll == 0.0_c_float                                     ! its window did not
 test_passed(7) = abs(col_x - (win_x + 200.0_real64)) < 1.0_real64                 ! ig_same_line(offset)
@@ -368,7 +366,7 @@ contains
       case (42_int32)
          redone = notes%text()
          before_paste = notes%length()
-         call igSetClipboardText(big//c_null_char)
+         call ig_set_clipboard(big)
          call test_key('shortcut', down=.true.)                 ! ctrl+v
          call test_key('v')
          call test_key('shortcut', down=.false.)
@@ -386,7 +384,7 @@ contains
          call test_key('backspace')
          call test_key('enter')
       case (62_int32)
-         call igSetClipboardText(c_null_char)
+         call ig_set_clipboard('')
          call test_key('shortcut', down=.true.)                 ! select all and copy: allowed
          call test_key('a')
          call test_key('c')
@@ -427,25 +425,9 @@ contains
 
    function clipboard() result(text)
    !< The clipboard's text.
-   character(len=:), allocatable   :: text   !< Text.
-   type(c_ptr)                     :: p      !< C string.
-   character(kind=c_char), pointer :: c(:)   !< Its bytes.
-   integer(int32)                  :: n      !< Its length.
+   character(len=:), allocatable :: text !< Text.
 
-   p = igGetClipboardText()
-   if (.not. c_associated(p)) then
-      text = ''
-      return
-   endif
-   call c_f_pointer(p, c, [huge(0_int32)])
-   n = 0_int32
-   do while (c(n + 1) /= c_null_char)
-      n = n + 1_int32
-   enddo
-   allocate(character(len=n) :: text)
-   do n = 1_int32, len(text, int32)
-      text(n:n) = c(n)
-   enddo
+   text = ig_get_clipboard()
    endfunction clipboard
 
    subroutine test_window_rect_left(name, x)

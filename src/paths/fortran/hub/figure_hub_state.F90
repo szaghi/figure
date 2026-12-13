@@ -5,10 +5,15 @@ module figure_hub_state
 !< szaghi/figure#15 G3, H4 (S0). Path-only, not a seam: the state native/figure_native.cpp's frame loop keeps in `st`,
 !< `cap.on` and its atomics (`woken`, `main_thread`, `debug_wake`), in one place for the Fortran path's modules. While
 !< the Fortran loop runs (`hub_loop_active`: between `hub_loop_start` and `hub_loop_stop`; headless mode only until
-!< H5 and H6) each procedure answers from this module's state; otherwise it calls the hub's C entry (`fig_mode`,
-!< `fig_window_handle`, `fig_capture_on`, `fig_content_scale`, `fig_request_frames`, `fig_app_wake`, `fig_wake`,
-!< `fig_set_confirm_quit`, `fig_quit`, `fig_quit_requested`, `fig_input_quit`, `fig_input_system_theme`), so that a
-!< module rerouted here behaves as before while the C++ loop runs. Each procedure follows the C++ it names:
+!< H5 and H6) each procedure answers from this module's state; otherwise, where the C++ hub answers
+!< (figure_core_refloop's `REF_C_HUB`, implementation A), it calls the hub's C entry (`fig_mode`, `fig_window_handle`,
+!< `fig_capture_on`, `fig_content_scale`, `fig_request_frames`, `fig_app_wake`, `fig_wake`, `fig_set_confirm_quit`,
+!< `fig_quit`, `fig_quit_requested`, `fig_input_quit`, `fig_input_system_theme`), so that a module rerouted here
+!< behaves as before while the C++ loop runs; without it (implementation B) it answers as the C++ does before its init
+!< (no mode, no window, no capture, the scale 1, "figure is not initialized"). The settings made before init
+!< (confirm-quit, a quit, the frames asked for) are kept here on both, unless the C++ loop runs, and last into the
+!< session as the C++'s `st` (reset by a shutdown alone: `hub_settings_forget`). Each procedure follows the C++ it
+!< names:
 !<
 !< - the mode and its window, the capture, the content scale, a frame open (`hub_mode`, `hub_window_handle`,
 !<   `hub_capture_on`, `hub_content_scale`, `hub_in_frame`), set by the Fortran loop (`hub_set_*`); while the C++
@@ -42,16 +47,19 @@ module figure_hub_state
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_int64_t, c_intptr_t, c_null_ptr, &
                                         c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_OK, fig_app_wake, fig_content_scale, fig_input_quit, fig_input_system_theme, fig_quit, &
-                            fig_quit_requested, fig_request_frames, fig_set_confirm_quit
+use figure_c_native, only : FIG_ERR_STATE, FIG_OK
+use figure_core_refloop, only : REF_C_HUB, ref_app_wake, ref_capture_on, ref_content_scale, ref_input_quit,      &
+                                ref_input_system_theme, ref_mode, ref_quit, ref_quit_requested, ref_request_frames, &
+                                ref_set_confirm_quit, ref_wake, ref_window_handle
 use figure_core_scope, only : core_scope_in_frame
+use figure_hub_error, only : hub_last_error_set
 use figure_hub_types, only : ROLE_COUNT, theme_color
 
 implicit none
 private
 public :: HUB_MODE_NONE, HUB_MODE_WINDOW, HUB_MODE_HEADLESS, HUB_MODE_REMOTE, HUB_SECONDS_LEN
 public :: hub_clock_fn
-public :: hub_loop_start, hub_loop_stop, hub_loop_active
+public :: hub_loop_start, hub_loop_stop, hub_loop_active, hub_settings_forget, hub_generation
 public :: hub_mode, hub_window_handle, hub_capture_on, hub_content_scale, hub_in_frame
 public :: hub_set_window_handle, hub_set_capture_on, hub_set_content_scale, hub_set_in_frame
 public :: hub_frames_at_least, hub_frame_without_event, hub_frames_left, hub_request_frames, hub_app_wake
@@ -99,32 +107,6 @@ abstract interface
 endinterface
 
 interface
-   ! ---- the hub (native/figure_native.cpp): the C++ loop's state, while it runs --------------------------------------
-   function fig_mode() result(m) bind(C, name='fig_mode')
-   !< The mode: 0 none, 1 window, 2 headless, 3 remote.
-   import :: c_int
-   implicit none
-   integer(c_int) :: m !< Mode.
-   endfunction fig_mode
-
-   function fig_window_handle() result(w) bind(C, name='fig_window_handle')
-   !< The SDL window (window mode), or NULL.
-   import :: c_ptr
-   implicit none
-   type(c_ptr) :: w !< SDL_Window*.
-   endfunction fig_window_handle
-
-   function fig_capture_on() result(on) bind(C, name='fig_capture_on')
-   !< 1 while a capture (FIGURE_CAPTURE) runs.
-   import :: c_int
-   implicit none
-   integer(c_int) :: on !< 1: on.
-   endfunction fig_capture_on
-
-   subroutine fig_wake() bind(C, name='fig_wake')
-   !< Make a lazy frame loop draw the next frame at once; any thread.
-   endsubroutine fig_wake
-
    ! ---- SDL: atomics, threads ----------------------------------------------------------------------------------------
    function SDL_GetAtomicInt(a) result(v) bind(C, name='SDL_GetAtomicInt')
    !< An atomic's value.
@@ -203,14 +185,16 @@ endinterface
 
 ! The Fortran loop's state (figure_native.cpp's state_t fields of the loop, cap.on and the loop's atomics)
 type(atomic_int),    save :: loop_on              !< 1 while the Fortran loop runs.
-type(atomic_int),    save :: frames_left          !< `st.frames_left`: frames still to draw after the last event.
+type(atomic_int),    save :: frames_left = atomic_int(FRAMES_FRESH) !< `st.frames_left`: frames still to draw after the
+                                                                     !< last event (kept from before init).
 type(atomic_int),    save :: woken                !< `woken`: a wake-up sent since the last wait began.
 type(atomic_int),    save :: debug_wake           !< `debug_wake`: FIGURE_DEBUG_WAKE was set at the loop's start.
-type(atomic_int),    save :: confirm_quit         !< `st.confirm_quit`.
+type(atomic_int),    save :: confirm_quit         !< `st.confirm_quit` (kept from before init).
 type(atomic_int),    save :: quit_requested       !< `st.quit_requested`: a request not yet read.
-type(atomic_int),    save :: quit_now             !< `st.quit_now`: the next begin ends the loop.
+type(atomic_int),    save :: quit_now             !< `st.quit_now`: the next begin ends the loop (kept from before init).
 integer(c_intptr_t), save :: main_thread = 0_c_intptr_t !< `main_thread`: the loop's thread (an SDL atomic pointer).
 integer(c_int),      save :: mode = HUB_MODE_NONE !< `st.m`.
+integer(c_int),      save :: generation = 1_c_int !< The application (`fortran_generation`): one more at each stop.
 type(c_ptr),         save :: window = c_null_ptr  !< `st.window`.
 logical,             save :: capture = .false.    !< `cap.on`.
 real(c_float),       save :: scale = 1.0_c_float  !< `st.scale`.
@@ -230,8 +214,9 @@ contains
    ! ---- the loop -------------------------------------------------------------------------------------------------------
    recursive subroutine hub_loop_start(m, now)
    !< The Fortran loop starts in mode `m` on this thread (`loop_starts`): its state fresh (the style's derived state
-   !< kept: the engine hands it over as the contexts are made), no wake-up pending, FIGURE_DEBUG_WAKE read, `now` its
-   !< clock (kept after `hub_loop_stop`: a thread may still be logging).
+   !< kept: the engine hands it over as the contexts are made; the settings made before init kept: confirm-quit, a
+   !< quit, the frames asked for, which a window's and a remote init set to 3 as the C++'s), no wake-up pending,
+   !< FIGURE_DEBUG_WAKE read, `now` its clock (kept after `hub_loop_stop`: a thread may still be logging).
    integer(c_int), intent(in) :: m    !< HUB_MODE_*.
    procedure(hub_clock_fn)    :: now  !< The clock (`fig_time`).
    integer(c_int)             :: old  !< An atomic's previous value.
@@ -239,6 +224,7 @@ contains
    integer(int32)             :: ios  !< FIGURE_DEBUG_WAKE's status.
 
    call loop_reset()
+   if (m /= HUB_MODE_HEADLESS) old = SDL_SetAtomicInt(frames_left, FRAMES_FRESH)
    mode = m
    clock => now
    oldp = SDL_SetAtomicPointer(main_thread, int(SDL_GetCurrentThreadID(), c_intptr_t))
@@ -254,12 +240,33 @@ contains
 
    old = SDL_SetAtomicInt(loop_on, 0_c_int)
    call loop_reset()
+   call hub_settings_forget()
+   generation = generation + 1_c_int
    style_clear = CLEAR_FRESH
    style_roles = theme_color()
    style_has_roles = .false.
    style_title_bar = 0.0_c_float ! the clock and the waker stay: a thread may be logging or waking as the loop stops
    style_listener => null()
    endsubroutine hub_loop_stop
+
+   recursive subroutine hub_settings_forget()
+   !< The settings made before init forgotten (the C++'s shutdown, `st = state_t{}`, in any state): confirm-quit, a
+   !< quit or a quit request not yet read, the frames asked for (3).
+   integer(c_int) :: old !< An atomic's previous value.
+
+   old = SDL_SetAtomicInt(frames_left, FRAMES_FRESH)
+   old = SDL_SetAtomicInt(confirm_quit, 0_c_int)
+   old = SDL_SetAtomicInt(quit_requested, 0_c_int)
+   old = SDL_SetAtomicInt(quit_now, 0_c_int)
+   endsubroutine hub_settings_forget
+
+   recursive function hub_generation() result(g)
+   !< The application the caches of a session belong to (native/figure_markdown.cpp's `fig_markdown_generation`): 1
+   !< until the first session ends, then one more at each `hub_loop_stop` (Markdown's images' textures go with it).
+   integer(c_int) :: g !< Generation.
+
+   g = generation
+   endfunction hub_generation
 
    recursive function hub_loop_active() result(on)
    !< The Fortran loop runs: its state answers.
@@ -276,7 +283,7 @@ contains
    if (hub_loop_active()) then
       m = mode
    else
-      m = fig_mode()
+      m = ref_mode() ! the C++ hub's (none without it)
    endif
    endfunction hub_mode
 
@@ -287,7 +294,7 @@ contains
    if (hub_loop_active()) then
       w = window
    else
-      w = fig_window_handle()
+      w = ref_window_handle()
    endif
    endfunction hub_window_handle
 
@@ -298,7 +305,7 @@ contains
    if (hub_loop_active()) then
       on = capture
    else
-      on = fig_capture_on() /= 0_c_int
+      on = ref_capture_on() /= 0_c_int
    endif
    endfunction hub_capture_on
 
@@ -309,7 +316,7 @@ contains
    if (hub_loop_active()) then
       s = real(scale, c_double)
    else
-      s = fig_content_scale()
+      s = ref_content_scale()
    endif
    endfunction hub_content_scale
 
@@ -355,13 +362,14 @@ contains
    ! ---- frames ---------------------------------------------------------------------------------------------------------
    recursive subroutine hub_frames_at_least(n)
    !< `frames_at_least`: at least `n` more frames, from any thread; a compare-and-swap maximum, so that concurrent
-   !< requests keep the largest and an event never lowers a request. While the C++ loop runs, `fig_request_frames`.
+   !< requests keep the largest and an event never lowers a request. While the Fortran loop does not run, kept for the
+   !< next init; where the C++ hub answers, `fig_request_frames` too (while the C++ loop runs, it alone).
    integer(c_int), intent(in) :: n   !< Frames.
    integer(c_int)             :: cur !< The count seen.
 
-   if (.not. hub_loop_active()) then
-      call fig_request_frames(n)
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_request_frames(n)
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its frames alone
    endif
    cur = SDL_GetAtomicInt(frames_left)
    do while (n > cur)
@@ -394,8 +402,8 @@ contains
    !< next begin does not wait; from another, a lazy loop waiting for input stops waiting).
    integer(c_int), intent(in) :: n !< Frames.
 
-   if (.not. hub_loop_active()) then
-      call fig_request_frames(n)
+   if (.not. hub_loop_active()) then ! kept for the next init: no loop waits to be woken
+      call hub_frames_at_least(n)
       return
    endif
    call hub_frames_at_least(n)
@@ -405,8 +413,10 @@ contains
    recursive subroutine hub_app_wake()
    !< `fig_app_wake` (app%wake), from any thread: the next frame starts without waiting for input or max_wait.
 
-   if (.not. hub_loop_active()) then
-      call fig_app_wake()
+   if (.not. hub_loop_active()) then ! no loop waits; from the thread of an earlier session, a frame kept for the next
+      if (REF_C_HUB) call ref_app_wake()
+      if (hub_mode() /= HUB_MODE_NONE .or. .not. on_main_thread()) return
+      call hub_frames_at_least(1_c_int)
       return
    endif
    if (on_main_thread()) then
@@ -426,8 +436,8 @@ contains
    integer(int32)      :: n      !< Its length.
    procedure(hub_waker_fn), pointer :: w !< The waker, read once (never nullified once set).
 
-   if (.not. hub_loop_active()) then
-      call fig_wake()
+   if (.not. hub_loop_active()) then ! no loop waits to be woken (the C++ hub's where it answers)
+      if (REF_C_HUB) call ref_wake()
       return
    endif
    merged = SDL_SetAtomicInt(woken, 1_c_int) /= 0_c_int
@@ -615,7 +625,7 @@ contains
    integer(c_int) :: old !< Previous value, or the status.
 
    if (.not. hub_loop_active()) then
-      if (fig_mode() /= HUB_MODE_NONE) old = fig_input_quit()
+      if (hub_mode() /= HUB_MODE_NONE) old = ref_input_quit()
       return
    endif
    if (SDL_GetAtomicInt(confirm_quit) /= 0_c_int) then
@@ -631,9 +641,9 @@ contains
    logical, intent(in) :: on  !< Confirm first.
    integer(c_int)      :: old !< Previous value.
 
-   if (.not. hub_loop_active()) then
-      call fig_set_confirm_quit(merge(1_c_int, 0_c_int, on))
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_set_confirm_quit(merge(1_c_int, 0_c_int, on))
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its setting alone
    endif
    old = SDL_SetAtomicInt(confirm_quit, merge(1_c_int, 0_c_int, on))
    if (.not. on) old = SDL_SetAtomicInt(quit_requested, 0_c_int)
@@ -650,8 +660,10 @@ contains
    !< `fig_quit`, from any thread: the next begin ends the loop; from another thread than the loop's, it is woken.
    integer(c_int) :: old !< Previous value.
 
-   if (.not. hub_loop_active()) then
-      call fig_quit()
+   if (.not. hub_loop_active()) then ! kept for the next init: its first begin ends the loop
+      if (REF_C_HUB) call ref_quit()
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its quit alone
+      old = SDL_SetAtomicInt(quit_now, 1_c_int)
       return
    endif
    old = SDL_SetAtomicInt(quit_now, 1_c_int)
@@ -663,8 +675,8 @@ contains
    !< are drawn.
    logical :: requested !< Requested.
 
-   if (.not. hub_loop_active()) then
-      requested = fig_quit_requested() == 1_c_int
+   if (.not. hub_loop_active() .and. REF_C_HUB) then
+      requested = ref_quit_requested() == 1_c_int
       return
    endif
    requested = SDL_SetAtomicInt(quit_requested, 0_c_int) /= 0_c_int
@@ -735,7 +747,12 @@ contains
    integer(c_int)             :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_system_theme(theme)
+      if (REF_C_HUB) then
+         status = ref_input_system_theme(theme)
+      else
+         call hub_last_error_set('figure is not initialized')
+         status = FIG_ERR_STATE
+      endif
       return
    endif
    system_theme = merge(-1_c_int, theme, theme == 0_c_int)
@@ -760,8 +777,8 @@ contains
 
    ! ---- helpers --------------------------------------------------------------------------------------------------------
    recursive subroutine loop_reset()
-   !< The loop's state as a fresh `state_t` and `capture_t` (the style's derived state apart).
-   integer(c_int) :: old !< An atomic's previous value.
+   !< The loop's state as a fresh `state_t` and `capture_t` (the style's derived state and the settings made before init
+   !< apart).
 
    mode = HUB_MODE_NONE
    window = c_null_ptr
@@ -770,10 +787,6 @@ contains
    in_frame = .false.
    system_theme = -1_c_int
    system_theme_changed = .false.
-   old = SDL_SetAtomicInt(frames_left, FRAMES_FRESH)
-   old = SDL_SetAtomicInt(confirm_quit, 0_c_int)
-   old = SDL_SetAtomicInt(quit_requested, 0_c_int)
-   old = SDL_SetAtomicInt(quit_now, 0_c_int)
    endsubroutine loop_reset
 
    recursive function on_main_thread() result(yes)

@@ -29,7 +29,13 @@ module figure_ui_atlas
 !<   the new one. A texture is an `atlas_texture_data` (`ImTextureData`) in a fixed array of ATLAS_MAX_TEXTURES (the
 !<   current one and those replaced in the frame), `tex_cur` the current one; draw commands reference a texture by its
 !<   record's address (`ImTextureRef._TexData`), taken once the atlas is in its place (`atlas_bind_refs`, `tex_ref`),
-!<   and a renderer finds its pixels back with `atlas_texture_from_ref`.
+!<   and a renderer finds its pixels back with `atlas_texture_from_ref`;
+!< - **the renderer's protocol** of each texture, as `ImTextureData`'s: its status (`ATLAS_TEX_*`, `ImTextureStatus`:
+!<   to create when added, to update with the regions changed listed in `updates` once the renderer has it, to destroy
+!<   the frame after it was replaced), the renderer's id (`tex_id`), the frames it waited to be destroyed; the renderer
+!<   answers by setting the id and the status (`atlas_texture_set_status`, `ImTextureData::SetStatus`), a back end
+!<   without a GPU by `atlas_textures_ack`; `atlas_new_frame` forgets the uploads done and frees a replaced texture the
+!<   renderer destroyed, or never had (no id: at once, as before any renderer answers).
 !<
 !< The glyph's bitmap is stb_truetype's, called from C with Dear ImGui's configuration (figure_ui_stb), and the metrics
 !< are computed in `real(c_float)` in Dear ImGui's order: on the same font a glyph is the same advance, box and bytes on
@@ -66,6 +72,8 @@ public :: ATLAS_ALPHA8, ATLAS_RGBA32, ATLAS_NO_POWER_OF_TWO_HEIGHT, ATLAS_NO_MOU
 public :: ATLAS_NO_BAKED_CORNERS, FONT_NO_LOAD_GLYPHS, FONT_LOCK_BAKED_SIZES, FONT_IMPLICIT_REF_SIZE
 public :: GLYPH_UNUSED, GLYPH_NOT_FOUND, RECT_INVALID, MAX_SOURCES, UNICODE_MAX, UNICODE_INVALID, TAB_SIZE
 public :: LOAD_ADVANCE_ONLY_SIZE, ATLAS_MAX_TEXTURES
+public :: atlas_textures_ack, atlas_texture_set_status
+public :: ATLAS_TEX_OK, ATLAS_TEX_DESTROYED, ATLAS_TEX_WANT_CREATE, ATLAS_TEX_WANT_UPDATES, ATLAS_TEX_WANT_DESTROY
 
 integer(int32), parameter :: ATLAS_ALPHA8 = 1_int32 !< Texture format: alpha only (1 byte a pixel).
 integer(int32), parameter :: ATLAS_RGBA32 = 4_int32 !< Texture format: RGBA, white with the glyph's alpha (4 bytes).
@@ -90,6 +98,13 @@ integer(int32), parameter :: RECT_GEN_MAX = 1023_int32            !< 10-bit gene
 real(c_float),  parameter :: FLT_MAX = huge(1.0_c_float)          !< FLT_MAX.
 integer(int32), parameter :: ATLAS_MAX_TEXTURES = 16_int32 !< Textures at once: the current one and those replaced in
                                                            !< the frame (a frame replacing more stops).
+integer(int32), parameter :: ATLAS_TEX_OK = 0_int32           !< `ImTextureStatus_OK`.
+integer(int32), parameter :: ATLAS_TEX_DESTROYED = 1_int32    !< `ImTextureStatus_Destroyed`.
+integer(int32), parameter :: ATLAS_TEX_WANT_CREATE = 2_int32  !< `ImTextureStatus_WantCreate`.
+integer(int32), parameter :: ATLAS_TEX_WANT_UPDATES = 3_int32 !< `ImTextureStatus_WantUpdates`.
+integer(int32), parameter :: ATLAS_TEX_WANT_DESTROY = 4_int32 !< `ImTextureStatus_WantDestroy`.
+integer(int64), parameter :: TEX_ID_HEADLESS = -huge(1_int64) - 1_int64 !< 0x8000000000000000: a headless back end's
+                                                           !< ids, the `UniqueID` in the low bits.
 
 type :: font_config
    !< A font source's configuration, Dear ImGui's `ImFontConfig` (its defaults).
@@ -167,13 +182,22 @@ type :: baked_font
 endtype baked_font
 
 type :: atlas_texture_data
-   !< A texture (`ImTextureData`): its size and pixels, kept to the next frame once replaced.
+   !< A texture (`ImTextureData`): its size and pixels, kept to the next frame once replaced; the renderer's protocol
+   !< (its status, the renderer's id, the regions to upload, the frames it waits to be destroyed).
    integer(int32)                 :: unique_id = 0_int32  !< `UniqueID`, from 1 (0: a free slot).
    integer(int32)                 :: width = 0_int32      !< Width [pixels].
    integer(int32)                 :: height = 0_int32     !< Height [pixels].
    integer(int32)                 :: bpp = 0_int32        !< Bytes per pixel.
    integer(c_int8_t), allocatable :: pixels(:)            !< Its bytes, rows from the top.
-   logical                        :: want_destroy_next_frame = .false. !< Replaced: freed at the next frame.
+   logical                        :: want_destroy_next_frame = .false. !< Replaced: to destroy at the next frame.
+   integer(int32)                 :: status = ATLAS_TEX_DESTROYED !< `Status` (`ATLAS_TEX_*`, `ImTextureStatus`).
+   integer(int64)                 :: tex_id = 0_int64     !< `TexID`: the renderer's id (0: none, `ImTextureID_Invalid`).
+   integer(int32)                 :: unused_frames = 0_int32 !< `UnusedFrames`: frames waiting to be destroyed.
+   integer(int32)                 :: update_rect(4) = [65535_int32, 65535_int32, 0_int32, 0_int32] !< `UpdateRect`: x, y,
+                                                          !< w, h of the regions changed since the last upload.
+   integer(int32)                 :: n_updates = 0_int32  !< `Updates.Size`.
+   integer(int32), allocatable    :: updates(:,:)         !< `Updates`: (4, n_updates) x, y, w, h of each region to
+                                                          !< upload (grown by doubling, kept).
 endtype atlas_texture_data
 
 type :: font_atlas
@@ -258,8 +282,7 @@ contains
 
    do k = 1_int32, ATLAS_MAX_TEXTURES
       if (allocated(at%tex(k)%pixels)) deallocate(at%tex(k)%pixels)
-      at%tex(k)%unique_id = 0_int32
-      at%tex(k)%want_destroy_next_frame = .false.
+      call texture_forget(at%tex(k))
    enddo
    at%tex_cur = 0_int32
    if (allocated(at%pack_ctx)) deallocate(at%pack_ctx)
@@ -427,17 +450,15 @@ contains
    endsubroutine atlas_set_density
 
    subroutine atlas_new_frame(at)
-   !< A new frame (`ImFontAtlasUpdateNewFrame`): the frame counted, the textures replaced in the last frame freed, the
+   !< A new frame (`ImFontAtlasUpdateNewFrame`): the frame counted, the textures' status (the uploads done forgotten,
+   !< the textures replaced in the last frame asked destroyed, those the renderer destroyed or never had freed), the
    !< fonts' last baked sizes forgotten, the discarded bakes' slots freed.
    type(font_atlas), intent(inout) :: at !< Atlas.
    integer(int32)                  :: k  !< Counter.
 
    at%frame = at%frame + 1_int32
-   do k = 1_int32, ATLAS_MAX_TEXTURES ! ImTextureDataUpdateNewFrame: the textures replaced last frame freed
-      if (.not. at%tex(k)%want_destroy_next_frame) cycle
-      if (allocated(at%tex(k)%pixels)) deallocate(at%tex(k)%pixels)
-      at%tex(k)%unique_id = 0_int32
-      at%tex(k)%want_destroy_next_frame = .false.
+   do k = 1_int32, ATLAS_MAX_TEXTURES ! the textures' status (ImFontAtlasUpdateNewFrame)
+      if (at%tex(k)%unique_id > 0_int32) call texture_new_frame(at%tex(k))
    enddo
    do k = 1_int32, at%nfont
       at%font(k)%last_baked = 0_int32
@@ -1307,6 +1328,11 @@ contains
    if (allocated(at%tex(t)%pixels)) deallocate(at%tex(t)%pixels)
    allocate(at%tex(t)%pixels(w * h * at%bpp))
    at%tex(t)%pixels(:) = 0_c_int8_t
+   at%tex(t)%status = ATLAS_TEX_WANT_CREATE ! ImTextureData::Create
+   at%tex(t)%tex_id = 0_int64
+   at%tex(t)%unused_frames = 0_int32
+   at%tex(t)%update_rect = [65535_int32, 65535_int32, 0_int32, 0_int32]
+   at%tex(t)%n_updates = 0_int32
    at%tex_cur = t
    at%tex_w = w
    at%tex_h = h
@@ -1608,10 +1634,13 @@ contains
    endfunction add_custom_rect
 
    subroutine queue_upload(at, x, y, w, h)
-   !< A region of the texture changed: added to the region to upload.
+   !< A region of the texture changed (`ImFontAtlasTextureBlockQueueUpload` on the current texture): added to the region
+   !< to upload (`atlas_take_update`'s), to the texture's `UpdateRect`, and to its `Updates` when the renderer has it
+   !< (status OK or WantUpdates, then WantUpdates).
    type(font_atlas), intent(inout) :: at         !< Atlas.
    integer(int32),   intent(in)    :: x, y, w, h !< Region.
 
+   if (at%tex_cur > 0_int32) call texture_queue_upload(at%tex(at%tex_cur), x, y, w, h)
    if (.not. at%upd_any) then
       at%upd = [x, y, x + w, y + h]
       at%upd_any = .true.
@@ -1622,6 +1651,106 @@ contains
    at%upd(3) = max(at%upd(3), x + w)
    at%upd(4) = max(at%upd(4), y + h)
    endsubroutine queue_upload
+
+   ! the textures' protocol (ImTextureData's)
+
+   subroutine atlas_textures_ack(at)
+   !< The textures' requests answered by a back end without a GPU (FIGURE's headless and remote loops,
+   !< `figure_loop_textures_ack`): a texture to create or update gets its id (its `UniqueID` with the top bit set) and
+   !< is OK; a texture to destroy is destroyed (id 0).
+   type(font_atlas), intent(inout) :: at !< Atlas.
+   integer(int32)                  :: k  !< Slot.
+
+   do k = 1_int32, ATLAS_MAX_TEXTURES
+      associate(td => at%tex(k))
+      if (td%unique_id <= 0_int32) cycle
+      if (td%status == ATLAS_TEX_WANT_CREATE .or. td%status == ATLAS_TEX_WANT_UPDATES) then
+         td%tex_id = ior(TEX_ID_HEADLESS, int(td%unique_id, int64))
+         call atlas_texture_set_status(td, ATLAS_TEX_OK)
+      elseif (td%status == ATLAS_TEX_WANT_DESTROY) then
+         td%tex_id = 0_int64
+         call atlas_texture_set_status(td, ATLAS_TEX_DESTROYED)
+      endif
+      endassociate
+   enddo
+   endsubroutine atlas_textures_ack
+
+   subroutine atlas_texture_set_status(td, status)
+   !< A texture's status as its renderer sets it (`ImTextureData::SetStatus`): destroyed by the renderer while the atlas
+   !< still wants it (not replaced, its pixels there), it is to create again.
+   type(atlas_texture_data), intent(inout) :: td     !< Texture.
+   integer(int32),           intent(in)    :: status !< `ATLAS_TEX_*`.
+
+   td%status = status
+   if (status == ATLAS_TEX_DESTROYED .and. .not. td%want_destroy_next_frame .and. allocated(td%pixels)) &
+      td%status = ATLAS_TEX_WANT_CREATE
+   endsubroutine atlas_texture_set_status
+
+   subroutine texture_queue_upload(td, x, y, w, h)
+   !< `ImFontAtlasTextureBlockQueueUpload`'s texture part: the region added to `UpdateRect`, and to `Updates` when the
+   !< renderer has the texture (status OK or WantUpdates, which it becomes).
+   type(atlas_texture_data), intent(inout) :: td         !< Texture.
+   integer(int32),           intent(in)    :: x, y, w, h !< Region [pixels].
+   integer(int32)                          :: x1, y1     !< The rectangle's new ends.
+   integer(int32), allocatable             :: grown(:,:) !< Updates grown.
+
+   x1 = max(merge(0_int32, td%update_rect(1) + td%update_rect(3), td%update_rect(3) == 0_int32), x + w)
+   y1 = max(merge(0_int32, td%update_rect(2) + td%update_rect(4), td%update_rect(4) == 0_int32), y + h)
+   td%update_rect(1) = min(td%update_rect(1), x)
+   td%update_rect(2) = min(td%update_rect(2), y)
+   td%update_rect(3) = x1 - td%update_rect(1)
+   td%update_rect(4) = y1 - td%update_rect(2)
+   if (td%status /= ATLAS_TEX_OK .and. td%status /= ATLAS_TEX_WANT_UPDATES) return
+   td%status = ATLAS_TEX_WANT_UPDATES
+   if (.not. allocated(td%updates)) allocate(td%updates(4, 16))
+   if (td%n_updates >= size(td%updates, 2, kind=int32)) then
+      allocate(grown(4, 2_int32 * size(td%updates, 2, kind=int32)))
+      grown(:, 1:td%n_updates) = td%updates(:, 1:td%n_updates)
+      call move_alloc(grown, td%updates)
+   endif
+   td%n_updates = td%n_updates + 1_int32
+   td%updates(:, td%n_updates) = [x, y, w, h]
+   endsubroutine texture_queue_upload
+
+   subroutine texture_new_frame(td)
+   !< A texture's status at a new frame (`ImFontAtlasUpdateNewFrame`): OK, its uploads forgotten; destroyed by the
+   !< renderer, freed when it was replaced, else to create again; replaced in the last frame, to destroy (frames
+   !< counted while it waits); to destroy and never given to the renderer (no id), freed.
+   type(atlas_texture_data), intent(inout) :: td     !< Texture.
+   logical                                 :: remove !< Freed.
+
+   remove = .false.
+   if (td%status == ATLAS_TEX_OK) then
+      td%n_updates = 0_int32
+      td%update_rect = [65535_int32, 65535_int32, 0_int32, 0_int32]
+   endif
+   if (td%status == ATLAS_TEX_DESTROYED) then
+      if (td%want_destroy_next_frame) then
+         remove = .true.
+      else
+         td%status = ATLAS_TEX_WANT_CREATE
+      endif
+   elseif (td%want_destroy_next_frame .and. td%status /= ATLAS_TEX_WANT_DESTROY) then
+      td%status = ATLAS_TEX_WANT_DESTROY
+   endif
+   if (td%status == ATLAS_TEX_WANT_DESTROY) td%unused_frames = td%unused_frames + 1_int32
+   if (td%status == ATLAS_TEX_WANT_DESTROY .and. td%tex_id == 0_int64) remove = .true.
+   if (remove) call texture_forget(td)
+   endsubroutine texture_new_frame
+
+   subroutine texture_forget(td)
+   !< A texture freed: its slot free (`UniqueID` 0), its protocol back to a new record's.
+   type(atlas_texture_data), intent(inout) :: td !< Texture.
+
+   if (allocated(td%pixels)) deallocate(td%pixels)
+   td%unique_id = 0_int32
+   td%want_destroy_next_frame = .false.
+   td%status = ATLAS_TEX_DESTROYED
+   td%tex_id = 0_int64
+   td%unused_frames = 0_int32
+   td%update_rect = [65535_int32, 65535_int32, 0_int32, 0_int32]
+   td%n_updates = 0_int32
+   endsubroutine texture_forget
 
    ! private: storage
 

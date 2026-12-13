@@ -34,6 +34,8 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
         figure-static-gnu figure-static-nvf figure-static-ifx
         tests-gnu-fortran examples-gnu-fortran tests-nvf-fortran examples-nvf-fortran tests-nvf-acc-fortran
         tests-ifx-fortran examples-ifx-fortran
+        tests-gnu-fortran-a examples-gnu-fortran-a tests-nvf-fortran-a examples-nvf-fortran-a tests-nvf-acc-fortran-a
+        tests-ifx-fortran-a examples-ifx-fortran-a
         bench-data-gnu bench-data-gnu-debug bench-data-nvf bench-data-nvf-acc bench-data-ifx
 
 # The native layer (libfigure_native.a + libSDL3.a in lib/) is built by `fobis rule --ex native` (CMake), run
@@ -74,17 +76,23 @@ $CNVF        = -c -Mstandard -Mfree -Munixlogical
 $CIFX        = -c -stand f18 -free -fpscomp logicals
 $EXCLUDE     = src/third_party/FUNDAL/src/lib/fundal_mpih_object.F90
 # the two paths (szaghi/figure#15 §2): each seam's implementations in sibling directories outside src/lib, under the same
-# module names, one directory per seam (src/paths/imgui/core/ and, in block E, src/paths/fortran/core/; ...); a mode
-# picks one implementation of each seam through its `src`, with no preprocessor macro. $PATH_IMGUI is the current path
-# (every seam over Dear ImGui); $PATH_FORTRAN the newest: the seams already ported (src/paths/fortran/: the renderers of
-# P9, the 2-D and 3-D plots' figure_implot and figure_implot3d over the Fortran plot frames, the seams' switch), the
-# others still from the current path (src/paths/imgui/core/). The fpm builds
-# use the same sets, assembled into one tree (scripts/fpm.sh, scripts/fpm_package.py); scripts/check_sync.py checks
-# each mode's set: one implementation of each module. $FORTRAN_ONLY: the Fortran path's tests, left out by the default
-# modes (the templates' exclude_dirs)
-$PATH_IMGUI   = src/paths/imgui/
-$PATH_FORTRAN = src/paths/imgui/core/ src/paths/fortran/
-$FORTRAN_ONLY = src/tests/fortran
+# module names, one directory per seam (src/paths/imgui/<seam>/ and src/paths/fortran/<seam>/); a mode picks one
+# implementation of each seam through its `src`, with no preprocessor macro. $PATH_IMGUI is the current path (every seam
+# over Dear ImGui); $PATH_FORTRAN the Fortran path: every seam in Fortran, the core implementation B (szaghi/figure#15
+# G3 H9: src/paths/fortran/core/, the seam modules in its seam/ directory, $SEAM_B, over the Fortran core's
+# figure_ui_*). $PATH_FORTRAN_A is the Fortran path over implementation A of the core (src/paths/imgui/core/, over Dear
+# ImGui, with the A seam modules the Fortran path alone needs and the Dear ImGui bridges, src/paths/core_a/), B's core
+# compiled alongside and B's seam left out (the -fortran-a modes' exclude_dirs: both define figure_core, ...): the
+# side-by-side tests' build, Dear ImGui their oracle. The fpm builds use the same sets, assembled into one tree
+# (scripts/fpm.sh, scripts/fpm_package.py); scripts/check_sync.py checks each mode's set: one implementation of each
+# module. $FORTRAN_ONLY: the side-by-side tests, built by the -fortran-a modes only (the templates' exclude_dirs)
+$PATH_IMGUI     = src/paths/imgui/
+$PATH_FORTRAN   = src/paths/fortran/
+$PATH_FORTRAN_A = src/paths/imgui/core/ src/paths/core_a/ src/paths/fortran/
+$SEAM_B         = src/paths/fortran/core/seam
+$FORTRAN_ONLY   = src/tests/fortran
+# $IMGUI_ONLY: the tests of Dear ImGui's bindings, left out by the -fortran modes (B links no Dear ImGui)
+$IMGUI_ONLY     = src/tests/figure_test_layout.F90
 # the benchmark's per-frame scene data (figure_bench_data, next to the benchmark figure_bench_scenes; szaghi/figure#16
 # C7): left out of the test modes' sources (the templates' exclude) and linked from bench-data-<mode> (below), the same
 # build on both paths
@@ -208,20 +216,21 @@ target    = src/lib/figure_library.F90
 output    = libfigure.a
 mklib     = static
 
-# the Fortran path (szaghi/figure#15 §2): a -fortran mode builds the newest path, $PATH_FORTRAN in place of $PATH_IMGUI
-# (the seams already ported, the others from the current path). Each takes its default mode as its template (every
-# key but `src`) and builds, besides, the Fortran path's tests the default modes leave out ($FORTRAN_ONLY, through the
-# templates' exclude_dirs; emptied here; $BENCH_DATA stays out, linked from the default mode's bench-data-<mode>).
-# With ifx the Fortran path is value-safe (-fp-model precise): the CPU renderer's picture is figure_swrast's to the bit
-# only without the default fast model's reassociation (as the native layer is built with -ffp-contract=off); with
-# nvfortran it is built without FMA (-Mnofma): nvfortran -O2 fuses `a*b + c`, also inside VecFor's one-line dot and
-# cross products, which ImPlot3D's build does not (#15 P13); the default modes keep their flags. They build into the
-# default's directories: switching path, as switching compiler, needs `--force-compile` (or `rm -rf exe`)
+# the Fortran path (szaghi/figure#15 §2): a -fortran mode builds the Fortran path, $PATH_FORTRAN in place of $PATH_IMGUI
+# (every seam in Fortran, the core implementation B). Each takes its default mode as its template (every key but `src`;
+# its tests' modes leave out the side-by-side tests, $FORTRAN_ONLY, as the templates do; $BENCH_DATA stays out, linked
+# from the default mode's bench-data-<mode>). With ifx the Fortran path is value-safe (-fp-model precise): the CPU
+# renderer's picture is figure_swrast's to the bit only without the default fast model's reassociation (as the native
+# layer is built with -ffp-contract=off); with nvfortran it is built without FMA (-Mnofma): nvfortran -O2 fuses
+# `a*b + c`, also inside VecFor's one-line dot and cross products, which ImPlot3D's build does not (#15 P13); the
+# default modes keep their flags. They build into the default's directories: switching path, as switching compiler,
+# needs `--force-compile` (or `rm -rf exe`)
 [tests-gnu-fortran]
 template     = tests-gnu
 src          = src/lib/ $PATH_FORTRAN src/tests/
 cflags       = $CGNU -O2 $OS_DEFINES
-exclude_dirs =
+exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude_dirs = $FORTRAN_ONLY
 
 [examples-gnu-fortran]
 template     = examples-gnu
@@ -233,18 +242,20 @@ exclude_dirs =
 template     = tests-nvf
 src          = src/lib/ $PATH_FORTRAN src/tests/
 cflags       = $CNVF -O2 -Mnofma $NVF_INLINE
-exclude_dirs =
+exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude_dirs = $FORTRAN_ONLY
 
 # tests-nvf-acc-fortran: the Fortran path with OpenACC on the GPU, as tests-nvf-acc for the current path (its flags, with
-# -Mnofma as tests-nvf-fortran): figure_test_plot_frame_device draws 10**8 device points by `ip_line_device` and by the
-# frame's `pf_line_device` (figure_test_plot_frame_rest's host arrays given as device ones are left out by DEV_OAC).
-# One test fails in it by construction, figure_test_sibling_libs, as in tests-nvf-acc; figure_test_tasks can
-# (nvfortran's I/O is thread-safe with -mp only)
+# -Mnofma as tests-nvf-fortran); figure_test_plot_frame_device (a side-by-side test: 10**8 device points drawn by
+# `ip_line_device` and by the frame's `pf_line_device`) is built by tests-nvf-acc-fortran-a. One test fails in it by
+# construction, figure_test_sibling_libs, as in tests-nvf-acc; figure_test_tasks can (nvfortran's I/O is thread-safe
+# with -mp only)
 [tests-nvf-acc-fortran]
 template     = tests-nvf-acc
 src          = src/lib/ $PATH_FORTRAN src/tests/
 cflags       = $CNVF -O2 -Mnofma $NVF_INLINE -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
-exclude_dirs =
+exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude_dirs = $FORTRAN_ONLY
 
 [examples-nvf-fortran]
 template     = examples-nvf
@@ -256,13 +267,63 @@ exclude_dirs =
 template     = tests-ifx
 src          = src/lib/ $PATH_FORTRAN src/tests/
 cflags       = $CIFX -O2 -fp-model precise
-exclude_dirs =
+exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude_dirs = $FORTRAN_ONLY
 
 [examples-ifx-fortran]
 template     = examples-ifx
 src          = src/lib/ $PATH_FORTRAN src/examples/
 cflags       = $CIFX -O2 -fp-model precise
 exclude_dirs =
+
+# the Fortran path over implementation A of the core ($PATH_FORTRAN_A, szaghi/figure#15 G3 H9, h9-design.md decision
+# 3): the side-by-side tests ($FORTRAN_ONLY), whose oracle is Dear ImGui, hosted by the app on A only (the K10 tests of
+# B's core, figure_test_ui_*, the tests against ImPlot, ImPlot3D, ImGuizmo, TextEditor, the C++ loop's), with the
+# other tests and the examples on A. Each takes its -fortran mode as its template (every key but `src`, `exclude_dirs`
+# and `build_dir`): B's core compiled alongside, its seam ($SEAM_B: the same module names as A's) left out, into a
+# build directory of its own, exe-a/ (the examples in exe-a/examples/), so that no module or object of a B build is
+# linked into an A program. scripts/run_tests.sh exe-a runs the tests
+[tests-gnu-fortran-a]
+template     = tests-gnu-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/tests/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a
+
+[examples-gnu-fortran-a]
+template     = examples-gnu-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/examples/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a/examples
+
+[tests-nvf-fortran-a]
+template     = tests-nvf-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/tests/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a
+
+[tests-nvf-acc-fortran-a]
+template     = tests-nvf-acc-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/tests/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a
+
+[examples-nvf-fortran-a]
+template     = examples-nvf-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/examples/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a/examples
+
+[tests-ifx-fortran-a]
+template     = tests-ifx-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/tests/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a
+
+[examples-ifx-fortran-a]
+template     = examples-ifx-fortran
+src          = src/lib/ $PATH_FORTRAN_A src/examples/
+exclude_dirs = $SEAM_B
+build_dir    = exe-a/examples
 
 # the benchmark's per-frame scene data (szaghi/figure#16 C7): figure_bench_scenes recomputes the heatmaps', fields' and
 # surface's values inside the timed frame, and the two paths' builds of it must compute them with the same code, so that

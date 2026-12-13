@@ -10,18 +10,24 @@ module figure_app_layer
 !< layer through the hooks `ap_attach` registers (`fig_set_app_hooks`, before `fig_init*`): the frame's begin (the
 !< periodic save), the boxes drawn, a dock space's rebuild, the style kept and forgotten, the shutdown; the native
 !< layer's own state then stays idle; the Fortran frame loop (H4) calls `hook_frame_begin`, `hook_draw` and
-!< `hook_shutdown` directly. Everything runs on the frame loop's thread (the public entry points refuse a
-!< task); every procedure is `recursive` all the same, as the rest of the path's seams.
+!< `hook_shutdown` directly. Without the C++ (szaghi/figure#15 G3 H9): `ap_attach` also gives the style engine the
+!< style kept and forgotten (figure_style_engine's `style_app_hooks`) and the core the dock rebuild's answer
+!< (figure_app_link's `app_link_set_rebuild`); a layout's settings text to apply is left in figure_app_link and applied
+!< by `hook_frame_begin`, before the next frame, through the core (figure_core_settings' `core_settings_apply`).
+!< Everything runs on the frame loop's thread (the public entry points refuse a task); every procedure is `recursive`
+!< all the same, as the rest of the path's seams.
 !<
 !< The maps of the C++ (`std::map` of text, iterated in byte order) are sorted lists here (`text_map`), in the same
 !< order; a registered window is a record allocated alone, so the C bool ig_begin's close button writes stays put.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_f_procpointer, c_funloc, &
-                                        c_float, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, c_long_long, &
+                                        c_float, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, &
                                         c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
-use figure_style_engine, only : style_set_parts
-use figure_hub_state, only : hub_capture_on, hub_mode, hub_request_frames, hub_window_handle
+use figure_style_engine, only : style_app_hooks, style_set_parts
+use figure_app_link, only : app_layout_rebuild_fn, app_link_layout_set, app_link_layout_take, app_link_set_rebuild
+use figure_core_settings, only : core_settings_apply
+use figure_hub_state, only : hub_capture_on, hub_frames_at_least, hub_mode, hub_request_frames, hub_window_handle
 use figure_core_app, only : core_app_begin_menu, core_app_begin_popup_modal, core_app_button, &
                             core_app_close_current_popup, core_app_cursor_pos_x, core_app_end_menu, &
                             core_app_end_popup, core_app_font_size, core_app_frame_padding_x, core_app_has_context, &
@@ -36,6 +42,7 @@ use figure_cimgui_enums, only : ImGuiCond_Appearing, ImGuiFocusedFlags_RootAndCh
                                 ImGuiKey_Escape, ImGuiKey_KeypadEnter, ImGuiWindowFlags_AlwaysAutoResize,     &
                                 ImGuiWindowFlags_NoCollapse, ImGuiWindowFlags_NoSavedSettings
 use figure_os_sdl, only : SDL_free, SDL_RemovePath, os_cstr, os_fail, os_from_c, os_sdl_error
+use figure_core_refloop, only : ref_set_app_hooks
 
 implicit none
 private
@@ -109,26 +116,6 @@ endtype box_rec
 
 interface
    ! ---- the hub (native/figure_native.cpp, native/figure_app.cpp) --------------------------------------------------
-   subroutine fig_set_app_hooks(frame_begin, draw, layout_rebuild, style_parts, style_forget, shutdown) &
-              bind(C, name='fig_set_app_hooks')
-   !< The hub's calls of the layer redirected here (NULL: native/figure_app.cpp's own).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: frame_begin    !< `void frame_begin(void)`.
-   type(c_funptr), value :: draw           !< `void draw(void)`.
-   type(c_funptr), value :: layout_rebuild !< `int layout_rebuild(unsigned int)`.
-   type(c_funptr), value :: style_parts    !< `void style_parts(6 x (const char*, int))`.
-   type(c_funptr), value :: style_forget   !< `void style_forget(void)`.
-   type(c_funptr), value :: shutdown       !< `void shutdown(void)`.
-   endsubroutine fig_set_app_hooks
-
-   subroutine fig_layout_text(t, n) bind(C, name='fig_layout_text')
-   !< Dear ImGui's settings text of a layout, applied before the next frame.
-   import :: c_char, c_long_long
-   implicit none
-   character(kind=c_char), intent(in) :: t(*) !< Text.
-   integer(c_long_long), value        :: n    !< Its length [bytes].
-   endsubroutine fig_layout_text
 
    ! ---- SDL3 ---------------------------------------------------------------------------------------------------------
    function SDL_LoadFile(file, datasize) result(data) bind(C, name='SDL_LoadFile')
@@ -318,13 +305,17 @@ contains
    !< NULL, as figure_test_app_paths does to run the C++ layer).
    logical, intent(in), optional :: force !< Register even if done before.
    logical                       :: again !< Register.
+   procedure(app_layout_rebuild_fn), pointer :: answer !< The dock rebuild's answer.
 
    call ensure_state()
    again = .not. attached
    if (present(force)) again = again .or. force
    if (.not. again) return
-   call fig_set_app_hooks(c_funloc(hook_frame_begin), c_funloc(hook_draw), c_funloc(hook_layout_rebuild), &
+   call ref_set_app_hooks(c_funloc(hook_frame_begin), c_funloc(hook_draw), c_funloc(hook_layout_rebuild), &
                           c_funloc(hook_style_parts), c_funloc(hook_style_forget), c_funloc(hook_shutdown))
+   call style_app_hooks(style_kept, style_forgotten)
+   answer => layout_rebuild_answer
+   call app_link_set_rebuild(answer)
    attached = .true.
    endsubroutine ap_attach
 
@@ -521,7 +512,7 @@ contains
    if (i > 0) then
       if (len(arrangements%values(i)%s) > 0) then
          nr = 0
-         call fig_layout_text(arrangements%values(i)%s, int(len(arrangements%values(i)%s), c_long_long))
+         call layout_pending(arrangements%values(i)%s)
          return
       endif
    endif
@@ -614,7 +605,7 @@ contains
          endif
          if (i > 0) then
             if (len(arrangements%values(i)%s) > 0) then
-               call fig_layout_text(arrangements%values(i)%s, int(len(arrangements%values(i)%s), c_long_long))
+               call layout_pending(arrangements%values(i)%s)
                call map_erase(arrangements, arrangements%keys(i)%s) ! live from now on
             endif
          endif
@@ -791,16 +782,30 @@ contains
 
    ! ---- the hub's hooks ----------------------------------------------------------------------------------------------
    recursive subroutine hook_frame_begin() bind(C)
-   !< A frame's start (before NewFrame): the window's geometry followed; the preferences saved every 30 s of frame time.
-   real(real64) :: now !< GetTime.
+   !< A frame's start (before NewFrame): the window's geometry followed; the preferences saved every 30 s of frame time;
+   !< then the layout left pending (`layout_pending`) applied, as the hub's `apply_layout` right after this hook.
+   real(real64)                  :: now      !< GetTime.
+   character(len=:), allocatable :: settings !< The pending layout's settings text.
 
-   if (.not. prefs_open) return
-   call track_geometry()
-   now = core_app_time()
-   if (now - last_save < SAVE_PERIOD) return
-   last_save = now
-   call save_prefs()
+   if (prefs_open) then
+      call track_geometry()
+      now = core_app_time()
+      if (.not. (now - last_save < SAVE_PERIOD)) then
+         last_save = now
+         call save_prefs()
+      endif
+   endif
+   if (app_link_layout_take(settings)) call core_settings_apply(settings)
    endsubroutine hook_frame_begin
+
+   recursive subroutine layout_pending(settings)
+   !< Dear ImGui's settings text of a layout applied before the next frame (by `hook_frame_begin`), three frames asked
+   !< (the hub's `fig_layout_text`).
+   character(len=*), intent(in) :: settings !< Settings text.
+
+   call app_link_layout_set(settings)
+   call hub_frames_at_least(3_c_int)
+   endsubroutine layout_pending
 
    recursive subroutine hook_draw() bind(C)
    !< The message boxes drawn (fig_end_frame, after the program's windows).
@@ -809,15 +814,23 @@ contains
    endsubroutine hook_draw
 
    recursive function hook_layout_rebuild(id) result(again) bind(C)
-   !< A dock space laid out by ig_dock_layout_begin: remembered; 1 when it is to be laid out again.
+   !< A dock space laid out by ig_dock_layout_begin (implementation A's, through the hub): `layout_rebuild_answer`.
    integer(c_int), value :: id    !< Its dock id (ImGuiID's bits).
    integer(c_int)        :: again !< 1: lay it out again.
-   integer(int64)        :: u     !< The id, unsigned.
+
+   again = merge(1_c_int, 0_c_int, layout_rebuild_answer(int(id, int32)))
+   endfunction hook_layout_rebuild
+
+   recursive function layout_rebuild_answer(id) result(again)
+   !< A dock space laid out by ig_dock_layout_begin: remembered; true when it is to be laid out again.
+   integer(int32), intent(in) :: id    !< Its dock id (ImGuiID's bits).
+   logical                    :: again !< Lay it out again.
+   integer(int64)             :: u     !< The id, unsigned.
 
    u = iand(int(id, int64), int(z'FFFFFFFF', int64))
    call set_insert(dock_roots, nd, u)
-   again = merge(1_c_int, 0_c_int, set_erase(rebuild, nr, u))
-   endfunction hook_layout_rebuild
+   again = set_erase(rebuild, nr, u)
+   endfunction layout_rebuild_answer
 
    recursive subroutine hook_style_parts(name, name_len, look, look_len, palette, palette_len, auto_dark, &
                                          auto_dark_len, auto_light, auto_light_len, lines, lines_len) bind(C)
@@ -835,24 +848,43 @@ contains
    character(kind=c_char), intent(in) :: lines(*)       !< Line palette.
    integer(c_int), value              :: lines_len      !< Its length.
 
-   call ensure_state()
-   if (name_len > 0_c_int) then
-      call style_clear(style)
-      style%name = chars(name, name_len)
-   endif
-   if (look_len > 0_c_int) style%look = chars(look, look_len)
-   if (palette_len > 0_c_int) style%palette = chars(palette, palette_len)
-   if (auto_dark_len > 0_c_int) style%auto_dark = chars(auto_dark, auto_dark_len)
-   if (auto_light_len > 0_c_int) style%auto_light = chars(auto_light, auto_light_len)
-   if (lines_len > 0_c_int) style%lines = chars(lines, lines_len)
+   call style_kept(chars(name, name_len), chars(look, look_len), chars(palette, palette_len), &
+                   chars(auto_dark, auto_dark_len), chars(auto_light, auto_light_len), chars(lines, lines_len))
    endsubroutine hook_style_parts
 
    recursive subroutine hook_style_forget() bind(C)
    !< The style forgotten (a theme file loaded).
 
+   call style_forgotten()
+   endsubroutine hook_style_forget
+
+   recursive subroutine style_kept(name, look, palette, auto_dark, auto_light, lines)
+   !< The style set by parts, kept for the preferences (a name sets every part; an empty part is kept).
+   character(len=*), intent(in) :: name       !< Style name.
+   character(len=*), intent(in) :: look       !< Look.
+   character(len=*), intent(in) :: palette    !< Palette.
+   character(len=*), intent(in) :: auto_dark  !< Palette on a dark system.
+   character(len=*), intent(in) :: auto_light !< Palette on a light system.
+   character(len=*), intent(in) :: lines      !< Line palette.
+
+   call ensure_state()
+   if (len(name) > 0) then
+      call style_clear(style)
+      style%name = name
+   endif
+   if (len(look) > 0) style%look = look
+   if (len(palette) > 0) style%palette = palette
+   if (len(auto_dark) > 0) style%auto_dark = auto_dark
+   if (len(auto_light) > 0) style%auto_light = auto_light
+   if (len(lines) > 0) style%lines = lines
+   endsubroutine style_kept
+
+   recursive subroutine style_forgotten()
+   !< The style forgotten by the preferences (a theme file loaded).
+
    call ensure_state()
    call style_clear(style)
-   endsubroutine hook_style_forget
+   endsubroutine style_forgotten
 
    recursive subroutine hook_shutdown() bind(C)
    !< fig_shutdown: the preferences saved, then everything forgotten.

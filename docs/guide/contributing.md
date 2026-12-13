@@ -56,7 +56,16 @@ the repository. The same rule run locally writes them into `docs/guide`.
   the renderer, ...) has two implementations under the same module names, outside `src/lib`: `src/paths/imgui/<seam>/`
   (the current path) and `src/paths/fortran/<seam>/`. fobos' `$PATH_IMGUI` and `$PATH_FORTRAN` name each path's
   directories (the `-fortran` modes build the second); the fpm builds assemble `src/lib` and the current path in one
-  directory. `scripts/check_sync.py` fails when a mode would compile a module twice. The plot seam is `figure_implot`
+  directory. `scripts/check_sync.py` fails when a mode would compile a module twice. The Fortran path's core is
+  implementation B (`src/paths/fortran/core/`: the seam modules in its `seam/` directory, fobos' `$SEAM_B`, over the
+  Fortran core's `figure_ui_*`). Implementation A (`src/paths/imgui/core/`, over Dear ImGui, with `src/paths/core_a/`:
+  the renderers' frame and textures, the style's commit, the hub's calls of the C++ loop in `figure_core_refloop`,
+  the Dear ImGui bridges `figure_render_imgui` and `figure_style_imgui`) stays as the oracle of the side-by-side tests (`src/tests/fortran`, fobos' `$FORTRAN_ONLY`):
+  `$PATH_FORTRAN_A` with the `-fortran-a` modes (`tests-{gnu,nvf,ifx}-fortran-a`, `tests-nvf-acc-fortran-a`,
+  `examples-{gnu,nvf,ifx}-fortran-a`) builds the Fortran path on A, B's core compiled alongside and B's seam left out,
+  into `exe-a/` (`bash scripts/run_tests.sh exe-a`; `bash docs/examples/build.sh --path fortran_a`, then
+  `FIGURE_MEDIA_EXE=exe-a python3 scripts/docs_media.py --check`); the `-fortran` modes leave the side-by-side tests
+  out. The plot seam is `figure_implot`
   as a whole (`src/paths/imgui/plot/`; its path-independent part, where an item's arrays are read, is
   `src/lib/figure_plot_series.F90`): the Fortran plot frame grows in `src/paths/fortran/plot/` under its own module
   names until it replaces it. The 3-D seam likewise: `figure_implot3d` (`src/paths/imgui/plot3d/`; its
@@ -74,7 +83,9 @@ the repository. The same rule run locally writes them into `docs/guide`.
   progress). `python3 scripts/check_fortran_path_symbols.py --native` lists, by unit of FIGURE's own C++
   (`native/figure_*.cpp`), how many of the path's programs link it and the entry points its Fortran sources bind there;
   the side-by-side tests are counted apart. CI reports it; with `--strict` it fails on any unit, which is G3's
-  condition. The C files of K1 in `native/` (`figure_stb_truetype.c`, `figure_stb_image.c`,
+  condition. `--report` lists, per program, whether it links Dear ImGui, the units it links and the entry points bound
+  from Fortran it defines, by who calls them (`src/lib`, the path, the core's implementation A only, the tests);
+  `--exe exe-a` checks the `-fortran-a` modes' programs (the side-by-side tests among them). The C files of K1 in `native/` (`figure_stb_truetype.c`, `figure_stb_image.c`,
   `figure_stb_image_write.c`) are not counted, nor is `figure_font_data.c`, the bundled fonts' bytes as data only,
   generated at build time (by `native/CMakeLists.txt`, and by `scripts/fpm_package.py` for the fpm package) and read
   by both the hub and the Fortran path (`src/lib/figure_font_bytes.F90`).

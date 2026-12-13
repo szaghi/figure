@@ -35,7 +35,7 @@ use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_s
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core_dock, only : core_dock_id, core_dock_layout_begin, core_dock_layout_end, core_dock_space, core_dock_split, &
                              core_dock_window, core_window_dock
-use figure_cimgui, only : igSetNextWindowDockID
+use figure_core_window, only : core_next_window_dock
 use figure_cimgui_enums, only : ImGuiCond_Always, ImGuiCond_FirstUseEver, ImGuiDir_Down, ImGuiDir_Left, ImGuiDir_Right, &
                                 ImGuiDir_Up, ImGuiDockNodeFlags_None
 
@@ -162,6 +162,6 @@ contains
    if (present(always)) then
       if (always) cond = ImGuiCond_Always
    endif
-   call igSetNextWindowDockID(int(id, c_int), cond)
+   call core_next_window_dock(id, int(cond, int32))
    endsubroutine ig_set_next_window_dock
 endmodule figure_dock

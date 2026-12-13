@@ -1097,16 +1097,12 @@ contains
    call hub_error_get(msg)
    endfunction f_error
 
-   function app_error(hooked) result(msg)
-   !< The last error as the program reads it: the hub's C++ store (hooks NULL) or the Fortran's.
-   logical, intent(in)           :: hooked !< The hooks set.
-   character(len=:), allocatable :: msg    !< Message.
+   function app_error() result(msg)
+   !< The last error as the program reads it: the Fortran store, which the path's modules set directly (figure_hub_error),
+   !< the hooks NULL or set.
+   character(len=:), allocatable :: msg !< Message.
 
-   if (hooked) then
-      msg = f_error()
-   else
-      msg = c_last_error()
-   endif
+   msg = f_error()
    endfunction app_error
 
    subroutine frames(n)
@@ -1238,7 +1234,7 @@ contains
          case default ; call app%set_style(palette=name, stat=stat)
          endselect
          rec = rec//'style '//itoa(kind)//' '//name//' '//itoa(stat)//LF
-         if (stat /= FIG_OK) rec = rec//app_error(hooked)//LF
+         if (stat /= FIG_OK) rec = rec//app_error()//LF
          call frames(1)
          rec = rec//style_record()
       enddo
@@ -1246,13 +1242,13 @@ contains
    call app%set_style('dark', lines='okabe-ito', stat=stat)
    rec = rec//'lines okabe-ito '//itoa(stat)//LF//style_record()
    call app%set_style('dark', lines='viridis', stat=stat)
-   rec = rec//'lines viridis '//itoa(stat)//' '//app_error(hooked)//LF
+   rec = rec//'lines viridis '//itoa(stat)//' '//app_error()//LF
    call app%set_style('nope', stat=stat)
-   rec = rec//'style nope '//itoa(stat)//' '//app_error(hooked)//LF
+   rec = rec//'style nope '//itoa(stat)//' '//app_error()//LF
    call app%set_style(palette='nope', stat=stat)
-   rec = rec//'palette nope '//itoa(stat)//' '//app_error(hooked)//LF
+   rec = rec//'palette nope '//itoa(stat)//' '//app_error()//LF
    call app%set_style(look='nope', stat=stat)
-   rec = rec//'look nope '//itoa(stat)//' '//app_error(hooked)//LF
+   rec = rec//'look nope '//itoa(stat)//' '//app_error()//LF
    call app%set_style(palette='auto', auto_dark='nord', auto_light='paper', stat=stat)
    rec = rec//'auto '//itoa(stat)//LF//style_record()
    texts = malformed()
@@ -1263,7 +1259,7 @@ contains
       call app%load_style(FILE, stat=stat)
       rec = rec//'file '//itoa(j)//' '//itoa(stat)//LF
       if (stat /= FIG_OK) then
-         rec = rec//app_error(hooked)//LF
+         rec = rec//app_error()//LF
       else
          call frames(1)
          rec = rec//style_record()

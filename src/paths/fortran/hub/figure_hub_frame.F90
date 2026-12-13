@@ -34,17 +34,21 @@ module figure_hub_frame
 !< The Fortran frame owns these between `frame_init` and `frame_reset` (path-only procedures of the Fortran loop, with
 !< `frame_bar_open`, `frame_bar_close` and `frame_notes_draw`, which it calls where the hub calls its own: the bar's
 !< start after `NewFrame`, its end after the scope record's end, the notifications after the program's message
-!< boxes). Outside them every entry calls the hub's C entry (the C++ loop's frame), so that the public API is unchanged
-!< until the Fortran loop owns the session. The hub's state the frame reads (mode, capture, content scale, window, the
+!< boxes). Outside them, where the C++ hub answers (figure_core_refloop's `REF_C_HUB`, implementation A), every entry
+!< calls its C entry (the C++ loop's frame), so that the public API is unchanged until the Fortran loop owns the
+!< session; without it (implementation B) the Fortran frame answers in any state, its state fresh outside a session as
+!< the C++'s is before init ("figure is not initialized", no icon without a window, no notification). The hub's state the frame reads (mode, capture, content scale, window, the
 !< style's derived state, frames asked, quit) is figure_hub_state's. Main thread only (the hub's: notify refuses a
 !< task; the queries are the tests'). Every procedure is `recursive` (ifx keeps a non-recursive procedure's locals in
 !< static memory).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_float, c_int, c_int64_t, c_int8_t, &
                                         c_loc, c_long_long, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_frame_hit, fig_frame_rect, fig_frame_state, &
-                            fig_notification_alpha, fig_notification_count, fig_notification_get, fig_notification_rect, &
-                            fig_notify, fig_set_icon_glyph, fig_set_icon_rgba, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_core_refloop, only : REF_C_HUB, ref_frame_hit, ref_frame_rect, ref_frame_state, ref_notification_alpha, &
+                                ref_notification_count, ref_notification_get, ref_notification_rect, ref_notify,   &
+                                ref_set_icon_glyph, ref_set_icon_rgba
+use figure_hub_error, only : hub_last_error_set
 use figure_cimgui_enums, only : ImGuiCol_Border, ImGuiCol_Button, ImGuiCol_CheckMark, ImGuiCol_FrameBg, ImGuiCol_Header, &
                                 ImGuiCol_MenuBarBg, ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_WindowBg, &
                                 ImGuiCond_Always, ImGuiStyleVar_Alpha, ImGuiStyleVar_ItemSpacing, &
@@ -537,8 +541,8 @@ contains
    integer(c_int)             :: status !< Status.
    integer(c_long_long)       :: id     !< The texture.
 
-   if (.not. owned) then
-      status = fig_set_icon_rgba(rgba, width, height)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_set_icon_rgba(rgba, width, height)
       return
    endif
    if (window_capture) then ! the bar's icon only, a texture of the CPU renderer
@@ -585,8 +589,8 @@ contains
    integer(c_int)                         :: status  !< Status.
    integer(c_int8_t), allocatable, target :: rgba(:) !< The icon for the system, RGBA.
 
-   if (.not. owned) then
-      status = fig_set_icon_glyph(icon, len(icon, c_int))
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_set_icon_glyph(icon, len(icon, c_int))
       return
    endif
    if (window_capture) then ! the bar's icon only
@@ -620,8 +624,8 @@ contains
    integer(c_int), intent(out) :: hit    !< Class.
    integer(c_int)              :: status !< Status: `FIG_OK`.
 
-   if (.not. owned) then
-      status = fig_frame_hit(x, y, hit)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_frame_hit(x, y, hit)
       return
    endif
    hit = hub_frame_hit(geom, x, y)
@@ -637,8 +641,8 @@ contains
    integer(c_int)              :: status     !< Status.
    integer                     :: k          !< Coordinate.
 
-   if (.not. owned) then
-      status = fig_frame_rect(part_index, rect, found)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_frame_rect(part_index, rect, found)
       return
    endif
    if (part_index < 0_c_int .or. part_index >= FRAME_PARTS) then
@@ -659,8 +663,8 @@ contains
    integer(c_int), intent(out) :: is_maximized !< 1 if maximized.
    integer(c_int)              :: status       !< Status.
 
-   if (.not. owned) then
-      status = fig_frame_state(is_minimized, is_maximized)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_frame_state(is_minimized, is_maximized)
       return
    endif
    if (hub_mode() == HUB_MODE_NONE) then
@@ -684,8 +688,8 @@ contains
    integer(c_int)               :: status  !< Status.
    integer                      :: i       !< Its slot.
 
-   if (.not. owned) then
-      status = fig_notify(text, len(text, c_int), kind, icon, len(icon, c_int), seconds)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_notify(text, len(text, c_int), kind, icon, len(icon, c_int), seconds)
       return
    endif
    if (os_task_refuse('app%notify', 10_c_int) /= 0_c_int) then ! a task does not draw
@@ -724,8 +728,8 @@ contains
    integer(c_int), intent(out) :: count  !< Kept (at most 100).
    integer(c_int)              :: status !< Status: `FIG_OK`.
 
-   if (.not. owned) then
-      status = fig_notification_count(count)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_notification_count(count)
       return
    endif
    count = int(n_notes, c_int)
@@ -743,8 +747,8 @@ contains
    integer(c_int)                               :: status !< Status.
    integer                                      :: i, n   !< Slot, bytes copied.
 
-   if (.not. owned) then
-      status = fig_notification_get(index, buf, len(buf, c_int), length, kind, shown)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_notification_get(index, buf, len(buf, c_int), length, kind, shown)
       return
    endif
    length = 0_c_int
@@ -770,8 +774,8 @@ contains
    real(c_float),  intent(out) :: alpha  !< Alpha, in [0, 1].
    integer(c_int)              :: status !< Status: `FIG_OK`.
 
-   if (.not. owned) then
-      status = fig_notification_alpha(index, alpha)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_notification_alpha(index, alpha)
       return
    endif
    alpha = 0.0_c_float
@@ -787,8 +791,8 @@ contains
    integer(c_int), intent(out) :: found   !< 1 if shown.
    integer(c_int)              :: status  !< Status: `FIG_OK`.
 
-   if (.not. owned) then
-      status = fig_notification_rect(index, rect, found)
+   if (REF_C_HUB .and. .not. owned) then
+      status = ref_notification_rect(index, rect, found)
       return
    endif
    status = FIG_OK
@@ -1083,7 +1087,7 @@ contains
    character(len=*), intent(in) :: msg    !< Message.
    integer(c_int)               :: status !< `code`.
 
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_last_error_set(msg)
    status = code
    endfunction fail
 

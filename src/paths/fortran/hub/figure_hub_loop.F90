@@ -10,18 +10,24 @@ module figure_hub_loop
 !< remote session's figure_hub_remote_loop's (`rem_*`); an init is the mode's (`headless_start`, `window_start`,
 !< `remote_start`) around the contexts every mode makes (`create_contexts`); a shutdown releases the mode's objects
 !< around `destroy_contexts`. A window (H5) and a remote session (H6) start here. While the loop runs
-!< (`hub_loop_active`) every entry answers from the Fortran state; otherwise each calls the hub's C entry, so that a
-!< caller rerouted here behaves as before while the C++ loop runs. Its parts:
+!< (`hub_loop_active`) every entry answers from the Fortran state. Otherwise, where the C++ hub answers
+!< (figure_core_refloop's `REF_C_HUB`, implementation A), each calls its C entry, so that a caller rerouted here behaves
+!< as before while the C++ loop runs; without it (implementation B) each answers as the C++ does before its init: a
+!< task refused, "figure is not initialized", an argument the C++ checks first refused first, the queries' empty
+!< answers. The settings made before init (lazy redraw, the remote settings, confirm-quit, a quit, the frames asked
+!< for, the frame options, the render threads) are kept here on both and last into the session, as the C++'s `st`,
+!< reset only by a shutdown (`settings_forget`; with or without a session). Its parts:
 !<
 !< - the lifecycle (`loop_frame_options`, `loop_init`, `loop_init_headless`, `loop_init_remote`, `loop_begin_frame`,
 !<   `loop_end_frame`, `loop_shutdown`), calling the Fortran path's modules directly where the C++ calls them through
 !<   hooks: the scope record (`sc_frame_begin`, `sc_frame_end`, `sc_reset`), the application layer (`hook_frame_begin`,
 !<   `hook_draw`, `hook_shutdown`), the file browser (`browser_draw`, `browser_reset`), the style engine
 !<   (`initial_hook`, `system_hook`), the font registry (`font_context`, `font_fallbacks`, `font_clear`), the processes
-!<   (`processes_shutdown`), the CPU renderer (`renderer_cpu_picture`); and the hub's lists of the parts linked where
-!<   referenced (`fig_hub_on_frame_end`, `fig_hub_on_shutdown`: Markdown's shutdown), the test's frame hook
-!<   (`fig_call_frame_hook`) and render threads (`fig_render_threads_value`), ImPlot's and ImPlot3D's contexts where
-!<   the plot side is linked (`fig_implot_contexts`), temporary C entries;
+!<   (`processes_shutdown`), the CPU renderer (`renderer_cpu_picture`); and, through figure_core_refloop (C entries on
+!<   A, nothing on B), the C++ hub's lists of the parts linked where referenced (`ref_on_frame_end`,
+!<   `ref_on_shutdown`: Markdown's shutdown), a side-by-side test's frame hook (`ref_call_frame_hook`) and render
+!<   threads (`ref_render_threads_value`; B: `loop_render_threads`' own), ImPlot's and ImPlot3D's contexts where the
+!<   plot side is linked (`ref_implot_contexts`);
 !< - the small state (`loop_set_lazy`, `loop_set_confirm_quit`, `loop_quit_requested`, `loop_quit`, `loop_set_title`,
 !<   `loop_title`, `loop_input_quit`, `loop_request_frames`, `loop_app_wake`, `loop_content_scale`), most of it
 !<   figure_hub_state's; the remote settings (`loop_set_remote_fps`, `loop_set_remote_compress`,
@@ -35,8 +41,9 @@ module figure_hub_loop
 !<   then opened by the window's back end unless a capture runs, or by the remote page).
 !<
 !< Dear ImGui's context is reached through implementation A's figure_core_loop. While the Fortran loop runs, the hub's
-!< entries still reached through A's seam read its state from a mirror (`fig_loop_mirror`: the mode, a frame open, the
-!< capture), and the hub's frames and textures are forwarded here (`fig_set_loop_hooks`). What the modes below the
+!< entries still reached through A's seam read its state from a mirror (`ref_loop_mirror`, `fig_loop_mirror`: the mode,
+!< a frame open, the capture), and the hub's frames and textures are forwarded here (`ref_set_loop_hooks`); B's seam
+!< has no C++ to tell. What the modes below the
 !< loop reach above them is registered, not used: the waker (`hub_set_waker`), the style's listener
 !< (`hub_set_style_listener`), the textures' device (`textures_device`). FIGURE's title bar and the
 !< notifications are figure_hub_frame's, owned by this loop from its init (`frame_init`) to its shutdown (`frame_reset`)
@@ -47,15 +54,17 @@ module figure_hub_loop
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, &
                                         c_funptr, c_long_long, c_loc, c_null_char, c_null_funptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_begin_frame, fig_dropped,    &
-                            fig_dropped_path, fig_end_frame, fig_frame_options, fig_image_result,                       &
-                            fig_input_drop, fig_input_key, fig_input_mouse_button,                     &
-                            fig_input_mouse_pos, fig_input_next_frame, fig_input_quit, fig_input_text, fig_input_wheel, &
-                            fig_item_click, fig_item_type, fig_menu_click, fig_opened_url, fig_save_image,              &
-                            fig_remote_token, fig_set_lazy, fig_set_remote_compress, fig_set_remote_fps,               &
-                            fig_set_remote_lossy, fig_set_remote_token, fig_set_title, fig_shutdown, fig_test_capture, &
-                            fig_test_run, fig_title
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_app_layer, only : hook_draw, hook_frame_begin, hook_shutdown
+use figure_core_refloop, only : REF_C_HUB, ref_begin_frame, ref_call_frame_hook, ref_dropped, ref_dropped_path,      &
+                                ref_end_frame, ref_frame_options, ref_image_result, ref_implot_contexts,              &
+                                ref_input_drop, ref_input_key, ref_input_mouse_button, ref_input_mouse_pos,           &
+                                ref_input_next_frame, ref_input_quit, ref_input_text, ref_input_wheel, ref_item_click, &
+                                ref_item_type, ref_loop_mirror, ref_menu_click, ref_on_frame_end, ref_on_shutdown,    &
+                                ref_opened_url, ref_remote_token, ref_render_threads, ref_render_threads_value,       &
+                                ref_save_image, ref_set_lazy, ref_set_loop_hooks, ref_set_remote_compress,            &
+                                ref_set_remote_fps, ref_set_remote_lossy, ref_set_remote_token, ref_set_title,        &
+                                ref_shutdown, ref_test_capture, ref_test_run, ref_title
 use figure_core_loop, only : core_context_create, core_context_destroy, core_end_frame, core_font_size_base,  &
                              core_io_backend_headless, core_io_config_defaults, core_io_delta_time,              &
                              core_io_display_size, core_io_view, core_items_frame_begin, core_items_reset,        &
@@ -81,8 +90,8 @@ use figure_hub_state, only : HUB_MODE_HEADLESS, HUB_MODE_NONE, HUB_MODE_REMOTE, 
                              hub_frames_left, hub_in_frame, hub_loop_active, hub_loop_start, hub_loop_stop, hub_mode,    &
                              hub_quit, hub_quit_click, hub_quit_now_take, hub_quit_requested, hub_request_frames,        &
                              hub_set_capture_on, hub_set_confirm_quit, hub_set_content_scale, hub_set_in_frame,          &
-                             hub_set_style_listener, hub_set_waker, hub_set_window_handle, hub_style_get,                &
-                             hub_system_theme_take, hub_wake_reset
+                             hub_set_style_listener, hub_set_waker, hub_set_window_handle, hub_settings_forget,          &
+                             hub_style_get, hub_system_theme_take, hub_wake_reset
 use figure_hub_textures, only : hook_texture_create, hook_texture_destroy, hook_texture_update, loop_cpu_texture, &
                                 loop_texture_create, loop_texture_destroy, loop_texture_update, textures_device,  &
                                 textures_device_pixels, textures_release, textures_reset
@@ -110,9 +119,10 @@ public :: loop_texture_create, loop_texture_update, loop_texture_destroy, loop_c
 public :: loop_dropped, loop_dropped_path
 public :: loop_input_next_frame, loop_input_mouse_pos, loop_input_mouse_button, loop_input_wheel, loop_input_key
 public :: loop_input_text, loop_input_drop, loop_item_click, loop_item_type, loop_menu_click, loop_test_run
-public :: loop_opened_url
+public :: loop_opened_url, loop_render_threads
 
 integer(c_int), parameter :: MAX_WAIT_FRESH = 500_c_int !< `st.max_wait_ms`'s initial value [ms].
+character(len=*), parameter :: NOT_INITIALIZED = 'figure is not initialized' !< The C++'s message before init.
 
 type, bind(C) :: atomic_int
    !< SDL_AtomicInt: read and written only through SDL's atomic functions.
@@ -120,55 +130,6 @@ type, bind(C) :: atomic_int
 endtype atomic_int
 
 interface
-   ! ---- native/figure_native.cpp: H4's temporary entries ----------------------------------------------------------
-   subroutine fig_loop_mirror(m, in_frame, capture_on) bind(C, name='fig_loop_mirror')
-   !< The hub's view of the Fortran loop's state: the mode, a frame open, the capture; mode 0 forgets the session.
-   import :: c_int
-   implicit none
-   integer(c_int), value :: m          !< 0 none, 1 window, 2 headless, 3 remote.
-   integer(c_int), value :: in_frame   !< 1: a frame is open.
-   integer(c_int), value :: capture_on !< 1: a capture runs.
-   endsubroutine fig_loop_mirror
-
-   subroutine fig_set_loop_hooks(frames, texture_create, texture_update, texture_destroy) &
-              bind(C, name='fig_set_loop_hooks')
-   !< The hub's frames and textures forwarded to the Fortran loop (NULLs: the hub's own).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: frames, texture_create, texture_update, texture_destroy !< Hooks.
-   endsubroutine fig_set_loop_hooks
-
-   subroutine fig_hub_on_frame_end() bind(C, name='fig_hub_on_frame_end')
-   !< The hub's list run at each frame's end (`figure_on_frame_end`).
-   endsubroutine fig_hub_on_frame_end
-
-   subroutine fig_hub_on_shutdown() bind(C, name='fig_hub_on_shutdown')
-   !< The hub's list run at shutdown (`figure_on_shutdown`: Markdown's context, fonts and images).
-   endsubroutine fig_hub_on_shutdown
-
-   subroutine fig_call_frame_hook(width, height, clear) bind(C, name='fig_call_frame_hook')
-   !< The procedure a test registered with `fig_set_frame_hook`, called (nothing when none is).
-   import :: c_float, c_int
-   implicit none
-   integer(c_int), value      :: width    !< The picture's width [pixels].
-   integer(c_int), value      :: height   !< Its height [pixels].
-   real(c_float),  intent(in) :: clear(3) !< The clear colour.
-   endsubroutine fig_call_frame_hook
-
-   subroutine fig_implot_contexts(create) bind(C, name='fig_implot_contexts')
-   !< ImPlot's and ImPlot3D's contexts made (1) or destroyed (0), where the plot side is linked (else nothing).
-   import :: c_int
-   implicit none
-   integer(c_int), value :: create !< 1 make, 0 destroy.
-   endsubroutine fig_implot_contexts
-
-   function fig_render_threads_value() result(threads) bind(C, name='fig_render_threads_value')
-   !< The render threads a test set (`fig_render_threads`; 0 the default).
-   import :: c_int
-   implicit none
-   integer(c_int) :: threads !< Threads.
-   endfunction fig_render_threads_value
-
    ! ---- SDL -------------------------------------------------------------------------------------------------------------
    function SDL_GetAtomicInt(a) result(v) bind(C, name='SDL_GetAtomicInt')
    !< An atomic's value.
@@ -195,6 +156,7 @@ integer(c_int),                save :: opt_buttons = 0_c_int     !< 0 the platfo
 type(atomic_int),              save :: lazy = atomic_int(1_c_int)            !< `st.lazy`.
 type(atomic_int),              save :: max_wait_ms = atomic_int(MAX_WAIT_FRESH) !< `st.max_wait_ms`.
 character(len=:), allocatable, save :: title                     !< `st.title`.
+integer(c_int),                save :: render_threads = 0_c_int  !< `render_threads` (no C++ hub: B's).
 ! The last link opened (`opened_url`) and the headless clipboard (`headless_clipboard`, NUL-terminated)
 character(len=:), allocatable,              save :: opened_url
 character(kind=c_char), allocatable, target, save :: clipboard(:)
@@ -203,13 +165,22 @@ contains
    ! ---- the lifecycle ----------------------------------------------------------------------------------------------
    recursive function loop_frame_options(decorations, buttons) result(status)
    !< `fig_frame_options`: the frame options of the next init (before it): decorations 0 native, 1 figure; buttons 0
-   !< the platform's side, 1 right, 2 left. Given to the hub too, whose init may be the next.
+   !< the platform's side, 1 right, 2 left. Given to the C++ hub too where it answers (`REF_C_HUB`): its init may be the
+   !< next.
    integer(c_int), intent(in) :: decorations !< Decorations.
    integer(c_int), intent(in) :: buttons     !< Buttons.
    integer(c_int)             :: status      !< Status.
 
-   status = fig_frame_options(decorations, buttons)
+   status = frame_options_c(decorations, buttons)
    if (status /= FIG_OK) return
+   if (decorations < 0_c_int .or. decorations > 1_c_int) then
+      status = os_fail(FIG_ERR_ARGUMENT, "init: decorations is 'native' or 'figure'")
+      return
+   endif
+   if (buttons < 0_c_int .or. buttons > 2_c_int) then
+      status = os_fail(FIG_ERR_ARGUMENT, "init: buttons is 'right' or 'left'")
+      return
+   endif
    if (hub_mode() /= HUB_MODE_NONE) return ! the init that follows fails: "figure is already initialized"
    opt_decorations = decorations
    opt_buttons = buttons
@@ -285,8 +256,8 @@ contains
    call hub_loop_start(HUB_MODE_HEADLESS, hub_time)
    call hub_set_capture_on(capture_on())
    status = frame_options_c(0_c_int, 0_c_int) ! the hub's options of an init consumed, as its init does
-   call fig_loop_mirror(HUB_MODE_HEADLESS, 0_c_int, merge(1_c_int, 0_c_int, capture_on()))
-   call fig_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
+   call ref_loop_mirror(HUB_MODE_HEADLESS, 0_c_int, merge(1_c_int, 0_c_int, capture_on()))
+   call ref_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
                            c_funloc(hook_texture_destroy))
    call browser_reset(1_c_int, 0_c_int) ! tests: the recent folders in memory, or in the file a test names
    title = ''
@@ -332,8 +303,8 @@ contains
    call hub_set_capture_on(capture_on())
    call textures_device(win_texture_create, win_texture_update, win_texture_destroy)
    status = frame_options_c(0_c_int, 0_c_int) ! the hub's options of an init consumed, as its init does
-   call fig_loop_mirror(HUB_MODE_WINDOW, 0_c_int, merge(1_c_int, 0_c_int, capture_on()))
-   call fig_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
+   call ref_loop_mirror(HUB_MODE_WINDOW, 0_c_int, merge(1_c_int, 0_c_int, capture_on()))
+   call ref_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
                            c_funloc(hook_texture_destroy))
    call browser_reset(1_c_int, merge(0_c_int, 1_c_int, capture_on())) ! a capture reads nothing of the user's
    title = title_text
@@ -397,8 +368,8 @@ contains
    call hub_set_capture_on(capture_on())
    call textures_device(rem_texture_create, rem_texture_update, rem_texture_destroy)
    call textures_device_pixels(rem_texture_pixels)
-   call fig_loop_mirror(HUB_MODE_REMOTE, 0_c_int, merge(1_c_int, 0_c_int, capture_on()))
-   call fig_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
+   call ref_loop_mirror(HUB_MODE_REMOTE, 0_c_int, merge(1_c_int, 0_c_int, capture_on()))
+   call ref_set_loop_hooks(c_funloc(frames_hook), c_funloc(hook_texture_create), c_funloc(hook_texture_update), &
                            c_funloc(hook_texture_destroy))
    call hub_set_style_listener(rem_background) ! the page's background at each style's commit, the initial one first
    call browser_reset(1_c_int, 1_c_int)
@@ -419,7 +390,16 @@ contains
    logical                     :: theme_changed !< A window's system theme changed.
 
    if (.not. hub_loop_active()) then
-      status = fig_begin_frame(running)
+      if (REF_C_HUB) then ! the C++ hub's loop, or its answer before init
+         status = ref_begin_frame(running)
+         return
+      endif
+      running = 0_c_int ! no C++ hub: its answer before init
+      if (os_task_refuse('app%next_frame', 14_c_int) /= 0_c_int) then ! a task does not draw
+         status = FIG_ERR_STATE
+         return
+      endif
+      status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
       return
    endif
    running = 0_c_int
@@ -487,7 +467,15 @@ contains
    integer(c_int) :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_end_frame()
+      if (REF_C_HUB) then ! the C++ hub's loop, or its answer before init
+         status = ref_end_frame()
+         return
+      endif
+      if (os_task_refuse('app%next_frame', 14_c_int) /= 0_c_int) then ! no C++ hub: its answer before init
+         status = FIG_ERR_STATE
+         return
+      endif
+      status = os_fail(FIG_ERR_STATE, 'end_frame without begin_frame')
       return
    endif
    if (os_task_refuse('app%next_frame', 14_c_int) /= 0_c_int) then ! a task does not draw
@@ -504,14 +492,14 @@ contains
    call hook_draw()    ! the message boxes, modals over the program's windows
    call frame_notes_draw() ! the notifications, after the program's windows, above them
    call set_in_frame(.false.)
-   call fig_hub_on_frame_end() ! the parts linked where referenced
+   call ref_on_frame_end() ! the C++ hub's parts linked where referenced
    call core_render()
    select case (hub_mode())
    case (HUB_MODE_WINDOW)
       call win_present() ! the GPU's draw, its pictures read back, the swap
       if (hub_capture_on() .and. .not. capture_on()) then ! the capture's file could not be written: it ends
          call hub_set_capture_on(.false.)
-         call fig_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, hub_in_frame()), 0_c_int)
+         call ref_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, hub_in_frame()), 0_c_int)
       endif
    case (HUB_MODE_REMOTE)
       call rem_present() ! the frame sent (the atlas's pixels kept there first)
@@ -526,17 +514,32 @@ contains
    recursive subroutine loop_shutdown()
    !< `fig_shutdown`: the session ends (safe in any state): the application layer's preferences saved, the parts
    !< linked where referenced told, the captured children ended, a frame left open closed, a window's GL objects
-   !< released, the contexts destroyed, the server stopped or the window closed, then every state forgotten.
+   !< released, the contexts destroyed, the server stopped or the window closed, then every state forgotten, the
+   !< settings kept for the next init too (`st = state_t{}`). Without a session, what the C++'s does without one.
    integer(c_int), parameter :: NO = 0_c_int !< The C false.
    integer(c_int)            :: m            !< The session's mode.
 
    if (.not. hub_loop_active()) then
-      call fig_shutdown()
+      if (REF_C_HUB) then
+         call ref_shutdown() ! the C++ hub's: its loop's session ended, or its state forgotten
+      else ! no C++ hub: its shutdown without a session
+         call hook_shutdown()
+         call processes_shutdown()
+         call in_reset()
+         call capture_reset()
+         call textures_reset()
+         call pic_reset()
+         title = ''
+         call sc_reset()
+         call frame_reset()
+         call browser_reset(NO, NO)
+      endif
+      call settings_forget()
       return
    endif
    m = hub_mode()
    call hook_shutdown() ! the preferences saved while the contexts exist, then forgotten
-   call fig_hub_on_shutdown() ! the parts linked where referenced: Markdown's context, fonts and images
+   call ref_on_shutdown() ! the C++ hub's parts linked where referenced: Markdown's context, fonts and images
    call processes_shutdown() ! the captured children end with the program
    if (hub_in_frame()) then
       call sc_frame_end() ! what the program left open, closed
@@ -554,16 +557,14 @@ contains
    if (m == HUB_MODE_REMOTE) call rem_shutdown() ! the server stopped
    if (m == HUB_MODE_WINDOW) call win_shutdown() ! the GL context, the window, SDL's video
    ! the state forgotten (st, cap, img, test_capture_path, render_threads)
-   call fig_set_loop_hooks(c_null_funptr, c_null_funptr, c_null_funptr, c_null_funptr)
+   call ref_set_loop_hooks(c_null_funptr, c_null_funptr, c_null_funptr, c_null_funptr)
    call hub_loop_stop()
    call capture_reset()
    call textures_reset()
    call pic_reset()
    title = ''
-   call set_atomic(lazy, 1_c_int)
-   call set_atomic(max_wait_ms, MAX_WAIT_FRESH)
-   call rem_set_fps(60.0_c_double) ! st.remote_min_dt's initial value
-   call fig_loop_mirror(NO, NO, NO)
+   call settings_forget()
+   call ref_loop_mirror(NO, NO, NO)
    call sc_reset()
    call frame_reset() ! the bar's state and the notifications forgotten (its texture went with the others)
    call browser_reset(NO, NO)
@@ -575,9 +576,9 @@ contains
    logical,        intent(in) :: enabled  !< Lazy.
    real(c_double), intent(in) :: max_wait !< Longest wait [s].
 
-   if (.not. hub_loop_active()) then
-      call fig_set_lazy(merge(1_c_int, 0_c_int, enabled), max_wait)
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_set_lazy(merge(1_c_int, 0_c_int, enabled), max_wait)
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its setting alone
    endif
    if (max_wait > 0.0_c_double) then
       call set_atomic(max_wait_ms, int(max_wait * 1000.0_c_double, c_int))
@@ -613,7 +614,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_set_title(text, len(text, c_int))
+      if (REF_C_HUB) then
+         status = ref_set_title(text, len(text, c_int))
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    title = text
@@ -629,9 +634,10 @@ contains
    integer(c_int)                             :: n       !< Its length.
 
    if (.not. hub_loop_active()) then
-      n = fig_title(none, 0_c_int)
+      n = 0_c_int
+      if (REF_C_HUB) n = ref_title(none, 0_c_int)
       allocate(character(len=n) :: text)
-      if (n > 0_c_int) n = fig_title(text, n)
+      if (n > 0_c_int) n = ref_title(text, n)
       return
    endif
    text = ''
@@ -643,7 +649,11 @@ contains
    integer(c_int) :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_quit()
+      if (REF_C_HUB) then
+         status = ref_input_quit()
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    call hub_quit_click()
@@ -675,9 +685,9 @@ contains
    !< `fig_set_remote_fps`: remote mode's frame-rate cap, at most `max_fps` frames a second (0 or less: no cap).
    real(c_double), intent(in) :: max_fps !< Frames a second.
 
-   if (.not. hub_loop_active()) then
-      call fig_set_remote_fps(max_fps)
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_set_remote_fps(max_fps)
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its setting alone
    endif
    call rem_set_fps(max_fps)
    endsubroutine loop_set_remote_fps
@@ -687,9 +697,9 @@ contains
    !< 2 never.
    integer(c_int), intent(in) :: mode !< Mode.
 
-   if (.not. hub_loop_active()) then
-      call fig_set_remote_compress(mode)
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_set_remote_compress(mode)
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its setting alone
    endif
    call rem_set_compress(mode)
    endsubroutine loop_set_remote_compress
@@ -698,9 +708,9 @@ contains
    !< `fig_set_remote_lossy`: a user texture updated in consecutive frames sent as JPEG until it is still (true).
    logical, intent(in) :: on !< JPEG while changing.
 
-   if (.not. hub_loop_active()) then
-      call fig_set_remote_lossy(merge(1_c_int, 0_c_int, on))
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_set_remote_lossy(merge(1_c_int, 0_c_int, on))
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its setting alone
    endif
    call rem_set_lossy(on)
    endsubroutine loop_set_remote_lossy
@@ -709,9 +719,9 @@ contains
    !< `fig_set_remote_token`: the access token of the page and the WebSocket (empty: none).
    character(len=*), intent(in) :: text !< Token.
 
-   if (.not. hub_loop_active()) then
-      call fig_set_remote_token(text, len(text, c_int))
-      return
+   if (.not. hub_loop_active()) then ! kept for the next init (and given to the C++ hub where it answers)
+      if (REF_C_HUB) call ref_set_remote_token(text, len(text, c_int))
+      if (hub_mode() /= HUB_MODE_NONE) return ! the C++ hub's loop runs: its setting alone
    endif
    call rem_set_token(text)
    endsubroutine loop_set_remote_token
@@ -721,8 +731,8 @@ contains
    character(len=*), intent(inout) :: buf    !< Buffer.
    integer(c_int)                  :: length !< The token's length.
 
-   if (.not. hub_loop_active()) then
-      length = fig_remote_token(buf, len(buf, c_int))
+   if (.not. hub_loop_active() .and. REF_C_HUB) then
+      length = ref_remote_token(buf, len(buf, c_int))
       return
    endif
    length = rem_token(buf)
@@ -737,7 +747,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_save_image(path, len(path, c_int), x0, y0, x1, y1)
+      if (REF_C_HUB) then
+         status = ref_save_image(path, len(path, c_int), x0, y0, x1, y1)
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = pic_save_image(path, x0, y0, x1, y1)
@@ -752,7 +766,13 @@ contains
    integer(c_int)                  :: status   !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_image_result(buf, len(buf, c_int), state, path_len)
+      if (REF_C_HUB) then
+         status = ref_image_result(buf, len(buf, c_int), state, path_len)
+      else ! nothing asked for
+         state = 0_c_int
+         path_len = 0_c_int
+         status = FIG_OK
+      endif
       return
    endif
    status = pic_image_result(buf, state, path_len)
@@ -765,7 +785,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_test_capture(path, len(path, c_int))
+      if (REF_C_HUB) then
+         status = ref_test_capture(path, len(path, c_int))
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = pic_test_capture(path)
@@ -780,7 +804,14 @@ contains
    integer(c_int)              :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_dropped(count, x, y)
+      if (REF_C_HUB) then
+         status = ref_dropped(count, x, y)
+      else ! none, and not initialized
+         count = 0_c_int
+         x = 0.0_c_float
+         y = 0.0_c_float
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_dropped(count, x, y)
@@ -793,7 +824,8 @@ contains
    integer(c_int)                  :: length !< Its length [bytes].
 
    if (.not. hub_loop_active()) then
-      length = fig_dropped_path(index, buf, len(buf, c_int))
+      length = 0_c_int
+      if (REF_C_HUB) length = ref_dropped_path(index, buf, len(buf, c_int))
       return
    endif
    length = in_dropped_path(index, buf)
@@ -804,7 +836,11 @@ contains
    integer(c_int) :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_next_frame()
+      if (REF_C_HUB) then
+         status = ref_input_next_frame()
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_next_frame()
@@ -816,7 +852,11 @@ contains
    integer(c_int)            :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_mouse_pos(x, y)
+      if (REF_C_HUB) then
+         status = ref_input_mouse_pos(x, y)
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_mouse_pos(x, y)
@@ -829,7 +869,15 @@ contains
    integer(c_int)             :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_mouse_button(button, down)
+      if (REF_C_HUB) then
+         status = ref_input_mouse_button(button, down)
+      else
+         if (button < 0_c_int .or. button > 2_c_int) then
+            status = os_fail(FIG_ERR_ARGUMENT, 'mouse button: 0 left, 1 right, 2 middle')
+            return
+         endif
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_mouse_button(button, down)
@@ -841,7 +889,11 @@ contains
    integer(c_int)            :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_wheel(dx, dy)
+      if (REF_C_HUB) then
+         status = ref_input_wheel(dx, dy)
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_wheel(dx, dy)
@@ -854,7 +906,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_key(name, len(name, c_int), down)
+      if (REF_C_HUB) then
+         status = ref_input_key(name, len(name, c_int), down)
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_key(name, down)
@@ -866,7 +922,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_text(text, len(text, c_int))
+      if (REF_C_HUB) then
+         status = ref_input_text(text, len(text, c_int))
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_text(text)
@@ -879,7 +939,15 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_input_drop(path, len(path, c_int), x, y)
+      if (REF_C_HUB) then
+         status = ref_input_drop(path, len(path, c_int), x, y)
+      else
+         if (len(path) == 0) then
+            status = os_fail(FIG_ERR_ARGUMENT, 'test_drop: a path is empty')
+            return
+         endif
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_drop(path, x, y)
@@ -892,7 +960,15 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_item_click(path, len(path, c_int), button)
+      if (REF_C_HUB) then
+         status = ref_item_click(path, len(path, c_int), button)
+      else
+         if (button < 0_c_int .or. button > 2_c_int) then
+            status = os_fail(FIG_ERR_ARGUMENT, 'test_item_click: button 0 left, 1 right, 2 middle')
+            return
+         endif
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_item_click(path, button)
@@ -905,7 +981,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_item_type(path, len(path, c_int), text, len(text, c_int))
+      if (REF_C_HUB) then
+         status = ref_item_type(path, len(path, c_int), text, len(text, c_int))
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_item_type(path, text)
@@ -917,7 +997,11 @@ contains
    integer(c_int)               :: status !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_menu_click(path, len(path, c_int))
+      if (REF_C_HUB) then
+         status = ref_menu_click(path, len(path, c_int))
+      else
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_menu_click(path)
@@ -930,7 +1014,12 @@ contains
    integer(c_int)              :: status     !< Status.
 
    if (.not. hub_loop_active()) then
-      status = fig_test_run(max_frames, more)
+      if (REF_C_HUB) then
+         status = ref_test_run(max_frames, more)
+      else
+         more = 0_c_int
+         status = os_fail(FIG_ERR_STATE, NOT_INITIALIZED)
+      endif
       return
    endif
    status = in_test_run(max_frames, more)
@@ -942,8 +1031,8 @@ contains
    integer(c_long_long)            :: length !< Its length [bytes].
    integer                         :: n      !< Copied.
 
-   if (.not. hub_loop_active()) then
-      length = fig_opened_url(buf, len(buf, c_long_long))
+   if (.not. hub_loop_active() .and. REF_C_HUB) then ! else the last link opened, kept across sessions as the C++'s
+      length = ref_opened_url(buf, len(buf, c_long_long))
       return
    endif
    length = 0_c_long_long
@@ -953,13 +1042,32 @@ contains
    if (n > 0) buf(1:n) = opened_url(1:n)
    endfunction loop_opened_url
 
+   recursive function loop_render_threads(threads) result(status)
+   !< `fig_render_threads` (tests): the threads of the CPU renderer's pictures, 0 the default, 1 to 64; kept until the
+   !< shutdown. `FIG_ERR_ARGUMENT` outside [0, 64]. Where the C++ hub answers (`REF_C_HUB`), its setting, which the
+   !< Fortran loop reads too (`ref_render_threads_value`).
+   integer(c_int), intent(in) :: threads !< Threads.
+   integer(c_int)             :: status  !< Status.
+
+   if (REF_C_HUB) then
+      status = ref_render_threads(threads)
+      return
+   endif
+   if (threads < 0_c_int .or. threads > 64_c_int) then
+      status = os_fail(FIG_ERR_ARGUMENT, 'render threads must be in [0, 64]')
+      return
+   endif
+   render_threads = threads
+   status = FIG_OK
+   endfunction loop_render_threads
+
    ! ---- private ----------------------------------------------------------------------------------------------------
    recursive subroutine set_in_frame(yes)
    !< `st.in_frame`, and the hub's mirror of it.
    logical, intent(in) :: yes !< A frame is open.
 
    call hub_set_in_frame(yes)
-   call fig_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, yes), merge(1_c_int, 0_c_int, capture_on()))
+   call ref_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, yes), merge(1_c_int, 0_c_int, capture_on()))
    endsubroutine set_in_frame
 
    recursive subroutine create_contexts()
@@ -967,7 +1075,7 @@ contains
    !< defaults, the bundled font at 15 logical pixels, no item recorded yet.
 
    call core_context_create()
-   call fig_implot_contexts(1_c_int) ! ImPlot's and ImPlot3D's, where the plot side is linked
+   call ref_implot_contexts(1_c_int) ! ImPlot's and ImPlot3D's, where the plot side is linked
    call core_io_config_defaults()
    call font_context() ! the bundled font at 15 logical pixels
    call core_font_size_base(15.0_c_float)
@@ -978,7 +1086,7 @@ contains
    !< `destroy_contexts`: the registry's fonts (the atlas'), ImPlot's and ImPlot3D's contexts, Dear ImGui's.
 
    call font_clear() ! the registry's fonts are the atlas'
-   call fig_implot_contexts(0_c_int) ! ImPlot's and ImPlot3D's, where the plot side is linked
+   call ref_implot_contexts(0_c_int) ! ImPlot's and ImPlot3D's, where the plot side is linked
    call core_context_destroy()
    endsubroutine destroy_contexts
 
@@ -1020,20 +1128,20 @@ contains
    w = int(dw * sx, c_int)
    h = int(dh * sy, c_int)
    call hub_style_get(clear, roles, has_roles, title_bar)
-   call fig_call_frame_hook(w, h, clear)
+   call ref_call_frame_hook(w, h, clear) ! a side-by-side test's (A)
    due = capture_due()
    if (due .or. pic_due()) then
       n = 3_int64 * int(max(w, 0_c_int), int64) * int(max(h, 0_c_int), int64)
       call pic_buffer(n, px)
       if (n > 0_int64) then
          px = 0_int8
-         call renderer_cpu_picture(int(w, int32), int(h, int32), clear, px, int(fig_render_threads_value(), int32))
+         call renderer_cpu_picture(int(w, int32), int(h, int32), clear, px, int(threads_value(), int32))
       endif
       if (due) then
          call capture_write(px, w, h)
          if (.not. capture_on()) then ! the file could not be written: the capture ends
             call hub_set_capture_on(.false.)
-            call fig_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, hub_in_frame()), 0_c_int)
+            call ref_loop_mirror(hub_mode(), merge(1_c_int, 0_c_int, hub_in_frame()), 0_c_int)
          endif
       endif
       call pic_write(sx, sy, w, h)
@@ -1069,12 +1177,35 @@ contains
    endsubroutine options_consumed
 
    recursive function frame_options_c(d, b) result(status)
-   !< The hub's `fig_frame_options`.
+   !< The C++ hub's `fig_frame_options` where it answers (`REF_C_HUB`); else nothing (`FIG_OK`).
    integer(c_int), intent(in) :: d, b   !< Decorations, buttons.
    integer(c_int)             :: status !< Status.
 
-   status = fig_frame_options(d, b)
+   status = FIG_OK
+   if (REF_C_HUB) status = ref_frame_options(d, b)
    endfunction frame_options_c
+
+   recursive function threads_value() result(threads)
+   !< The render threads of the CPU pictures: the C++ hub's setting where it answers (`REF_C_HUB`), else this loop's.
+   integer(c_int) :: threads !< Threads (0 the default).
+
+   if (REF_C_HUB) then
+      threads = ref_render_threads_value()
+   else
+      threads = render_threads
+   endif
+   endfunction threads_value
+
+   recursive subroutine settings_forget()
+   !< The settings kept for the next init forgotten (`st = state_t{}` and `render_threads = 0` at the C++'s shutdown):
+   !< lazy redraw and its wait, the remote frame-rate cap, the render threads, the quit and frame requests.
+
+   call set_atomic(lazy, 1_c_int)
+   call set_atomic(max_wait_ms, MAX_WAIT_FRESH)
+   call rem_set_fps(60.0_c_double) ! st.remote_min_dt's initial value
+   render_threads = 0_c_int
+   call hub_settings_forget()
+   endsubroutine settings_forget
 
    ! ---- the hooks and the platform's functions -----------------------------------------------------------------------
    recursive subroutine frames_hook(n) bind(C)

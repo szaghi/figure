@@ -28,7 +28,8 @@ module figure_ui_font
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_drawlist, only : draw_list, dl_reserve, dl_unreserve
-use figure_ui_atlas, only : font_atlas, atlas_baked, atlas_find_glyph, atlas_load_advance, UNICODE_MAX, UNICODE_INVALID
+use figure_ui_atlas, only : font_atlas, atlas_baked, atlas_find_glyph, atlas_load_advance, UNICODE_MAX, UNICODE_INVALID, &
+                            GLYPH_NOT_FOUND, GLYPH_UNUSED
 
 implicit none
 private
@@ -100,7 +101,7 @@ contains
    !< height; wrapped at `wrap_width` if positive; stopped before the character that reaches `max_width` (its byte given
    !< in remaining, else the text's end + 1). `iend_display` (`text_end_display`, P20's text input) stops the measure
    !< after that byte while the wrapping and the decoding still see the whole text.
-   type(font_atlas), intent(inout)         :: at         !< Atlas.
+   type(font_atlas), intent(inout), target :: at         !< Atlas.
    integer(int32),   intent(in)            :: f          !< Font.
    real(c_float),    intent(in)            :: size       !< Font size [pixels].
    real(c_float),    intent(in)            :: max_width  !< Width at which to stop [pixels] (`huge`: none).
@@ -114,6 +115,9 @@ contains
    integer(int32)                          :: ted        !< The byte after the last one measured.
    real(c_float)                           :: scale, line_w, cw !< Scale, line width, character width.
    logical                                 :: wrap       !< Wrapping.
+   real(c_float), pointer, contiguous      :: adv(:)     !< The bake's `index_advance` (0:), pointed at again after a
+                                                         !< call that may load a glyph (which may grow it).
+   integer(int32)                          :: nlook      !< The bake's `n_index`.
 
    fl = 0_int32
    if (present(flags)) fl = int(flags, int32)
@@ -127,9 +131,13 @@ contains
    ted = te
    if (present(iend_display)) ted = iend_display + 1_int32
    s = 1_int32
+   call advance_view(at, bk, adv, nlook)
    do while (s < ted)
       if (wrap) then
-         if (eol == 0_int32) eol = text_wrap_position(at, f, size, text, s, te - 1_int32, wrap_width - line_w, flags)
+         if (eol == 0_int32) then
+            eol = text_wrap_position(at, f, size, text, s, te - 1_int32, wrap_width - line_w, flags)
+            call advance_view(at, bk, adv, nlook)
+         endif
          if (s >= eol) then
             if (sz(1) < line_w) sz(1) = line_w
             sz(2) = sz(2) + size
@@ -156,8 +164,11 @@ contains
       endif
       if (c == CR) cycle
       cw = -1.0_c_float
-      if (c < at%baked(bk)%n_index) cw = at%baked(bk)%index_advance(c)
-      if (cw < 0.0_c_float) cw = atlas_load_advance(at, bk, c)
+      if (c < nlook) cw = adv(c)
+      if (cw < 0.0_c_float) then
+         cw = atlas_load_advance(at, bk, c)
+         call advance_view(at, bk, adv, nlook)
+      endif
       cw = cw * scale
       if (line_w + cw >= max_width) then
          s = prev_s
@@ -435,7 +446,13 @@ contains
             endif
             if (c == CR) cycle
          endif
-         g = atlas_find_glyph(at, bk, c)
+         g = GLYPH_UNUSED ! atlas_find_glyph, a glyph already loaded read in place (no call)
+         if (c < at%baked(bk)%n_index) g = at%baked(bk)%index_lookup(c)
+         if (g == GLYPH_NOT_FOUND) then
+            g = at%baked(bk)%fallback_glyph
+         elseif (g == GLYPH_UNUSED) then
+            g = atlas_find_glyph(at, bk, c)
+         endif
          cw = at%baked(bk)%g_adv(g) * scale
          if (at%baked(bk)%g_visible(g)) then
             x1 = x + at%baked(bk)%g_box(1, g) * scale
@@ -525,6 +542,20 @@ contains
    endsubroutine text_render
 
    ! private
+
+   subroutine advance_view(at, bk, adv, nlook)
+   !< A bake's advances by code point pointed at (`text_size`'s loop reads them in place), their extent.
+   type(font_atlas), intent(in), target :: at     !< Atlas.
+   integer(int32),   intent(in)         :: bk     !< Bake.
+   real(c_float),    pointer, contiguous, intent(inout) :: adv(:) !< `index_advance` (0:).
+   integer(int32),   intent(out)        :: nlook  !< `n_index` (0 without advances).
+
+   nlook = 0_int32
+   if (allocated(at%baked(bk)%index_advance)) then
+      adv => at%baked(bk)%index_advance
+      nlook = at%baked(bk)%n_index
+   endif
+   endsubroutine advance_view
 
    pure function char_class(c) result(k)
    !< A code point's class for word wrapping (Dear ImGui's separator classifiers).

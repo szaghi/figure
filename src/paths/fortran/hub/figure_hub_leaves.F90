@@ -9,7 +9,8 @@ module figure_hub_leaves
 !<   `theme_def` of figure_hub_types), the palettes' contrast rule (`hub_theme_check_contrast`), the line palettes,
 !<   the role names, WCAG luminance and contrast, the bundled sources (figure_hub_themes, generated from themes/ by
 !<   scripts/gen_hub_themes.py);
-!< - the last error (`fig_last_error`, `fig_set_last_error`): one message per thread, in SDL's thread-local storage;
+!< - the last error (`fig_last_error`, `fig_set_last_error`): one message per thread, in SDL's thread-local storage
+!<   (figure_hub_error, a leaf below figure_os_sdl, re-exported here as `hub_error_set` and `hub_error_get`);
 !< - the clock (`fig_time`): seconds since the first call, `clock_gettime(CLOCK_MONOTONIC)` (SDL's performance
 !<   counter on macOS and Windows, as the C++), the origin read once under an SDL atomic, any thread;
 !< - the window frame's hit test (`frame_hit`, a pure function of the geometry) and the key names (`key_by_name`,
@@ -26,15 +27,16 @@ module figure_hub_leaves
 !< Every procedure is `recursive` (threads call the last error and the clock; ifx keeps a non-recursive procedure's
 !< locals in static memory). Number reading is libc's `strtod` and the luminance's power libc's `pow`, the C++'s own,
 !< so that results agree to the bit; `%.2f` is formatted exactly (correctly rounded, ties to even, as glibc).
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_f_procpointer, c_float,    &
-                                        c_funloc, c_funptr, c_int, c_int64_t, c_intptr_t, c_loc, c_long, c_null_char, &
-                                        c_null_ptr, c_ptr
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_last_error
+use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funloc, c_funptr, &
+                                        c_int, c_int64_t, c_intptr_t, c_loc, c_long, c_null_char, c_null_ptr, c_ptr
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_cimgui_enums, only : ImGuiKey_0, ImGuiKey_A, ImGuiKey_Backspace, ImGuiKey_Delete, ImGuiKey_DownArrow,     &
                                 ImGuiKey_End, ImGuiKey_Enter, ImGuiKey_Escape, ImGuiKey_F1, ImGuiKey_Home,          &
                                 ImGuiKey_LeftArrow, ImGuiKey_None, ImGuiKey_PageDown, ImGuiKey_PageUp,              &
                                 ImGuiKey_RightArrow, ImGuiKey_Space, ImGuiKey_Tab, ImGuiKey_UpArrow, ImGuiMod_Alt,  &
                                 ImGuiMod_Ctrl, ImGuiMod_Mask_, ImGuiMod_Shift, ImGuiMod_Super
+use figure_hub_error, only : hub_last_error_attach, hub_last_error_attached, hub_last_error_get, hub_last_error_main, &
+                             hub_last_error_set
 use figure_hub_themes, only : themes_count, themes_name, themes_text
 use figure_hub_types, only : theme_color, theme_def, theme_entry, theme_add_entry, theme_add_key, theme_add_line, &
                              theme_emit, theme_put_fn, theme_reset, FRAME_BAR, FRAME_CLOSE, FRAME_GEOM_FLOATS,       &
@@ -44,9 +46,9 @@ use figure_hub_types, only : theme_color, theme_def, theme_entry, theme_add_entr
                              LIST_IMGUI_VARS, LIST_IMPLOT_COLORS, LIST_IMPLOT_VARS, ROLE_ACCENT, ROLE_BACKGROUND,    &
                              ROLE_COUNT, ROLE_DIMMED_TEXT, ROLE_NAMES, ROLE_RAISED_SURFACE, ROLE_SELECTION,         &
                              ROLE_SURFACE, ROLE_TEXT, ROLE_TEXT_ON_ACCENT, THEME_PUT_ERROR
-use figure_os_sdl, only : sdl_atomic_int, SDL_CompareAndSwapAtomicInt, SDL_GetAtomicInt, SDL_GetCurrentThreadID, &
-                          SDL_GetPerformanceCounter, SDL_GetPerformanceFrequency, SDL_GetTLS, SDL_SetAtomicInt,    &
-                          SDL_SetTLS
+use figure_os_sdl, only : sdl_atomic_int, SDL_CompareAndSwapAtomicInt, SDL_GetAtomicInt, SDL_GetPerformanceCounter, &
+                          SDL_GetPerformanceFrequency, SDL_SetAtomicInt
+use figure_core_refloop, only : ref_set_theme_hooks
 
 implicit none
 private
@@ -87,46 +89,17 @@ type :: toml_value
    type(toml_scalar), allocatable :: items(:)           !< Its items (1:n).
 endtype toml_value
 
-type :: error_slot
-   !< A thread's last error: its bytes, NUL-terminated (fig_last_error's pointer is into them).
-   character(kind=c_char), allocatable :: text(:)  !< Message and NUL (room for more).
-   integer(c_int)                      :: n = 0_c_int !< Its length [bytes].
-endtype error_slot
-
 type, bind(C) :: c_timespec
    !< struct timespec (64-bit POSIX: time_t and long).
    integer(c_long) :: tv_sec = 0_c_long  !< Seconds.
    integer(c_long) :: tv_nsec = 0_c_long !< Nanoseconds.
 endtype c_timespec
 
-type(sdl_atomic_int), target, save :: tls_error              !< SDL_TLSID of the threads' error_slot.
-type(sdl_atomic_int), target, save :: attached               !< 1: the hooks were registered.
 type(sdl_atomic_int), target, save :: clock_state            !< 0 no origin, 1 being read, 2 read.
 integer(c_int64_t), volatile, save :: clock_origin = 0_c_int64_t    !< The first call's count.
 integer(c_int64_t), volatile, save :: clock_frequency = 1_c_int64_t !< Counts per second.
-integer(c_int64_t), volatile, save :: main_thread = 0_c_int64_t     !< The thread of app%init* (0 none yet).
-type(error_slot), pointer, save    :: main_parked => null()         !< Its slot, freed by SDL_Quit's cleanup: kept.
-character(kind=c_char), target, save :: no_error(1) = [c_null_char] !< fig_last_error's '' with no slot.
 
 interface
-   subroutine fig_set_hub_hooks(set_error, get_error, time, frame_hit, key_by_name) bind(C, name='fig_set_hub_hooks')
-   !< The hub's leaves taken from here (NULL: its own C++).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: set_error   !< `void set_error(const char *msg, int len)`.
-   type(c_funptr), value :: get_error   !< `const char *get_error(int *len)`.
-   type(c_funptr), value :: time        !< `double time(void)`.
-   type(c_funptr), value :: frame_hit   !< `int frame_hit(const float *geom, float x, float y)`.
-   type(c_funptr), value :: key_by_name !< `int key_by_name(const char *name, int len)`.
-   endsubroutine fig_set_hub_hooks
-
-   subroutine fig_set_theme_hooks(parse, contrast) bind(C, name='fig_set_theme_hooks')
-   !< figure_theme's parse and check_contrast taken from here (NULL: its own C++).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: parse    !< `fig_theme_parse_fn`.
-   type(c_funptr), value :: contrast !< `fig_theme_contrast_fn`.
-   endsubroutine fig_set_theme_hooks
 
    function c_strtod(s, endp) result(x) bind(C, name='strtod')
    !< libc's strtod.
@@ -167,66 +140,18 @@ contains
    !< set to NULL, as figure_test_hub_leaves_paths does to run the C++).
    logical, intent(in), optional :: force !< Register even if done before.
 
-   main_thread = SDL_GetCurrentThreadID()
+   call hub_last_error_main()
    call attach_hooks(force)
    endsubroutine hub_attach
 
    recursive subroutine attach_hooks(force)
-   !< The hooks registered, once (or again with `force`); the calling thread's C++ message carried over first.
+   !< The hooks registered, once (or again with `force`); the calling thread's C++ message carried over first (by
+   !< figure_hub_error, when its own first use did not register its hooks already).
    logical, intent(in), optional :: force !< Register even if done before.
-   logical                       :: again !< Register.
-   character(len=:), allocatable :: msg   !< The C++'s message.
-   type(c_ptr)                   :: p     !< Its bytes.
-   integer(c_int)                :: n     !< Its length.
 
-   again = SDL_CompareAndSwapAtomicInt(attached, 0_c_int, 1_c_int)
-   if (present(force)) again = again .or. force
-   if (.not. again) return
-   p = fig_last_error(n)
-   call copy_c_text(p, n, msg)
-   if (len(msg) > 0) call error_store(msg)
-   call fig_set_hub_hooks(c_funloc(set_error_hook), c_funloc(get_error_hook), c_funloc(time_hook), &
-                          c_funloc(frame_hit_hook), c_funloc(key_hook))
-   call fig_set_theme_hooks(c_funloc(parse_hook), c_funloc(contrast_hook))
+   if (.not. hub_last_error_attach(c_funloc(time_hook), c_funloc(frame_hit_hook), c_funloc(key_hook), force)) return
+   call ref_set_theme_hooks(c_funloc(parse_hook), c_funloc(contrast_hook))
    endsubroutine attach_hooks
-
-   recursive subroutine set_error_hook(msg, msg_len) bind(C)
-   !< The hub's fig_set_last_error.
-   character(kind=c_char), intent(in) :: msg(*)  !< Message.
-   integer(c_int),         value      :: msg_len !< Its length.
-   character(len=:), allocatable      :: text    !< It.
-   integer                            :: i       !< Byte.
-
-   allocate(character(len=max(msg_len, 0_c_int)) :: text)
-   do i = 1, len(text)
-      text(i:i) = msg(i)
-   enddo
-   call error_store(text)
-   endsubroutine set_error_hook
-
-   recursive function get_error_hook(n) result(p) bind(C)
-   !< The hub's fig_last_error: the calling thread's message (valid until its next one).
-   integer(c_int), intent(out) :: n    !< Its length.
-   type(c_ptr)                 :: p    !< Its bytes, NUL-terminated.
-   type(error_slot), pointer   :: slot !< The thread's.
-
-   slot => error_slot_of(.false.)
-   if (associated(slot)) then
-      n = slot%n
-      p = text_address(slot%text) ! not c_loc(slot%text(1)): nvfortran 26.9 refuses it through the pointer (S-0468)
-   else
-      n = 0_c_int
-      p = c_loc(no_error(1))
-   endif
-   endfunction get_error_hook
-
-   recursive function text_address(text) result(p)
-   !< The address of a slot's bytes (the actual argument is a target: a component of a pointer's target).
-   character(kind=c_char), target, intent(in) :: text(:) !< The bytes.
-   type(c_ptr)                                :: p       !< Their address.
-
-   p = c_loc(text(1))
-   endfunction text_address
 
    recursive function time_hook() result(seconds) bind(C)
    !< The hub's fig_time.
@@ -323,99 +248,22 @@ contains
    ! ---- the last error ----------------------------------------------------------------------------------------------
 
    recursive subroutine hub_error_set(msg)
-   !< The calling thread's last error (`fig_set_last_error`).
+   !< The calling thread's last error (`fig_set_last_error`; figure_hub_error's store, every hook registered first).
    character(len=*), intent(in) :: msg !< Message.
 
-   if (SDL_GetAtomicInt(attached) == 0_c_int) call attach_hooks()
-   call error_store(msg)
+   if (.not. hub_last_error_attached()) call attach_hooks()
+   call hub_last_error_set(msg)
    endsubroutine hub_error_set
 
    recursive subroutine hub_error_get(msg)
-   !< The calling thread's last error (`fig_last_error`). A subroutine, not a function: gfortran keeps the length of a
-   !< deferred-length function result in static storage, which threads calling at once would share.
-   character(len=:), allocatable, intent(out) :: msg  !< Message.
-   type(error_slot), pointer                  :: slot !< The thread's.
-   integer                                    :: i    !< Byte.
+   !< The calling thread's last error (`fig_last_error`; figure_hub_error's store, every hook registered first). A
+   !< subroutine, not a function: gfortran keeps the length of a deferred-length function result in static storage,
+   !< which threads calling at once would share.
+   character(len=:), allocatable, intent(out) :: msg !< Message.
 
-   if (SDL_GetAtomicInt(attached) == 0_c_int) call attach_hooks()
-   slot => error_slot_of(.false.)
-   if (.not. associated(slot)) then
-      allocate(character(len=0) :: msg)
-      return
-   endif
-   allocate(character(len=slot%n) :: msg)
-   do i = 1, slot%n
-      msg(i:i) = slot%text(i)
-   enddo
+   if (.not. hub_last_error_attached()) call attach_hooks()
+   call hub_last_error_get(msg)
    endsubroutine hub_error_get
-
-   recursive subroutine error_store(msg)
-   !< `msg` into the calling thread's slot.
-   character(len=*), intent(in)        :: msg  !< Message.
-   type(error_slot), pointer           :: slot !< The thread's.
-   character(kind=c_char), allocatable :: room(:) !< A larger buffer.
-   integer                             :: i    !< Byte.
-
-   slot => error_slot_of(.true.)
-   if (.not. associated(slot)) return
-   if (size(slot%text) < len(msg) + 1) then
-      allocate(room(max(len(msg) + 1, 2 * size(slot%text))))
-      call move_alloc(room, slot%text)
-   endif
-   do i = 1, len(msg)
-      slot%text(i) = msg(i:i)
-   enddo
-   slot%text(len(msg) + 1) = c_null_char
-   slot%n = len(msg, c_int)
-   endsubroutine error_store
-
-   recursive function error_slot_of(create) result(slot)
-   !< The calling thread's slot (null when it has none and `create` is false).
-   logical, intent(in)       :: create !< Make it if missing.
-   type(error_slot), pointer :: slot   !< Slot.
-   type(c_ptr)               :: p      !< SDL's value.
-   logical                   :: ok     !< Stored.
-
-   slot => null()
-   p = SDL_GetTLS(tls_error)
-   if (c_associated(p)) then
-      call c_f_pointer(p, slot)
-      return
-   endif
-   if (associated(main_parked)) then ! after SDL_Quit's cleanup: the main thread's slot back
-      if (SDL_GetCurrentThreadID() == main_thread) then
-         slot => main_parked
-         main_parked => null()
-         ok = SDL_SetTLS(tls_error, c_loc(slot), c_funloc(error_slot_end))
-         return
-      endif
-   endif
-   if (.not. create) return
-   allocate(slot)
-   allocate(slot%text(64))
-   slot%text(1) = c_null_char
-   slot%n = 0_c_int
-   ok = SDL_SetTLS(tls_error, c_loc(slot), c_funloc(error_slot_end))
-   if (.not. ok) then
-      deallocate(slot)
-      slot => null()
-   endif
-   endfunction error_slot_of
-
-   recursive subroutine error_slot_end(p) bind(C)
-   !< SDL's cleanup of a thread's slot: at a thread's end, freed; at SDL_Quit on the main thread, kept for it.
-   type(c_ptr), value        :: p    !< The slot.
-   type(error_slot), pointer :: slot !< It.
-
-   if (.not. c_associated(p)) return
-   call c_f_pointer(p, slot)
-   if (main_thread /= 0_c_int64_t .and. SDL_GetCurrentThreadID() == main_thread) then
-      if (associated(main_parked)) deallocate(main_parked)
-      main_parked => slot
-      return
-   endif
-   deallocate(slot)
-   endsubroutine error_slot_end
 
    ! ---- the clock ---------------------------------------------------------------------------------------------------
 
@@ -1416,25 +1264,6 @@ contains
    endfunction color_value
 
    ! ---- C texts -----------------------------------------------------------------------------------------------------
-
-   recursive subroutine copy_c_text(p, n, s)
-   !< `n` bytes at `p` as text ('' for NULL or n <= 0); a subroutine for the threads (as hub_error_get).
-   type(c_ptr),                   intent(in)  :: p    !< Bytes.
-   integer(c_int),                intent(in)  :: n    !< Their count.
-   character(len=:), allocatable, intent(out) :: s    !< Text.
-   character(kind=c_char), pointer            :: a(:) !< The bytes.
-   integer                                    :: i    !< Byte.
-
-   if (n <= 0_c_int .or. .not. c_associated(p)) then
-      allocate(character(len=0) :: s)
-      return
-   endif
-   call c_f_pointer(p, a, [n])
-   allocate(character(len=n) :: s)
-   do i = 1, n
-      s(i:i) = a(i)
-   enddo
-   endsubroutine copy_c_text
 
    recursive function chars_of(a, n) result(s)
    !< `n` bytes of a C array as text.

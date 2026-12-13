@@ -23,7 +23,7 @@ module figure_os_sdl
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
                                         c_int32_t, c_int64_t, c_long, c_null_char, c_null_funptr, c_ptr, c_short,   &
                                         c_size_t
-use figure_c_native, only : fig_set_last_error
+use figure_hub_error, only : hub_last_error_set
 use figure_hub_state, only : hub_wake
 
 implicit none
@@ -946,7 +946,7 @@ contains
    character(len=*), intent(in) :: msg    !< Message.
    integer(c_int)               :: s      !< `status`.
 
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_last_error_set(msg)
    s = status
    endfunction os_fail
 

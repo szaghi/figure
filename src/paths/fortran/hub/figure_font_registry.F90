@@ -18,7 +18,7 @@ module figure_font_registry
 !<   else at the next frame's start (the hub calls `apply_fallbacks` there);
 !< - Markdown's fonts, made by native/figure_markdown.cpp, adopted (icons, fallbacks, a name);
 !< - the default font and its name, the base size for the next frame (`ImGuiStyle::FontSizeBase` and
-!<   `_NextFrameFontSizeBase`, through figure_style_imgui as the style engine commits a style).
+!<   `_NextFrameFontSizeBase`, through figure_core_style as the style engine commits a style).
 !<
 !< One registry over the one atlas: the hub, still C++, asks this one for every font by name through the hooks
 !< `font_attach` registers (`fig_set_font_hooks`, at `app%init*`): the context's first font, a theme's of the hub's
@@ -30,22 +30,27 @@ module figure_font_registry
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_funloc, c_funptr, &
                                         c_int, c_int8_t, c_loc, c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_hub_error, only : hub_last_error_set
 use figure_core_fonts, only : core_font_add_default_bitmap, core_font_add_ttf, core_font_set_default, &
                               core_font_source, core_font_source_set, core_font_sources
 use figure_core_layout, only : cl_pop_font, cl_push_font
 use figure_core_scope, only : core_scope_in_frame
 use figure_hub_state, only : hub_mode
-use figure_font_bytes, only : FONT_LUCIDE, FONT_NOTO_MATH, FONT_PLEX_MONO, FONT_PLEX_SANS, font_bytes
-use figure_style_imgui, only : imgui_style_get, imgui_style_put
+use figure_font_bytes, only : FONT_LUCIDE, FONT_NOTO_MATH, FONT_PLEX_MONO, FONT_PLEX_SANS, FONT_PLEX_SANS_BOLD, &
+                              FONT_PLEX_SANS_BOLD_ITALIC, FONT_PLEX_SANS_ITALIC, font_bytes
+use figure_core_style, only : core_style_get, core_style_put
 use figure_ui_style, only : ui_style
 use figure_ui_stb, only : fig_stbtt_font_offset, fig_stbtt_fontinfo_size, fig_stbtt_init_font, &
                           fig_stbtt_scale_for_em, fig_stbtt_scale_for_pixel_height
+use figure_core_refloop, only : ref_set_font_hooks
 
 implicit none
 private
 public :: font_attach, font_set, font_add_fallback, font_push, font_pop, font_style
 public :: font_context, font_fallbacks, font_clear
+public :: get_font ! G3 H9: the B seam's core_test_glyph (figure_core_query)
+public :: font_markdown ! G3 H9 (R3-4): the Fortran Markdown's fonts where no C++ hub makes them
 
 real(c_float),  parameter :: DEFAULT_FONT_SIZE = 15.0_c_float !< The size the interface is drawn at [logical pixels].
 real(c_float),  parameter :: PROGGY_FONT_SIZE = 13.0_c_float  !< Dear ImGui's bitmap font, sharp at this size only.
@@ -79,17 +84,6 @@ integer(int32),                save         :: merged = 0_int32 !< The first one
 character(len=:), allocatable, save         :: default_name !< The default font's name.
 
 interface
-   subroutine fig_set_font_hooks(get, adopt, fallbacks, clear, style, add_fallback) bind(C, name='fig_set_font_hooks')
-   !< The hub's font registry hooks (current-path-only C++, deleted by P27).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: get          !< A font by name.
-   type(c_funptr), value :: adopt        !< Markdown's font adopted.
-   type(c_funptr), value :: fallbacks    !< The fallbacks added inside the last frame, merged.
-   type(c_funptr), value :: clear        !< The fonts forgotten.
-   type(c_funptr), value :: style        !< `fig_style_font`.
-   type(c_funptr), value :: add_fallback !< `fig_add_fallback_font`.
-   endsubroutine fig_set_font_hooks
 
    function c_fopen(path, mode) result(file) bind(C, name='fopen')
    !< C's `fopen`.
@@ -124,7 +118,7 @@ contains
    recursive subroutine font_attach()
    !< The hub's fonts by name are this registry's from now on (`fig_set_font_hooks`), the hub's own unused.
    if (.not. allocated(default_name)) default_name = DEFAULT_FONT
-   call fig_set_font_hooks(c_funloc(hook_get), c_funloc(hook_adopt), c_funloc(hook_fallbacks), c_funloc(hook_clear), &
+   call ref_set_font_hooks(c_funloc(hook_get), c_funloc(hook_adopt), c_funloc(hook_fallbacks), c_funloc(hook_clear), &
                            c_funloc(hook_style), c_funloc(hook_add_fallback))
    endsubroutine font_attach
 
@@ -155,10 +149,10 @@ contains
    if (size > 0.0_c_double) then
       ! Dear ImGui (1.92) takes the base size at the next NewFrame from _NextFrameFontSizeBase when set, as its own
       ! style editor does: a FontSizeBase written alone between frames does not reach the next frame.
-      call imgui_style_get(s)
+      call core_style_get(s)
       s%font_size_base = real(size, c_float)
       s%next_frame_font_size_base = real(size, c_float)
-      call imgui_style_put(s)
+      call core_style_put(s)
    endif
    status = FIG_OK
    endfunction font_set
@@ -446,6 +440,58 @@ contains
    endif
    call register(name, font, em)
    endfunction get_font
+
+   recursive function font_markdown(md_fonts) result(status)
+   !< The Markdown renderer's fonts (native/figure_markdown.cpp's `fig_markdown_fonts` without imgui_rich_md's
+   !< context): IBM Plex Sans regular, bold, italic and bold italic at 16 pixels, as imgui_rich_md's FontCollection loads
+   !< them, and IBM Plex Mono at the text size (15) for the code; made at the first call of an application (a source
+   !< named as imgui_rich_md names it, then adopted under FIGURE's key and name: the icons, the em, the program's
+   !< fallbacks), found by their keys afterwards; forgotten with the context's fonts (`font_clear`). `FIG_ERR_STATE` before init,
+   !< `FIG_ERR_FAILED` when a font cannot be made ("markdown: " and the reason).
+   type(c_ptr), intent(out) :: md_fonts(5) !< `ImFont*`: regular, bold, italic, bold italic, code.
+   integer(c_int)           :: status      !< Status.
+   integer(int32),   parameter :: FACES(5) = [FONT_PLEX_SANS, FONT_PLEX_SANS_BOLD, FONT_PLEX_SANS_ITALIC, &
+                                              FONT_PLEX_SANS_BOLD_ITALIC, FONT_PLEX_MONO] !< Bundled fonts.
+   real(c_float),    parameter :: SIZES(5) = [16.0_c_float, 16.0_c_float, 16.0_c_float, 16.0_c_float, &
+                                              DEFAULT_FONT_SIZE] !< Reference sizes [pixels].
+   character(len=*), parameter :: STEMS(5) = [character(len=28) :: 'IBMPlexSans-Regular 16', 'IBMPlexSans-Bold 16', &
+      'IBMPlexSans-RegularItalic 16', 'IBMPlexSans-BoldItalic 16', 'Inconsolata-Medium 15'] !< imgui_rich_md's names.
+   character(len=*), parameter :: KEYS(5) = [character(len=22) :: '<markdown>', '<markdown bold>', &
+      '<markdown italic>', '<markdown bold italic>', '<markdown code>'] !< FIGURE's keys.
+   character(len=*), parameter :: LABELS(5) = [character(len=25) :: 'IBM Plex Sans (Markdown)', 'IBM Plex Sans Bold', &
+      'IBM Plex Sans Italic', 'IBM Plex Sans Bold Italic', 'IBM Plex Mono (Markdown)'] !< FIGURE's names.
+   character(len=:), allocatable :: err !< Message.
+   integer(int32)                :: k   !< Font.
+   integer(int32)                :: i   !< Its place.
+
+   md_fonts = c_null_ptr
+   if (hub_mode() == 0_c_int) then
+      status = fail(FIG_ERR_STATE, 'figure is not initialized')
+      return
+   endif
+   status = FIG_OK
+   i = find(trim(KEYS(1)))
+   if (i > 0_int32) then ! made already in this application
+      do k = 1_int32, 5_int32
+         i = find(trim(KEYS(k)))
+         if (i > 0_int32) md_fonts(k) = fonts(i)%font
+      enddo
+      return
+   endif
+   do k = 1_int32, 5_int32
+      md_fonts(k) = add_bundled(FACES(k), SIZES(k), trim(STEMS(k)), c_null_ptr, 0.0_c_float)
+      if (.not. c_associated(md_fonts(k))) then
+         md_fonts = c_null_ptr
+         status = fail(FIG_ERR_FAILED, 'markdown: cannot load the font '//trim(KEYS(k)))
+         return
+      endif
+      if (.not. adopt(md_fonts(k), trim(KEYS(k)), err, trim(LABELS(k)))) then
+         md_fonts = c_null_ptr
+         status = fail(FIG_ERR_FAILED, 'markdown: '//err)
+         return
+      endif
+   enddo
+   endfunction font_markdown
 
    recursive function adopt(font, key, err, label) result(ok)
    !< `figure_fonts::adopt`: a font made elsewhere (Markdown's) made one of the registry's.
@@ -833,7 +879,7 @@ contains
    character(len=*), intent(in) :: msg    !< Message.
    integer(c_int)               :: status !< `code`.
 
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_last_error_set(msg)
    status = code
    endfunction fail
 endmodule figure_font_registry

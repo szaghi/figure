@@ -5,7 +5,7 @@ program figure_test_headless
 !< A button is clicked by queuing mouse states frame by frame (hover, press, release), exactly as real input arrives;
 !< a check box is toggled the same way; a plot is drawn from Fortran arrays. Needs no display, so it runs in CI as is.
 ! oracle: click drag dock-split dock-layout
-use, intrinsic :: iso_c_binding, only : c_bool, c_double, c_f_pointer, c_float, c_int, c_null_char, c_null_ptr
+use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, output_unit, real32, real64
 use figure, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK, app_object, figure_last_error, ig_begin, ig_begin_side_bar, &
                    ig_button, &
@@ -19,7 +19,8 @@ use figure, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK, app_object, figure_
                    ip_get_style_var, ip_set_style_color, ip_set_style_var, ig_pop_font, ig_push_font,         &
                    ig_pop_style_color, ig_pop_style_var, ig_push_style_color, ig_push_style_var, ig_text,      &
                    ImGuiWindowFlags_NoTitleBar, ig_slider, ig_input, ICON_FILE_PEN, ICON_PLAY
-use figure_cimgui, only : im_vec2, im_vec4, igCalcTextSize, igGetFontSize, igGetStyleColorVec4
+use figure_cimgui, only : im_vec2, im_vec4
+use figure_core, only : core_font_size, core_style_color_rgba, core_text_size
 use figure_cimgui_enums, only : ImGuiCol_WindowBg
 use figure, only : ip_plot_limits, ip_plot_to_pixels
 use figure_cimplot, only : im_plot_rect
@@ -70,7 +71,7 @@ type(im_plot_rect)        :: limits           !< Limits of the plot of row 2, af
 type(im_plot_rect)        :: grown            !< Limits of the auto-fit plot of growing data, last frame.
 type(im_vec2)             :: log_px(3)        !< Pixels of y = 1e-6, 1e-3, 1 on the logarithmic axis.
 type(im_vec4)             :: window_bg        !< Window background of the default style (a copy).
-type(im_vec4), pointer    :: style_color      !< A colour of the current style, in Dear ImGui's memory.
+real(real64)              :: style_color(4)   !< A colour of the current style.
 integer(int32)            :: stat_style(2)    !< set_style('dark'), set_style('bogus').
 integer(c_int)            :: seal_cmap        !< Index of the seal colormap.
 integer(int32)            :: dock_root        !< Dock space.
@@ -307,8 +308,9 @@ do frame = 1_int32, 24_int32
    endselect
 enddo
 call ip_line('bad row', m, 4_int32, stat=stat_bad_row)
-call c_f_pointer(igGetStyleColorVec4(ImGuiCol_WindowBg), style_color)
-window_bg = style_color ! the default style, seal
+call core_style_color_rgba(int(ImGuiCol_WindowBg, int32), style_color)
+window_bg = im_vec4(real(style_color(1), c_float), real(style_color(2), c_float), real(style_color(3), c_float), &
+                    real(style_color(4), c_float)) ! the default style, seal
 seal_cmap = int(plot_lines_map('seal'), c_int)
 call app%set_style('dark', stat=stat_style(1))
 call app%set_style('bogus', stat=stat_style(2))
@@ -384,11 +386,11 @@ call test_window_rect('Panel', panel(1), panel(2), panel(3), panel(4))
 call app%set_docking(.false.)
 if (app%next_frame()) call ig_dock_space(dock_root, stat=stat_dock) ! docking off: rejected
 ! fonts: the bundled one at 15 px by default, a size pushed for a block, then the default font switched
-font_px(1) = igGetFontSize()
+font_px(1) = real(core_font_size(), c_float)
 call ig_push_font('', 22.0_real64)
-font_px(2) = igGetFontSize()
+font_px(2) = real(core_font_size(), c_float)
 call ig_pop_font()
-font_px(3) = igGetFontSize()
+font_px(3) = real(core_font_size(), c_float)
 ! icons: the Lucide glyphs merged into every text font, the default one and one read from a file; a code point no
 ! font has is drawn as the fallback glyph
 call icon_widths(icon_w(:, 1), icon_px(1))
@@ -448,7 +450,7 @@ long_y = sin(0.01_real64 * long_x)
 long_frames = 0_int32
 do i = 1_int32, 2_int32
    if (.not. app%next_frame()) exit
-   if (i == 1_int32) font_px(4) = igGetFontSize()   ! the size set by set_font in an earlier frame reaches this one
+   if (i == 1_int32) font_px(4) = real(core_font_size(), c_float) ! the size set by set_font in an earlier frame reaches this one
    call ig_set_next_window(10.0_real64, 10.0_real64, 400.0_real64, 300.0_real64)
    if (ig_begin('Long line')) then
       if (ip_begin_plot('long', height=-1.0_real64)) then
@@ -557,7 +559,7 @@ contains
    w(1) = text_width(ICON_PLAY)
    w(2) = text_width(ICON_PLAY//ICON_FILE_PEN)
    w(3) = text_width(NO_GLYPH)
-   px = igGetFontSize()
+   px = real(core_font_size(), c_float)
    endsubroutine icon_widths
 
    pure function icons_drawn(w, px) result(drawn)
@@ -575,9 +577,10 @@ contains
    !< Width of a text in the current font [pixels].
    character(len=*), intent(in) :: text !< UTF-8 text.
    real(c_float)                :: w    !< Width.
-   type(im_vec2)                :: size !< Text size.
+   real(real64)                 :: tw   !< Text width.
+   real(real64)                 :: th   !< Text height.
 
-   size = igCalcTextSize(text//c_null_char, c_null_ptr, .false._c_bool, -1.0_c_float)
-   w = size%x
+   call core_text_size(text, tw, th)
+   w = real(tw, c_float)
    endfunction text_width
 endprogram figure_test_headless

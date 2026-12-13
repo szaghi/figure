@@ -61,8 +61,8 @@ module figure_ui_context
 !< `NavScoreItem` with its results local, other and visible, the tabbing's counting
 !< `NavProcessItemForTabbingRequest`), `ButtonBehavior`'s keyboard activation (`NavActivateId`, held while
 !< `NavActivateDownId`, the highlight of an item activated from afar), the item shortcut's hook of `ItemAdd`
-!< (figure_ui_nav's `ItemHandleShortcut`), the focus API (`FocusItem`, `ActivateItemByID`, `SetKeyboardFocusHere`),
-!< `IsActiveIdUsingNavDir` and Ctrl+Tab's state (`nav_windowing_*`).
+!< (figure_ui_nav's `ItemHandleShortcut`) and of `ItemHoverable` (its tooltip), the focus API (`FocusItem`,
+!< `ActivateItemByID`, `SetKeyboardFocusHere`), `IsActiveIdUsingNavDir` and Ctrl+Tab's state (`nav_windowing_*`).
 !<
 !< Not modelled (Dear ImGui's paths that FIGURE's use does not reach): docking, multi-viewports, the legacy columns,
 !< the gamepad navigation, the debug tools.
@@ -75,7 +75,7 @@ module figure_ui_context
 !< glyphs can make the atlas replace its texture: `ui_atlas_sync`, after every measurement or drawing that loads
 !< glyphs, moves the lists to the new texture (`ui_atlas_retarget`, `ImFontAtlasUpdateDrawListsTextures`: the commands
 !< written before keep the old one, kept by the atlas to the next frame) and refreshes the shared texture coordinates.
-use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_long_long, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_funptr, c_long_long, c_null_funptr, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoMove, ImGuiWindowFlags_ChildWindow,      &
                                 ImGuiWindowFlags_Popup, ImGuiWindowFlags_Tooltip, ImGuiWindowFlags_Modal,                 &
@@ -840,6 +840,11 @@ type :: ui_context
    integer(int32)  :: stack_sizes_in_new_frame(7) = 0_int32 !< StackSizesInNewFrame.
    logical         :: config_error_recovery = .true.       !< io.ConfigErrorRecovery: End and EndFrame repair stacks.
    integer(int32)  :: error_count = 0_int32                !< Errors repaired (missing pops and ends), all frames.
+   logical         :: config_error_recovery_enable_assert = .true. !< io.ConfigErrorRecoveryEnableAssert (G3 H9:
+                                                           !< kept and reported, no assertion: IM_ASSERT of a release
+                                                           !< build, figure_ui_stack's `ui_error_log`).
+   type(c_funptr)  :: error_callback = c_null_funptr      !< g.ErrorCallback: `void (*)(ctx, user_data, msg)`, each
+                                                           !< error's message (Dear ImGui's text, NUL-terminated).
    ! FIGURE's aligned groups (figure_ui_widgets_figure's `ui_fig_align_*`)
    integer(int32), allocatable :: align_stack(:,:)         !< The open aligned groups: window, key, frame.
    integer(int32)  :: n_align = 0_int32                    !< Aligned groups open.
@@ -909,6 +914,9 @@ type :: ui_context
    integer(int32)  :: last_item_shortcut = 0_int32         !< LastItemData.Shortcut.
    procedure(ui_item_shortcut_fn), pointer, nopass :: item_shortcut_hook => null() !< ItemHandleShortcut (figure_ui_nav's,
                                                            !< set by its `SetNextItemShortcut`).
+   procedure(ui_item_shortcut_fn), pointer, nopass :: item_shortcut_tooltip_hook => null() !< ItemHoverable's display of
+                                                           !< the item's shortcut in a tooltip (figure_ui_nav's, set by
+                                                           !< its `SetNextItemShortcut`).
    ! tab bars (P24: figure_ui_tabbar, figure_ui_tabbar_data)
    type(ui_tab_bar), allocatable :: tab_bars(:)            !< Tab bars (`g.TabBars` and the dock nodes'), by handle.
    integer(int32)  :: n_tab_bars = 0_int32                 !< Handles used (some may be free: `in_use` false).
@@ -3148,6 +3156,9 @@ contains
          ctx%hovered_id_allow_overlap = .true.
          if (ctx%hovered_id_previous_frame /= id) return
       endif
+      ! the item's shortcut displayed in a tooltip (only with the mouse): figure_ui_nav's, for an item with a shortcut
+      if (id == ctx%last_item_id .and. associated(ctx%item_shortcut_tooltip_hook)) &
+         call ctx%item_shortcut_tooltip_hook(ctx, id)
    endif
    if (iand(item_flags, ImGuiItemFlags_Disabled) /= 0_int32) then
       if (ctx%active_id == id .and. id /= 0_int32) call ui_clear_active_id(ctx)
@@ -3780,9 +3791,17 @@ contains
    !< `FindRenderedTextEnd(text)`: the length of the text shown, up to its first `##`.
    character(len=*), intent(in) :: text !< Label.
    integer(int32)               :: n    !< Characters shown.
+   integer(int32)               :: k    !< Character.
 
-   n = index(text, '##', kind=int32) - 1_int32
-   if (n < 0_int32) n = len(text, kind=int32)
+   n = len(text, kind=int32)
+   do k = 1_int32, n - 1_int32 ! index(text, '##') - 1, without the library's call
+      if (text(k:k) == '#') then
+         if (text(k + 1_int32:k + 1_int32) == '#') then
+            n = k - 1_int32
+            return
+         endif
+      endif
+   enddo
    endfunction ui_find_rendered_text_end
 
    function ui_calc_text_size(ctx, text, hide_after_double_hash, wrap_width) result(text_size)

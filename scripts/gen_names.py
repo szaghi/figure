@@ -16,7 +16,8 @@ Dear ImGui; ``ImPlot_*`` of figure_cimplot: ImPlot) and to the native functions 
 whose C++ bodies (native/*.cpp) are searched for ``ImGui::Name(`` and ``ImPlot::Name(``. Helpers every drawing call
 goes through (the threading and scope checks, the C strings) are not followed: they would list every FIGURE call
 against the few functions they use, except the shared helpers of SHARED_FOLLOWED (a family's drawing: the canvas's
-``draw``). Glue that does an upstream function's work without calling it (it sets the library's state directly) names
+``draw``) and the procedures of the core (src/paths/imgui/core: figure_core and its siblings, each the one upstream call
+its callers made before the seam). Glue that does an upstream function's work without calling it (it sets the library's state directly) names
 the function in a ``// name map: ImPlot::SetupAxisLimitsConstraints`` comment in its body. A function no public call
 reaches is "used internally" when FIGURE calls it all the same (native/*.cpp, or a raw binding called in src/lib: the
 file browser's tables, the notifications, contexts and styles), and "raw only" in any case: bound in figure_cimgui or
@@ -96,6 +97,7 @@ PINNED = {  # mappings the generator must keep finding (check_docs.py --names fa
     "ImGui::TableHeader": "internal",  # the file browser's own table
 }
 PATHS = ROOT / "src" / "paths" / "imgui"  # the current path's seams, outside src/lib (szaghi/figure#15 §2)
+CORE = PATHS / "core"  # figure_core and its sibling modules: each procedure one upstream call (szaghi/figure#15 G3)
 
 
 def library_files() -> list[Path]:
@@ -363,14 +365,17 @@ def exposures() -> dict[str, set[str]]:
         mods = where.get(name, [])
         return (mods[0], name) if len(mods) == 1 else None
 
-    # a private helper reached by several FIGURE calls is a shared check or conversion, not a feature: not followed
+    # a private helper reached by several FIGURE calls is a shared check or conversion, not a feature: not followed;
+    # the core's procedures are always followed (each is the one upstream call its callers made before the seam: many
+    # FIGURE calls share `core_text_unformatted`, each reaching TextUnformatted through it)
+    core = {p.stem.lower() for p in CORE.glob("*.F90")}
     users: dict[tuple[str, str], set[str]] = {}
     for key, shown in public.items():
         for c in calls[key]:
             r = resolve(key[0], c)
             if r and r not in public:
                 users.setdefault(r, set()).add(shown)
-    shared = {k for k, v in users.items() if len(v) > SHARED and k not in SHARED_FOLLOWED}
+    shared = {k for k, v in users.items() if len(v) > SHARED and k not in SHARED_FOLLOWED and k[0] not in core}
 
     def upstream_of(key: tuple[str, str]) -> set[str]:
         out: set[str] = set()

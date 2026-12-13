@@ -13,16 +13,19 @@ module figure_process
 !<   program. `p%poll(lines)` follows the file.
 !<
 !< The arguments are passed as an array, without a shell: `['sh', '-c', 'a | b']` when a pipeline is wanted.
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_float, c_int, c_long_long, c_null_ptr
+use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail
+use figure_base, only : figure_check, figure_draw_refused, figure_fail
 use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_os_process, only : os_process_info, os_process_kill, os_process_pending, os_process_release,          &
                               os_process_start, os_process_take
-use figure_cimgui, only : igBeginChild_Str, igBeginPopupContextWindow, igEndChild, igEndPopup, igGetCursorPosX,     &
-                          igGetTextLineHeightWithSpacing, igIsKeyChordPressed_Nil,  &
-                          igIsKeyDown_Nil, igIsWindowFocused, igMenuItem_Bool, igPopID, igPushID_Int, igSameLine,  &
-                          igSelectable_Bool, igSetClipboardText, igTextUnformatted, im_vec2
+use figure_core, only : core_end_child, core_key_down, core_pop_id, core_push_id_int, core_text_unformatted
+use figure_core_app, only : core_app_cursor_pos_x, core_app_end_popup, core_app_window_focused
+use figure_core_controls, only : core_selectable
+use figure_core_group, only : core_begin_child_str
+use figure_core_menu, only : core_begin_popup_context_window, core_key_chord_pressed, core_menu_entry
+use figure_core_widgets, only : core_set_clipboard
+use figure_core_window, only : core_same_line_ex, core_text_line_height_with_spacing
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiKey_C, ImGuiMod_Ctrl, ImGuiMod_Shift,                 &
                                 ImGuiWindowFlags_HorizontalScrollbar
 use figure_group, only : list_clipper_object
@@ -494,13 +497,13 @@ contains
    if (figure_draw_refused('log_view_object%draw')) return ! a task does not draw
    h = 0.0_c_float
    if (present(height)) h = real(height, c_float)
-   if (igBeginChild_Str(cstr(id), im_vec2(0.0_c_float, h), ImGuiChildFlags_Borders,                                 &
-                        ImGuiWindowFlags_HorizontalScrollbar)) then
+   if (core_begin_child_str(id, 0.0_real64, real(h, real64), int(ImGuiChildFlags_Borders, int32),                   &
+                            int(ImGuiWindowFlags_HorizontalScrollbar, int32))) then
       call ig_get_scroll(scroll, scroll_max)
       at_end = scroll >= scroll_max - 1.0_real64
       self%view = [1_int32, 0_int32]
       widest = 0_int32
-      call clip%begin(self%n, real(igGetTextLineHeightWithSpacing(), real64))
+      call clip%begin(self%n, core_text_line_height_with_spacing())
       do while (clip%step())
          if (clip%last - clip%first + 1_int32 > widest) then
             widest = clip%last - clip%first + 1_int32
@@ -510,40 +513,38 @@ contains
             num = self%total - self%n + i
             chosen = self%sel(1) > 0_int64 .and. num >= min(self%sel(1), self%sel(2)) .and. &
                      num <= max(self%sel(1), self%sel(2))
-            call igPushID_Int(int(modulo(num, 1073741824_int64), c_int))
-            x = igGetCursorPosX()
-            if (igSelectable_Bool(cstr('##line'), logical(chosen, c_bool), 0_c_int, im_vec2(0.0_c_float, 0.0_c_float))) &
-               then
-               if (logical(igIsKeyDown_Nil(ImGuiMod_Shift)) .and. self%sel(1) > 0_int64) then
+            call core_push_id_int(int(modulo(num, 1073741824_int64), int32))
+            x = core_app_cursor_pos_x()
+            if (core_selectable('##line', chosen)) then
+               if (core_key_down(int(ImGuiMod_Shift, int32)) .and. self%sel(1) > 0_int64) then
                   self%sel(2) = num
                else
                   self%sel = num
                endif
             endif
-            call igSameLine(x, 0.0_c_float)
-            call igTextUnformatted(cstr(self%line(i)), c_null_ptr)
-            call igPopID()
+            call core_same_line_ex(real(x, real64), 0.0_real64)
+            call core_text_unformatted(self%line(i))
+            call core_pop_id()
          enddo
       enddo
       if (at_end) call ig_scroll_here(1.0_real64) ! following: the newest line at the bottom
       self%follow = at_end
-      if (logical(igIsWindowFocused(0_c_int)) .and. logical(igIsKeyChordPressed_Nil(ior(ImGuiMod_Ctrl, ImGuiKey_C)))) &
+      if (core_app_window_focused(0_c_int) .and. core_key_chord_pressed(int(ior(ImGuiMod_Ctrl, ImGuiKey_C), int32))) &
          call clipboard(self%copy())
-      if (igBeginPopupContextWindow(c_null_ptr, 0_c_int)) then
-         if (igMenuItem_Bool(cstr('Copy'), c_null_ptr, .false._c_bool, logical(self%sel(1) > 0_int64, c_bool))) &
-            call clipboard(self%copy())
-         if (igMenuItem_Bool(cstr('Copy all'), c_null_ptr, .false._c_bool, logical(self%n > 0_int32, c_bool))) &
-            call clipboard(self%copy(all=.true.))
-         call igEndPopup()
+      if (core_begin_popup_context_window(0_int32)) then
+         if (core_menu_entry('Copy', .false., self%sel(1) > 0_int64)) call clipboard(self%copy())
+         if (core_menu_entry('Copy all', .false., self%n > 0_int32)) call clipboard(self%copy(all=.true.))
+         call core_app_end_popup()
       endif
    endif
-   call igEndChild()
+   call core_end_child()
    contains
       subroutine clipboard(text)
       !< Put `text` on the clipboard.
-      character(len=*), intent(in) :: text !< Text.
+      character(len=*), intent(in) :: text   !< Text.
+      integer(c_int)               :: status !< Status (no failure inside a frame: a context exists).
 
-      if (len(text) > 0) call igSetClipboardText(cstr(text))
+      if (len(text) > 0) status = core_set_clipboard(text)
       endsubroutine clipboard
    endsubroutine log_draw
 endmodule figure_process

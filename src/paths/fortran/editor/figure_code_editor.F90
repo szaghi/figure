@@ -14,7 +14,8 @@ module figure_code_editor
 !< compressed after deletions) is done here at the same point, by the draw.
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_hub_error, only : hub_last_error_set
 use figure_code_document, only : code_cursors, code_document, code_pos, code_undo, cursor_has_selection,             &
                                  cursor_selection_end, cursor_selection_start, cursor_update, cursor_update_keep,     &
                                  cursors_add, cursors_adjust_delete, cursors_adjust_insert, cursors_all_selection,    &
@@ -182,7 +183,7 @@ contains
    character(len=*), intent(in) :: message !< Message.
    integer(c_int)               :: s       !< `status`.
 
-   call fig_set_last_error(message, len(message, c_int))
+   call hub_last_error_set(message)
    s = status
    endfunction fail
 

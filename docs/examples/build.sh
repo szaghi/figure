@@ -22,12 +22,13 @@
 # a fobos mode: the modes of fobos run the native build (pre_build) every time, while here the native layer must already
 # be in lib/ (scripts/build_native.sh).
 #
-# Usage: bash docs/examples/build.sh [--varset linux|macos|windows] [--path imgui|fortran] [--compiler gnu|nvf|ifx]
+# Usage: bash docs/examples/build.sh [--varset linux|macos|windows] [--path imgui|fortran|fortran_a] [--compiler gnu|nvf|ifx]
 #   (FC=... for another gfortran; build products in build/docs-examples). The varset of fobos gives the native link line
 #   ($NATIVE_LIBS, $NATIVE_LFLAGS), as for the fobos modes: linux by default. --path fortran builds the programs on the
 #   Fortran path (szaghi/figure#15 §2: its seams, fobos' $PATH_FORTRAN, as the -fortran modes), so that
-#   `docs_media.py --check` compares its pictures; the default is the current path (imgui). --compiler nvf or ifx builds
-#   them with nvfortran or ifx and the flags of fobos' tests-nvf / tests-ifx modes (with --path fortran: of the
+#   `docs_media.py --check` compares its pictures; --path fortran_a on the Fortran path over implementation A of the core
+#   ($PATH_FORTRAN_A less $SEAM_B, as the -fortran-a modes, #15 G3 H9); the default is the current path (imgui). --compiler nvf or
+#   ifx builds them with nvfortran or ifx and the flags of fobos' tests-nvf / tests-ifx modes (with --path fortran*: of the
 #   -fortran modes, -Mnofma and $NVF_INLINE, -fp-model precise), FC naming the compiler's binary (default nvfortran,
 #   ifx). A build
 #   other than the default one (gnu, imgui) writes the snippets and the runs' outputs under build/docs-examples/pages,
@@ -39,7 +40,7 @@ compiler=gnu
 while [[ $# -gt 0 ]]; do
    case $1 in
       --varset) varset=${2:?build.sh: --varset needs a name}; shift 2 ;;
-      --path) path=${2:?build.sh: --path needs imgui or fortran}; shift 2 ;;
+      --path) path=${2:?build.sh: --path needs imgui, fortran or fortran_a}; shift 2 ;;
       --compiler) compiler=${2:?build.sh: --compiler needs gnu, nvf or ifx}; shift 2 ;;
       *) echo "docs/examples/build.sh: unknown option $1" >&2; exit 2 ;;
    esac
@@ -57,10 +58,10 @@ case $compiler in
    # tasks read and write files on worker threads failed at random without it: FIO-F-209, FIO-F-254)
    nvf) fc=${FC:-nvfortran}; fobis_compiler=nvfortran; cflags="-c -Mstandard -Mfree -Munixlogical -O2 -mp"
         # the Fortran path: no FMA (the oracle's bit equality) and the plot items' helpers inlined (fobos' $NVF_INLINE)
-        [[ $path == fortran ]] && cflags="$cflags -Mnofma -Minline=put_rect_fill,put_rect_line,put_fan,pixel_block,run_next,im_min,im_max,overlaps"
+        [[ $path == fortran* ]] && cflags="$cflags -Mnofma -Minline=put_rect_fill,put_rect_line,put_fan,pixel_block,run_next,im_min,im_max,overlaps"
         extra_lflags="-Munixlogical -mp" ;;
    ifx) fc=${FC:-ifx}; fobis_compiler=intel_nextgen; cflags="-c -stand f18 -free -fpscomp logicals -O2"
-        [[ $path == fortran ]] && cflags="$cflags -fp-model precise"
+        [[ $path == fortran* ]] && cflags="$cflags -fp-model precise"
         extra_lflags="" ;;
    *) echo "docs/examples/build.sh: --compiler gnu, nvf or ifx, not $compiler" >&2; exit 2 ;;
 esac
@@ -125,13 +126,14 @@ fundal=$root/src/third_party/FUNDAL/src/lib
 cp "$fundal"/*.F90 "$fundal"/*.INC "$fundal"/*.H "$build/src/"
 rm -f "$build/src/fundal_mpih_object.F90"
 # the Fortran path's dependencies, as fobos': VecFor (szaghi/figure#15 P13, the 3-D frame), foresight (its printf-subset
-# formatter: the file browser, the style files' numbers) and the libraries they use (PENF, BeFoR64, FACE, StringiFor,
-# BARUCH); every source of each one's src/lib, its subfolders included (BARUCH's extensions)
-if [[ $path == fortran ]]; then
-   for dep in VecFor PENF foresight BARUCH BeFoR64 StringiFor FACE; do
+# formatter: the file browser, the style files' numbers), FiNeR (FIGURE's own INI, the Fortran core's settings file) and
+# the libraries they use (PENF, BeFoR64, FACE, StringiFor, BARUCH); every source of each one's src/lib, its subfolders
+# included (BARUCH's extensions), .f90 too (FiNeR's)
+if [[ $path == fortran* ]]; then
+   for dep in VecFor PENF foresight FiNeR BARUCH BeFoR64 StringiFor FACE; do
       d=$root/src/third_party/$dep/src/lib
       [[ -d $d ]] || { echo "docs/examples/build.sh: $d missing: run fobis fetch first" >&2; exit 1; }
-      find "$d" -type f \( -name '*.F90' -o -name '*.INC' \) -exec cp {} "$build/src/" \;
+      find "$d" -type f \( -name '*.F90' -o -name '*.f90' -o -name '*.INC' \) -exec cp {} "$build/src/" \;
    done
 fi
 (cd "$build" && fobis build --compiler "$fobis_compiler" --fc "$fc" --src src --build-dir bin --mod-dir mod --obj-dir obj \

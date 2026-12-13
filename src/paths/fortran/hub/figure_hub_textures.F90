@@ -7,8 +7,10 @@ module figure_hub_textures
 !< `fig_texture_create`, `fig_texture_update`, `fig_texture_destroy` and `cpu_texture`, with their arguments, statuses
 !< and messages. Its own module, not figure_hub_loop's: the CPU renderer reads the pixels (figure_render_imgui's
 !< `texture_of`) and the loop calls the renderer. While the Fortran loop runs (`hub_loop_active`) the textures are
-!< kept here, every mode's record (its id, size and filter); otherwise each procedure calls the hub's C entry, so that
-!< a module rerouted here behaves as before while the C++ loop runs.
+!< kept here, every mode's record (its id, size and filter); otherwise, where the C++ hub answers (figure_core_refloop's
+!< `REF_C_HUB`, implementation A), each procedure calls its C entry, so that a module rerouted here behaves as before
+!< while the C++ loop runs; without it (implementation B) the registry answers as the C++ does before init (a task
+!< refused, "figure is not initialized", nothing destroyed, no pixels).
 !<
 !< The modes' branches are the device's procedures a window's or remote init registers (`textures_device`,
 !< `textures_device_pixels`; forgotten at `textures_reset`), not a dependency: the window's GL textures and the remote
@@ -19,15 +21,15 @@ module figure_hub_textures
 !< registered, are what the CPU renderer reads (the remote server's copies; else the records', which a device's
 !< textures have none of). `textures_release` destroys every texture's device object (a window's shutdown, while its
 !< GL context is current), the records kept until `textures_reset`. The hub's own entries reach this registry through
-!< `fig_set_loop_hooks` (`hook_texture_create`, `hook_texture_update`, `hook_texture_destroy`, registered by the
+!< `fig_set_loop_hooks` (figure_core_refloop's `ref_set_loop_hooks`) (`hook_texture_create`, `hook_texture_update`, `hook_texture_destroy`, registered by the
 !< Fortran loop's init).
 !< The registry is an `allocatable, target` module array, a texture's pixels an allocatable component of its element:
 !< the renderer gets their address with `c_loc` of the element's component (nvfortran's S-0468 forbids it through a
 !< pointer component). Main thread only (a task is refused, as the C++ refuses it); every procedure is `recursive`.
 use, intrinsic :: iso_c_binding, only : c_int, c_loc, c_long_long, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int8, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_cpu_texture, fig_texture_create, &
-                            fig_texture_destroy, fig_texture_update
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_core_refloop, only : REF_C_HUB, ref_cpu_texture, ref_texture_create, ref_texture_destroy, ref_texture_update
 use figure_hub_state, only : hub_loop_active
 use figure_os_sdl, only : os_fail
 use figure_os_task, only : os_task_refuse
@@ -123,8 +125,8 @@ contains
    integer(c_long_long), intent(out) :: id     !< Its id.
    integer(c_int)                    :: status !< Status.
 
-   if (.not. hub_loop_active()) then
-      status = fig_texture_create(width, height, smooth, id)
+   if (REF_C_HUB .and. .not. hub_loop_active()) then
+      status = ref_texture_create(width, height, smooth, id)
       return
    endif
    status = create(width, height, smooth, id)
@@ -138,8 +140,8 @@ contains
    type(c_ptr),          intent(in) :: rgba   !< Pixels.
    integer(c_int)                   :: status !< Status.
 
-   if (.not. hub_loop_active()) then
-      status = fig_texture_update(id, width, height, rgba)
+   if (REF_C_HUB .and. .not. hub_loop_active()) then
+      status = ref_texture_update(id, width, height, rgba)
       return
    endif
    status = update(id, width, height, rgba)
@@ -149,8 +151,8 @@ contains
    !< `fig_texture_destroy`: texture `id` released (an unknown id: nothing).
    integer(c_long_long), intent(in) :: id !< Texture.
 
-   if (.not. hub_loop_active()) then
-      call fig_texture_destroy(id)
+   if (REF_C_HUB .and. .not. hub_loop_active()) then
+      call ref_texture_destroy(id)
       return
    endif
    call destroy(id)
@@ -168,8 +170,8 @@ contains
    integer(c_int)                    :: found    !< 1 found.
    integer                           :: k        !< Texture.
 
-   if (.not. hub_loop_active()) then
-      found = fig_cpu_texture(id, width, height, channels, pixels, smooth)
+   if (REF_C_HUB .and. .not. hub_loop_active()) then
+      found = ref_cpu_texture(id, width, height, channels, pixels, smooth)
       return
    endif
    if (associated(dev_pixels)) then ! the device's copies (remote mode)

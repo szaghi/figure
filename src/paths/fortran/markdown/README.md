@@ -10,7 +10,9 @@ They draw through figure_core only, with imgui_rich_md's calls in its order: the
 made of (a text run and its open line, indents, groups, tables, child windows, collapsing headers, fonts with their
 size, tooltips, popups, tab bars, combos, the find field) are `figure_core_layout` (`cl_*`, src/paths/imgui/core/),
 whose sizes are single precision as Dear ImGui's, so the renderer's arithmetic is imgui_rich_md's and its layout the
-same to the bit. The fonts are loaded as imgui_rich_md loads its own (`fig_markdown_fonts`), under the same keys.
+same to the bit. The fonts are loaded as imgui_rich_md loads its own, under the same keys: on implementation A by
+native/figure_markdown.cpp (`fig_markdown_fonts`, imgui_rich_md's own when the C++ Markdown drew first), on B by the
+font registry (`font_markdown`), through figure_core_refloop's `REF_C_HUB`.
 
 Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figure/issues/15) (P15), not here.
 

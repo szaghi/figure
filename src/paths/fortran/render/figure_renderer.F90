@@ -6,8 +6,8 @@ module figure_renderer
 !< This one, `src/paths/fortran/render/`, is the Fortran path's: the renderers in Fortran, the CPU renderer
 !< (figure_render_cpu), which draws every picture of the headless and remote modes (captures, `test_capture`,
 !< `save_image`, the documentation's recordings) in place of figure_swrast.cpp, and the OpenGL 3 renderer
-!< (figure_render_gl3), which draws a window's frames in place of Dear ImGui's OpenGL 3 backend. The frame is read from
-!< Dear ImGui's draw data (figure_render_imgui) while the core is Dear ImGui's. The Fortran frame loop, which runs every
+!< (figure_render_gl3), which draws a window's frames in place of Dear ImGui's OpenGL 3 backend. The frame is the core's
+!< (figure_core_render's `core_render_frame`, either core). The Fortran frame loop, which runs every
 !< mode of the path, calls them directly: `renderer_cpu_picture` (headless and remote pictures), `renderer_gl_init`,
 !< `renderer_gl_new_frame`, `renderer_gl_render` and `renderer_gl_shutdown` (a window's frames, H5), so that
 !< `renderer_install` installs nothing, as the current path's (`src/paths/imgui/render/`). The same renderers as C
@@ -15,11 +15,10 @@ module figure_renderer
 !< (figure_hub_loop_ref's `ref_renderer_install`) gives them to it.
 use, intrinsic :: iso_c_binding, only : c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32
-use figure_cimgui, only : igGetDrawData
+use figure_core_render, only : core_render_frame
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
 use figure_render_gl3, only : gl3_renderer
-use figure_render_imgui, only : render_frame_from_imgui
 
 implicit none
 private
@@ -68,7 +67,7 @@ contains
    endsubroutine cpu_frame
 
    subroutine renderer_cpu_picture(width, height, clear, rgb, threads)
-   !< The CPU picture of the frame just rendered (after `ImGui::Render`), drawn by the CPU renderer: the native layer's
+   !< The CPU picture of the frame just rendered (after `core_render`), drawn by the CPU renderer: the native layer's
    !< (`cpu_frame`) and the Fortran frame loop's (H4, called directly).
    integer(int32), intent(in)    :: width    !< Picture's width [pixels].
    integer(int32), intent(in)    :: height   !< Picture's height [pixels].
@@ -77,7 +76,7 @@ contains
    integer(int32), intent(in)    :: threads  !< Threads (0: the renderer's default, `FIGURE_RENDER_THREADS`).
 
    if (width <= 0_int32 .or. height <= 0_int32) return
-   call render_frame_from_imgui(frame)
+   call core_render_frame(frame)
    cpu%threads = threads
    call cpu%render(frame, width, height, clear, rgb)
    endsubroutine renderer_cpu_picture
@@ -127,19 +126,19 @@ contains
    endsubroutine renderer_gl_new_frame
 
    subroutine renderer_gl_render()
-   !< A window's frame drawn (the backend's RenderDrawData), after `ImGui::Render`, into the framebuffer the caller
-   !< cleared: nothing for an empty framebuffer (a minimized window), else Dear ImGui's textures as the frame asks, then
+   !< A window's frame drawn (the backend's RenderDrawData), after `core_render`, into the framebuffer the caller
+   !< cleared: nothing for an empty framebuffer (a minimized window), else the core's textures as the frame asks, then
    !< its lists.
    real(c_float)  :: clear(3)   !< Not used: the caller cleared the framebuffer.
    integer(int32) :: fb_w, fb_h !< Framebuffer size [pixels].
 
-   call render_frame_from_imgui(frame)
+   call core_render_frame(frame)
    if (frame%nlists < 0_int32) return
    fb_w = int(frame%size(1) * frame%fb_scale(1) + 0.5_c_float, int32)
    fb_h = int(frame%size(2) * frame%fb_scale(2) + 0.5_c_float, int32)
    if (fb_w <= 0_int32 .or. fb_h <= 0_int32) return
    clear = 0.0_c_float
-   call gl%textures(igGetDrawData())
+   call gl%textures()
    call gl%render(frame, fb_w, fb_h, clear, none)
    endsubroutine renderer_gl_render
 

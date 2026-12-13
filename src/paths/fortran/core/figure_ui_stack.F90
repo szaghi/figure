@@ -29,14 +29,19 @@ module figure_ui_stack
 !<   them back (`ui_error_recovery_window_state`, `ErrorRecoveryTryToRecoverWindowState`: the groups ended, the
 !<   disabled blocks ended, the colours popped, the item flags popped, the variables popped, the fonts popped, in Dear
 !<   ImGui's order) and `EndFrame` ends the windows left open first (figure_ui_window). Each repair, and each pop
-!<   without a push, counts in `ctx%error_count` (Dear ImGui's `IM_ASSERT_USER_ERROR`, with the assertion, the log
-!<   and the tooltip off: FIGURE's figure_scope.cpp repairs its own scopes and reports them). Not repaired: the ID
+!<   without a push, is Dear ImGui's `IM_ASSERT_USER_ERROR` (`ui_error_log`, `ErrorLog`): counted in
+!<   `ctx%error_count` and handed with Dear ImGui's message text to the context's error callback (`ctx%error_callback`,
+!<   `g.ErrorCallback`, set by FIGURE's scope record: implementation B's figure_core_scope); its assertion switch
+!<   (`ctx%config_error_recovery_enable_assert`, `io.ConfigErrorRecoveryEnableAssert`) kept and reported, never
+!<   asserting (`IM_ASSERT` of a release build, which FIGURE's native layer is); the log and the tooltip off (FIGURE's
+!<   scope record repairs its own scopes and reports them). Not repaired here: the ID
 !<   stack and the tree depth (each window's own, reset at its next `Begin`), tables, tab bars, multi-selections,
 !<   menu bars and focus scopes (P21-P24).
 !<
 !< `PushItemFlag`, `PopItemFlag` (figure_ui_context) and `PushTextWrapPos`, `PopTextWrapPos` (figure_ui_layout) were
 !< stacks already. Dear ImGui's `DebugFlashStyleColor` (a debug tool) is not modelled.
-use, intrinsic :: iso_c_binding, only : c_float, c_int32_t
+use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_procpointer, c_float, c_int32_t, c_loc, c_null_char, &
+                                        c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_ui_context
 use figure_ui_layout, only : ui_end_group
@@ -48,7 +53,7 @@ private
 public :: ui_push_style_color, ui_pop_style_color
 public :: ui_push_style_var, ui_push_style_var_x, ui_push_style_var_y, ui_push_style_field, ui_pop_style_var
 public :: ui_push_font, ui_pop_font, ui_font_size_base, ui_style_var_field
-public :: ui_error_recovery_store_state, ui_error_recovery_store_begin, ui_error_recovery_window_state
+public :: ui_error_recovery_store_state, ui_error_recovery_store_begin, ui_error_recovery_window_state, ui_error_log
 public :: UI_SS_WINDOWS, UI_SS_GROUPS, UI_SS_DISABLED, UI_SS_COLORS, UI_SS_ITEM_FLAGS, UI_SS_VARS, UI_SS_FONTS, UI_SS_COUNT
 
 integer(int32), parameter :: UI_SS_WINDOWS = 1_int32    !< Stack sizes: the Begin stack (`SizeOfWindowStack`).
@@ -66,6 +71,18 @@ integer(int32), parameter :: STYLE_VAR_FIELDS(0:STYLE_VAR_COUNT - 1) = [ &
    39, 40, 42, 43, 44, 45, 46, 51, 52, 54, 55, 56, 57, 61] !< figure_ui_style's field of each `ImGuiStyleVar` (imgui.cpp's
                                                            !< `GStyleVarsInfo` order).
 real(c_float),  parameter :: FONT_SIZE_MAX = 512.0_c_float !< IMGUI_FONT_SIZE_MAX [pixels].
+integer,        parameter :: ERROR_MSG_LEN = 255           !< An error's message handed to the callback, at most.
+
+abstract interface
+   subroutine error_callback_fn(ctx, user_data, msg) bind(C)
+   !< `ImGuiErrorCallback`: `void (*)(ImGuiContext* ctx, void* user_data, const char* msg)`.
+   import :: c_ptr
+   implicit none
+   type(c_ptr), value :: ctx       !< Context (B: null, its context is not a C object).
+   type(c_ptr), value :: user_data !< `ErrorCallbackUserData` (null).
+   type(c_ptr), value :: msg       !< The message, NUL-terminated.
+   endsubroutine error_callback_fn
+endinterface
 
 interface ui_push_style_color
    !< `PushStyleColor(idx, ImU32)`, `PushStyleColor(idx, ImVec4)`.
@@ -132,7 +149,7 @@ contains
    n = 1_int32
    if (present(count)) n = count
    if (ctx%n_color_stack < n) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Calling PopStyleColor() too many times!')
       n = ctx%n_color_stack
    endif
    do while (n > 0_int32)
@@ -164,7 +181,7 @@ contains
 
    i = ui_style_var_field(idx)
    if (style_var_kind(i) /= UI_STYLE_FLOAT) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Calling PushStyleVar() variant with wrong type!')
       return
    endif
    call style_get_var(ctx%style, i, v)
@@ -183,7 +200,7 @@ contains
 
    i = ui_style_var_field(idx)
    if (style_var_kind(i) /= UI_STYLE_VEC2) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Calling PushStyleVar() variant with wrong type!')
       return
    endif
    call style_get_var(ctx%style, i, v)
@@ -220,7 +237,7 @@ contains
 
    i = ui_style_var_field(idx)
    if (style_var_kind(i) /= UI_STYLE_VEC2) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Calling PushStyleVar() variant with wrong type!')
       return
    endif
    call style_get_var(ctx%style, i, v)
@@ -279,7 +296,7 @@ contains
    n = 1_int32
    if (present(count)) n = count
    if (ctx%n_var_stack < n) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Calling PopStyleVar() too many times!')
       n = ctx%n_var_stack
    endif
    do while (n > 0_int32)
@@ -338,7 +355,7 @@ contains
    type(ui_context), intent(inout) :: ctx !< Context.
 
    if (ctx%n_font_stack <= 0_int32) then
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Calling PopFont() too many times!')
       return
    endif
    call set_current_font(ctx, ctx%font_stack_font(ctx%n_font_stack), ctx%font_stack_size(1, ctx%n_font_stack), &
@@ -412,30 +429,58 @@ contains
    integer(int32)                  :: n                  !< Size before a repair.
 
    do while (ctx%n_groups > sizes(UI_SS_GROUPS))
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Missing EndGroup()')
       n = ctx%n_groups
       call ui_end_group(ctx)
       if (ctx%n_groups >= n) exit
    enddo
    do while (ctx%disabled_stack_size > sizes(UI_SS_DISABLED))
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Missing EndDisabled()')
       call ui_end_disabled(ctx)
    enddo
    do while (ctx%n_color_stack > sizes(UI_SS_COLORS))
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Missing PopStyleColor()')
       call ui_pop_style_color(ctx)
    enddo
    do while (ctx%n_item_flags > max(sizes(UI_SS_ITEM_FLAGS), 1_int32))
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Missing PopItemFlag()')
       call ui_pop_item_flag(ctx)
    enddo
    do while (ctx%n_var_stack > sizes(UI_SS_VARS))
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Missing PopStyleVar()')
       call ui_pop_style_var(ctx)
    enddo
    do while (ctx%n_font_stack > sizes(UI_SS_FONTS))
-      ctx%error_count = ctx%error_count + 1_int32
+      call ui_error_log(ctx, 'Missing PopFont()')
       call ui_pop_font(ctx)
    enddo
    endsubroutine ui_error_recovery_window_state
+   ! errors
+
+   subroutine ui_error_log(ctx, msg)
+   !< `ErrorLog(msg)` of `IM_ASSERT_USER_ERROR`: the error counted (`ctx%error_count`) and its message handed to the
+   !< error callback when one is set (`g.ErrorCallback`: null context and user data, the message NUL-terminated in a
+   !< buffer of this procedure, cut at `ERROR_MSG_LEN` bytes). No assertion (`IM_ASSERT` of a release build, whatever
+   !< `ctx%config_error_recovery_enable_assert` says); no debug log, no tooltip.
+   type(ui_context), intent(inout)       :: ctx  !< Context.
+   character(len=*), intent(in)          :: msg  !< Dear ImGui's message.
+   character(kind=c_char), target       :: buf(ERROR_MSG_LEN + 1) !< The message, NUL-terminated.
+   type(c_ptr)                           :: p    !< Its address.
+   procedure(error_callback_fn), pointer :: cb   !< The callback.
+   integer                               :: n    !< Bytes.
+   integer                               :: k    !< Byte.
+
+   ctx%error_count = ctx%error_count + 1_int32
+   if (.not. c_associated(ctx%error_callback)) return
+   n = min(len(msg), ERROR_MSG_LEN)
+   do k = 1, n
+      buf(k) = msg(k:k)
+   enddo
+   buf(n + 1) = c_null_char
+   ! the address of an array, taken apart: with `c_loc` of a `character(len=256)` scalar written in place as the
+   ! VALUE argument of this call through a procedure pointer, nvfortran 26.9 passed the text's first byte (0x4D, 'M')
+   p = c_loc(buf)
+   call c_f_procpointer(ctx%error_callback, cb)
+   call cb(c_null_ptr, c_null_ptr, p)
+   endsubroutine ui_error_log
 endmodule figure_ui_stack

@@ -14,7 +14,7 @@ use, intrinsic :: iso_c_binding, only : c_int, c_loc
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real64
 use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_read_image, ICON_PLAY, &
                    ig_begin, ig_cursor_screen_pos, ig_end, ig_markdown, ig_set_next_window, markdown_view_object
-use figure_c_native, only : fig_image_write
+use figure_image_files, only : img_write
 use figure_testing, only : test_capture, test_click, test_compare_image, test_drawn_extent, test_glyph
 
 implicit none
@@ -330,7 +330,7 @@ contains
    allocate(pixels(4, 160, 120))
 
    pixels = -1_int8 ! white, opaque
-   s = fig_image_write(IMAGE, len(IMAGE, c_int), c_loc(pixels), 4_c_int, 160_c_int, 120_c_int, 0_c_int)
+   s = img_write(IMAGE, c_loc(pixels), 4_c_int, 160_c_int, 120_c_int, 0_c_int)
    hf = ink_height('![white]('//IMAGE//')', 320_int32)
    hu = ink_height('![web](https://example.org/figure.png)')
    ok = s == FIG_OK .and. hf == 120_int32 .and. hu < 30_int32

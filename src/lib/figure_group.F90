@@ -21,28 +21,29 @@ module figure_group
 !< Widgets repeated on every row need an id scope per row (`ig_push_id(row)`) or distinct labels.
 !< A sortable table reports the order the user asks (`ig_table_sort`); the program sorts its rows (widgets.md,
 !< "Tables").
-use, intrinsic :: iso_c_binding, only : c_bool, c_float, c_int, c_loc, c_null_ptr, c_ptr
+use, intrinsic :: iso_c_binding, only : c_bool, c_float, c_int
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, real64
-use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail, figure_scope_open, figure_scope_refused, &
+use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_scope_open, figure_scope_refused, &
                         figure_usage_error,                                                                         &
                         SCOPE_ALIGN, SCOPE_CHILD, SCOPE_DISABLED, SCOPE_GROUP, SCOPE_ID, SCOPE_TAB, SCOPE_TAB_BAR,      &
                         SCOPE_TABLE, SCOPE_TREE, SCOPE_MULTI_SELECT
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_multi_select_begin, fig_multi_select_end
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_core, only : core_begin_disabled, core_begin_group, core_end_child, core_end_disabled, core_end_group, &
+                        core_pop_id, core_push_id, core_push_id_int
+use figure_core_group, only : core_begin_child_str, core_collapsing_header, core_multi_select_begin, &
+                              core_multi_select_end, core_set_next_item_open, core_tab_bar_begin, core_tab_bar_end, &
+                              core_tab_item_begin, core_tab_item_end, core_table_begin, core_table_column_count, &
+                              core_table_end, core_table_headers_row, core_table_next_column, core_table_next_row, &
+                              core_table_set_column_index, core_table_setup_column, core_table_setup_scroll_freeze, &
+                              core_tree_node_ex, core_tree_node_pop
+use figure_core_window, only : core_item_clicked, core_item_toggled_open
 use figure_core_widgets, only : core_align_begin, core_align_end, core_align_next, core_clipper, core_clipper_active,   &
                                 core_clipper_begin, core_clipper_end, core_clipper_include, core_clipper_step,         &
                                 core_table_column_enabled, core_table_hovered_column, core_table_row_color, core_table_sort
 use figure_imgui, only : item_index_refused
 use figure_cimgui_enums, only : ImGuiMultiSelectFlags_SingleSelect, ImGuiMultiSelectFlags_BoxSelect1d, &
                                 ImGuiMultiSelectFlags_ClearOnEscape, ImGuiMultiSelectFlags_NoSelectAll
-use figure_cimgui, only : igBeginGroup, igEndGroup, &
-                          igBeginChild_Str, igEndChild, im_vec2, igBeginDisabled, igBeginTabBar, igBeginTabItem, &
-                          igBeginTable,                                                                         &
-                          igCollapsingHeader_TreeNodeFlags, igEndDisabled, igEndTabBar, igEndTabItem, igEndTable, &
-                          igPopID, igPushID_Int, igPushID_Str, igTableHeadersRow, igTableNextColumn, igTableNextRow, &
-                          igTableSetColumnIndex, igTableSetupColumn, igIsItemClicked, igIsItemToggledOpen,          &
-                          igSetNextItemOpen, igTreeNodeEx_Str, igTreePop, igTableGetColumnCount,                &
-                          igTableSetupScrollFreeze
 use figure_cimgui_enums, only : ImGuiTableColumnFlags_WidthFixed, ImGuiTableColumnFlags_WidthStretch,        &
                                 ImGuiTableFlags_Borders, ImGuiTableFlags_Resizable, ImGuiTableFlags_RowBg,    &
                                 ImGuiTreeNodeFlags_DefaultOpen, ImGuiChildFlags_Borders, ImGuiCond_Always,      &
@@ -239,8 +240,8 @@ contains
    logical,                intent(in),  optional :: no_select_all   !< No ctrl+a (default: ctrl+a selects all).
    integer(int32),         intent(out), optional :: stat            !< Status.
    integer(c_int)                                :: flags           !< ImGuiMultiSelectFlags.
-   integer(c_int)                                :: src             !< Range source (0-based, -1 none).
-   integer(c_int)                                :: s               !< Status.
+   integer(int32)                                :: src             !< Range source (0-based, -1 none).
+   integer(int32)                                :: s               !< Status.
 
    if (figure_draw_refused('ig_begin_multi_select', stat)) return ! a task does not draw
    if (.not. allocated(sel%flag)) call sel%resize(0_int32)
@@ -249,13 +250,13 @@ contains
    if (opt(box_select)) flags = ior(flags, ImGuiMultiSelectFlags_BoxSelect1d)
    if (opt(clear_on_escape)) flags = ior(flags, ImGuiMultiSelectFlags_ClearOnEscape)
    if (opt(no_select_all)) flags = ior(flags, ImGuiMultiSelectFlags_NoSelectAll)
-   s = fig_multi_select_begin(flags, sel%flag, int(size(sel%flag), c_int), src)
+   s = core_multi_select_begin(int(flags, int32), sel%flag, src)
    if (s /= FIG_OK) then
       call figure_usage_error('ig_begin_multi_select: a multi-selection is open (Dear ImGui allows one at a time)', &
                               stat)
       return
    endif
-   sel%keep = int(src, int32) + 1_int32
+   sel%keep = src + 1_int32
    call figure_scope_open(SCOPE_MULTI_SELECT, 'ig_begin_multi_select', '')
    if (present(stat)) stat = FIG_OK
    contains
@@ -275,7 +276,7 @@ contains
 
    if (figure_scope_refused(SCOPE_MULTI_SELECT, 'ig_end_multi_select', stat=stat)) return
    if (.not. allocated(sel%flag)) call sel%resize(0_int32)
-   call fig_multi_select_end(sel%flag, int(size(sel%flag), c_int))
+   call core_multi_select_end(sel%flag)
    if (present(stat)) stat = FIG_OK
    endsubroutine ig_end_multi_select
 
@@ -295,26 +296,27 @@ contains
    real(real64),     intent(in), optional :: height  !< Height [pixels].
    logical,          intent(in), optional :: border  !< Draw a border (default: none).
    logical                                :: visible !< False when clipped: skip its content (still call ig_end_child).
-   type(im_vec2)                          :: extent  !< Size.
+   real(real64)                           :: w, h    !< Size.
    integer(c_int)                         :: flags   !< ImGuiChildFlags.
 
    visible = .false.
    if (figure_draw_refused('ig_begin_child')) return ! a task does not draw
-   extent = im_vec2(0.0_c_float, 0.0_c_float)
-   if (present(width)) extent%x = real(width, c_float)
-   if (present(height)) extent%y = real(height, c_float)
+   w = 0.0_real64
+   h = 0.0_real64
+   if (present(width)) w = width
+   if (present(height)) h = height
    flags = 0_c_int
    if (present(border)) then
       if (border) flags = ImGuiChildFlags_Borders
    endif
-   visible = logical(igBeginChild_Str(cstr(id), extent, flags, 0_c_int))
+   visible = core_begin_child_str(id, w, h, int(flags, int32), 0_int32)
    call figure_scope_open(SCOPE_CHILD, 'ig_begin_child', id, visible)
    endfunction ig_begin_child
 
    recursive subroutine ig_end_child()
    !< End the region opened by `ig_begin_child` (whatever it returned).
    if (figure_scope_refused(SCOPE_CHILD, 'ig_end_child')) return ! a task, no frame, or not the innermost scope
-   call igEndChild()
+   call core_end_child()
    endsubroutine ig_end_child
 
    recursive function ig_collapsing_header(label, default_open) result(open)
@@ -330,7 +332,7 @@ contains
    if (present(default_open)) then
       if (default_open) flags = ImGuiTreeNodeFlags_DefaultOpen
    endif
-   open = logical(igCollapsingHeader_TreeNodeFlags(cstr(label), flags))
+   open = core_collapsing_header(label, int(flags, int32))
    endfunction ig_collapsing_header
 
    recursive function ig_tree_node(label, default_open, selected, leaf, span_full_width, clicked, span_all_columns, &
@@ -377,16 +379,16 @@ contains
    if (present(span_all_columns)) then
       if (span_all_columns) flags = ior(flags, ImGuiTreeNodeFlags_SpanAllColumns)
    endif
-   open = logical(igTreeNodeEx_Str(cstr(label), flags))
+   open = core_tree_node_ex(label, int(flags, int32))
    call figure_scope_open(SCOPE_TREE, 'ig_tree_node', label, open)
-   if (present(clicked)) clicked = logical(igIsItemClicked(0_c_int)) .and. .not. logical(igIsItemToggledOpen())
+   if (present(clicked)) clicked = core_item_clicked(0_int32) .and. .not. core_item_toggled_open()
    if (present(stat)) stat = FIG_OK
    endfunction ig_tree_node
 
    recursive subroutine ig_tree_pop()
    !< Close the children of a node (only after `ig_tree_node` returned true).
    if (figure_scope_refused(SCOPE_TREE, 'ig_tree_pop')) return ! a task, no frame, or not the innermost scope
-   call igTreePop()
+   call core_tree_node_pop()
    endsubroutine ig_tree_pop
 
    recursive subroutine ig_set_next_item_open(open, always)
@@ -401,7 +403,7 @@ contains
    if (present(always)) then
       if (always) cond = ImGuiCond_Always
    endif
-   call igSetNextItemOpen(logical(open, c_bool), cond)
+   call core_set_next_item_open(open, int(cond, int32))
    endsubroutine ig_set_next_item_open
 
    recursive function ig_begin_tab_bar(id) result(visible)
@@ -411,14 +413,14 @@ contains
 
    visible = .false.
    if (figure_draw_refused('ig_begin_tab_bar')) return ! a task does not draw
-   visible = logical(igBeginTabBar(cstr(id), 0_c_int))
+   visible = core_tab_bar_begin(id, 0_int32)
    call figure_scope_open(SCOPE_TAB_BAR, 'ig_begin_tab_bar', id, visible)
    endfunction ig_begin_tab_bar
 
    recursive subroutine ig_end_tab_bar()
    !< End a bar of tabs (only after `ig_begin_tab_bar` returned true).
    if (figure_scope_refused(SCOPE_TAB_BAR, 'ig_end_tab_bar')) return ! a task, no frame, or not the innermost scope
-   call igEndTabBar()
+   call core_tab_bar_end()
    endsubroutine ig_end_tab_bar
 
    recursive function ig_begin_tab(label, open) result(selected)
@@ -427,25 +429,17 @@ contains
    character(len=*), intent(in)              :: label    !< Label (also its id).
    logical,          intent(inout), optional :: open     !< Tab open.
    logical                                   :: selected !< The tab is selected.
-   logical(c_bool), target                   :: o        !< C copy of `open`.
-   type(c_ptr)                               :: p        !< bool* or null.
 
    selected = .false.
    if (figure_draw_refused('ig_begin_tab')) return ! a task does not draw
-   p = c_null_ptr
-   if (present(open)) then
-      o = logical(open, c_bool)
-      p = c_loc(o)
-   endif
-   selected = logical(igBeginTabItem(cstr(label), p, 0_c_int))
-   if (present(open)) open = logical(o)
+   selected = core_tab_item_begin(label, 0_int32, open)
    call figure_scope_open(SCOPE_TAB, 'ig_begin_tab', label, selected)
    endfunction ig_begin_tab
 
    recursive subroutine ig_end_tab()
    !< End the content of a tab (only after `ig_begin_tab` returned true).
    if (figure_scope_refused(SCOPE_TAB, 'ig_end_tab')) return ! a task, no frame, or not the innermost scope
-   call igEndTabItem()
+   call core_tab_item_end()
    endsubroutine ig_end_tab
 
    recursive function ig_begin_table(id, columns, flags, height, freeze_rows, freeze_cols, sortable, hideable, &
@@ -478,7 +472,7 @@ contains
    integer(c_int)                          :: f           !< Flags.
    integer(int32)                          :: fr          !< Frozen rows.
    integer(int32)                          :: fc          !< Frozen columns.
-   type(im_vec2)                           :: outer       !< Outer size.
+   real(real64)                            :: outer_h     !< Outer height.
    character(len=16)                       :: n           !< A number, written.
 
    visible = .false.
@@ -510,10 +504,10 @@ contains
    call flag_set(f, ImGuiTableFlags_ScrollX, scroll_x)
    if (fr > 0_int32) f = ior(f, ImGuiTableFlags_ScrollY) ! a frozen row needs the rows to scroll (Dear ImGui's rule)
    if (fc > 0_int32) f = ior(f, ImGuiTableFlags_ScrollX)
-   outer = im_vec2(0.0_c_float, 0.0_c_float)
-   if (present(height)) outer%y = real(height, c_float)
-   visible = logical(igBeginTable(cstr(id), int(columns, c_int), f, outer, 0.0_c_float))
-   if (visible .and. (fr > 0_int32 .or. fc > 0_int32)) call igTableSetupScrollFreeze(int(fc, c_int), int(fr, c_int))
+   outer_h = 0.0_real64
+   if (present(height)) outer_h = height
+   visible = core_table_begin(id, columns, int(f, int32), 0.0_real64, outer_h, 0.0_real64)
+   if (visible .and. (fr > 0_int32 .or. fc > 0_int32)) call core_table_setup_scroll_freeze(fc, fr)
    call figure_scope_open(SCOPE_TABLE, 'ig_begin_table', id, visible)
    if (present(stat)) stat = FIG_OK
    endfunction ig_begin_table
@@ -521,7 +515,7 @@ contains
    recursive subroutine ig_end_table()
    !< End a table (only after `ig_begin_table` returned true).
    if (figure_scope_refused(SCOPE_TABLE, 'ig_end_table')) return ! a task, no frame, or not the innermost scope
-   call igEndTable()
+   call core_table_end()
    endsubroutine ig_end_table
 
    recursive subroutine ig_table_setup_column(label, width, stretch, sort, default_sort, descending, hidden, no_hide, &
@@ -588,26 +582,26 @@ contains
    call flag_set(f, ImGuiTableColumnFlags_PreferSortDescending, descending)
    call flag_set(f, ImGuiTableColumnFlags_DefaultHide, hidden)
    call flag_set(f, ImGuiTableColumnFlags_NoHide, no_hide)
-   call igTableSetupColumn(cstr(label), f, w, 0_c_int)
+   call core_table_setup_column(label, int(f, int32), real(w, real64), 0_int32)
    if (present(stat)) stat = FIG_OK
    endsubroutine ig_table_setup_column
 
    recursive subroutine ig_table_headers_row()
    !< A row with the labels of the columns declared by `ig_table_setup_column` (click a header to resize, ...).
    if (figure_draw_refused('ig_table_headers_row')) return ! a task does not draw
-   call igTableHeadersRow()
+   call core_table_headers_row()
    endsubroutine ig_table_headers_row
 
    recursive subroutine ig_table_next_row()
    !< Start a new row.
    if (figure_draw_refused('ig_table_next_row')) return ! a task does not draw
-   call igTableNextRow(0_c_int, 0.0_c_float)
+   call core_table_next_row(0_int32, 0.0_real64)
    endsubroutine ig_table_next_row
 
    recursive subroutine ig_table_next_column()
    !< Move to the next cell of the row (the first after `ig_table_next_row`); the widgets that follow go in it.
    if (figure_draw_refused('ig_table_next_column')) return ! a task does not draw
-   if (igTableNextColumn()) continue
+   if (core_table_next_column()) continue
    endsubroutine ig_table_next_column
 
    recursive subroutine ig_table_set_column(column)
@@ -615,7 +609,7 @@ contains
    integer(int32), intent(in) :: column !< Column, 1-based.
 
    if (figure_draw_refused('ig_table_set_column')) return ! a task does not draw
-   if (igTableSetColumnIndex(int(column - 1_int32, c_int))) continue
+   if (core_table_set_column_index(column - 1_int32)) continue
    endsubroutine ig_table_set_column
 
    recursive function ig_table_sort(column, descending, stat) result(changed)
@@ -751,7 +745,7 @@ contains
       call figure_usage_error(who//': the table is not '//need//' (ig_begin_table(..., '//need//'=.true.))', stat)
    case (3_c_int)
       write(a, '(I0)') column
-      write(b, '(I0)') igTableGetColumnCount()
+      write(b, '(I0)') core_table_column_count()
       call figure_fail(FIG_ERR_ARGUMENT, who//': column '//trim(a)//' is out of 1 to '//trim(b), stat)
    case (4_c_int)
       call figure_usage_error(who//': no row is begun (call it after ig_table_next_row)', stat)
@@ -779,7 +773,7 @@ contains
    character(len=*), intent(in) :: id !< Scope name.
 
    if (figure_draw_refused('ig_push_id')) return ! a task does not draw
-   call igPushID_Str(cstr(id))
+   call core_push_id(id)
    call figure_scope_open(SCOPE_ID, 'ig_push_id', id)
    endsubroutine ig_push_id_str
 
@@ -788,14 +782,14 @@ contains
    integer(int32), intent(in) :: id !< Scope number.
 
    if (figure_draw_refused('ig_push_id')) return ! a task does not draw
-   call igPushID_Int(int(id, c_int))
+   call core_push_id_int(id)
    call figure_scope_open(SCOPE_ID, 'ig_push_id', '', aux=id) ! the record prints the number only for a message
    endsubroutine ig_push_id_i32
 
    recursive subroutine ig_pop_id()
    !< Close the id scope opened by the last `ig_push_id`.
    if (figure_scope_refused(SCOPE_ID, 'ig_pop_id')) return ! a task, no frame, or not the innermost scope
-   call igPopID()
+   call core_pop_id()
    endsubroutine ig_pop_id
 
    recursive subroutine ig_begin_group()
@@ -805,14 +799,14 @@ contains
    !< paired with `ig_end_group`, in the same window; a group nests and closes innermost first. No frame open or a task:
    !< nothing done (a usage error, reported by `app%next_frame`). The same in window, headless and remote mode.
    if (figure_draw_refused('ig_begin_group')) return ! a task does not draw
-   call igBeginGroup()
+   call core_begin_group()
    call figure_scope_open(SCOPE_GROUP, 'ig_begin_group', '')
    endsubroutine ig_begin_group
 
    recursive subroutine ig_end_group()
    !< End the group begun by the last `ig_begin_group`.
    if (figure_scope_refused(SCOPE_GROUP, 'ig_end_group')) return ! a task, no frame, or not the innermost scope
-   call igEndGroup()
+   call core_end_group()
    endsubroutine ig_end_group
 
    recursive subroutine ig_align_begin(id, where, stat)
@@ -901,18 +895,18 @@ contains
    recursive subroutine ig_begin_disabled(disabled)
    !< Widgets up to `ig_end_disabled` are greyed out and ignore input (when `disabled`, default true).
    logical, intent(in), optional :: disabled !< Disable (default true).
-   logical(c_bool)               :: d        !< C copy.
+   logical                       :: d        !< Disable.
 
    if (figure_draw_refused('ig_begin_disabled')) return ! a task does not draw
-   d = .true._c_bool
-   if (present(disabled)) d = logical(disabled, c_bool)
-   call igBeginDisabled(d)
+   d = .true.
+   if (present(disabled)) d = disabled
+   call core_begin_disabled(d)
    call figure_scope_open(SCOPE_DISABLED, 'ig_begin_disabled', '')
    endsubroutine ig_begin_disabled
 
    recursive subroutine ig_end_disabled()
    !< End the block opened by `ig_begin_disabled`.
    if (figure_scope_refused(SCOPE_DISABLED, 'ig_end_disabled')) return ! a task, no frame, or no block open
-   call igEndDisabled()
+   call core_end_disabled()
    endsubroutine ig_end_disabled
 endmodule figure_group

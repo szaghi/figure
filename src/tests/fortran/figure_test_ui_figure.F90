@@ -52,6 +52,8 @@ use figure_cimgui, only : im_vec2, im_vec4, igBegin, igEnd, igButton, igCalcText
 use figure_cimgui_enums, only : ImGuiCond_FirstUseEver, ImGuiWindowFlags_NoDocking, ImGuiCol_COUNT, ImGuiMod_Ctrl,      &
                                 ImGuiSliderFlags_AlwaysClamp, ImGuiSliderFlags_ClampZeroRange, ImGuiDataType_S32,      &
                                 ImGuiDataType_S64, ImGuiDataType_Float, ImGuiDataType_Double
+use figure_cimgui, only : igSetItemKeyOwner_Nil
+use figure_cimgui_enums, only : ImGuiKey_MouseWheelY, ImGuiKey_MouseWheelX
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
 use figure_render_imgui, only : render_frame_from_imgui
@@ -270,6 +272,7 @@ integer(int32)             :: qtrue(NQ) = 0_int32 !< Each query found true (both
 integer(int32)             :: npressed = 0_int32 !< Widgets returning true (both agreeing).
 integer(int32)             :: ncursor = 0_int32 !< Items after which a cursor other than the arrow was asked (both).
 integer(int32)             :: ntoggled = 0_int32 !< Items toggled open (none here).
+integer(int32)             :: nkeyown = 0_int32 !< Frames the canvas's SetItemKeyOwner took the wheel (both).
 integer(int32)             :: nev(8) = 0_int32  !< Canvas events seen (both): clicked l/r/m, double, released, drag,
                                                 !< wheel, ctrl.
 ! the program's variables (Dear ImGui's: `_g`, B's: `_b`)
@@ -354,7 +357,9 @@ contains
         any(sh_b /= [150.0_real64, 150.0_real64]) .and. any(ri_b /= [10_int32, 60_int32]) .and. &
         any(rl_b /= [-5_int64, 5000000000_int64]) .and. any(rf_b /= [0.25_real32, 0.75_real32]) .and. &
         any(rd_b /= [-1.5_real64, 2.5_real64]) .and. all(rx_b == [0_int32, 0_int32]) .and. cur_b(1) /= 2_int32 .and. &
-        cur_b(2) >= 0_int32 .and. url_b == 'https://example.org/figure' .and. url_d == url_b .and. nopen_b == 1_int32
+        cur_b(2) >= 0_int32 .and. url_b == 'https://example.org/figure' .and. url_d == url_b .and. nopen_b == 1_int32 &
+        .and. nkeyown > 0_int32
+   write(output_unit, '(A,I0)') 'figure_test_ui_figure: frames the canvas took the wheel (SetItemKeyOwner) ', nkeyown
    write(output_unit, '(A,I0)') 'figure_test_ui_figure: failures ', nfail
    write(output_unit, '(A,L1)') 'Are all tests passed? ', ok
    if (.not. ok) error stop 1
@@ -1175,6 +1180,7 @@ contains
    type(fig_canvas_event)       :: eg     !< Dear ImGui's event.
    type(ui_canvas_event)        :: eb     !< B's.
    integer(c_int)               :: st     !< Status.
+   logical                      :: kg, kb !< SetItemKeyOwner's results.
 
    st = fig_canvas(id, len(id, c_int), real(width, c_double), real(height, c_double), 0_c_long_long, eg)
    if (st /= 0_c_int) call fail('fig_canvas failed')
@@ -1203,6 +1209,14 @@ contains
    if (any(eb%drag /= 0.0_c_float)) nev(6) = nev(6) + 1_int32
    if (eb%wheel /= 0.0_c_float) nev(7) = nev(7) + 1_int32
    if (eb%ctrl .and. eb%active) nev(8) = nev(8) + 1_int32
+   ! G3 H9: SetItemKeyOwner(key) on the canvas (the item drawn last) against B's public ui_set_item_key_owner
+   kg = logical(igSetItemKeyOwner_Nil(int(ImGuiKey_MouseWheelY, c_int)))
+   kb = ui_set_item_key_owner(ctx, int(ImGuiKey_MouseWheelY, int32))
+   if (kg .neqv. kb) call fail('frame ' // itoa(frame_now) // ': SetItemKeyOwner(MouseWheelY) differs')
+   if (kb) nkeyown = nkeyown + 1_int32
+   kg = logical(igSetItemKeyOwner_Nil(int(ImGuiKey_MouseWheelX, c_int)))
+   kb = ui_set_item_key_owner(ctx, int(ImGuiKey_MouseWheelX, int32))
+   if (kg .neqv. kb) call fail('frame ' // itoa(frame_now) // ': SetItemKeyOwner(MouseWheelX) differs')
    call status(id)
    contains
       subroutine ev_l(name, a, b)

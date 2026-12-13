@@ -11,7 +11,7 @@ module figure_style_engine
 !< `fig_push_style_var`, `fig_pop_style`, `fig_style_color`, `fig_style_var`), word for word:
 !<
 !< - a style is computed on a plain value, implementation B's `ui_style` (Dear ImGui's `ImGuiStyle` bit for bit), and
-!<   committed by figure_style_imgui (`imgui_style_put`; at the core's switch, `ctx%style = s`); the style in effect is
+!<   committed by figure_core_style (`core_style_put`: Dear ImGui's style on A, `ctx%style` on B); the style in effect is
 !<   read back from it where the C++ reads `ImGui::GetStyle()`;
 !< - the plots' style store (figure_plot_style, figure_plot3d_style) is called directly, through the procedures
 !<   figure_plot_hooks installs (`style_plot_store`): a theme's plot part replayed at the commit, the plot colours and
@@ -36,7 +36,8 @@ module figure_style_engine
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funptr, &
                                         c_int, c_int32_t, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_hub_error, only : hub_last_error_set
 use figure_hub_state, only : hub_content_scale, hub_input_system_theme, hub_loop_active, hub_mode, hub_style_put
 use figure_hub_window, only : win_system_dark
 use figure_cimgui_enums, only : ImGuiCol_Border, ImGuiCol_BorderShadow, ImGuiCol_Button, ImGuiCol_ButtonActive, &
@@ -70,11 +71,12 @@ use figure_hub_types, only : LIST_IMGUI_COLORS, LIST_IMGUI_VARS, LIST_IMPLOT_COL
                              THEME_KIND_THEMES, theme_color, theme_def, theme_entry, theme_reset
 use figure_font_registry, only : font_style
 use figure_hub_format, only : short_float
-use figure_style_imgui, only : imgui_style_get, imgui_style_get_field, imgui_style_put
+use figure_core_style, only : core_style_get, core_style_get_field, core_style_put
 use figure_ui_style, only : style_color_index, style_color_name, style_colors_classic, style_colors_dark, &
                             style_colors_light, style_get_var, style_scale_all_sizes, style_set_var, style_var_index, &
                             style_var_kind, style_var_name, ui_style, UI_COL_COUNT, UI_STYLE_BOOL, UI_STYLE_FLOAT, &
                             UI_STYLE_INT, UI_STYLE_VARS, UI_STYLE_VEC2
+use figure_core_refloop, only : ref_style_implot
 
 implicit none
 private
@@ -85,6 +87,7 @@ public :: pstyle_color_fn, pstyle_var_fn, pstyle_push_fn, pstyle_pop_fn, pstyle_
 public :: pstyle_lines_fn
 public :: initial_hook, system_hook
 public :: style_hub_hooks, hub_state_fn, hub_dark_fn
+public :: style_app_hooks, app_style_parts_fn, app_style_forget_fn
 
 real(c_float), parameter :: DEFAULT_FONT_SIZE = 15.0_c_float !< figure_native.cpp's DEFAULT_FONT_SIZE.
 character(len=1), parameter :: LF = achar(10)                !< A line's end.
@@ -226,44 +229,22 @@ abstract interface
    implicit none
    integer(c_int) :: dark !< 1 dark.
    endfunction hub_dark_fn
-endinterface
 
-interface
-   subroutine fig_style_implot(color, var, push, pop, theme, lines) bind(C, name='fig_style_implot')
-   !< ImPlot's style store and line colormap setter where its side is linked (all NULL otherwise).
-   import :: c_funptr
+   recursive subroutine app_style_parts_fn(name, look, palette, auto_dark, auto_light, lines)
+   !< The application layer's memory of the style set by parts (its preferences keep it).
    implicit none
-   type(c_funptr), intent(out) :: color !< Colour by name.
-   type(c_funptr), intent(out) :: var   !< Variable by name.
-   type(c_funptr), intent(out) :: push  !< Push.
-   type(c_funptr), intent(out) :: pop   !< Pop.
-   type(c_funptr), intent(out) :: theme !< A theme's step.
-   type(c_funptr), intent(out) :: lines !< The lines' colormap.
-   endsubroutine fig_style_implot
+   character(len=*), intent(in) :: name       !< Style name.
+   character(len=*), intent(in) :: look       !< Look.
+   character(len=*), intent(in) :: palette    !< Palette.
+   character(len=*), intent(in) :: auto_dark  !< Palette on a dark system.
+   character(len=*), intent(in) :: auto_light !< Palette on a light system.
+   character(len=*), intent(in) :: lines      !< Line palette.
+   endsubroutine app_style_parts_fn
 
-   subroutine fig_app_style_parts(name, name_len, look, look_len, palette, palette_len, auto_dark, auto_dark_len, &
-                                  auto_light, auto_light_len, lines, lines_len) bind(C, name='fig_app_style_parts')
-   !< The style set by parts, as the preferences keep it (figure_app.cpp, the app layer's hook).
-   import :: c_char, c_int
+   recursive subroutine app_style_forget_fn()
+   !< The application layer's memory of the style forgotten (a theme file loaded).
    implicit none
-   character(kind=c_char), intent(in) :: name(*)        !< Name.
-   integer(c_int),         value      :: name_len       !< Its length.
-   character(kind=c_char), intent(in) :: look(*)        !< Look.
-   integer(c_int),         value      :: look_len       !< Its length.
-   character(kind=c_char), intent(in) :: palette(*)     !< Palette.
-   integer(c_int),         value      :: palette_len    !< Its length.
-   character(kind=c_char), intent(in) :: auto_dark(*)   !< auto_dark.
-   integer(c_int),         value      :: auto_dark_len  !< Its length.
-   character(kind=c_char), intent(in) :: auto_light(*)  !< auto_light.
-   integer(c_int),         value      :: auto_light_len !< Its length.
-   character(kind=c_char), intent(in) :: lines(*)       !< Line palette.
-   integer(c_int),         value      :: lines_len      !< Its length.
-   endsubroutine fig_app_style_parts
-
-   subroutine fig_app_style_forget() bind(C, name='fig_app_style_forget')
-   !< The style forgotten by the preferences (a theme file loaded).
-   implicit none
-   endsubroutine fig_app_style_forget
+   endsubroutine app_style_forget_fn
 endinterface
 
 ! The style in effect beyond Dear ImGui's own (figure_native.cpp's state_t: its style fields), reset by the initial style
@@ -305,6 +286,10 @@ procedure(pstyle_lines_fn), pointer :: q_lines => null() !< The lines' colormap.
 ! The hub's C++ loop where a side-by-side test runs it (figure_hub_loop_ref's `ref_style_attach`; none otherwise)
 procedure(hub_state_fn),    pointer :: q_hub_state => null() !< Its derived state, set at each commit.
 procedure(hub_dark_fn),     pointer :: q_hub_dark => null()  !< Its system dark setting (a window of its loop).
+! The application layer's memory of the style (figure_app_layer's `ap_attach`; a side-by-side test's oracle sets the
+! C++ layer's); none: nothing kept
+procedure(app_style_parts_fn),  pointer :: q_app_parts => null()  !< The style set by parts.
+procedure(app_style_forget_fn), pointer :: q_app_forget => null() !< The style forgotten.
 
 contains
    ! ---- installation ------------------------------------------------------------------------------------------------
@@ -314,7 +299,7 @@ contains
    !< ImPlot's own store taken where its side is linked.
    type(c_funptr) :: color, var, push, pop, theme, lines !< ImPlot's.
 
-   call fig_style_implot(color, var, push, pop, theme, lines)
+   call ref_style_implot(color, var, push, pop, theme, lines)
    nullify(q_color, q_var, q_push, q_pop, q_theme, q_lines)
    if (c_associated(color)) call c_f_procpointer(color, q_color)
    if (c_associated(var)) call c_f_procpointer(var, q_var)
@@ -334,6 +319,16 @@ contains
    q_hub_state => state
    q_hub_dark => dark
    endsubroutine style_hub_hooks
+
+   subroutine style_app_hooks(parts, forget)
+   !< The application layer's memory of the style, told of each style set by parts and of each theme file loaded
+   !< (figure_app_layer's `ap_attach`; figure_test_app_paths gives the C++ layer's while it is the oracle).
+   procedure(app_style_parts_fn)  :: parts  !< The style set by parts.
+   procedure(app_style_forget_fn) :: forget !< The style forgotten.
+
+   q_app_parts => parts
+   q_app_forget => forget
+   endsubroutine style_app_hooks
 
    subroutine style_plot_store(color, var, push, pop, theme, field)
    !< The plots' style store this engine reads and changes (figure_plot_hooks' `plot_native_install`).
@@ -452,8 +447,7 @@ contains
       status = fail(FIG_ERR_ARGUMENT, 'set_style: '//err)
       return
    endif
-   call fig_app_style_parts(name, len(name, c_int), look, len(look, c_int), palette, len(palette, c_int), auto_dark, &
-                            len(auto_dark, c_int), auto_light, len(auto_light, c_int), lines, len(lines, c_int))
+   if (associated(q_app_parts)) call q_app_parts(name, look, palette, auto_dark, auto_light, lines)
    status = FIG_OK
    endfunction style_set_parts
 
@@ -539,7 +533,7 @@ contains
       status = fail(FIG_ERR_ARGUMENT, 'load_style: '//err)
       return
    endif
-   call fig_app_style_forget()
+   if (associated(q_app_forget)) call q_app_forget()
    status = FIG_OK
    endfunction style_load
 
@@ -588,10 +582,10 @@ contains
       endif
    enddo
    if (lib == 0_c_int) then
-      call imgui_style_get(s)
+      call core_style_get(s)
       call remember(pushed_colors, n_colors, 0_c_int, i, real(s%colors(:, i), c_double))
       s%colors(:, i) = rgba
-      call imgui_style_put(s)
+      call core_style_put(s)
    else
       v = real(rgba, c_double)
       if (associated(p_push)) k = int(p_push(lib, 0_c_int, name, len(name, c_int), v, 4_c_int), int32)
@@ -646,12 +640,12 @@ contains
       status = fail(FIG_ERR_ARGUMENT, 'push style variable "'//name//'" takes '//itoa(ncomp)//' value(s)')
       return
    endif
-   call imgui_style_get(s)
+   call core_style_get(s)
    was = 0.0_c_double
    call field_get(s, i, was(1:2))
    call remember(pushed_vars, n_vars, 0_c_int, i, was)
    call field_put(s, i, values(1:ncomp))
-   call imgui_style_put(s)
+   call core_style_put(s)
    status = FIG_OK
    endfunction style_push_var
 
@@ -690,7 +684,7 @@ contains
             if (associated(p_pop)) call p_pop(stack(top)%lib, merge(1_c_int, 0_c_int, vars /= 0_c_int))
             if (associated(q_pop)) call q_pop(stack(top)%lib, merge(1_c_int, 0_c_int, vars /= 0_c_int))
          else
-            if (.not. imgui) call imgui_style_get(s)
+            if (.not. imgui) call core_style_get(s)
             imgui = .true.
             if (vars /= 0_c_int) then
                call field_put(s, stack(top)%index, stack(top)%was(1:2))
@@ -700,7 +694,7 @@ contains
          endif
          top = top - 1_int32
       enddo
-      if (imgui) call imgui_style_put(s)
+      if (imgui) call core_style_put(s)
       st = FIG_OK
       endfunction pop_stack
    endfunction style_pop
@@ -747,10 +741,10 @@ contains
       if (set == 1_c_int .and. associated(q_color)) k = int(q_color(lib, name, len(name, c_int), 1_c_int, rgba), int32)
       return
    endif
-   call imgui_style_get(s)
+   call core_style_get(s)
    if (set == 1_c_int) then
       s%colors(:, i) = rgba
-      call imgui_style_put(s)
+      call core_style_put(s)
    else
       rgba = s%colors(:, i)
    endif
@@ -810,7 +804,7 @@ contains
       call var_put(i, values(1:ncomp))
    else ! one field into `peek`: not a local ui_style (default-initialized at each call), not the whole style
       count = ncomp
-      call imgui_style_get_field(peek, i, live)
+      call core_style_get_field(peek, i, live)
       if (.not. live) peek = fresh_style ! no context: the defaults
       call field_get(peek, i, values)
    endif
@@ -835,7 +829,7 @@ contains
    character(len=*), intent(in) :: msg    !< Message.
    integer(c_int)               :: status !< `code`.
 
-   call fig_set_last_error(msg, len(msg, c_int)) ! the hub's: the path's store when its hooks are set, as the C++
+   call hub_last_error_set(msg) ! the path's store, which the hub's C++ reads through its hooks
    status = code
    endfunction fail
 
@@ -900,9 +894,9 @@ contains
    real(c_double), intent(in) :: v(:) !< Values (1 or 2).
    type(ui_style)             :: s    !< The style in effect.
 
-   call imgui_style_get(s)
+   call core_style_get(s)
    call field_put(s, i, v)
-   call imgui_style_put(s)
+   call core_style_put(s)
    endsubroutine var_put
 
    subroutine field_get(s, i, v)
@@ -1111,7 +1105,7 @@ contains
    real(c_double)                   :: none(0) !< No values.
 
    call build_reset(b)
-   call imgui_style_get(b%s)
+   call core_style_get(b%s)
    call add_op(b, 2_c_int, '', none)
    b%clear = st_clear
    b%base = st_base
@@ -1540,7 +1534,7 @@ contains
    integer(int32)                           :: k      !< Counter.
    logical                                  :: same   !< The line colours unchanged.
 
-   call imgui_style_get(old)
+   call core_style_get(old)
    if (b%font_size > 0.0_c_float) then
       b%s%font_size_base = b%font_size
    else
@@ -1552,7 +1546,7 @@ contains
    do k = 1_int32, size(b%lines, kind=int32)
       keys(k) = color_u32(b%lines(k))
    enddo
-   call imgui_style_put(b%s)
+   call core_style_put(b%s)
    call plot_ops_commit(b, 0_c_int)
    if (b%lines_set .and. associated(q_lines)) call q_lines(b%cmap_name//c_null_char, keys, int(size(keys), c_int))
    if (b%lines_set) then
@@ -1927,7 +1921,7 @@ contains
       roles = st_roles
       return
    endif
-   call imgui_style_get(s)
+   call core_style_get(s)
    roles(ROLE_BACKGROUND) = opaque(ImGuiCol_WindowBg)
    roles(ROLE_SURFACE) = opaque(ImGuiCol_FrameBg)
    roles(ROLE_RAISED_SURFACE) = opaque(ImGuiCol_Button)
@@ -2080,7 +2074,7 @@ contains
       endselect
    enddo
    call style_scale_all_sizes(probe, 2.0_c_float)
-   call imgui_style_get(cur)
+   call core_style_get(cur)
    scale = content_scale()
    if (.not. (scale > 0.0_c_float)) scale = 1.0_c_float
    out = '# FIGURE theme, written by app%save_style'//LF//LF

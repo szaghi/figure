@@ -15,7 +15,7 @@ program figure_test_remote
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, output_unit, real64
 use figure, only : app_object, ig_begin, ig_button, ig_end, ig_get_clipboard, ig_image, ig_item_rect, ig_set_clipboard, &
                    ig_set_next_window, ip_begin_plot, ip_end_plot, ip_line, ip_set_decimation, texture_object, figure_time
-use figure_cimgui, only : igIsKeyDown_Nil
+use figure_core, only : core_key_down
 use figure_testing, only : test_item_exists
 use figure_cimgui_enums, only : ImGuiKey_A, ImGuiKey_Z
 
@@ -104,8 +104,8 @@ if (test_passed(1)) then
             call ig_set_clipboard('copied on the server')
          endif
       endif
-      if (igIsKeyDown_Nil(ImGuiKey_Z)) long_shown = .false. ! the client has seen it: small frames from now on
-      if (igIsKeyDown_Nil(ImGuiKey_A)) asked = .true. ! the client asks for a changing image
+      if (core_key_down(int(ImGuiKey_Z, int32))) long_shown = .false. ! the client has seen it: small frames from now on
+      if (core_key_down(int(ImGuiKey_A, int32))) asked = .true. ! the client asks for a changing image
       if (moves < 0_int32 .and. asked .and. frames >= 4_int32) moves = 12_int32 ! not next to its first update (frame 1)
       if (moves > 0_int32) then ! updated in 12 consecutive frames: JPEG from the second; exact once it stops
          call paint(moves)

@@ -31,10 +31,10 @@ module figure_plot_style
 !<   own, the native layer reading it (the side-by-side tests call it after a style is set).
 use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32, real32, real64
-use figure_c_native, only : fig_style_color, fig_style_var
 use figure_cimgui_enums, only : ImGuiCol_Border, ImGuiCol_ButtonActive, ImGuiCol_ButtonHovered, ImGuiCol_FrameBg, &
                                 ImGuiCol_PopupBg, ImGuiCol_Text, ImGuiCol_WindowBg, ImGuiStyleVar_Alpha
 use figure_core, only : core_color, core_style_color_rgba, core_style_vec2
+use figure_core_refloop, only : ref_style_color, ref_style_var
 
 implicit none
 private
@@ -478,7 +478,7 @@ contains
       n = 0_c_int
       v = 0.0_c_double
       l = len_trim(VAR_NAMES(k), c_int)
-      st = fig_style_var(1_c_int, VAR_NAMES(k)(1:l), l, 0_c_int, v, n)
+      st = ref_style_var(1_c_int, VAR_NAMES(k)(1:l), l, 0_c_int, v, n)
       if (st /= 0_c_int) cycle
       w(1) = real(v(1), real32)
       w(2) = real(v(2), real32)
@@ -487,7 +487,7 @@ contains
    do k = 0_int32, PC_COUNT - 1_int32
       c = 0.0_c_float
       l = len_trim(COL_NAMES(k), c_int)
-      st = fig_style_color(1_c_int, COL_NAMES(k)(1:l), l, 2_c_int, c)
+      st = ref_style_color(1_c_int, COL_NAMES(k)(1:l), l, 2_c_int, c)
       if (st /= 0_c_int) cycle
       colors(1, k) = real(c(1), real32)
       colors(2, k) = real(c(2), real32)

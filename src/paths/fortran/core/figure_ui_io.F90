@@ -25,7 +25,10 @@ module figure_ui_io
 !<   released, the click count (a click within `mouse_double_click_time` and `mouse_double_click_max_dist` of the
 !<   previous one counts up), double-clicked, the down durations and the drag distances;
 !< - `io_end_frame(io)` keeps the position for the next delta, clears the wheel, the characters and the focus loss, as
-!<   `EndFrame` does.
+!<   `EndFrame` does;
+!< - `io_get_mouse_drag_delta(io, button, lock_threshold)` and `io_reset_mouse_drag_delta(io, button)`:
+!<   `GetMouseDragDelta` (the travel since the click while the button is down or on its release frame, once the drag
+!<   passed the threshold) and `ResetMouseDragDelta` (the click position moved to the pointer).
 !<
 !< Arithmetic in `real(c_float)` as Dear ImGui's (the durations add the frame's `dt` in single precision) and the time
 !< in `real(real64)`, as `g.Time`: the state equals Dear ImGui's bit for bit given the same events and `dt`. The
@@ -56,6 +59,7 @@ public :: io_keys_new_frame, io_keys_route
 public :: io_add_mouse_pos, io_add_mouse_button, io_add_mouse_wheel, io_add_mouse_source, io_add_key, io_add_key_analog
 public :: io_add_char, io_add_chars_utf8, io_add_focus, io_clear_events, io_clear_input_keys, io_clear_input_mouse
 public :: io_new_frame, io_end_frame, io_key_index, io_mouse_pos_valid, io_utf8_decode
+public :: io_get_mouse_drag_delta, io_reset_mouse_drag_delta
 public :: IO_MOUSE_BUTTONS, IO_KEYS, IO_MOUSE_SOURCE_MOUSE, IO_MOUSE_SOURCE_TOUCH, IO_MOUSE_SOURCE_PEN
 public :: IO_CODEPOINT_MAX, IO_CODEPOINT_INVALID
 
@@ -526,6 +530,36 @@ contains
 
    valid = x >= MOUSE_INVALID .and. y >= MOUSE_INVALID
    endfunction io_mouse_pos_valid
+
+   pure function io_get_mouse_drag_delta(io, button, lock_threshold) result(d)
+   !< `GetMouseDragDelta(button, lock_threshold)`: the pointer's travel since the button was clicked, while it is down
+   !< or on its release frame, once its largest travel reached `lock_threshold` pixels (negative or absent: the
+   !< drag threshold, `MouseDragThreshold`); (0, 0) otherwise or when either position is not a mouse's.
+   type(io_state), intent(in)           :: io             !< IO.
+   integer(int32), intent(in)           :: button         !< Button (0 to IO_MOUSE_BUTTONS - 1).
+   real(c_float),  intent(in), optional :: lock_threshold !< Lock threshold [pixels].
+   real(c_float)                        :: d(2)           !< Travel [pixels].
+   real(c_float)                        :: t              !< Threshold.
+
+   d = 0.0_c_float
+   t = -1.0_c_float
+   if (present(lock_threshold)) t = lock_threshold
+   if (t < 0.0_c_float) t = io%mouse_drag_threshold
+   if (.not. (io%mouse_down(button) .or. io%mouse_released(button))) return
+   if (.not. io%mouse_drag_max_distance_sqr(button) >= t * t) return
+   if (.not. (io_mouse_pos_valid(io%mouse_pos(1), io%mouse_pos(2)) .and. &
+              io_mouse_pos_valid(io%mouse_clicked_pos(1, button), io%mouse_clicked_pos(2, button)))) return
+   d(1) = io%mouse_pos(1) - io%mouse_clicked_pos(1, button)
+   d(2) = io%mouse_pos(2) - io%mouse_clicked_pos(2, button)
+   endfunction io_get_mouse_drag_delta
+
+   pure subroutine io_reset_mouse_drag_delta(io, button)
+   !< `ResetMouseDragDelta(button)`: the button's click position moved to the pointer (its largest travel kept).
+   type(io_state), intent(inout) :: io     !< IO.
+   integer(int32), intent(in)    :: button !< Button (0 to IO_MOUSE_BUTTONS - 1).
+
+   io%mouse_clicked_pos(:, button) = io%mouse_pos
+   endsubroutine io_reset_mouse_drag_delta
 
    pure subroutine io_utf8_decode(text, i, n, c, used)
    !< `ImTextCharFromUtf8`: the code point at `text(i:)`, the text ending at `n`; an invalid or incomplete sequence, or

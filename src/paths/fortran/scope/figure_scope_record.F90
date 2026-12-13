@@ -18,7 +18,8 @@ module figure_scope_record
 !< Fortran path links no ImPlot (G2); its plots are the Fortran plot frames', through the hooks of `sc_plot_hooks`.
 use, intrinsic :: iso_c_binding, only : c_associated, c_f_procpointer, c_funloc, c_funptr, c_int, c_intptr_t, &
                                         c_null_funptr, c_ptr, c_short
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, fig_scope_plot_hooks, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_hub_error, only : hub_last_error_set
 use figure_core_widgets, only : core_align_end
 use figure_style_engine, only : style_pop
 use figure_core_scope, only : core_stack_sizes, core_current_tab_bar, core_current_table, core_scope_asserts,   &
@@ -30,6 +31,7 @@ use figure_core_scope, only : core_stack_sizes, core_current_tab_bar, core_curre
                               CORE_TREE_POP
 use figure_os_sdl, only : os_from_c
 use figure_os_task, only : os_task_refuse
+use figure_core_refloop, only : ref_scope_plot_hooks, ref_set_scope_hooks
 
 implicit none
 private
@@ -160,22 +162,6 @@ abstract interface
    endfunction close_hook
 endinterface
 
-interface
-   subroutine fig_set_scope_hooks(begin, end, reset) bind(C, name='fig_set_scope_hooks')
-   !< The hub's frame begin, frame end and reset of the record redirected here (native/figure_scope.cpp; NULL: its own).
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: begin !< `void begin(void)`.
-   type(c_funptr), value :: end   !< `void end(void)`.
-   type(c_funptr), value :: reset !< `void reset(void)`.
-   endsubroutine fig_set_scope_hooks
-
-   subroutine fig_multi_select_reset() bind(C, name='fig_multi_select_reset')
-   !< The multi-selection's requests dropped (native/figure_select.cpp: its open count reset).
-   implicit none
-   endsubroutine fig_multi_select_reset
-endinterface
-
 ! The record (main thread only).
 integer(c_int)                  :: mode = CHECKS_REPORT       !< Mode.
 type(record_entry), allocatable :: stack(:)                    !< Open scopes, stack(1:n).
@@ -209,7 +195,7 @@ contains
    again = .not. attached
    if (present(force)) again = again .or. force
    if (.not. again) return
-   call fig_set_scope_hooks(c_funloc(sc_frame_begin), c_funloc(sc_frame_end), c_funloc(sc_reset))
+   call ref_set_scope_hooks(c_funloc(sc_frame_begin), c_funloc(sc_frame_end), c_funloc(sc_reset))
    attached = .true.
    endsubroutine sc_attach
 
@@ -220,7 +206,7 @@ contains
    character(len=*), parameter :: MSG = "app%set_checks: mode must be 'abort', 'report' or 'recover'" !< Refusal.
 
    if (m < CHECKS_ABORT .or. m > CHECKS_RECOVER) then
-      call fig_set_last_error(MSG, len(MSG, c_int))
+      call hub_last_error_set(MSG)
       status = FIG_ERR_ARGUMENT
       return
    endif
@@ -433,7 +419,7 @@ contains
    if (dropped > 0) msg = msg//achar(10)//'(and '//itoa(dropped)//' more)'
    np = 0
    dropped = 0
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_last_error_set(msg)
    if (mode /= CHECKS_RECOVER) then
       status = FIG_ERR_STATE
       return
@@ -455,7 +441,7 @@ contains
    hook_state = state
    hook_recover = recover
    hook_close = close
-   call fig_scope_plot_hooks(state, recover, close)
+   call ref_scope_plot_hooks(state, recover, close)
    endsubroutine sc_plot_hooks
 
    ! ---- the hub's hooks ----------------------------------------------------------------------------------------------
@@ -528,7 +514,7 @@ contains
    integer(c_int),   intent(in) :: has_stat !< 1: the caller has a stat.
    integer(c_int)               :: action   !< 1 or 2.
 
-   call fig_set_last_error(msg, len(msg, c_int))
+   call hub_last_error_set(msg)
    action = 1_c_int
    if (has_stat /= 0_c_int) return
    if (mode == CHECKS_ABORT) then
@@ -792,8 +778,7 @@ contains
    case (K_TOOLTIP)
       call core_scope_end(CORE_END_TOOLTIP, 0_c_int)
    case (K_MULTI_SELECT) ! its requests dropped
-      call core_scope_end(CORE_END_MULTI_SELECT, 0_c_int)
-      call fig_multi_select_reset()
+      call core_scope_end(CORE_END_MULTI_SELECT, 0_c_int) ! the multi-selection's open count reset with it
    case default ! K_PLOT, K_SUBPLOTS, K_PLOT3D, K_ALIGNED: the plot frames' (no ImPlot on the Fortran path)
    endselect
    endsubroutine close_entry

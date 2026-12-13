@@ -27,19 +27,44 @@ use figure_cimgui_enums, only : ImGuiKey_LeftArrow, ImGuiKey_RightArrow, ImGuiKe
                                 ImGuiInputFlags_RouteOverFocused, ImGuiInputFlags_RouteActive,                       &
                                 ImGuiInputFlags_RouteFocused,                                                         &
                                 ImGuiItemFlags_Disabled
+use figure_cimgui_enums, only : ImGuiHoveredFlags_DelayNormal, ImGuiHoveredFlags_ForTooltip, ImGuiKey_LeftAlt,        &
+                                ImGuiKey_LeftCtrl, ImGuiKey_LeftShift, ImGuiKey_LeftSuper, ImGuiKey_NamedKey_BEGIN,      &
+                                ImGuiKey_NamedKey_END, ImGuiKey_ReservedForModAlt, ImGuiKey_ReservedForModCtrl,         &
+                                ImGuiKey_ReservedForModShift, ImGuiKey_ReservedForModSuper, ImGuiKey_RightAlt,          &
+                                ImGuiKey_RightCtrl, ImGuiKey_RightShift, ImGuiKey_RightSuper
 use figure_ui_context
 use figure_ui_io, only : io_key_index
 use figure_ui_keys, only : ui_shortcut, ui_is_key_down_ex, ui_is_key_chord_pressed, UI_INPUT_REPEAT_UNTIL_KEY_MODS_CHANGE
+use figure_ui_window, only : ui_set_tooltip
 
 implicit none
 private
 public :: ui_set_next_item_shortcut, ui_get_nav_tweak_pressed_amount, ui_get_key_pressed_amount
 public :: ui_fig_parse_chord, ui_fig_shortcut, ui_fig_set_next_item_shortcut
+public :: ui_get_key_chord_name
 public :: UI_ISF_HAS_SHORTCUT
 
 integer(int32), parameter :: UI_ISF_HAS_SHORTCUT = 1024_int32     !< ImGuiItemStatusFlags_HasShortcut.
 integer(int32), parameter :: SUPPORTED_BY_SHORTCUT = 261375_int32 !< ImGuiInputFlags_SupportedByShortcut (the repeats'
                                                                  !< and the routes' bits).
+! `GKeyNames`: the named keys' names, from ImGuiKey_NamedKey_BEGIN
+character(len=18), parameter :: KEY_NAMES(0:154) = [character(len=18) :: &
+   'Tab', 'LeftArrow', 'RightArrow', 'UpArrow', 'DownArrow', 'PageUp', 'PageDown', 'Home', 'End', 'Insert', &
+   'Delete', 'Backspace', 'Space', 'Enter', 'Escape', 'LeftCtrl', 'LeftShift', 'LeftAlt', 'LeftSuper', &
+   'RightCtrl', 'RightShift', 'RightAlt', 'RightSuper', 'Menu', '0', '1', '2', '3', '4', '5', '6', '7', '8', &
+   '9', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', &
+   'U', 'V', 'W', 'X', 'Y', 'Z', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', &
+   'F13', 'F14', 'F15', 'F16', 'F17', 'F18', 'F19', 'F20', 'F21', 'F22', 'F23', 'F24', 'Apostrophe', 'Comma', &
+   'Minus', 'Period', 'Slash', 'Semicolon', 'Equal', 'LeftBracket', 'Backslash', 'RightBracket', &
+   'GraveAccent', 'CapsLock', 'ScrollLock', 'NumLock', 'PrintScreen', 'Pause', 'Keypad0', 'Keypad1', &
+   'Keypad2', 'Keypad3', 'Keypad4', 'Keypad5', 'Keypad6', 'Keypad7', 'Keypad8', 'Keypad9', 'KeypadDecimal', &
+   'KeypadDivide', 'KeypadMultiply', 'KeypadSubtract', 'KeypadAdd', 'KeypadEnter', 'KeypadEqual', 'AppBack', &
+   'AppForward', 'Oem102', 'GamepadStart', 'GamepadBack', 'GamepadFaceLeft', 'GamepadFaceRight', &
+   'GamepadFaceUp', 'GamepadFaceDown', 'GamepadDpadLeft', 'GamepadDpadRight', 'GamepadDpadUp', &
+   'GamepadDpadDown', 'GamepadL1', 'GamepadR1', 'GamepadL2', 'GamepadR2', 'GamepadL3', 'GamepadR3', &
+   'GamepadLStickLeft', 'GamepadLStickRight', 'GamepadLStickUp', 'GamepadLStickDown', 'GamepadRStickLeft', &
+   'GamepadRStickRight', 'GamepadRStickUp', 'GamepadRStickDown', 'MouseLeft', 'MouseRight', 'MouseMiddle', &
+   'MouseX1', 'MouseX2', 'MouseWheelX', 'MouseWheelY', 'ModCtrl', 'ModShift', 'ModAlt', 'ModSuper']
 
 contains
    ! item shortcuts
@@ -55,6 +80,7 @@ contains
    ctx%next_item_shortcut_flags = 0_int32
    if (present(flags)) ctx%next_item_shortcut_flags = flags
    ctx%item_shortcut_hook => item_handle_shortcut
+   ctx%item_shortcut_tooltip_hook => item_shortcut_tooltip
    endsubroutine ui_set_next_item_shortcut
 
    subroutine item_handle_shortcut(ctx, id)
@@ -78,6 +104,87 @@ contains
    ctx%nav_activate_pressed_id = id
    call ui_nav_highlight_activated(ctx, id)
    endsubroutine item_handle_shortcut
+
+   subroutine item_shortcut_tooltip(ctx, id)
+   !< `ItemHoverable(bb, id, item_flags)`'s display of the shortcut (only with the mouse), called for the last item: an
+   !< item whose shortcut asked for a tooltip (`HasShortcut`), not active, hovered for a tooltip after the normal delay
+   !< shows its chord's name (`SetTooltip("%s", GetKeyChordName(LastItemData.Shortcut))`).
+   type(ui_context), intent(inout) :: ctx !< Context.
+   integer(int32),   intent(in)    :: id  !< Item ID.
+
+   if (id /= ctx%last_item_id .or. iand(ctx%last_item_status, UI_ISF_HAS_SHORTCUT) == 0_int32) return
+   if (ctx%active_id == id) return
+   if (ui_is_item_hovered(ctx, ior(int(ImGuiHoveredFlags_ForTooltip, int32), int(ImGuiHoveredFlags_DelayNormal, int32)))) &
+      call ui_set_tooltip(ctx, ui_get_key_chord_name(ctx%last_item_shortcut))
+   endsubroutine item_shortcut_tooltip
+
+   pure function ui_get_key_chord_name(chord_in) result(name)
+   !< `GetKeyChordName(key_chord)`: the modifiers' names joined by `+`, then the key's (`GetKeyName`); a left or right
+   !< modifier key without its own modifier ("Ctrl+LeftShift"); a chord of modifiers only without the trailing `+`.
+   integer(int32), intent(in)    :: chord_in !< Key chord.
+   character(len=:), allocatable :: name     !< Its name.
+   character(len=64)             :: buf      !< The name being built.
+   integer(int32)                :: n        !< Its length.
+   integer(int32)                :: chord    !< The chord, a left or right modifier key's own modifier removed.
+   integer(int32)                :: key      !< Its key.
+
+   chord = chord_in
+   key = iand(chord, not(int(ImGuiMod_Mask_, int32)))
+   if (key >= ImGuiKey_LeftCtrl .and. key <= ImGuiKey_RightSuper) chord = iand(chord, not(mod_for_lr_mod_key(key)))
+   buf = ''
+   n = 0_int32
+   if (iand(chord, int(ImGuiMod_Ctrl, int32)) /= 0_int32) call put(buf, n, 'Ctrl+')
+   if (iand(chord, int(ImGuiMod_Shift, int32)) /= 0_int32) call put(buf, n, 'Shift+')
+   if (iand(chord, int(ImGuiMod_Alt, int32)) /= 0_int32) call put(buf, n, 'Alt+')
+   if (iand(chord, int(ImGuiMod_Super, int32)) /= 0_int32) call put(buf, n, 'Super+')
+   if (key /= ImGuiKey_None .or. chord == ImGuiKey_None) call put(buf, n, trim(key_name(key)))
+   if (key == ImGuiKey_None .and. chord /= 0_int32 .and. n > 0_int32) n = n - 1_int32 ! the trailing '+'
+   name = buf(1:n)
+   contains
+      pure subroutine put(b, m, text)
+      !< `text` appended to the name `b(1:m)`.
+      character(len=*), intent(inout) :: b    !< The name being built.
+      integer(int32),   intent(inout) :: m    !< Its length.
+      character(len=*), intent(in)    :: text !< Text.
+
+      b(m + 1_int32:m + len(text, int32)) = text
+      m = m + len(text, int32)
+      endsubroutine put
+   endfunction ui_get_key_chord_name
+
+   pure function key_name(key_in) result(name)
+   !< `GetKeyName(key)`: "None", a named key's (a modifier flag as its reserved key), else "Unknown".
+   integer(int32), intent(in) :: key_in !< Key.
+   character(len=18)          :: name   !< Its name.
+   integer(int32)             :: key    !< The key, a modifier flag converted (`ConvertSingleModFlagToKey`).
+
+   key = key_in
+   if (key == ImGuiKey_None) then
+      name = 'None'
+      return
+   endif
+   if (key == ImGuiMod_Ctrl) key = ImGuiKey_ReservedForModCtrl
+   if (key == ImGuiMod_Shift) key = ImGuiKey_ReservedForModShift
+   if (key == ImGuiMod_Alt) key = ImGuiKey_ReservedForModAlt
+   if (key == ImGuiMod_Super) key = ImGuiKey_ReservedForModSuper
+   if (key < ImGuiKey_NamedKey_BEGIN .or. key >= ImGuiKey_NamedKey_END) then
+      name = 'Unknown'
+   else
+      name = KEY_NAMES(key - ImGuiKey_NamedKey_BEGIN)
+   endif
+   endfunction key_name
+
+   pure function mod_for_lr_mod_key(key) result(m)
+   !< `GetModForLRModKey(key)`: the modifier of a left or right modifier key (`ImGuiMod_None` for another key).
+   integer(int32), intent(in) :: key !< Key.
+   integer(int32)             :: m   !< Modifier.
+
+   m = 0_int32
+   if (key == ImGuiKey_LeftCtrl .or. key == ImGuiKey_RightCtrl) m = ImGuiMod_Ctrl
+   if (key == ImGuiKey_LeftShift .or. key == ImGuiKey_RightShift) m = ImGuiMod_Shift
+   if (key == ImGuiKey_LeftAlt .or. key == ImGuiKey_RightAlt) m = ImGuiMod_Alt
+   if (key == ImGuiKey_LeftSuper .or. key == ImGuiKey_RightSuper) m = ImGuiMod_Super
+   endfunction mod_for_lr_mod_key
 
    ! arrow tweaks
 

@@ -64,8 +64,8 @@ public :: ui_fig_multi_select_begin, ui_fig_multi_select_end, ui_fig_multi_selec
 public :: ui_box_select_deactivate_drag, ui_find_front_most_visible_child_window
 
 integer(int32), parameter :: FIG_OK = 0_int32           !< FIGURE's status: success (figure_base's FIG_OK).
-integer(int32), parameter :: FIG_ERR_ARGUMENT = 1_int32 !< FIGURE's status: a bad argument (FIG_ERR_ARGUMENT).
-integer(int32), parameter :: FIG_ERR_STATE = 2_int32    !< FIGURE's status: a call out of place (FIG_ERR_STATE).
+integer(int32), parameter :: FIG_ERR_STATE = 1_int32    !< FIGURE's status: a call out of place (FIG_ERR_STATE).
+integer(int32), parameter :: FIG_ERR_ARGUMENT = 2_int32 !< FIGURE's status: a bad argument (FIG_ERR_ARGUMENT).
 integer(int32), parameter :: BOX_FLAGS = int(ior(ImGuiMultiSelectFlags_BoxSelect1d, ImGuiMultiSelectFlags_BoxSelect2d), &
                                              int32) !< Either box-selection.
 

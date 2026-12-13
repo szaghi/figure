@@ -33,7 +33,10 @@ module figure_test_ui_dock_state
 !< B's.
 !<
 !< The saved layout (K8): at the end B's settings are saved as FIGURE's INI (printed), read into a fresh context, and the
-!< same UI run there for three frames: its dock tree and its last frame equal the session's to the bit.
+!< same UI run there for three frames: its dock tree and its last frame equal the session's to the bit. The same text is
+!< then read back into the session's own context, its windows docked (cleared first, as FIGURE's `apply_layout`:
+!< `ClearIniSettings`, `LoadIniSettingsFromMemory`), and the UI run there for six frames: its dock tree (each node's
+!< windows too) equals the fresh context's.
 !<
 !< The characters are loaded in figure_test_ui_dock's order (`GLYPHS`), which keeps the shown glyphs off the atlases'
 !< left edge (the atlas layout residual of figure_test_ui_value's header).
@@ -61,7 +64,7 @@ use figure_ui_dock_data, only : ui_dock_find_node, ui_dock_node, UI_DNF_NO_TAB_B
 use figure_ui_hash, only : ui_hash_str
 use figure_ui_io, only : io_add_mouse_button, io_add_mouse_pos
 use figure_ui_render, only : ui_render, ui_set_font
-use figure_ui_settings, only : ui_settings_save_string, ui_settings_load_string
+use figure_ui_settings, only : ui_settings_clear, ui_settings_save_string, ui_settings_load_string
 use figure_ui_style, only : style_default_theme
 use figure_ui_widgets, only : ui_text
 use figure_ui_window
@@ -1237,7 +1240,7 @@ contains
    subroutine round_trip()
    !< B's settings saved as FIGURE's INI, read into a fresh context running the session's last UI for six frames (with
    !< `RT_CLICK`, the window under the mouse clicked, focused as in the session): its tree and its frame equal the
-   !< session's.
+   !< session's; then read back into the session's context (cleared first), six frames: its tree equals the fresh one's.
    integer(int32) :: f, st !< Frame, status.
 
    call ui_settings_save_string(ctx, ini_text)
@@ -1266,6 +1269,22 @@ contains
                 ui_dock_find_node(ctx2%dock, ui_hash_str('main', 0_int32)))
    rt_frame_ok = same_frame(bframe_last, bframe2)
    bc => ctx
+   ! the same text read back into the session's context, its windows existing and docked (the hub's apply_layout)
+   call ui_settings_clear(ctx)
+   call ui_settings_load_string(ctx, ini_text, st)
+   if (st /= 0_int32) call fail('the saved layout is not read back: ' // itoa(st))
+   do f = 1_int32, 6_int32
+      if (f > 1_int32) then
+         call ui_end_frame(ctx)
+         call ui_render(ctx, bframe, owners)
+      endif
+      call ui_new_frame(ctx, 1.0_c_float / 60.0_c_float, .false.)
+      call script(NF)
+   enddo
+   call ui_end_frame(ctx)
+   call ui_render(ctx, bframe, owners)
+   call rt_node(ui_dock_find_node(ctx%dock, ui_hash_str('main', 0_int32)), &
+                ui_dock_find_node(ctx2%dock, ui_hash_str('main', 0_int32)))
    dear_on = .true.
    endsubroutine round_trip
 

@@ -27,6 +27,7 @@ use figure_os_sdl, only : os_begin_thread, os_cstr, os_end_thread, os_fail, os_s
                           SDL_PROP_THREAD_CREATE_NAME_STRING, SDL_PROP_THREAD_CREATE_STACKSIZE_NUMBER,               &
                           SDL_PROP_THREAD_CREATE_USERDATA_POINTER, SDL_SetAtomicInt, SDL_SetNumberProperty,          &
                           SDL_SetPointerProperty, SDL_SetStringProperty, SDL_SetTLS, SDL_UnlockMutex, SDL_WaitThread
+use figure_core_refloop, only : ref_set_task_hooks
 
 implicit none
 private
@@ -42,14 +43,6 @@ interface
    type(c_ptr), value :: arg !< Its argument.
    endsubroutine task_entry
 
-   subroutine fig_set_task_hooks(busy, on_worker, refuse) bind(C, name='fig_set_task_hooks')
-   !< Native's frame loop and drawing entry points: ask this registry too.
-   import :: c_funptr
-   implicit none
-   type(c_funptr), value :: busy      !< int busy(void).
-   type(c_funptr), value :: on_worker !< int on_worker(void).
-   type(c_funptr), value :: refuse    !< int refuse(const char*, int).
-   endsubroutine fig_set_task_hooks
 endinterface
 
 type :: task_rec
@@ -96,7 +89,7 @@ contains
          reg_m = SDL_CreateMutex()
          if (c_associated(reg_m)) then
             allocate(reg(8))
-            call fig_set_task_hooks(c_funloc(tasks_busy), c_funloc(task_on_worker), c_funloc(task_refuse))
+            call ref_set_task_hooks(c_funloc(tasks_busy), c_funloc(task_on_worker), c_funloc(task_refuse))
             old = SDL_SetAtomicInt(reg_state, 2_c_int)
          else
             old = SDL_SetAtomicInt(reg_state, 0_c_int)

@@ -6,13 +6,12 @@ program figure_test_errors
 !< end of the wrong kind and an end after a begin that returned false (where the pair's rule is "end only after a true
 !< begin") each give `FIG_ERR_STATE` at the next `next_frame(stat)` with its message, and the frame after draws
 !< normally. A widget before the first frame is refused (reported by the first `next_frame`; a call with its own
-!< `stat` gets it there). Calls through the raw bindings that leave a Dear ImGui stack open are caught, inside a scope
-!< and at the end of the frame. Mode 'recover': a missing inner end is repaired, the error is in `figure_last_error`
-!< and in one notification (not one per frame), `next_frame` gives `FIG_OK` and the next frame draws normally. Mode
-!< 'abort': a child process (this program, run again with an argument) stops at the wrong end, and at `next_frame`
-!< for a scope left open, with the message on standard error. An unknown mode is refused. The cost of the record is
-!< measured (a push/pop pair and a text, against the raw calls) and printed.
-use, intrinsic :: iso_c_binding, only : c_bool, c_float, c_int, c_null_char, c_null_ptr
+!< `stat` gets it there). Calls past FIGURE's record (figure_core's own) that leave a Dear ImGui stack open are caught,
+!< inside a scope and at the end of the frame. Mode 'recover': a missing inner end is repaired, the error is in
+!< `figure_last_error` and in one notification (not one per frame), `next_frame` gives `FIG_OK` and the next frame draws
+!< normally. Mode 'abort': a child process (this program, run again with an argument) stops at the wrong end, and at
+!< `next_frame` for a scope left open, with the message on standard error. An unknown mode is refused. The cost of the
+!< record is measured (a push/pop pair and a text, against the core's calls) and printed.
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, output_unit, real64
 use figure, only : figure_time
 use figure, only : app_object, figure_last_error, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, ImGuiWindowFlags_MenuBar, &
@@ -27,7 +26,8 @@ use figure, only : app_object, figure_last_error, FIG_ERR_ARGUMENT, FIG_ERR_STAT
                    ig_begin_item_tooltip, ig_begin_popup_context, ig_begin_tooltip, ig_end_tooltip
 use figure, only : ip_drag_point, ip_line, ip_pie_chart, ip_plot_hovered, ip_setup_axes, ip_text
 use figure_testing, only : test_item_center, test_mouse_move
-use figure_cimgui, only : igBegin, igPopID, igPushID_Int, igSetNextWindowCollapsed, igTextUnformatted
+use figure_core, only : core_begin_window, core_pop_id, core_push_id_int, core_text_unformatted
+use figure_core_window, only : core_next_window_collapsed
 use figure_cimgui_enums, only : ImGuiCond_Always
 
 implicit none
@@ -93,7 +93,7 @@ if (.not. test_passed(1)) write(error_unit, '(A)') 'before the first frame: "'//
 
 ! 2. every pair, every fault: its message at the next next_frame, then a clean frame (a collapsed window drawn once
 ! before: a new window draws its content in its first frame, collapsed or not)
-call igSetNextWindowCollapsed(.true._c_bool, ImGuiCond_Always)
+call core_next_window_collapsed(.true., int(ImGuiCond_Always, int32))
 if (ig_begin('Collapsed', flags=ImGuiWindowFlags_MenuBar)) continue
 call ig_end()
 msg = report()
@@ -117,12 +117,12 @@ write(output_unit, '(A,I0,A,I0,A)') 'pairs and faults: ', count(passed), ' of ',
 
 ! 3. raw calls that leave a Dear ImGui stack open: inside a scope, at the end of the frame
 if (ig_begin('Raw')) continue
-call igPushID_Int(7_c_int)
+call core_push_id_int(7_int32)
 call ig_end()
 msg = report()
 test_passed(2) = index(msg, "ig_end: Dear ImGui holds ids 2 (1 expected) inside ig_begin('Raw')") > 0 .and. &
                  index(msg, 'a call outside FIGURE') > 0
-if (igBegin('RawLeft'//c_null_char, c_null_ptr, 0_c_int)) continue
+if (core_begin_window('RawLeft')) continue
 msg = report()
 test_passed(2) = test_passed(2) .and. index(msg, 'app%next_frame: Dear ImGui holds windows 2 (1 expected)') > 0
 test_passed(2) = test_passed(2) .and. report() == ''
@@ -493,7 +493,7 @@ contains
    got = .true.
    select case (kind)
    case (K_TAB_BAR, K_TABLE, K_PLOT, K_SUBPLOTS, K_MENU_BAR) ! inside a collapsed window: false
-      call igSetNextWindowCollapsed(.true._c_bool, ImGuiCond_Always)
+      call core_next_window_collapsed(.true., int(ImGuiCond_Always, int32))
       if (ig_begin('Collapsed', flags=ImGuiWindowFlags_MenuBar)) continue
       select case (kind)
       case (K_TAB_BAR)
@@ -658,8 +658,8 @@ contains
    enddo
    t(2) = figure_time()
    do i = 1_int32, N
-      call igPushID_Int(int(i, c_int))
-      call igPopID()
+      call core_push_id_int(i)
+      call core_pop_id()
    enddo
    t(3) = figure_time()
    do i = 1_int32, M
@@ -667,7 +667,7 @@ contains
    enddo
    t(4) = figure_time()
    do i = 1_int32, M
-      call igTextUnformatted('x'//c_null_char, c_null_ptr)
+      call core_text_unformatted('x')
    enddo
    t(5) = figure_time()
    call ig_end()
@@ -675,7 +675,7 @@ contains
    pair = [t(2) - t(1), t(3) - t(2)] * 1.0e9_real64 / real(N, real64)
    text = [t(4) - t(3), t(5) - t(4)] * 1.0e9_real64 / real(M, real64)
    write(output_unit, '(A,F8.1,A,F8.1,A)') 'cost: ig_push_id + ig_pop_id ', pair(1), ' ns, raw ', pair(2), ' ns'
-   write(output_unit, '(A,F8.1,A,F8.1,A)') 'cost: ig_text ', text(1), ' ns, raw igTextUnformatted ', text(2), ' ns'
+   write(output_unit, '(A,F8.1,A,F8.1,A)') 'cost: ig_text ', text(1), ' ns, raw core_text_unformatted ', text(2), ' ns'
    ok = msg == '' .and. pair(1) - pair(2) < 20000.0_real64
    endfunction cost
 endprogram figure_test_errors

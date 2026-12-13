@@ -11,7 +11,8 @@ module figure_code_diff
 !< added and removed, as `code_diff_lines` reports them).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_set_last_error
+use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_hub_error, only : hub_last_error_set
 use figure_font_registry, only : font_pop, font_push
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiCol_ChildBg, ImGuiInputFlags_Repeat, ImGuiKey_DownArrow, &
                                 ImGuiKey_End, ImGuiKey_Home, ImGuiKey_LeftArrow, ImGuiKey_PageDown, ImGuiKey_PageUp,      &
@@ -894,7 +895,7 @@ contains
 
    label = str(id, int(id_len, int64))
    if (len(label) == 0) then
-      call fig_set_last_error('code_diff: the id is empty', 26_c_int)
+      call hub_last_error_set('code_diff: the id is empty')
       status = FIG_ERR_ARGUMENT
       return
    endif
@@ -930,7 +931,7 @@ contains
       if (.not. (p == v%packed .and. len(p) == len(v%packed)) .or. v%side_code < 0_int32) then
          call lang_of(p, lang, s, msg)
          if (s /= 0_int32) then
-            call fig_set_last_error(msg, len(msg, c_int))
+            call hub_last_error_set(msg)
             status = FIG_ERR_ARGUMENT
             return
          endif

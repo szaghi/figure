@@ -25,13 +25,12 @@ program figure_test_themes
 !< - lines: every colour of the theme's own line set against the plot background: 3:1 (WCAG 1.4.11, graphics).
 !<
 !< Dear ImGui's own styles (dark, light, classic) are measured and reported, not held to a target.
-use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_int, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, output_unit, real32, real64
 use figure, only : app_object, FIG_ERR_ARGUMENT, figure_last_error, ig_get_style_color, ig_get_style_var, &
                    ig_set_style_color, ig_set_style_var, ip_colormap, ip_get_style_color, ip_get_style_var, &
                    ip_set_style_var
 use figure_testing, only : test_system_theme
-use figure_cimgui, only : im_vec4, igGetStyleColorName
+use figure_core_window, only : core_style_color_name
 use figure_cimgui_enums, only : ImGuiCol_COUNT
 use figure_plot_hooks, only : plot_colormap_color, plot_colormap_size, plot_style_color_name
 use figure_cimplot_enums, only : ImPlotCol_COUNT
@@ -167,7 +166,7 @@ contains
    fp = 0_int32
    k = 0_int32
    do i = 0_int32, ImGuiCol_COUNT - 1_int32
-      call ig_get_style_color(c_string(igGetStyleColorName(int(i, c_int))), rgba)
+      call ig_get_style_color(core_style_color_name(i), rgba)
       fp(k + 1:k + 4) = bits(rgba)
       k = k + 4_int32
    enddo
@@ -232,28 +231,6 @@ contains
    enddo
    close(u, status='delete')
    endfunction saved_background
-
-   function c_string(p) result(s)
-   !< A NUL-terminated C string as a Fortran string.
-   type(c_ptr), intent(in)                     :: p    !< C string.
-   character(len=:), allocatable               :: s    !< Its text.
-   character(kind=c_char), pointer             :: a(:) !< Its characters.
-   integer(int32)                              :: n    !< Length.
-   integer(int32)                              :: i    !< Counter.
-
-   s = ''
-   if (.not. c_associated(p)) return
-   call c_f_pointer(p, a, [256])
-   n = 0_int32
-   do while (n < 256_int32)
-      if (a(n + 1) == c_null_char) exit
-      n = n + 1_int32
-   enddo
-   s = repeat(' ', n)
-   do i = 1_int32, n
-      s(i:i) = a(i)
-   enddo
-   endfunction c_string
 
    function same_as_golden(t, fp) result(same)
    !< The fingerprint of theme `t` equals its golden values (within 4 ulps); the differences are reported.

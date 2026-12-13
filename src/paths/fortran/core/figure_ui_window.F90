@@ -115,7 +115,8 @@ use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_align_text_to_fram
                              ui_text_item, UI_TEXT_NO_WIDTH_FOR_LARGE_CLIPPED_TEXT
 use figure_ui_table_core, only : ui_table_settings_write, ui_table_settings_read_open, ui_table_settings_read_line, &
                                  ui_table_settings_apply_all
-use figure_ui_stack, only : ui_error_recovery_store_begin, ui_error_recovery_store_state, ui_error_recovery_window_state, &
+use figure_ui_stack, only : ui_error_log, ui_error_recovery_store_begin, ui_error_recovery_store_state, &
+                            ui_error_recovery_window_state, &
                             UI_SS_WINDOWS
 use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiPopupFlags_AnyPopupLevel
 use figure_cimgui_enums, only : ImGuiCol_ModalWindowDimBg, ImGuiDragDropFlags_PayloadAutoExpire,                  &
@@ -134,7 +135,7 @@ public :: ui_set_next_window_pos, ui_set_next_window_size, ui_set_next_window_si
 public :: ui_set_next_window_content_size, ui_set_next_window_collapsed, ui_set_next_window_focus
 public :: ui_set_next_window_bg_alpha, ui_set_next_window_scroll
 public :: ui_set_window_pos, ui_set_window_size, ui_set_window_collapsed, ui_push_clip_rect, ui_pop_clip_rect
-public :: ui_calc_next_scroll, ui_window_scrollbar_rect
+public :: ui_calc_next_scroll, ui_window_scrollbar_rect, ui_scrollbar_ex
 public :: ui_settings_save, ui_settings_load, ui_settings_gather, ui_settings_open, ui_settings_apply_all
 public :: ui_find_best_window_pos_for_popup_ex, ui_get_popup_allowed_extent_rect, ui_calc_window_next_auto_fit_size
 public :: UI_POPUP_POLICY_DEFAULT, UI_POPUP_POLICY_COMBO_BOX, UI_POPUP_POLICY_TOOLTIP
@@ -358,10 +359,11 @@ contains
    ! brought back to their sizes after NewFrame
    if (ctx%config_error_recovery) then
       do while (ctx%n_stack > ctx%stack_sizes_in_new_frame(UI_SS_WINDOWS) .and. ctx%n_stack > 1_int32)
-         ctx%error_count = ctx%error_count + 1_int32
          if (iand(ctx%windows(ctx%current_window)%flags, ImGuiWindowFlags_ChildWindow) /= 0_int32) then
+            call ui_error_log(ctx, 'Missing EndChild()')
             call ui_end_child(ctx)
          else
+            call ui_error_log(ctx, 'Missing End()')
             call ui_end(ctx)
          endif
       enddo
@@ -1461,8 +1463,14 @@ contains
       win%size(2) = size_t(2)
       win%size_full(2) = size_t(2)
    endif
-   if (pos_t(1) /= FLT_MAX .and. win%pos(1) /= im_trunc(pos_t(1))) win%pos(1) = im_trunc(pos_t(1))
-   if (pos_t(2) /= FLT_MAX .and. win%pos(2) /= im_trunc(pos_t(2))) win%pos(2) = im_trunc(pos_t(2))
+   ! nested, not `.and.`: Fortran may evaluate both operands, and im_trunc(FLT_MAX) is an invalid conversion (ifx does
+   ! evaluate it, a SIGFPE under IEEE invalid halting)
+   if (pos_t(1) /= FLT_MAX) then
+      if (win%pos(1) /= im_trunc(pos_t(1))) win%pos(1) = im_trunc(pos_t(1))
+   endif
+   if (pos_t(2) /= FLT_MAX) then
+      if (win%pos(2) /= im_trunc(pos_t(2))) win%pos(2) = im_trunc(pos_t(2))
+   endif
    ignore = old_pos(1) /= win%pos(1) .or. old_pos(2) /= win%pos(2) .or. old_size(1) /= win%size_full(1) .or. &
             old_size(2) /= win%size_full(2)
    endassociate
@@ -1962,12 +1970,65 @@ contains
    endfunction ui_window_scrollbar_rect
 
    subroutine scrollbar(ctx, w, axis)
-   !< `Scrollbar(axis)` and `ScrollbarEx(...)`: the scrollbar as an item, a drag or a click seeking, drawn (its frame
-   !< and its grab) into the window's list.
+   !< `Scrollbar(axis)`: the window's scrollbar (`ui_scrollbar_ex` over `GetWindowScrollbarRect`, its corners rounded
+   !< where they touch the window's), its scroll kept as whole pixels.
    type(ui_context), intent(inout) :: ctx      !< Context.
    integer(int32),   intent(in)    :: w        !< Window (the current one).
    integer(int32),   intent(in)    :: axis     !< Axis (1 x, 2 y).
    real(c_float)                   :: bbf(4)   !< Frame rect.
+   integer(int64)                  :: scroll   !< Scroll.
+   integer(int64)                  :: visible  !< Visible size.
+   integer(int64)                  :: contents !< Contents size.
+   integer(int32)                  :: id       !< Scrollbar ID.
+   integer(c_int)                  :: rflags   !< The frame's rounded corners.
+   logical                         :: held     !< Held.
+
+   id = ids_get_str(ctx%windows(w)%ids, merge('#SCROLLX', '#SCROLLY', axis == 1_int32))
+   bbf = ui_window_scrollbar_rect(ctx, w, axis)
+   associate(win => ctx%windows(w))
+   visible = int(win%inner_rect(axis + 2_int32) - win%inner_rect(axis), int64)
+   contents = int(win%content_size(axis) + win%window_padding(axis) * 2.0_c_float, int64)
+   scroll = int(win%scroll(axis), int64)
+   endassociate
+   if (ctx%windows(w)%skip_items) return
+   rflags = ui_calc_rounding_flags_for_rect_in_rect(bbf, ui_window_rect(ctx%windows(w)), ctx%style%window_border_size)
+   if (scrollbar_ex(ctx, bbf, id, axis, scroll, visible, contents, rflags, held)) &
+      ctx%windows(w)%scroll(axis) = real(scroll, c_float)
+   endsubroutine scrollbar
+
+   function ui_scrollbar_ex(ctx, bb_frame, id, axis, scroll, size_visible, size_contents, rounding_flags) result(held)
+   !< `ScrollbarEx(bb_frame, id, axis, p_scroll_v, size_visible_v, size_contents_v, draw_rounding_flags)`: a scrollbar
+   !< on any frame of the current window (an item of `id`, a drag or a click seeking), its frame (rounded as the
+   !< window, at the corners `rounding_flags`) and grab drawn into the window's list; nothing when the window skips its
+   !< items. True while held.
+   type(ui_context), intent(inout) :: ctx            !< Context.
+   real(c_float),    intent(in)    :: bb_frame(4)    !< Frame rect [pixels].
+   integer(int32),   intent(in)    :: id             !< ID.
+   integer(int32),   intent(in)    :: axis           !< Axis (1 x, 2 y).
+   integer(int64),   intent(inout) :: scroll         !< Scroll [pixels].
+   integer(int64),   intent(in)    :: size_visible   !< Visible size [pixels].
+   integer(int64),   intent(in)    :: size_contents  !< Contents size [pixels].
+   integer(c_int),   intent(in)    :: rounding_flags !< `ImDrawFlags` of the frame's rounded corners.
+   logical                         :: held           !< Held.
+
+   held = .false.
+   if (ctx%windows(ctx%current_window)%skip_items) return
+   if (scrollbar_ex(ctx, bb_frame, id, axis, scroll, size_visible, size_contents, rounding_flags, held)) continue
+   endfunction ui_scrollbar_ex
+
+   function scrollbar_ex(ctx, bbf, id, axis, scroll, visible, contents, rflags, held) result(drawn)
+   !< `ScrollbarEx` past its `SkipItems` test, in the current window: false when the frame is too small to show (the
+   !< scroll untouched), else the bar's behaviour and drawing.
+   type(ui_context), intent(inout) :: ctx      !< Context.
+   real(c_float),    intent(in)    :: bbf(4)   !< Frame rect.
+   integer(int32),   intent(in)    :: id       !< Scrollbar ID.
+   integer(int32),   intent(in)    :: axis     !< Axis (1 x, 2 y).
+   integer(int64),   intent(inout) :: scroll   !< Scroll.
+   integer(int64),   intent(in)    :: visible  !< Visible size.
+   integer(int64),   intent(in)    :: contents !< Contents size.
+   integer(c_int),   intent(in)    :: rflags   !< The frame's rounded corners.
+   logical,          intent(out)   :: held     !< Held.
+   logical                         :: drawn    !< Shown.
    real(c_float)                   :: bb(4)    !< Rect inside the padding.
    real(c_float)                   :: hit(4)   !< Hit rect.
    real(c_float)                   :: fw       !< Frame width.
@@ -1985,34 +2046,24 @@ contains
    real(c_float)                   :: page     !< Page direction.
    real(c_float)                   :: vr(4)    !< Viewport rect.
    real(c_float)                   :: rr(4)    !< Root window rect.
-   integer(int64)                  :: scroll   !< Scroll.
-   integer(int64)                  :: visible  !< Visible size.
-   integer(int64)                  :: contents !< Contents size.
-   integer(int64)                  :: win_size !< Larger of them.
+   integer(int64)                  :: win_size !< Larger of the visible and contents sizes.
    integer(int64)                  :: smax     !< Largest scroll.
-   integer(int32)                  :: id       !< Scrollbar ID.
+   integer(int32)                  :: w        !< Window.
    integer(int32)                  :: dir      !< Held direction.
    integer(int32)                  :: oa       !< Other axis.
    logical                         :: hovered  !< Hovered.
-   logical                         :: held     !< Held.
    logical                         :: allow    !< Interaction allowed.
    logical                         :: vis      !< ItemAdd's result.
    logical                         :: pressed  !< ButtonBehavior's result.
-   integer(c_int)                  :: rflags   !< The frame's rounded corners.
    integer(c_int32_t)              :: bg_col   !< Frame colour.
    integer(c_int32_t)              :: grab_col !< Grab colour.
    integer(int32)                  :: lw       !< Window drawn into.
    real(c_float)                   :: gr(4)    !< Grab rect.
    real(c_float)                   :: gl       !< Grab start.
 
-   id = ids_get_str(ctx%windows(w)%ids, merge('#SCROLLX', '#SCROLLY', axis == 1_int32))
-   bbf = ui_window_scrollbar_rect(ctx, w, axis)
-   associate(win => ctx%windows(w))
-   visible = int(win%inner_rect(axis + 2_int32) - win%inner_rect(axis), int64)
-   contents = int(win%content_size(axis) + win%window_padding(axis) * 2.0_c_float, int64)
-   scroll = int(win%scroll(axis), int64)
-   endassociate
-   if (ctx%windows(w)%skip_items) return
+   drawn = .false.
+   held = .false.
+   w = ctx%current_window
    fw = bbf(3) - bbf(1)
    fh = bbf(4) - bbf(2)
    if (fw <= 0.0_c_float .or. fh <= 0.0_c_float) return
@@ -2078,9 +2129,8 @@ contains
       ratio = im_saturate(real(scroll, c_float) / real(smax, c_float))
       grab_v = ratio * (size_v - grab_px) / size_v
    endif
-   ctx%windows(w)%scroll(axis) = real(scroll, c_float)
+   drawn = .true.
    ! render
-   rflags = ui_calc_rounding_flags_for_rect_in_rect(bbf, ui_window_rect(ctx%windows(w)), ctx%style%window_border_size)
    bg_col = ui_color_u32(ctx, ImGuiCol_ScrollbarBg)
    if (held) then
       grab_col = ui_color_u32(ctx, ImGuiCol_ScrollbarGrabActive, alpha)
@@ -2101,7 +2151,7 @@ contains
    call ui_dl_add_rect_filled(l, bbf(1), bbf(2), bbf(3), bbf(4), bg_col, ctx%windows(w)%window_rounding, rflags)
    call ui_dl_add_rect_filled(l, gr(1), gr(2), gr(3), gr(4), grab_col, ctx%style%scrollbar_rounding, 0_c_int)
    endassociate
-   endsubroutine scrollbar
+   endfunction scrollbar_ex
 
    ! Begin, End
 
