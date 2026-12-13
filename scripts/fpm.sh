@@ -15,8 +15,10 @@ python3 "$root/scripts/check_sync.py" --fpm-tree
 # Fortran path's sources choose their system calls: gfortran predefines none. fpm adds FPM_FFLAGS to its own flags; a
 # --flag on the command line replaces FPM_FFLAGS (nvfortran and ifx, which predefine the macros, need none)
 os_defines="$(python3 "$root/scripts/check_sync.py" --os-defines)"
+# and, as fobos' $CGNU, no contraction of a*b + c into an FMA (gfortran contracts by default where the target has
+# FMA, as macOS's arm64 runners: the plots' coordinates, and with them the pictures, would differ from the x86-64 ones)
 if [[ -n ${os_defines// /} ]]; then
-   export FPM_FFLAGS="${FPM_FFLAGS:+$FPM_FFLAGS }$os_defines"
+   export FPM_FFLAGS="${FPM_FFLAGS:+$FPM_FFLAGS }$os_defines -ffp-contract=off"
 fi
 # writes lib/libfigure_platform.a (GNU ld: a linker script adding the platform libraries after fpm's objects) and
 # prints what goes in --link-flag (macOS: the platform libraries and frameworks; elsewhere: the varset's lflags)

@@ -72,7 +72,9 @@ $NATIVE_LFLAGS =
 $OS_DEFINES    = -D_WIN32
 
 [common-variables]
-$CGNU        = -c -std=f2018 -ffree-line-length-132 -fimplicit-none
+# -ffp-contract=off: no a*b + c contracted into an FMA, as the native layer (gfortran contracts by default where the
+# target has FMA, macOS's arm64: the plots' tick positions moved there, a 0 dropped from an axis)
+$CGNU        = -c -std=f2018 -ffree-line-length-132 -fimplicit-none -ffp-contract=off
 $CGNU_DEBUG  = -Og -g3 -fcheck=all -fbacktrace -Wall -Wimplicit-interface -Wimplicit-procedure -finit-real=nan -ffpe-trap=invalid,zero,overflow
 $CNVF        = -c -Mstandard -Mfree -Munixlogical
 $CIFX        = -c -stand f18 -free -fpscomp logicals

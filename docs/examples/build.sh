@@ -65,7 +65,7 @@ read_varset() { # read_varset NAME: the value of $NAME in fobos's [varset:$varse
 # the compiler and its flags: fobos' templates and modes (tests-gnu, tests-nvf, tests-ifx; the -imgui ones on the
 # fallback)
 case $compiler in
-   gnu) fc=${FC:-gfortran}; fobis_compiler=gnu; cflags="-c -std=f2018 -ffree-line-length-132 -fimplicit-none -O2"
+   gnu) fc=${FC:-gfortran}; fobis_compiler=gnu; cflags="-c -std=f2018 -ffree-line-length-132 -fimplicit-none -ffp-contract=off -O2"
         # the Fortran path: the platform's macro (fobos' $OS_DEFINES: -D__APPLE__, -D_WIN32; none on Linux), by which
         # its sources choose their system calls; gfortran predefines none
         if [[ $path == fortran* ]]; then
