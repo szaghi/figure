@@ -303,12 +303,15 @@ def fpm_link(platform: str) -> int:
 
 
 def package_sources() -> list[str]:
-    """Differences between the C/C++ sources CMake compiles and those scripts/fpm_package.py ships.
+    """Differences between the C sources CMake compiles into figure_native and those scripts/fpm_package.py ships.
+
+    The package builds the Fortran path (szaghi/figure#15 P26): no C++, only the C leaves of the native layer, which
+    figure_native compiles too (its ``.c`` sources, and the generated figure_font_data.c).
 
     Returns
     -------
     list[str]
-        One message per source compiled by one build and not the other (by file name).
+        One message per C source compiled by one build and not the other (by file name).
     """
     import importlib.util  # noqa: PLC0415 (only this check needs it)
 
@@ -316,13 +319,11 @@ def package_sources() -> list[str]:
     assert spec is not None and spec.loader is not None
     pkg = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pkg)
-    files = (*pkg.IMGUI_FILES, *pkg.IMPLOT_FILES, *pkg.NATIVE_FILES, *pkg.EDITOR_FILES, *pkg.GIZMO_FILES,
-             *pkg.IMPLOT3D_FILES, *pkg.RICHMD_FILES, *pkg.MD4C_FILES)
-    shipped = {Path(f).name for f in files if f.endswith((".cpp", ".c"))}
-    shipped |= {"cimgui.cpp", "cimplot.cpp", "cimplot3d.cpp", "miniz.c"}
+    shipped = set(pkg.C_SOURCES)
     cmake = (ROOT / "native" / "CMakeLists.txt").read_text(encoding="utf-8")
     block = re.search(r"add_library\(figure_native STATIC(.*?)\)\n", cmake, re.S)
-    compiled = set(re.findall(r"([\w.]+\.(?:cpp|c))\b", block.group(1))) if block else set()
+    compiled = set(re.findall(r"([\w.]+\.c)\b", block.group(1))) if block else set()
+    compiled |= set(re.findall(r"target_sources\(figure_native PRIVATE \S*?([\w.]+\.c)\)", cmake))
     return [f"compiled by CMake, not shipped by scripts/fpm_package.py: {f}" for f in sorted(compiled - shipped)] + [
         f"shipped by scripts/fpm_package.py, not compiled by CMake: {f}" for f in sorted(shipped - compiled)
     ]

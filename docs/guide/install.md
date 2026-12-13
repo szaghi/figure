@@ -11,7 +11,7 @@ usable library:
 | Route | Use it when | Section |
 |---|---|---|
 | The one-line installer | your program is built by anything (Make, CMake, a shell line, FoBiS) and you want FIGURE installed once per compiler, found by `pkg-config` | [The one-line installer](#the-one-line-installer) |
-| fpm | your program is an fpm project: fpm compiles FIGURE, native layer included, as one of its dependencies | [FIGURE as an fpm dependency](#figure-as-an-fpm-dependency) |
+| fpm | your program is an fpm project: fpm compiles FIGURE, with the few C libraries its Fortran core calls, as one of its dependencies | [FIGURE as an fpm dependency](#figure-as-an-fpm-dependency) |
 | FoBiS fetch | your program is a FoBiS project and should pin FIGURE's version in its own fobos | [FIGURE as a FoBiS dependency](#figure-as-a-fobis-dependency) |
 | From the repository | you work on FIGURE itself, run its tests and examples, or need a modified FIGURE | [Building from the repository](#building-from-the-repository) |
 
@@ -33,8 +33,8 @@ in [Use the library](#use-the-library); the platforms follow, and last a build o
   package and the measurement and documentation scripts.
 - For the installer: `pkg-config`, and `curl` or `git` to download the release.
 
-An fpm project depending on FIGURE needs only fpm, the compilers and SDL3 ([FIGURE as an fpm
-dependency](#figure-as-an-fpm-dependency)).
+An fpm project depending on FIGURE needs only fpm, a Fortran and a C compiler, and SDL3: no C++ compiler, no CMake
+([FIGURE as an fpm dependency](#figure-as-an-fpm-dependency)).
 
 ### Linux packages
 
@@ -78,12 +78,15 @@ five stages; it stops at the first that fails:
    system's frameworks: `--deps` runs `brew install` for missing tools (no `sudo`).
 3. **Download and build.** The release (`--tag`, default the latest) is downloaded and built in a temporary
    directory: the native layer with CMake (whose first build downloads the parts [the native layer's
-   table](#the-native-layer) marks as fetched), then `libfigure.a` with FoBiS. When FoBiS 3.8 or newer is not on `PATH`, it is installed in a private
+   table](#the-native-layer) marks as fetched), then `libfigure.a` with FoBiS: FIGURE on its own Fortran core (the
+   mode `figure-static-gnu`, `-nvf` or `-ifx`), or with `--imgui` the Dear ImGui build kept as this release's fallback
+   (the mode's `-imgui` twin). When FoBiS 3.8 or newer is not on `PATH`, it is installed in a private
    virtual environment inside that directory, removed at the end. `--source DIR` builds a local FIGURE tree instead
    (a copy of it: the tree itself is not written).
 4. **Install** into `--prefix` (default `~/.local`), under the compiler's tag, such as `gnu-16.2.0` or `nvidia-26.9`
    (table below). Installs for different compilers live side by side; installing the same compiler again replaces
-   its previous install.
+   its previous install, also when one is the default build and the other the `--imgui` fallback (their modules
+   have the same names; the `.pc` says which is installed in its `path` variable, CMake in `figure_PATH`).
 5. **Proof.** A ten-line program that draws three frames headless is compiled with
    `pkg-config --cflags --libs figure-<tag>` and run; then the compile line for your programs is printed ([With
    pkg-config](#with-pkg-config)).
@@ -100,6 +103,7 @@ five stages; it stops at the first that fails:
 | Option | Meaning |
 |---|---|
 | `--gnu`, `--nvidia`, `--intel`, `--fc FC` | the Fortran compiler (one is required); `--intel` needs ifx and its runtime in `PATH` and `LD_LIBRARY_PATH` (Intel's `setvars.sh`) |
+| `--imgui` | install the Dear ImGui build, the fallback kept for one release, instead of FIGURE's own Fortran core; it replaces a default install of the same compiler, and the other way round |
 | `--prefix DIR` | where to install (default `~/.local`) |
 | `--tag TAG` | the release to build (default the latest) |
 | `--source DIR` | build a local FIGURE tree instead of a release |
@@ -121,16 +125,19 @@ installer does not cover is listed in the [known issues](known-issues#the-one-li
 ## FIGURE as an fpm dependency
 
 Another fpm project depends on FIGURE through the package published for each release, the tag `vX.Y.Z-fpm` (the line
-of its manifest: [In fpm.toml](#in-fpm-toml)). A plain `fpm build` then compiles everything; only SDL3 comes from the
-system (on macOS fpm also needs `FPM_CXXFLAGS=-std=c++17`, below).
+of its manifest: [In fpm.toml](#in-fpm-toml)). A plain `fpm build` then compiles everything with a Fortran and a C
+compiler; only SDL3 comes from the system. The package builds FIGURE on its own Fortran core: there is no fpm package
+of the Dear ImGui fallback (the fallback is built with FoBiS or the installer's `--imgui`).
 
 fpm has no build hooks, so it cannot run CMake. `scripts/fpm_package.py` writes FIGURE as a **self-contained fpm
-package** instead: the Fortran library, FIGURE's glue and the pinned Dear ImGui, ImPlot, cimgui, cimplot and miniz
-sources (only the files FIGURE compiles, with their licences), the files CMake generates (the browser page, the
-themes and the font, embedded), and the sources of the Fortran libraries FIGURE builds with (PENF, FACE, BeFoR64,
-StringiFor, FUNDAL, foresight: [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md)). The sources come from
-CMake's fetched tree and `fobis fetch`'s `src/third_party/`, or with `--fetch` from the network at the pins of
-`native/CMakeLists.txt` and the branches of `fobos`. For each release tag `vX.Y.Z` the workflow `fpm.yml` runs `scripts/fpm_publish.sh`,
+package** instead: the Fortran library (`src/lib` and the Fortran path), the C libraries it calls (stb_truetype and
+stb_rect_pack in Dear ImGui's copies, stb_image, stb_image_write, md4c, miniz) with FIGURE's three small C files over
+them, the bundled fonts' data file CMake generates, and the sources of the Fortran libraries FIGURE builds with (PENF,
+FACE, StringiFor, FUNDAL, foresight and the others of fobos' `[dependencies]`:
+[THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md)), with every licence, those of the
+libraries FIGURE's core translates to Fortran (Dear ImGui, ImPlot, ImPlot3D, ImGuizmo, ImGuiColorTextEdit) included.
+No C++. The sources come from CMake's fetched tree and `fobis fetch`'s `src/third_party/`, or with `--fetch` from the
+network at the pins of `native/CMakeLists.txt` and the branches of `fobos`. For each release tag `vX.Y.Z` the workflow `fpm.yml` runs `scripts/fpm_publish.sh`,
 which commits the package (one commit with no parent: the tag carries the package, not the repository's history) and
 pushes `vX.Y.Z-fpm`, after testing it as a path dependency and before testing it as a git dependency on Linux, macOS
 and Windows.
@@ -151,16 +158,26 @@ SDL3 is the one system library (FIGURE pins and tests SDL 3.4; the package needs
 | Platform | SDL3 | Notes |
 |---|---|---|
 | Linux | the distribution's SDL3 development package: `libsdl3-dev` (Debian 13, Ubuntu 25.04 and later), `SDL3-devel` (Fedora) | |
-| macOS | `brew install sdl3` | `export CPATH=$(brew --prefix)/include LIBRARY_PATH=$(brew --prefix)/lib FPM_CXXFLAGS=-std=c++17` (Apple clang defaults to C++98, and fpm takes no C++ flags from a manifest); build the C/C++ with Apple clang (`--c-compiler clang --cxx-compiler clang++`), since on macOS fpm links the C++ runtime as libc++ |
-| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-sdl3` | Winsock is loaded at run time: no other library |
+| macOS | `brew install sdl3` | `export LIBRARY_PATH=$(brew --prefix)/lib`; with gfortran also `FPM_FFLAGS=-D__APPLE__` (below) |
+| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-sdl3` | Winsock is loaded at run time: no other library; with gfortran `FPM_FFLAGS=-D_WIN32` (below) |
 
-Without a package (Ubuntu 24.04), the static SDL3 the native build installs serves:
-`FPM_CXXFLAGS=-I$PWD/include FPM_LDFLAGS="-L$PWD/lib -pthread"`.
+Without a package (Ubuntu 24.04), the static SDL3 the native build installs serves: `FPM_LDFLAGS="-L$PWD/lib -pthread"`.
+FIGURE's core calls SDL3 through its own Fortran interfaces, so no SDL header is needed.
+
+**The operating system's macro.** FIGURE's Fortran core chooses its system calls by the C preprocessor macros
+`_WIN32` and `__APPLE__` (neither means Linux). nvfortran and ifx predefine them; gfortran predefines none, so with
+gfortran on macOS or Windows the macro must reach the compiler: `FPM_FFLAGS=-D__APPLE__` (or `--flag -D__APPLE__`;
+`-D_WIN32` on Windows), which fpm passes to its dependencies too. On Linux nothing is needed.
+`fpm_package.py --os-features` writes the package with an fpm `[features]` table defining the macros per operating
+system instead, applied by fpm 0.13 or newer with no flag (fpm 0.12 rejects such a manifest); the published package
+does not use it.
 
 `scripts/fpm_consumer.sh` checks the whole route: it writes the package and a separate project
 (`scripts/fpm_consumer/`) depending on it, and runs that project's headless test (`--sdl-prefix .` uses the native
-build's SDL3). The Platforms workflow runs it on macOS and Windows with the system's SDL3, and on Linux with the
-native build's. `scripts/check_sync.py` checks that the package compiles the same C and C++ sources as CMake.
+build's SDL3; on macOS and Windows it sets `FPM_FFLAGS` to the macro, unless `--os-features`). The Platforms
+workflow runs it on macOS and Windows with the system's SDL3, and on Linux with the native build's.
+`scripts/check_sync.py` checks that the package compiles the same C sources as CMake's `figure_native`, and
+`fpm_package.py` refuses to write a package with C++ in it.
 
 ## FIGURE as a FoBiS dependency
 
@@ -181,7 +198,7 @@ FIGURE has two layers, built separately:
   also compile the author's Fortran libraries (PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight), from their sources, with
   FIGURE's flags: `fobis fetch` clones them into `src/third_party/`, fpm takes them as git dependencies.
   For another fpm project, FIGURE can also be [a self-contained fpm package](#figure-as-an-fpm-dependency), where fpm
-  compiles the native layer itself.
+  compiles itself the few C libraries FIGURE's Fortran core calls (no C++).
 
 ### The native layer
 
@@ -339,7 +356,8 @@ cmake --build build
 - **The compiler decides:** a `.mod` file works only with the compiler that wrote it, so each install's version file
   accepts only a project whose Fortran compiler is that install's (`GNU 16.2.0` for `gnu-16.2.0`, `NVHPC 26.9` for
   `nvidia-26.9`). With several compilers installed, CMake takes the matching one; with none matching, it says which
-  installs it considered and why each was refused (`figure_COMPILER` names the one found).
+  installs it considered and why each was refused (`figure_COMPILER` names the one found, `figure_PATH` its build:
+  `fortran`, FIGURE's own core, or `imgui`, the installer's `--imgui` fallback).
 - **No FoBiS, no fpm:** the project is built by CMake alone, against the static libraries the installer put in
   `lib/figure/<tag>/`. `scripts/cmake_consumer/` is such a project, built by the installer's CI on Ubuntu and macOS.
 
@@ -352,7 +370,8 @@ figure = { git = "https://github.com/szaghi/figure", tag = "v0.8.0-fpm" }
 
 or the path of a package written by hand ([FIGURE as an fpm dependency](#figure-as-an-fpm-dependency), with the SDL3
 each platform needs). `fpm build` compiles FIGURE with the program; with ifx and nvfortran, pass the flags of
-[The Fortran library with fpm](#the-fortran-library-with-fpm).
+[The Fortran library with fpm](#the-fortran-library-with-fpm), with gfortran on macOS and Windows the operating
+system's macro ([FIGURE as an fpm dependency](#figure-as-an-fpm-dependency)).
 
 ### In a fobos
 
