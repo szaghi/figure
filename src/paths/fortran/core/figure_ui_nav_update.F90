@@ -962,4 +962,21 @@ contains
    call ui_end(ctx)
    call ui_pop_style_var(ctx)
    endsubroutine nav_update_windowing_overlay
+
+   subroutine nav_save_last_child(ctx, nav_window)
+   !< `NavSaveLastChildNavWindowIntoParent(nav_window)`. Here, not in figure_ui_window: only this submodule calls it,
+   !< and older gfortran releases (the CI runners') emit no symbol for a private module procedure the module itself never
+   !< calls, so a submodule's call to it did not link.
+   type(ui_context), intent(inout) :: ctx        !< Context.
+   integer(int32),   intent(in)    :: nav_window !< Focused window.
+   integer(int32)                  :: p          !< Parent walker.
+
+   p = nav_window
+   do while (p /= 0_int32)
+      if (ctx%windows(p)%root == p) exit
+      if (iand(ctx%windows(p)%flags, ior(ImGuiWindowFlags_Popup, ImGuiWindowFlags_ChildMenu)) /= 0_int32) exit
+      p = ctx%windows(p)%parent
+   enddo
+   if (p /= 0_int32 .and. p /= nav_window) ctx%windows(p)%nav_last_child = nav_window
+   endsubroutine nav_save_last_child
 endsubmodule figure_ui_nav_update
