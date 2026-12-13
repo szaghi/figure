@@ -18,8 +18,8 @@ browser stops receiving frames and looks dead. FIGURE runs two kinds of work bes
 | Procedure | Notes |
 |---|---|
 | `p%start(args [, cwd] [, env] [, merge_stderr] [, detached] [, log_file] [, stat])` | Start the program `args(1)` with the arguments `args(2:)`. |
-| `p%poll(lines [, stat])` | The complete lines printed since the last poll, oldest first; no element when there is nothing new. |
-| `p%running()` → `logical` | `.true.` while the process runs (captured: until FIGURE has read all its output). |
+| `p%poll(lines [, stat])` | The complete lines printed since the last poll, oldest first; no element when there is nothing new. In a [capture](capture#determinism), one line a poll once output arrives before the process exits. |
+| `p%running()` → `logical` | `.true.` while the process runs (captured: until FIGURE has read all its output; in a capture paced one line a poll, until the program has polled it all). |
 | `p%exit_code([stat])` → `int32` | The exit code of a captured process that has ended (after `kill`: the negative signal number on POSIX, 1 on Windows). |
 | `p%killed()` → `logical` | `.true.` when the process ended after `p%kill`. |
 | `p%pid()` → `int64` | The process id the system gave it (0 before `start`). |

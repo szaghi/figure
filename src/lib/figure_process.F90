@@ -38,7 +38,8 @@ public :: process_object, log_view_object
 type :: process_object
    !< A program started from the program: `p%start(args)`, then `p%poll(lines)` every frame while `p%running()`.
    !< Not to be copied: the copy would own the same child.
-   integer(c_int), private :: id = 0_c_int !< Native handle (0: none).
+   integer(c_int), private :: id = 0_c_int     !< Native handle (0: none).
+   logical,        private :: paced = .false. !< In a capture, output found before its end: one line a poll.
    contains
       procedure, pass(self) :: start => process_start         !< Start a program.
       procedure, pass(self) :: poll => process_poll           !< The complete lines since the last poll.
@@ -146,6 +147,7 @@ contains
    status = os_process_start(new_id, packed_args, arg_lens, size(args, kind=c_int), dir, len(dir, c_int),  &
                               packed_env, env_lens, merge_env(env), merge, det, log, len(log, c_int))
    if (status == FIG_OK) self%id = new_id
+   self%paced = .false.
    call figure_check(status, stat)
    contains
       pure function merge_env(e) result(m)
@@ -161,6 +163,12 @@ contains
    subroutine process_poll(self, lines, stat)
    !< The complete lines printed since the last poll, oldest first, without their newline (a carriage return is
    !< dropped); a last line without a newline is kept until it is completed, or given once the process has ended.
+   !< During a capture (FIGURE_CAPTURE), once a poll has found output of a captured process that has not exited, each
+   !< poll gives one line at most, the oldest, to the end of its output: the frames of a recording show the output line
+   !< by line in the same order whatever the speed of the machine and of the process (what each frame draws, and so
+   !< the order the glyphs are baked into the font atlas, does not depend on how many lines arrived between two
+   !< frames). A process whose output is first found after it exited (a script's `wait`) gives it all at once, as
+   !< outside a capture.
    !< `lines` has no element when there is nothing new; its length is the longest line's (shorter ones are padded with
    !< blanks: `trim` them). Detached: the lines appended to `log_file`. Status: `FIG_ERR_STATE` before `start`.
    class(process_object),         intent(inout)         :: self     !< Process.
@@ -178,10 +186,15 @@ contains
       return
    endif
    status = os_process_pending(self%id, length, running)
+   if (status == FIG_OK .and. length > 0_c_long_long .and. .not. self%paced) self%paced = paced_here(self%id)
    got = 0_c_long_long
    if (status == FIG_OK .and. length > 0_c_long_long) then
       allocate(character(kind=c_char, len=length) :: buf)
-      status = os_process_take(self%id, buf, length, got)
+      if (self%paced) then
+         call take_line(self%id, buf, got, status)
+      else
+         status = os_process_take(self%id, buf, length, got)
+      endif
    else
       buf = ''
    endif
@@ -195,15 +208,19 @@ contains
 
    function process_running(self) result(running)
    !< True while the process runs; a captured one counts as running until its output has all been read by FIGURE
-   !< (then a last `poll` gives the rest). False before `start`.
+   !< (then a last `poll` gives the rest; during a capture, once paced as `poll` says, until every line has been
+   !< polled). False before `start`.
    class(process_object), intent(in) :: self    !< Process.
    logical                           :: running !< It runs.
    integer(c_int)                    :: r, e, c, k, d !< Native state.
    integer(c_long_long)              :: p       !< Pid.
+   integer(c_long_long)              :: length  !< Bytes not polled yet.
 
    running = .false.
    if (self%id == 0_c_int) return
    if (os_process_info(self%id, r, e, c, k, p, d) == FIG_OK) running = r == 1_c_int
+   if (running .or. .not. self%paced) return
+   if (os_process_pending(self%id, length, r) == FIG_OK) running = length > 0_c_long_long ! lines still to be polled
    endfunction process_running
 
    function process_exit_code(self, stat) result(code)
@@ -342,6 +359,43 @@ contains
       endif
    enddo
    endsubroutine split_lines
+
+   function paced_here(id) result(paced)
+   !< A process with output ready is polled one line at a time from now on: a capture runs (FIGURE_CAPTURE,
+   !< docs/guide/capture.md), the process is captured (a detached one's output is its log file's) and it has not
+   !< exited (after a script's `wait` it has: its output is given at once).
+   integer(c_int), intent(in) :: id    !< Native handle.
+   logical                    :: paced !< One line a poll.
+   integer(c_int)             :: r, e, c, k, d !< Native state.
+   integer(c_long_long)       :: p     !< Pid.
+   integer(int32)             :: n     !< Length of FIGURE_CAPTURE's value.
+
+   call get_environment_variable('FIGURE_CAPTURE', length=n)
+   paced = n > 0_int32
+   if (paced) paced = os_process_info(id, r, e, c, k, p, d) == FIG_OK
+   if (paced) paced = d == 0_c_int .and. e == 0_c_int
+   endfunction paced_here
+
+   subroutine take_line(id, buf, got, status)
+   !< The first line of the output ready (through its LF; the rest of it, at most `len(buf)` bytes, when the output
+   !< ended without one) into `buf`, taken one byte at a time: the lines after it stay in the native layer.
+   integer(c_int),                intent(in)  :: id     !< Native handle.
+   character(kind=c_char, len=*), intent(out) :: buf    !< The line's bytes, `got` of them.
+   integer(c_long_long),          intent(out) :: got    !< Bytes taken.
+   integer(c_int),                intent(out) :: status !< Native status.
+   character(kind=c_char, len=1)              :: b      !< A byte.
+   integer(c_long_long)                       :: n      !< Bytes of a take.
+
+   got = 0_c_long_long
+   status = FIG_OK
+   do while (got < len(buf, c_long_long))
+      status = os_process_take(id, b, 1_c_long_long, n)
+      if (status /= FIG_OK .or. n < 1_c_long_long) exit
+      got = got + 1_c_long_long
+      buf(got:got) = b
+      if (b == achar(10, c_char)) exit
+   enddo
+   endsubroutine take_line
 
    ! ---- log_view_object -----------------------------------------------------------------------------------------------
    subroutine add_line(self, line)
