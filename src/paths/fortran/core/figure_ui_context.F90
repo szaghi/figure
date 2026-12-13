@@ -124,6 +124,9 @@ use figure_cimgui_enums, only : ImGuiPopupFlags_AnyPopupId, ImGuiPopupFlags_AnyP
 use figure_cimgui_enums, only : ImGuiDir_None, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, ImGuiDir_Down, ImGuiKey_Space, &
                                 ImGuiKey_Enter, ImGuiKey_Tab, ImGuiMod_Ctrl, ImGuiMod_Shift, ImGuiItemFlags_NoTabStop, &
                                 ImGuiWindowFlags_NoNavFocus
+#if defined(__APPLE__)
+use figure_cimgui_enums, only : ImGuiMod_Super
+#endif
 use figure_cimgui_core_enums, only : ImGuiButtonFlags_NoHoveredOnFocus, ImGuiItemFlags_Inputable
 
 implicit none
@@ -798,7 +801,6 @@ type :: ui_context
    integer(int32)  :: temp_input_id = 0_int32              !< TempInputId: a slider's or drag's text input (P20).
    logical         :: config_input_text_cursor_blink = .true. !< io.ConfigInputTextCursorBlink.
    logical         :: config_input_text_enter_keep_active = .false. !< io.ConfigInputTextEnterKeepActive.
-   logical         :: config_mac_osx_behaviors = .false.   !< io.ConfigMacOSXBehaviors (macOS' word moves).
    integer(int32)  :: locale_decimal_point = 46_int32      !< PlatformIO.Platform_LocaleDecimalPoint ('.').
    logical         :: want_text_input = .false.            !< io.WantTextInput: a text field wants text this frame.
    integer(int32)  :: want_text_input_next_frame = -1_int32 !< WantTextInputNextFrame (-1: not set).
@@ -903,8 +905,15 @@ type :: ui_context
    integer(int32)  :: active_id_using_nav_dir_mask = 0_int32 !< ActiveIdUsingNavDirMask (`1 << ImGuiDir`).
    logical         :: io_nav_active = .false.              !< io.NavActive.
    logical         :: io_nav_visible = .false.             !< io.NavVisible.
+#if defined(__APPLE__)
+   ! macOS: the platform's Ctrl+Tab, Super after the swap of the key events (io.ConfigMacOSXBehaviors' default; Dear
+   ! ImGui sets these from it when the context is made, and keeps them when the flag changes later)
+   integer(int32)  :: config_nav_windowing_key_next = ior(ImGuiMod_Super, ImGuiKey_Tab) !< ConfigNavWindowingKeyNext.
+   integer(int32)  :: config_nav_windowing_key_prev = ior(ior(ImGuiMod_Super, ImGuiMod_Shift), ImGuiKey_Tab) !< ...Prev.
+#else
    integer(int32)  :: config_nav_windowing_key_next = ior(ImGuiMod_Ctrl, ImGuiKey_Tab) !< ConfigNavWindowingKeyNext.
    integer(int32)  :: config_nav_windowing_key_prev = ior(ior(ImGuiMod_Ctrl, ImGuiMod_Shift), ImGuiKey_Tab) !< ...KeyPrev.
+#endif
    logical         :: config_nav_enable_tabbing = .true.   !< ConfigNavEnableTabbing.
    logical         :: config_nav_escape_clear_focus_item = .true. !< io.ConfigNavEscapeClearFocusItem.
    logical         :: config_nav_escape_clear_focus_window = .false. !< io.ConfigNavEscapeClearFocusWindow.

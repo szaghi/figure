@@ -625,9 +625,9 @@ contains
    ctx%config_scrollbar_scroll_by_page = rd_bool(io_raw, OI_BY_PAGE)
    ctx%config_input_text_cursor_blink = rd_bool(io_raw, OI_BLINK)
    ctx%config_input_text_enter_keep_active = rd_bool(io_raw, OI_KEEP_ACTIVE)
-   ctx%config_mac_osx_behaviors = rd_bool(io_raw, OI_MACOSX)
+   ctx%io%config_mac_osx_behaviors = rd_bool(io_raw, OI_MACOSX)
    write(output_unit, '(A,L1,A,L1)') 'figure_test_ui_text: cursor blink ', ctx%config_input_text_cursor_blink, &
-      ', macOS behaviours ', ctx%config_mac_osx_behaviors
+      ', macOS behaviours ', ctx%io%config_mac_osx_behaviors
    dfont = igGetFont()
    call c_f_pointer(dfont, fp)
    call c_f_pointer(fp%sources%data, sl, [fp%sources%size])

@@ -1572,7 +1572,7 @@ contains
       if (ui_is_mouse_hovering_rect(ctx, ctx%tab_bars(b)%bar_rect(1), ctx%tab_bars(b)%bar_rect(2), &
                                     ctx%tab_bars(b)%bar_rect(3), ctx%tab_bars(b)%bar_rect(4), .true.)) then
          if (ui_is_window_content_hoverable(ctx, ctx%current_window, 0_int32)) then
-            if (ctx%io%key_shift .and. .not. ctx%config_mac_osx_behaviors) then
+            if (ctx%io%mouse_wheel_request_axis_swap) then
                wheel = ctx%io%mouse_wheel
                wheel_slot = UI_SLOT_WHEEL_Y
             else

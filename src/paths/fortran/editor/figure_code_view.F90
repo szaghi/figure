@@ -90,6 +90,13 @@ character(len=3), parameter :: SEVERITY_ICON(N_SEVERITY) = [achar(238)//achar(13
                                                             achar(238)//achar(131)//achar(185)]
 integer(int32), parameter :: DECORATOR_WIDTH = 2_int32 !< The glue's decoration column [glyphs].
 character(len=*), parameter :: FONT_NAME = 'plex-mono' !< The editor's and the diff's font.
+!< The autocompletion's manual trigger (`triggerShortcut`): the physical Ctrl+Space on every platform, as the fork's,
+!< that is `ImGuiMod_Super` on macOS, where the key events swap Cmd and Ctrl (io.ConfigMacOSXBehaviors).
+#if defined(__APPLE__)
+integer(c_int), parameter :: TRIGGER_SHORTCUT = ior(ImGuiMod_Super, ImGuiKey_Space)
+#else
+integer(c_int), parameter :: TRIGGER_SHORTCUT = ior(ImGuiMod_Ctrl, ImGuiKey_Space)
+#endif
 
 interface
    pure function c_log10f(x) result(r) bind(C, name='log10f')
@@ -1865,7 +1872,7 @@ contains
       call find_action(e, 3_int32)
    elseif (routed(e%find_replace, ior(ImGuiMod_Ctrl, ImGuiKey_G), ImGuiInputFlags_Repeat)) then
       call find_action(e, 2_int32)
-   elseif (routed(.not. ro, ior(ImGuiMod_Ctrl, ImGuiKey_Space), 0_c_int)) then
+   elseif (routed(.not. ro, TRIGGER_SHORTCUT, 0_c_int)) then
       if (e%cursors%n == 1_int32) then
          if (ac_start_shortcut(e)) call make_cursor_visible(e)
       endif

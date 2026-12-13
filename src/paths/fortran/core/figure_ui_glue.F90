@@ -111,7 +111,7 @@ contains
    f(1:2) = ctx%io%mouse_clicked_pos(:, 0)
    f(3) = ctx%io%mouse_wheel
    f(4) = ctx%io%mouse_delta(1)
-   i(1) = merge(1_c_int, 0_c_int, ctx%config_mac_osx_behaviors)
+   i(1) = merge(1_c_int, 0_c_int, ctx%io%config_mac_osx_behaviors)
    i(2) = merge(1_c_int, 0_c_int, ctx%want_text_input)
    i(3) = 0_c_int
    i(4) = merge(1_c_int, 0_c_int, ctx%io%key_shift)
@@ -236,7 +236,7 @@ contains
    f(16) = w%size(1)
    i(1) = merge(1_c_int, 0_c_int, w%scrollbar_y)
    i(2) = merge(1_c_int, 0_c_int, ctx%config_input_text_cursor_blink)
-   i(3) = merge(1_c_int, 0_c_int, ctx%config_mac_osx_behaviors)
+   i(3) = merge(1_c_int, 0_c_int, ctx%io%config_mac_osx_behaviors)
    i(4) = 0_c_int
    if (ctx%config_nav_enabled) i(4) = ior(i(4), ImGuiConfigFlags_NavEnableKeyboard)
    if (ctx%config_docking_enable) i(4) = ior(i(4), ImGuiConfigFlags_DockingEnable)

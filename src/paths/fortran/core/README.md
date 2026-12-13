@@ -21,7 +21,11 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 Foundations (P17):
 - `figure_ui_hash`: the ID hash (ImHashStr, ImHashData), bit-exact; `figure_ui_idstack`: the ID stack.
 - `figure_ui_io`: the IO state and the input event queue (the trickle rule), the derived mouse and key state; the mouse's
-  drag delta (`io_get_mouse_drag_delta`, `io_reset_mouse_drag_delta`: `GetMouseDragDelta`, `ResetMouseDragDelta`).
+  drag delta (`io_get_mouse_drag_delta`, `io_reset_mouse_drag_delta`: `GetMouseDragDelta`, `ResetMouseDragDelta`);
+  macOS's behaviours (`io%config_mac_osx_behaviors`, `io.ConfigMacOSXBehaviors`, true when built with `__APPLE__`): Cmd
+  and Ctrl swapped as the key events arrive, Ctrl+click as a right click, Alt's word moves and Cmd's line ends in the
+  text fields, no shift+wheel axis swap; side by side with Dear ImGui's, the flag set on both:
+  `src/tests/fortran/figure_test_ui_macos.F90`.
 - `figure_ui_sdl3`: the SDL3 platform backend (Dear ImGui's `imgui_impl_sdl3.cpp`, single viewport): `SDL_Event`s
   through bind(C) types into `figure_ui_io`'s queue, the display size, framebuffer scale and time step of a new frame,
   the mouse leaving the window, the capture and the OS cursor.

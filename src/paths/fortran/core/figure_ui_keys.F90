@@ -390,7 +390,7 @@ contains
    key = key_of_chord(chord)
    if (ctx%active_id /= 0_int32 .and. ctx%active_id /= owner) then
       if (iand(flags, int(ImGuiInputFlags_RouteActive, int32)) /= 0_int32) return
-      if (ctx%want_text_input .and. chord_may_be_char_input(chord)) return
+      if (ctx%want_text_input .and. chord_may_be_char_input(chord, ctx%io%config_mac_osx_behaviors)) return
       if (iand(flags, int(ImGuiInputFlags_RouteOverActive, int32)) == 0_int32 .and. ctx%active_id_using_all_keys) then
          if (is_keyboard_key(io_key_index(key))) return
       endif
@@ -410,16 +410,18 @@ contains
    granted = ctx%keys%rt_curr(e) == owner
    endfunction ui_set_shortcut_routing
 
-   function chord_may_be_char_input(chord) result(yes)
-   !< `IsKeyChordPotentiallyCharInput`: a chord without Ctrl (or with Ctrl and Alt, AltGr) whose key types a
-   !< character.
+   function chord_may_be_char_input(chord, mac) result(yes)
+   !< `IsKeyChordPotentiallyCharInput`: a chord without Ctrl (or with Ctrl and Alt, AltGr, but not with macOS's
+   !< behaviours) whose key types a character.
    integer(int32), intent(in) :: chord !< Key chord.
+   logical,        intent(in) :: mac   !< macOS's behaviours (`io%config_mac_osx_behaviors`).
    logical                    :: yes   !< May type a character.
    integer(int32)             :: mods  !< Modifiers.
 
    yes = .false.
    mods = iand(chord, int(ImGuiMod_Mask_, int32))
    if (iand(mods, int(ImGuiMod_Ctrl, int32)) /= 0_int32 .and. iand(mods, int(ImGuiMod_Alt, int32)) == 0_int32) return
+   if (mac .and. iand(mods, int(ImGuiMod_Ctrl, int32)) /= 0_int32) return
    if (iand(chord, not(int(ImGuiMod_Mask_, int32))) == int(ImGuiKey_None, int32)) return
    yes = ui_key_may_be_char_input(iand(chord, not(int(ImGuiMod_Mask_, int32))))
    endfunction chord_may_be_char_input

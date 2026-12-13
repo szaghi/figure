@@ -32,15 +32,23 @@ module figure_ui_io
 !<
 !< Arithmetic in `real(c_float)` as Dear ImGui's (the durations add the frame's `dt` in single precision) and the time
 !< in `real(real64)`, as `g.Time`: the state equals Dear ImGui's bit for bit given the same events and `dt`. The
-!< characters are Dear ImGui's `ImWchar` of FIGURE's build, 16 bits: a code point above U+FFFF becomes U+FFFD. Not
-!< here: gamepads (their keys are cleared every frame, as without `ImGuiBackendFlags_HasGamepad`), macOS's swaps
-!< (`ConfigMacOSXBehaviors`, false off Apple), the shift+wheel axis swap, multi-viewports, `WantSetMousePos`.
+!< characters are Dear ImGui's `ImWchar` of FIGURE's build, 16 bits: a code point above U+FFFF becomes U+FFFD.
+!<
+!< macOS's behaviours (`config_mac_osx_behaviors`, `io.ConfigMacOSXBehaviors`: true when built for Apple, `__APPLE__`,
+!< as Dear ImGui's default, false elsewhere; a run-time field, as Dear ImGui's): a key event swaps Cmd (Super) and
+!< Ctrl as it arrives (`ImGuiMod_Super` and `ImGuiMod_Ctrl`, the left and right keys of each), so that Ctrl means the
+!< platform's shortcut key everywhere after the queue; a left press while Super (the physical Ctrl) is down becomes a
+!< right press, released as a right one (`MouseCtrlLeftAsRightClick`); a chord with Ctrl types no character, Alt or
+!< not; shift and the vertical wheel scroll vertically (`mouse_wheel_request_axis_swap` false: the system swaps).
+!< Not here: gamepads (their keys are cleared every frame, as without `ImGuiBackendFlags_HasGamepad`),
+!< multi-viewports, `WantSetMousePos`.
 !<
 !< The queue and the characters are arrays grown by doubling and never shrunk: no allocation per event or frame once
 !< they have grown to the busiest frame.
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32, real64
-use figure_cimgui_enums, only : ImGuiKey_None, ImGuiKey_NamedKey_BEGIN, ImGuiKey_NamedKey_END, ImGuiKey_NamedKey_COUNT, &
+use figure_cimgui_enums, only : ImGuiKey_LeftCtrl, ImGuiKey_RightCtrl, ImGuiKey_LeftSuper, ImGuiKey_RightSuper, &
+                                ImGuiKey_None, ImGuiKey_NamedKey_BEGIN, ImGuiKey_NamedKey_END, ImGuiKey_NamedKey_COUNT, &
                                 ImGuiKey_MouseLeft, ImGuiKey_MouseWheelX, ImGuiKey_MouseWheelY,                       &
                                 ImGuiKey_GamepadStart, ImGuiKey_GamepadRStickDown, ImGuiKey_ReservedForModCtrl,       &
                                 ImGuiKey_ReservedForModShift, ImGuiKey_ReservedForModAlt, ImGuiKey_ReservedForModSuper, &
@@ -80,6 +88,11 @@ integer(int32), parameter :: QUEUE_FIRST = 64_int32    !< Events of the queue's 
 integer(int32), parameter :: KEY0 = int(ImGuiKey_NamedKey_BEGIN, int32) !< The first named key.
 real(c_float),  parameter :: MOUSE_INVALID = -256000.0_c_float !< Below it a position is invalid (IsMousePosValid).
 real(c_float),  parameter :: FLT_MAX = huge(1.0_c_float)       !< FLT_MAX.
+#if defined(__APPLE__)
+logical,        parameter :: MACOS_DEFAULT = .true.  !< io.ConfigMacOSXBehaviors' default: `defined(__APPLE__)`.
+#else
+logical,        parameter :: MACOS_DEFAULT = .false. !< io.ConfigMacOSXBehaviors' default: `defined(__APPLE__)`.
+#endif
 
 type :: io_state
    !< The input state (Dear ImGui's `ImGuiIO`, the input part) and its event queue.
@@ -91,6 +104,7 @@ type :: io_state
    real(c_float)  :: key_repeat_rate = 0.050_c_float           !< KeyRepeatRate [s].
    logical        :: config_input_trickle_event_queue = .true. !< ConfigInputTrickleEventQueue.
    logical        :: app_accepting_events = .true.             !< AppAcceptingEvents: events dropped when false.
+   logical        :: config_mac_osx_behaviors = MACOS_DEFAULT  !< ConfigMacOSXBehaviors: macOS's behaviours.
    ! time
    real(c_float)  :: delta_time = 1.0_c_float / 60.0_c_float !< DeltaTime: the last frame's [s].
    real(real64)   :: time = 0.0_real64                       !< g.Time: the frames' times summed [s].
@@ -100,6 +114,9 @@ type :: io_state
    real(c_float)  :: mouse_delta(2) = 0.0_c_float          !< MouseDelta [pixels].
    real(c_float)  :: mouse_wheel = 0.0_c_float             !< MouseWheel: vertical steps this frame.
    real(c_float)  :: mouse_wheel_h = 0.0_c_float           !< MouseWheelH: horizontal steps this frame.
+   logical        :: mouse_wheel_request_axis_swap = .false. !< MouseWheelRequestAxisSwap: shift, off macOS.
+   logical        :: mouse_ctrl_left_as_right_click = .false. !< MouseCtrlLeftAsRightClick (macOS): the current click
+                                                              !< is a Ctrl+left click turned into a right click.
    integer(int32) :: mouse_source = IO_MOUSE_SOURCE_MOUSE  !< MouseSource.
    logical        :: mouse_down(0:IO_MOUSE_BUTTONS - 1) = .false.           !< MouseDown.
    logical        :: mouse_clicked(0:IO_MOUSE_BUTTONS - 1) = .false.        !< MouseClicked: went down this frame.
@@ -290,25 +307,46 @@ contains
    io%ev_source(e) = io%next_mouse_source
    endsubroutine io_add_mouse_pos
 
-   subroutine io_add_mouse_button(io, button, down)
-   !< `AddMouseButtonEvent`: queue a press or a release of a button (0 left, 1 right, 2 middle, 3 and 4 extra).
+   recursive subroutine io_add_mouse_button(io, button, down)
+   !< `AddMouseButtonEvent`: queue a press or a release of a button (0 left, 1 right, 2 middle, 3 and 4 extra). With
+   !< macOS's behaviours a left press while Super (the physical Ctrl key, swapped) is down is queued as a right press,
+   !< and the left release that ends it as a right release.
    type(io_state), intent(inout) :: io     !< IO.
    integer(int32), intent(in)    :: button !< Button, 0 to 4 (others dropped).
    logical,        intent(in)    :: down   !< Pressed.
-   logical                       :: latest !< Latest state of the button.
-   integer(int32)                :: e      !< Latest event of the button, then the new one.
+   logical                       :: latest !< Latest state of the button (then of Super).
+   integer(int32)                :: b      !< Button queued.
+   integer(int32)                :: e      !< Latest event of the button (then of Super), then the new one.
 
    if (button < 0_int32 .or. button >= IO_MOUSE_BUTTONS) return
    if (.not. io%app_accepting_events) return
-   e = latest_event(io, EV_MOUSE_BUTTON, button)
+   b = button
+   if (io%config_mac_osx_behaviors .and. b == 0_int32 .and. io%mouse_ctrl_left_as_right_click) then
+      b = 1_int32
+      if (.not. down) io%mouse_ctrl_left_as_right_click = .false.
+   endif
+   e = latest_event(io, EV_MOUSE_BUTTON, b)
    if (e > 0_int32) then
       latest = io%ev_down(e)
    else
-      latest = io%mouse_down(button)
+      latest = io%mouse_down(b)
    endif
    if (latest .eqv. down) return
+   if (io%config_mac_osx_behaviors .and. b == 0_int32 .and. down) then
+      e = latest_event(io, EV_KEY, int(ImGuiMod_Super, int32))
+      if (e > 0_int32) then
+         latest = io%ev_down(e)
+      else
+         latest = io%key_super
+      endif
+      if (latest) then
+         io%mouse_ctrl_left_as_right_click = .true.
+         call io_add_mouse_button(io, 1_int32, .true.)
+         return
+      endif
+   endif
    e = push_event(io, EV_MOUSE_BUTTON)
-   io%ev_arg(e) = button
+   io%ev_arg(e) = b
    io%ev_down(e) = down
    io%ev_source(e) = io%next_mouse_source
    endsubroutine io_add_mouse_button
@@ -345,18 +383,36 @@ contains
    call io_add_key_analog(io, key, down, merge(1.0_c_float, 0.0_c_float, down))
    endsubroutine io_add_key
 
-   subroutine io_add_key_analog(io, key, down, analog)
+   subroutine io_add_key_analog(io, key_in, down, analog)
    !< `AddKeyAnalogEvent`: queue a key's state and analog value; a mouse alias key or an unknown value is dropped.
+   !< With macOS's behaviours Cmd (Super) and Ctrl are swapped first, the modifiers and the left and right keys.
    type(io_state), intent(inout) :: io     !< IO.
-   integer(int32), intent(in)    :: key    !< Key.
+   integer(int32), intent(in)    :: key_in !< Key.
    logical,        intent(in)    :: down   !< Pressed.
    real(c_float),  intent(in)    :: analog !< Analog value, 0 to 1.
+   integer(int32)                :: key    !< Key queued.
    integer(int32)                :: k      !< Key's index.
    integer(int32)                :: e      !< Latest event of the key, then the new one.
    logical                       :: ldown  !< Latest state.
    real(c_float)                 :: lvalue !< Latest analog value.
 
-   if (key == int(ImGuiKey_None, int32) .or. .not. io%app_accepting_events) return
+   if (key_in == int(ImGuiKey_None, int32) .or. .not. io%app_accepting_events) return
+   key = key_in
+   if (io%config_mac_osx_behaviors) then
+      if (key == int(ImGuiMod_Super, int32)) then
+         key = int(ImGuiMod_Ctrl, int32)
+      elseif (key == int(ImGuiMod_Ctrl, int32)) then
+         key = int(ImGuiMod_Super, int32)
+      elseif (key == int(ImGuiKey_LeftSuper, int32)) then
+         key = int(ImGuiKey_LeftCtrl, int32)
+      elseif (key == int(ImGuiKey_RightSuper, int32)) then
+         key = int(ImGuiKey_RightCtrl, int32)
+      elseif (key == int(ImGuiKey_LeftCtrl, int32)) then
+         key = int(ImGuiKey_LeftSuper, int32)
+      elseif (key == int(ImGuiKey_RightCtrl, int32)) then
+         key = int(ImGuiKey_RightSuper, int32)
+      endif
+   endif
    k = io_key_index(key)
    if (k < 0_int32) return
    if (k + KEY0 >= int(ImGuiKey_MouseLeft, int32) .and. k + KEY0 <= int(ImGuiKey_MouseWheelY, int32)) return
@@ -674,7 +730,7 @@ contains
             e = e - 1_int32
             exit
          endif
-         char_key = potentially_char_input(ior(merged_mods(io), io%ev_arg(e)))
+         char_key = potentially_char_input(ior(merged_mods(io), io%ev_arg(e)), io%config_mac_osx_behaviors)
          if (interleave .and. text_inputted .and. .not. char_key) then
             e = e - 1_int32
             exit
@@ -757,12 +813,14 @@ contains
    endsubroutine update_keyboard
 
    subroutine update_mouse(io)
-   !< `UpdateMouseInputs`: the position floored, the delta, each button's clicked, released, count and durations.
+   !< `UpdateMouseInputs`: the wheel's axis swap (shift, off macOS), the position floored, the delta, each button's
+   !< clicked, released, count and durations.
    type(io_state), intent(inout) :: io       !< IO.
    real(c_float)                 :: dx, dy   !< Distance from the click [pixels].
    logical                       :: repeated !< A click within the double-click's time and distance.
    integer(int32)                :: b        !< Button.
 
+   io%mouse_wheel_request_axis_swap = io%key_shift .and. .not. io%config_mac_osx_behaviors
    if (io_mouse_pos_valid(io%mouse_pos(1), io%mouse_pos(2))) then
       io%mouse_pos(1) = im_floor(io%mouse_pos(1))
       io%mouse_pos(2) = im_floor(io%mouse_pos(2))
@@ -855,9 +913,11 @@ contains
    if (io%key_down(int(ImGuiKey_ReservedForModSuper, int32) - KEY0)) mods = ior(mods, int(ImGuiMod_Super, int32))
    endfunction merged_mods
 
-   pure function potentially_char_input(chord) result(yes)
-   !< `IsKeyChordPotentiallyCharInput` (off macOS): not with Ctrl without Alt; the keys that type a character.
+   pure function potentially_char_input(chord, mac) result(yes)
+   !< `IsKeyChordPotentiallyCharInput`: not with Ctrl without Alt (with macOS's behaviours, not with Ctrl); the keys
+   !< that type a character.
    integer(int32), intent(in) :: chord !< Key and `ImGuiMod_*` flags.
+   logical,        intent(in) :: mac   !< macOS's behaviours.
    logical                    :: yes   !< The chord may type a character.
    integer(int32)             :: mods  !< Its modifiers.
    integer(int32)             :: key   !< Its key.
@@ -865,6 +925,7 @@ contains
    yes = .false.
    mods = iand(chord, int(ImGuiMod_Mask_, int32))
    if (iand(mods, int(ImGuiMod_Ctrl, int32)) /= 0_int32 .and. iand(mods, int(ImGuiMod_Alt, int32)) == 0_int32) return
+   if (mac .and. iand(mods, int(ImGuiMod_Ctrl, int32)) /= 0_int32) return
    key = iand(chord, not(int(ImGuiMod_Mask_, int32)))
    if (key == int(ImGuiKey_None, int32)) return
    yes = (key >= ImGuiKey_0 .and. key <= ImGuiKey_9) .or. (key >= ImGuiKey_A .and. key <= ImGuiKey_Z) .or.          &

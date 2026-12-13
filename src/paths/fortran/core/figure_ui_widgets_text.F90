@@ -638,7 +638,7 @@ contains
    endif
    has_state = ui_input_text_state_active(ctx, id)
 
-   is_osx = ctx%config_mac_osx_behaviors
+   is_osx = ctx%io%config_mac_osx_behaviors
    ctx%input_text_state%osx = is_osx
    if (init_make_active .and. ctx%active_id /= id) then
       call ui_set_active_id(ctx, id, w)

@@ -721,7 +721,7 @@ contains
       call ui_set_key_owner(ctx, UI_SLOT_WHEEL_Y, owner)
    endif
    if (ctx%io%key_ctrl) return ! font scaling by the wheel: io.FontAllowUserScaling is off
-   if (ctx%io%key_shift) wheel = [wheel(2), 0.0_c_float]
+   if (ctx%io%mouse_wheel_request_axis_swap) wheel = [wheel(2), 0.0_c_float]
    ctx%wheeling_axis_avg(1) = ema(ctx%wheeling_axis_avg(1), abs(wheel(1)))
    ctx%wheeling_axis_avg(2) = ema(ctx%wheeling_axis_avg(2), abs(wheel(2)))
    wheel = wheel + ctx%wheeling_remainder
