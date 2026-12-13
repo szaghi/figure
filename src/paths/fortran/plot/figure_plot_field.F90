@@ -90,6 +90,11 @@ interface
    endfunction c_asinh
 endinterface
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    subroutine field_colour(id, f32, f64, nx, ny, cmap, vmin, vmax, scale, nan_rgba, changed, tex, lo, hi, stat, label)
    !< The texture of a field (coloured again when needed): `f32` or `f64` (one present), nx x ny, f(i, j) the texture's
@@ -358,7 +363,8 @@ contains
    real(real64),   intent(in) :: v     !< Value.
    logical                    :: yes   !< Masked.
 
-   yes = .not. (abs(v) <= huge(1.0_real64)) .or. (scale == FIELD_LOG .and. v <= 0.0_real64)
+   yes = .not. finite_value(v)
+   if (.not. yes) yes = scale == FIELD_LOG .and. v <= 0.0_real64 ! (apart: no ordered comparison of a NaN)
    endfunction masked
 
    function data_range_r64(f, scale, lo, hi) result(any_)
@@ -439,7 +445,7 @@ contains
          do i = 1_int64, size(f, 1, kind=int64)
             k = k + 1_int64
             v = f(i, j)
-            if (.not. (abs(v) <= huge(1.0_real64))) then ! masked
+            if (.not. finite_value(v)) then ! masked
                rgba(k) = e%nan
             elseif (const_) then
                rgba(k) = mid
@@ -493,7 +499,7 @@ contains
          do i = 1_int64, size(f, 1, kind=int64)
             k = k + 1_int64
             v = real(f(i, j), real64)
-            if (.not. (abs(v) <= huge(1.0_real64))) then ! masked
+            if (.not. finite_value(v)) then ! masked
                rgba(k) = e%nan
             elseif (const_) then
                rgba(k) = mid
@@ -557,8 +563,8 @@ contains
    inv_ = 1.0_real64 / (forward(e%scale, e%hi) - s0_)
    flo = real(lo_, real32)
    fhi = real(hi_, real32)
-   table_ = e%scale /= FIELD_LINEAR .and. n >= LUT_MIN_PIXELS .and. flo < fhi .and. abs(flo) <= huge(flo) .and. &
-            abs(fhi) <= huge(fhi)
+   table_ = e%scale /= FIELD_LINEAR .and. n >= LUT_MIN_PIXELS .and. finite_value(flo) .and. finite_value(fhi)
+   if (table_) table_ = flo < fhi ! (apart: no ordered comparison of a NaN)
    if (.not. table_) return
    k0_ = fkey(flo)
    span = fkey(fhi) - k0_
@@ -649,4 +655,6 @@ contains
    if (u >= 2147483648_int64) u = u - 4294967296_int64
    col = int(u, int32)
    endfunction to_u32
+
+#include "figure_finite.inc"
 endmodule figure_plot_field

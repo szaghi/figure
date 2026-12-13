@@ -482,6 +482,11 @@ interface pf_digital
    module procedure digital_r32, digital_r64
 endinterface pf_digital
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    ! the style
 
@@ -2432,13 +2437,13 @@ contains
       i = 1_int32
       do while (i <= g%n)
          call read_point(rd, g, i, x2, y2)
-         if (.not. (abs(y1) <= huge(1.0_real64))) then ! ImNanOrInf
+         if (.not. finite_value(y1)) then ! ImNanOrInf
             x1 = x2
             y1 = y2
             i = i + 1_int32
             cycle
          endif
-         if (.not. (abs(y2) <= huge(1.0_real64))) y2 = constrain_nan_inf(y2)
+         if (.not. finite_value(y2)) y2 = constrain_nan_inf(y2)
          pix0 = int(s%weight, int32)
          y1 = max(0.0_real64, y1) ! ImMax(0.0, y1)
          pix1 = s%size * real(y1, real32)
@@ -2454,7 +2459,7 @@ contains
             call read_point(rd, g, i + 1_int32, xn, yn)
             x2 = xn
             y2 = yn
-            if (.not. (abs(yn) <= huge(1.0_real64))) exit
+            if (.not. finite_value(yn)) exit
             pmax(1) = map_pixel(ctx%tx, xn)
             i = i + 1_int32
          enddo
@@ -2832,7 +2837,7 @@ contains
    call finite_room(size(values, kind=int64))
    n = 0_int64
    do i = 1_int64, size(values, kind=int64)
-      if (abs(values(i)) <= huge(1.0_real64)) then
+      if (finite_value(values(i))) then
          n = n + 1_int64
          finite_x(n) = values(i)
       endif
@@ -2855,7 +2860,7 @@ contains
    call finite_room(size(values, kind=int64))
    n = 0_int64
    do i = 1_int64, size(values, kind=int64)
-      if (abs(values(i)) <= huge(1.0_real32)) then
+      if (finite_value(values(i))) then
          n = n + 1_int64
          finite_x(n) = real(values(i), real64)
       endif
@@ -2976,7 +2981,7 @@ contains
    call finite_room(int(min(size(x), size(y)), int64))
    n = 0_int64
    do i = 1_int64, int(min(size(x), size(y)), int64)
-      if (abs(x(i)) <= huge(1.0_real64) .and. abs(y(i)) <= huge(1.0_real64)) then
+      if (finite_value(x(i)) .and. finite_value(y(i))) then
          n = n + 1_int64
          finite_x(n) = x(i)
          finite_y(n) = y(i)
@@ -2999,7 +3004,7 @@ contains
    call finite_room(int(min(size(x), size(y)), int64))
    n = 0_int64
    do i = 1_int64, int(min(size(x), size(y)), int64)
-      if (abs(x(i)) <= huge(1.0_real32) .and. abs(y(i)) <= huge(1.0_real32)) then
+      if (finite_value(x(i)) .and. finite_value(y(i))) then
          n = n + 1_int64
          finite_x(n) = real(x(i), real64)
          finite_y(n) = real(y(i), real64)
@@ -5440,4 +5445,6 @@ contains
    if (u >= 2147483648_int64) u = u - 4294967296_int64
    col = int(u, int32)
    endfunction color_u32
+
+#include "figure_finite.inc"
 endmodule figure_plot_items

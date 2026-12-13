@@ -103,6 +103,11 @@ type :: band_format
    integer(int32)    :: max_precision = 6_int32 !< The highest tried.
 endtype band_format
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    subroutine pf_colormap_legend(id, colormap, vmin, vmax, levels, horizontal, width, height, label_format, scale)
    !< A colour-scale legend (`ip_colormap_legend`): a bar coloured by `colormap` (an id of figure_plot_colormaps) from
@@ -203,7 +208,7 @@ contains
       endselect
    endif
    if (cmap < 0_int32 .or. cmap >= cm_count()) error stop 'figure_plot_colorbar: the colormap is not registered'
-   if (.not. (abs(vmin) <= huge(1.0_real64) .and. abs(vmax) <= huge(1.0_real64)) .or. vmin == vmax) &
+   if (.not. (finite_value(vmin) .and. finite_value(vmax)) .or. vmin == vmax) &
       error stop 'figure_plot_colorbar: vmin and vmax must be finite and different'
    if (lv /= 0_int32 .and. (lv < 2_int32 .or. lv > MAX_LEVELS)) error stop 'figure_plot_colorbar: levels in [2, 256]'
    if (sc == 1_int32 .and. (vmin <= 0.0_real64 .or. vmax <= 0.0_real64)) &
@@ -345,11 +350,12 @@ contains
       if (n0 /= s0 .or. n1 /= s1) then
          a = inv(n0)
          b = inv(n1)
-         if (abs(a) <= huge(1.0_real64) .and. abs(b) <= huge(1.0_real64) .and. a /= b .and. &
-             (sc /= 1_int32 .or. (a > 0.0_real64 .and. b > 0.0_real64))) then
-            range(1) = a
-            range(2) = b
-            changed = .true.
+         if (finite_value(a) .and. finite_value(b)) then ! (apart: no ordered comparison of a NaN)
+            if (a /= b .and. (sc /= 1_int32 .or. (a > 0.0_real64 .and. b > 0.0_real64))) then
+               range(1) = a
+               range(2) = b
+               changed = .true.
+            endif
          endif
       endif
    endif
@@ -673,4 +679,6 @@ contains
    r = real(floor(x), real32)
    endfunction floor_f
 
+
+#include "figure_finite.inc"
 endmodule figure_plot_colorbar

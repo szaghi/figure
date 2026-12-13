@@ -146,31 +146,11 @@ real(real32)          :: uvw(2)              !< The white pixel's texture coordi
 real(real64), allocatable :: row_a(:, :), row_b(:, :) !< Two rows of a grid's vertices (`grid_row`; kept, grown).
 
 interface finite_value
-   !< `ieee_is_finite` inline (see `finite_value_r32`).
+   !< Whether a value is finite (figure_finite.inc).
    module procedure finite_value_r32, finite_value_r64
 endinterface finite_value
 
 contains
-   elemental function finite_value_r32(x) result(yes)
-   !< `ieee_is_finite` for the per-element loops (szaghi/figure#16 S2): a NaN fails `x == x` (a quiet comparison, no
-   !< FPE under traps), then an infinity fails `abs(x) <= huge(x)` (compared only when not a NaN); inline on the three
-   !< compilers, where `ieee_is_finite` is a library call on ifx (and nvfortran).
-   real(real32), intent(in) :: x   !< Value.
-   logical                  :: yes !< Finite.
-
-   yes = x == x
-   if (yes) yes = abs(x) <= huge(x)
-   endfunction finite_value_r32
-
-   elemental function finite_value_r64(x) result(yes)
-   !< `finite_value_r32` in double precision.
-   real(real64), intent(in) :: x   !< Value.
-   logical                  :: yes !< Finite.
-
-   yes = x == x
-   if (yes) yes = abs(x) <= huge(x)
-   endfunction finite_value_r64
-
    function pf3_spec(line_color, line_weight, fill_color, fill_alpha, marker, marker_size, marker_line_color, &
                      marker_fill_color, flags) result(spec)
    !< As `ip3_spec`: ImPlot3D's item style with the given properties (RGBA in [0, 1]; absent: automatic).
@@ -1566,4 +1546,6 @@ contains
    sz = st%marker_size
    if (associated(psize)) sz = real(psize(k + 1_int32), real32)
    endfunction msize
+
+#include "figure_finite.inc"
 endmodule figure_plot3d_items

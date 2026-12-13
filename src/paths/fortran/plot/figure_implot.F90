@@ -263,31 +263,11 @@ character(len=2), parameter :: AXIS_NAMES(0:5) = ['x1', 'x2', 'x3', 'y1', 'y2', 
                                                                                          !< them.
 
 interface finite_value
-   !< `ieee_is_finite` inline (see `finite_value_r32`).
+   !< Whether a value is finite (figure_finite.inc).
    module procedure finite_value_r32, finite_value_r64
 endinterface finite_value
 
 contains
-   elemental function finite_value_r32(x) result(yes)
-   !< `ieee_is_finite` for the per-element loops (szaghi/figure#16 S2): a NaN fails `x == x` (a quiet comparison, no
-   !< FPE under traps), then an infinity fails `abs(x) <= huge(x)` (compared only when not a NaN); inline on the three
-   !< compilers, where `ieee_is_finite` is a library call on ifx (and nvfortran).
-   real(real32), intent(in) :: x   !< Value.
-   logical                  :: yes !< Finite.
-
-   yes = x == x
-   if (yes) yes = abs(x) <= huge(x)
-   endfunction finite_value_r32
-
-   elemental function finite_value_r64(x) result(yes)
-   !< `finite_value_r32` in double precision.
-   real(real64), intent(in) :: x   !< Value.
-   logical                  :: yes !< Finite.
-
-   yes = x == x
-   if (yes) yes = abs(x) <= huge(x)
-   endfunction finite_value_r64
-
    ! plots
 
    recursive function ip_begin_plot(title, width, height, equal) result(visible)
@@ -4756,4 +4736,6 @@ contains
       plot_stride = s
    endif
    endsubroutine acct_item
+
+#include "figure_finite.inc"
 endmodule figure_implot

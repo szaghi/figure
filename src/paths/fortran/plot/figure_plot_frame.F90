@@ -555,6 +555,11 @@ character(len=:),     allocatable      :: ann_text       !< The annotations' tex
 integer(int32)                         :: n_ann_text = 0_int32 !< Characters of `ann_text` in use.
 integer(int32)                         :: n_tag_text = 0_int32 !< Characters of `tag_text` in use.
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    function pf_begin_plot(title, width, height, equal) result(visible)
    !< Begin a plot (`BeginPlot`): its frame placed at the cursor, `width` x `height` pixels (default: the full width,
@@ -821,7 +826,7 @@ contains
    integer(int32)                         :: k         !< Counter.
 
    do k = 1_int32, size(values, kind=int32)
-      if (values(k) /= values(k) .or. abs(values(k)) > huge(1.0_real64)) &
+      if (.not. finite_value(values(k))) &
          error stop 'figure_plot_frame: pf_setup_axis_ticks: values must be finite'
    enddo
    if (present(labels)) then
@@ -2949,9 +2954,11 @@ contains
    i = plots(cur)%cur_x
    if (y_axis) i = plots(cur)%cur_y
    associate(ax => plots(cur)%ax(i))
-      if (abs(v) <= huge(1.0_real64) .and. v >= ax%con_min .and. v <= ax%con_max) then
-         if (v < ax%fit_min) ax%fit_min = v
-         if (v > ax%fit_max) ax%fit_max = v
+      if (finite_value(v)) then ! (apart: no ordered comparison of a NaN)
+         if (v >= ax%con_min .and. v <= ax%con_max) then
+            if (v < ax%fit_min) ax%fit_min = v
+            if (v > ax%fit_max) ax%fit_max = v
+         endif
       endif
    endassociate
    endsubroutine pf_item_fit_axis
@@ -3270,9 +3277,11 @@ contains
          if (has_flag(a%flags, AXF_RANGE_FIT)) then
             if (.not. (alt >= o%range_min .and. alt <= o%range_max)) return
          endif
-         if (abs(v) <= huge(1.0_real64) .and. v >= a%con_min .and. v <= a%con_max) then
-            if (v < a%fit_min) a%fit_min = v
-            if (v > a%fit_max) a%fit_max = v
+         if (finite_value(v)) then ! (apart: no ordered comparison of a NaN)
+            if (v >= a%con_min .and. v <= a%con_max) then
+               if (v < a%fit_min) a%fit_min = v
+               if (v > a%fit_max) a%fit_max = v
+            endif
          endif
       endassociate
    endassociate
@@ -4340,16 +4349,20 @@ contains
 
    rx = iand(xa%flags, AXF_RANGE_FIT) == AXF_RANGE_FIT
    ry = iand(ya%flags, AXF_RANGE_FIT) == AXF_RANGE_FIT
-   if (abs(x) <= huge(1.0_real64) .and. x >= xa%con_min .and. x <= xa%con_max) then
-      if (.not. rx .or. (y >= ya%range_min .and. y <= ya%range_max)) then
-         if (x < xa%fit_min) xa%fit_min = x
-         if (x > xa%fit_max) xa%fit_max = x
+   if (finite_value(x)) then ! (apart: no ordered comparison of a NaN)
+      if (x >= xa%con_min .and. x <= xa%con_max) then
+         if (.not. rx .or. (y >= ya%range_min .and. y <= ya%range_max)) then
+            if (x < xa%fit_min) xa%fit_min = x
+            if (x > xa%fit_max) xa%fit_max = x
+         endif
       endif
    endif
-   if (abs(y) <= huge(1.0_real64) .and. y >= ya%con_min .and. y <= ya%con_max) then
-      if (.not. ry .or. (x >= xa%range_min .and. x <= xa%range_max)) then
-         if (y < ya%fit_min) ya%fit_min = y
-         if (y > ya%fit_max) ya%fit_max = y
+   if (finite_value(y)) then
+      if (y >= ya%con_min .and. y <= ya%con_max) then
+         if (.not. ry .or. (x >= xa%range_min .and. x <= xa%range_max)) then
+            if (y < ya%fit_min) ya%fit_min = y
+            if (y > ya%fit_max) ya%fit_max = y
+         endif
       endif
    endif
    endsubroutine fit_point
@@ -4364,8 +4377,8 @@ contains
    ext_size = (ax%fit_max - ax%fit_min) * 0.5_real64
    ax%fit_min = ax%fit_min - ext_size * real(padding, real64)
    ax%fit_max = ax%fit_max + ext_size * real(padding, real64)
-   if (.not. locked_min(ax) .and. abs(ax%fit_min) <= huge(1.0_real64)) ax%range_min = ax%fit_min
-   if (.not. locked_max(ax) .and. abs(ax%fit_max) <= huge(1.0_real64)) ax%range_max = ax%fit_max
+   if (.not. locked_min(ax) .and. finite_value(ax%fit_min)) ax%range_min = ax%fit_min
+   if (.not. locked_max(ax) .and. finite_value(ax%fit_max)) ax%range_max = ax%fit_max
    if (almost_equal(ax%range_min, ax%range_max)) then
       ax%range_max = ax%range_max + 0.5_real64
       ax%range_min = ax%range_min - 0.5_real64
@@ -5685,4 +5698,6 @@ contains
    if (u >= 2147483648_int64) u = u - 4294967296_int64
    c = int(u, int32)
    endfunction with_alpha
+
+#include "figure_finite.inc"
 endmodule figure_plot_frame

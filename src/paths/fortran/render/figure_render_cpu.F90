@@ -80,6 +80,11 @@ endtype cpu_renderer
 real(c_float), save :: U8F(0:255)          !< Each byte's value in [0, 1], as a GPU reads an 8-bit channel.
 logical,       save :: u8f_ready = .false. !< U8F is set.
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    function render_threads_default() result(n)
    !< The threads a render uses by default: FIGURE_RENDER_THREADS if set (1-64), else the hardware's, at most 8.
@@ -429,7 +434,7 @@ contains
    call vertex_of(v2, poly(:, 2))
    call vertex_of(v3, poly(:, 3))
    do i = 1, 3
-      if (.not. (abs(poly(1, i)) <= huge(1.0_real64)) .or. .not. (abs(poly(2, i)) <= huge(1.0_real64))) return
+      if (.not. (finite_value(poly(1, i)) .and. finite_value(poly(2, i)))) return
    enddo
    n = 3_int32
    lo = [-GUARD, -GUARD]
@@ -668,4 +673,6 @@ contains
    self%ncmds = self%ncmds + 1_int32
    self%cmds(self%ncmds) = c
    endsubroutine push_command
+
+#include "figure_finite.inc"
 endmodule figure_render_cpu

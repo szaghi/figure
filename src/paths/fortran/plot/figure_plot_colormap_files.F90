@@ -120,6 +120,11 @@ interface
    endfunction c_fmod
 endinterface
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    ! numbers
 
@@ -142,7 +147,7 @@ contains
    buf(len(t) + 1) = c_null_char
    v = c_strtod(buf, e)
    ok = transfer(e, 0_c_intptr_t) - transfer(c_loc(buf(1)), 0_c_intptr_t) == int(len(t), c_intptr_t) .and. &
-        abs(v) <= huge(1.0_real64)
+        finite_value(v)
    endfunction number
 
    pure function itoa(i) result(s)
@@ -441,7 +446,7 @@ contains
    it = d%first(pts)
    do i = 1_int32, m
       do k = 1_int32, 4_int32
-         if (d%kind(it) /= J_NUMBER .or. .not. abs(d%num(it)) <= huge(1.0_real64)) then
+         if (d%kind(it) /= J_NUMBER .or. .not. finite_value(d%num(it))) then
             err = where//': RGBPoints holds a value that is not a number'
             return
          endif
@@ -1168,4 +1173,6 @@ contains
       c = [v, p, q]
    endselect
    endfunction hsv_to_rgb
+
+#include "figure_finite.inc"
 endmodule figure_plot_colormap_files

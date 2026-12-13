@@ -114,6 +114,11 @@ type :: app_object
       generic :: set_icon => set_icon_image, set_icon_glyph !< The window's icon: an image or an ICON_*.
 endtype app_object
 
+interface finite_value
+   !< Whether a value is finite (figure_finite.inc).
+   module procedure finite_value_r32, finite_value_r64
+endinterface finite_value
+
 contains
    recursive subroutine init(self, title, width, height, vsync, stat, ini_file, decorations, buttons)
    !< Open the window (`width` x `height` logical pixels) and create the ImGui/ImPlot contexts.
@@ -1213,7 +1218,13 @@ contains
    call ieee_get_flag(ieee_all, flags) ! the trials' flags (an underflow, say) do not reach the caller
    d = 1_int32
    if (present(value_32)) then         ! within 10 % of huge() a shorter trial may round past it: all the digits
-      if (.not. (abs(value_32) < 0.9_real32 * huge(value_32))) d = digits
+      if (.not. finite_value(value_32)) then ! (apart: no ordered comparison of a NaN)
+         d = digits
+      elseif (.not. (abs(value_32) < 0.9_real32 * huge(value_32))) then
+         d = digits
+      endif
+   elseif (.not. finite_value(value)) then
+      d = digits
    elseif (.not. (abs(value) < 0.9_real64 * huge(value))) then
       d = digits
    endif
@@ -1585,4 +1596,6 @@ contains
    v = ''
    if (present(s)) v = trim(s)
    endfunction opt_trim
+
+#include "figure_finite.inc"
 endmodule figure_app
