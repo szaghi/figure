@@ -514,7 +514,7 @@ the alpha-preview modes and ImPlot's Colormaps tab.
 `FIGURE_STYLE` also takes a file: a value with a `/` or ending in `.toml` is loaded as a theme
 (`FIGURE_STYLE=./my-theme.toml exe/examples/figure_hello`).
 
-<Media name="cb_tune" video alt="In the style editor, the frame rounding is dragged up, frame borders ticked, the frame padding widened, then Save theme is pressed" caption="docs/examples/src/cb_tune.F90: the sample window follows the editor live; Save theme writes my-theme.toml" />
+<Media name="cb_tune" video alt="In FIGURE's style editor, the frame rounding is dragged up, the frame border widened, the frame padding widened, then Save theme is pressed" caption="docs/examples/src/cb_tune.F90: the sample window follows the editor live; Save theme writes my-theme.toml" />
 
 <<< @/examples/snippets/cb_tune-tune.F90{fortran}
 
