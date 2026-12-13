@@ -379,6 +379,19 @@ setup_fobis() {
    info "FoBiS:   $("$fobis_cmd" --version 2>&1 | head -n 1)"
 }
 
+deps_present() {
+   # Whether the tree brings FIGURE's Fortran libraries: every directory FoBiS' dependency list names exists. The list
+   # itself is tracked by git, so a checkout has it without the libraries: its presence alone proves nothing.
+   local d dirs=()
+   [[ -f src/third_party/.deps_config.ini ]] || return 1
+   read -r -a dirs <<< "$(sed -n 's/^src *= *//p' src/third_party/.deps_config.ini)"
+   [[ ${#dirs[@]} -gt 0 ]] || return 1
+   for d in "${dirs[@]}"; do
+      [[ -d "$d" ]] || return 1
+   done
+   return 0
+}
+
 build() {
    stage "3. Download and build"
    fetch_source
@@ -395,8 +408,8 @@ build() {
    export CC="$cc" CXX="$cxx"
    run_logged "native layer (CMake: SDL3, the C libraries of FIGURE's core, Dear ImGui and its extensions for the fallback; the first build downloads SDL3, cimplot, cimplot3d and miniz)" \
       bash scripts/build_native.sh
-   if [[ ! -f src/third_party/.deps_config.ini ]]; then # a sources archive brings them: no network then
-      run_logged "Fortran libraries (fobis fetch: PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight)" "$fobis_cmd" fetch
+   if ! deps_present; then # a sources archive or a fetched tree brings them: no network then
+      run_logged "Fortran libraries (fobis fetch: PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, VecFor, FiNeR, BARUCH)" "$fobis_cmd" fetch
    fi
    run_logged "libfigure.a (FoBiS, $mode)" \
       "$fobis_cmd" build --mode "$mode" --fc "$fc" ${varset[@]+"${varset[@]}"}
