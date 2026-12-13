@@ -664,6 +664,7 @@ contains
    type(code_editor), pointer         :: e          !< Editor.
    integer(int32)                     :: id, s      !< Language, status.
    character(len=:), allocatable      :: msg        !< Message.
+   character(len=:), allocatable      :: words      !< The completion words, copied.
 
    e => editor_get(handle)
    if (.not. associated(e)) then
@@ -677,7 +678,10 @@ contains
    endif
    e%key_value = lang_key_value(id)
    e%language = id
-   if (len(e%words) > 0) call set_words(e, e%words)
+   if (len(e%words) > 0) then
+      words = e%words ! a copy: `set_words` assigns e%words, which its dummy `words` must not alias
+      call set_words(e, words)
+   endif
    status = FIG_OK
    endfunction fig_editor_language
 

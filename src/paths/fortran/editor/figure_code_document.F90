@@ -439,11 +439,16 @@ contains
    pure subroutine doc_set_text(doc, text, tab_size, spaces_on_tabs)
    !< The document of `text` (`setUtf8Text`): LF ends a line, CR is dropped, a tab becomes blanks with
    !< `spaces_on_tabs`.
+   !< The counts go to `doc_insert_line` and `line_insert_glyph` as copies (`at`): `doc%n` itself as `offset`, or a
+   !< line's `n` as `at`, would be a dummy argument aliasing a part of `doc` the procedure changes, which the standard
+   !< forbids. gfortran at -O0 reads such a dummy after the increment: `doc_insert_line` then emptied the line after the
+   !< new one, and line 2 kept the glyphs of the previous text (a second `set_text` doubled it).
    type(code_document), intent(inout) :: doc            !< Document.
    character(len=*),    intent(in)    :: text           !< UTF-8 text.
    integer(int32),      intent(in)    :: tab_size       !< Tab size.
    logical,             intent(in)    :: spaces_on_tabs !< Tabs as blanks.
    integer(int32)                     :: i, cp, s, k    !< Byte, code point, blanks, counter.
+   integer(int32)                     :: at             !< A count, copied.
 
    doc%n = 0_int32
    call doc_insert_line(doc, 0_int32)
@@ -451,14 +456,17 @@ contains
    do while (i <= len(text, int32))
       call cp_read(text, i, cp)
       if (cp == 10_int32) then
-         call doc_insert_line(doc, doc%n)
+         at = doc%n
+         call doc_insert_line(doc, at)
       elseif (spaces_on_tabs .and. cp == 9_int32) then
          s = spaces_to_tab(doc%lines(doc%n), doc%lines(doc%n)%n, tab_size)
          do k = 1_int32, s
-            call line_insert_glyph(doc%lines(doc%n), doc%lines(doc%n)%n, 32_int32)
+            at = doc%lines(doc%n)%n
+            call line_insert_glyph(doc%lines(doc%n), at, 32_int32)
          enddo
       elseif (cp /= 13_int32) then
-         call line_insert_glyph(doc%lines(doc%n), doc%lines(doc%n)%n, cp)
+         at = doc%lines(doc%n)%n
+         call line_insert_glyph(doc%lines(doc%n), at, cp)
       endif
    enddo
    call doc_update_indents(doc, tab_size, 0_int32, doc%n - 1_int32)
