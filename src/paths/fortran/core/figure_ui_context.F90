@@ -3815,10 +3815,11 @@ contains
    enddo
    endfunction ui_find_rendered_text_end
 
-   function ui_calc_text_size(ctx, text, hide_after_double_hash, wrap_width) result(text_size)
+   recursive function ui_calc_text_size(ctx, text, hide_after_double_hash, wrap_width) result(text_size)
    !< `CalcTextSize(text, NULL, hide_text_after_double_hash, wrap_width)`: the current font's (figure_ui_font's
    !< `text_size`, the width rounded up as `ImCeilFast`), or `ctx%calc_text_size` without a font; an empty text is 0
-   !< wide and a line high, as Dear ImGui's.
+   !< wide and a line high, as Dear ImGui's. Recursive: a `ctx%calc_text_size` may measure with another context's font
+   !< (figure_test_ui_settings measures with its measuring context), which calls this again.
    type(ui_context), intent(inout)        :: ctx                    !< Context (the atlas loads glyphs).
    character(len=*), intent(in)           :: text                   !< Text.
    logical,          intent(in), optional :: hide_after_double_hash !< Cut at `##` (default false).
