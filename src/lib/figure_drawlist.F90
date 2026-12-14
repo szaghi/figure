@@ -236,14 +236,44 @@ contains
    real(c_float),      intent(in)    :: cx, cy !< Lower-right corner [pixels].
    integer(c_int32_t), intent(in)    :: col    !< Colour.
    integer(int32)                    :: b      !< First vertex in the batch.
+   integer(int32)                    :: iv, ii !< The vertices' and indices' places before (the counts stored once).
+   integer(c_int32_t)                :: cl     !< Colour.
+   real(c_float)                     :: u, v   !< The white pixel's texture coordinates.
 
    call reserve(dl, 4_int32, 6_int32, b)
-   call put_vtx(dl, ax, ay, dl%uv_white(1), dl%uv_white(2), col)
-   call put_vtx(dl, cx, ay, dl%uv_white(1), dl%uv_white(2), col)
-   call put_vtx(dl, cx, cy, dl%uv_white(1), dl%uv_white(2), col)
-   call put_vtx(dl, ax, cy, dl%uv_white(1), dl%uv_white(2), col)
-   call put_tri(dl, b, b + 1_int32, b + 2_int32)
-   call put_tri(dl, b, b + 2_int32, b + 3_int32)
+   iv = dl%nvtx
+   ii = dl%nidx
+   u = dl%uv_white(1)
+   v = dl%uv_white(2)
+   cl = col
+   dl%vtx(iv + 1_int32)%x = ax
+   dl%vtx(iv + 1_int32)%y = ay
+   dl%vtx(iv + 1_int32)%u = u
+   dl%vtx(iv + 1_int32)%v = v
+   dl%vtx(iv + 1_int32)%col = cl
+   dl%vtx(iv + 2_int32)%x = cx
+   dl%vtx(iv + 2_int32)%y = ay
+   dl%vtx(iv + 2_int32)%u = u
+   dl%vtx(iv + 2_int32)%v = v
+   dl%vtx(iv + 2_int32)%col = cl
+   dl%vtx(iv + 3_int32)%x = cx
+   dl%vtx(iv + 3_int32)%y = cy
+   dl%vtx(iv + 3_int32)%u = u
+   dl%vtx(iv + 3_int32)%v = v
+   dl%vtx(iv + 3_int32)%col = cl
+   dl%vtx(iv + 4_int32)%x = ax
+   dl%vtx(iv + 4_int32)%y = cy
+   dl%vtx(iv + 4_int32)%u = u
+   dl%vtx(iv + 4_int32)%v = v
+   dl%vtx(iv + 4_int32)%col = cl
+   dl%nvtx = iv + 4_int32
+   dl%idx(ii + 1_int32) = int(b, c_int)
+   dl%idx(ii + 2_int32) = int(b + 1_int32, c_int)
+   dl%idx(ii + 3_int32) = int(b + 2_int32, c_int)
+   dl%idx(ii + 4_int32) = int(b, c_int)
+   dl%idx(ii + 5_int32) = int(b + 2_int32, c_int)
+   dl%idx(ii + 6_int32) = int(b + 3_int32, c_int)
+   dl%nidx = ii + 6_int32
    endsubroutine dl_prim_rect
 
    subroutine dl_quad_uv(dl, x, y, u, v, col)

@@ -377,24 +377,45 @@ contains
    character(kind=c_char), intent(inout), contiguous :: buf(:) !< Text, NUL-terminated.
    integer(c_int),         intent(in)                :: flags  !< ImGuiInputTextFlags.
    logical                                           :: edited !< Edited this frame.
-   integer(int32)                                    :: n, k   !< Capacity, byte.
+   integer(int32)                                    :: n      !< Capacity.
 
    edited = .false.
    n = size(buf, kind=int32)
    if (.not. allocated(cs_ctx) .or. n < 1_int32) return
    call work_room(n)
-   do k = 1_int32, n
-      work(k:k) = buf(k)
-   enddo
+   call bytes_to_text(n, buf, work(1:n))
    if (len(hint) > 0) then
       edited = ui_input_text_with_hint(cs_ctx, label, hint, work(1:n), int(flags, int32))
    else
       edited = ui_input_text(cs_ctx, label, work(1:n), int(flags, int32))
    endif
-   do k = 1_int32, n
-      buf(k) = work(k:k)
-   enddo
+   call text_to_bytes(n, work(1:n), buf)
    endfunction core_input_text
+
+   recursive pure subroutine bytes_to_text(n, b, t)
+   !< n bytes copied into a text (`core_input_text`'s copies: explicit-shape and explicit-length dummies, a byte at a
+   !< time with no descriptor read again a byte on nvfortran).
+   integer(int32),         intent(in)    :: n    !< Bytes.
+   character(kind=c_char), intent(in)    :: b(n) !< Bytes.
+   character(len=n),       intent(inout) :: t    !< Text.
+   integer(int32)                        :: k    !< Byte.
+
+   do k = 1_int32, n
+      t(k:k) = b(k)
+   enddo
+   endsubroutine bytes_to_text
+
+   recursive pure subroutine text_to_bytes(n, t, b)
+   !< `bytes_to_text` the other way.
+   integer(int32),         intent(in)    :: n    !< Bytes.
+   character(len=n),       intent(in)    :: t    !< Text.
+   character(kind=c_char), intent(inout) :: b(n) !< Bytes.
+   integer(int32)                        :: k    !< Byte.
+
+   do k = 1_int32, n
+      b(k) = t(k:k)
+   enddo
+   endsubroutine text_to_bytes
 
    recursive function core_input_text_multiline_owned(label, store, width, height, flags) result(edited)
    !< A multi-line text field (`InputTextMultiline`) over `store`, a text its caller owns, grown as the text grows; a

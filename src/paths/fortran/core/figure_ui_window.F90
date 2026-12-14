@@ -108,7 +108,7 @@ use figure_ui_render, only : ui_color_u32, ui_render_frame, ui_render_arrow, ui_
                              ui_render_text_clipped, ui_calc_rounding_flags_for_rect_in_rect, ui_setup_draw_shared, &
                              UI_NAV_CURSOR_COMPACT
 use figure_ui_context
-use figure_ui_hash, only : ui_hash_str
+use figure_ui_hash, only : ui_hash_str, ui_id_hex8
 use figure_ui_idstack, only : ids_get_int, ids_get_str, ids_pop, ids_push_str, ids_reset
 use figure_ui_io, only : io_end_frame, io_mouse_pos_valid, io_new_frame, IO_MOUSE_BUTTONS
 use figure_ui_layout, only : ui_begin_group, ui_end_group, ui_align_text_to_frame_padding, ui_get_frame_height, &
@@ -3773,15 +3773,19 @@ contains
    endif
    call ui_set_next_window_size(ctx, sz(1), sz(2))
    call set_next_window_child_flags(ctx, cf)
-   write(hex, '(Z8.8)') iand(int(id, int64), 4294967295_int64)
+   ! "%s/%s_%08X" (or "%s/%08X") written in place: no formatted write, no concatenation's temporaries
+   hex = ui_id_hex8(id)
    pn = len(ctx%windows(parent)%name, kind=int32)
+   ctx%name_buf(1:pn) = ctx%windows(parent)%name
+   ctx%name_buf(pn + 1_int32:pn + 1_int32) = '/'
+   n = pn + 1_int32
    if (has_name) then
-      n = pn + 1_int32 + len(name, kind=int32) + 9_int32
-      ctx%name_buf(1:n) = ctx%windows(parent)%name // '/' // name // '_' // hex
-   else
-      n = pn + 9_int32
-      ctx%name_buf(1:n) = ctx%windows(parent)%name // '/' // hex
+      ctx%name_buf(n + 1_int32:n + len(name, kind=int32)) = name
+      n = n + len(name, kind=int32) + 1_int32
+      ctx%name_buf(n:n) = '_'
    endif
+   ctx%name_buf(n + 1_int32:n + 8_int32) = hex
+   n = n + 8_int32
    backup_border = ctx%style%child_border_size
    if (iand(cf, ImGuiChildFlags_Borders) == 0_int32) ctx%style%child_border_size = 0.0_c_float
    visible = ui_begin(ctx, ctx%name_buf(1:n), wf)

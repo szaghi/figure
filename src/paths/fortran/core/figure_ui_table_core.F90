@@ -62,12 +62,23 @@ contains
    type(ui_context), intent(inout) :: ctx  !< Context.
    integer(int32),   intent(in)    :: w    !< Window.
    real(c_float),    intent(in)    :: r(4) !< Clip rect.
+   integer(int32)                  :: k    !< Side.
 
    associate(win => ctx%windows(w))
-   win%clip_rect = r
-   if (win%n_clip > 0_int32) win%clip_stack(:, win%n_clip) = r
-   win%draw_list%hdr_clip = r
-   if (win%draw_list%nclip > 0_int32) win%draw_list%clip_stack(:, win%draw_list%nclip) = r
+   do k = 1_int32, 4_int32 ! element by element (nvfortran calls its runtime for each 4-element array copy)
+      win%clip_rect(k) = r(k)
+      win%draw_list%hdr_clip(k) = r(k)
+   enddo
+   if (win%n_clip > 0_int32) then
+      do k = 1_int32, 4_int32
+         win%clip_stack(k, win%n_clip) = r(k)
+      enddo
+   endif
+   if (win%draw_list%nclip > 0_int32) then
+      do k = 1_int32, 4_int32
+         win%draw_list%clip_stack(k, win%draw_list%nclip) = r(k)
+      enddo
+   endif
    endassociate
    endsubroutine ui_set_window_clip_rect_before_set_channel
 
@@ -404,16 +415,21 @@ contains
 
    w = ctx%tables(t)%inner_window
    associate(tb => ctx%tables(t), col => ctx%tables(t)%columns(ctx%tables(t)%current_column), win => ctx%windows(w))
+   ! ImMax(a, b) (`a >= b ? a : b`) written out: no call a cell
    if (iand(tb%row_flags, ImGuiTableRowFlags_Headers) /= 0_int32) then
-      col%content_max_x_headers_used = im_max(col%content_max_x_headers_used, win%cursor_max_pos(1))
+      if (.not. col%content_max_x_headers_used >= win%cursor_max_pos(1)) &
+         col%content_max_x_headers_used = win%cursor_max_pos(1)
    elseif (tb%is_unfrozen_rows) then
-      col%content_max_x_unfrozen = im_max(col%content_max_x_unfrozen, win%cursor_max_pos(1))
+      if (.not. col%content_max_x_unfrozen >= win%cursor_max_pos(1)) col%content_max_x_unfrozen = win%cursor_max_pos(1)
    else
-      col%content_max_x_frozen = im_max(col%content_max_x_frozen, win%cursor_max_pos(1))
+      if (.not. col%content_max_x_frozen >= win%cursor_max_pos(1)) col%content_max_x_frozen = win%cursor_max_pos(1)
    endif
-   if (col%is_enabled) tb%row_pos_y2 = im_max(tb%row_pos_y2, win%cursor_max_pos(2) + tb%row_cell_padding_y)
+   if (col%is_enabled) then
+      if (.not. tb%row_pos_y2 >= win%cursor_max_pos(2) + tb%row_cell_padding_y) &
+         tb%row_pos_y2 = win%cursor_max_pos(2) + tb%row_cell_padding_y
+   endif
    col%item_width = win%item_width
-   tb%row_text_baseline = im_max(tb%row_text_baseline, win%prev_line_text_base_offset)
+   if (.not. tb%row_text_baseline >= win%prev_line_text_base_offset) tb%row_text_baseline = win%prev_line_text_base_offset
    endassociate
    endsubroutine ui_table_end_cell
 

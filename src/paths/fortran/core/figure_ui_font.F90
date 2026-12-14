@@ -27,7 +27,7 @@ module figure_ui_font
 !< `add_text`).
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, int64
-use figure_drawlist, only : draw_list, dl_reserve, dl_unreserve
+use figure_drawlist, only : draw_list, draw_vert, dl_reserve, dl_unreserve
 use figure_ui_atlas, only : font_atlas, atlas_baked, atlas_find_glyph, atlas_load_advance, UNICODE_MAX, UNICODE_INVALID, &
                             GLYPH_NOT_FOUND, GLYPH_UNUSED
 
@@ -101,7 +101,7 @@ contains
    !< height; wrapped at `wrap_width` if positive; stopped before the character that reaches `max_width` (its byte given
    !< in remaining, else the text's end + 1). `iend_display` (`text_end_display`, P20's text input) stops the measure
    !< after that byte while the wrapping and the decoding still see the whole text.
-   type(font_atlas), intent(inout), target :: at         !< Atlas.
+   type(font_atlas), intent(inout)         :: at         !< Atlas.
    integer(int32),   intent(in)            :: f          !< Font.
    real(c_float),    intent(in)            :: size       !< Font size [pixels].
    real(c_float),    intent(in)            :: max_width  !< Width at which to stop [pixels] (`huge`: none).
@@ -115,9 +115,6 @@ contains
    integer(int32)                          :: ted        !< The byte after the last one measured.
    real(c_float)                           :: scale, line_w, cw !< Scale, line width, character width.
    logical                                 :: wrap       !< Wrapping.
-   real(c_float), pointer, contiguous      :: adv(:)     !< The bake's `index_advance` (0:), pointed at again after a
-                                                         !< call that may load a glyph (which may grow it).
-   integer(int32)                          :: nlook      !< The bake's `n_index`.
 
    fl = 0_int32
    if (present(flags)) fl = int(flags, int32)
@@ -131,12 +128,15 @@ contains
    ted = te
    if (present(iend_display)) ted = iend_display + 1_int32
    s = 1_int32
-   call advance_view(at, bk, adv, nlook)
    do while (s < ted)
+      ! a run of plain characters measured by a loop free of calls (the bake's advances allocated)
+      if (.not. wrap .and. at%baked(bk)%n_index > 0_int32) then
+         call measure_run(text, s, ted, at%baked(bk)%index_advance, at%baked(bk)%n_index, scale, max_width, line_w)
+         if (s >= ted) exit
+      endif
       if (wrap) then
          if (eol == 0_int32) then
             eol = text_wrap_position(at, f, size, text, s, te - 1_int32, wrap_width - line_w, flags)
-            call advance_view(at, bk, adv, nlook)
          endif
          if (s >= eol) then
             if (sz(1) < line_w) sz(1) = line_w
@@ -164,11 +164,8 @@ contains
       endif
       if (c == CR) cycle
       cw = -1.0_c_float
-      if (c < nlook) cw = adv(c)
-      if (cw < 0.0_c_float) then
-         cw = atlas_load_advance(at, bk, c)
-         call advance_view(at, bk, adv, nlook)
-      endif
+      if (c < at%baked(bk)%n_index) cw = at%baked(bk)%index_advance(c)
+      if (cw < 0.0_c_float) cw = atlas_load_advance(at, bk, c)
       cw = cw * scale
       if (line_w + cw >= max_width) then
          s = prev_s
@@ -361,9 +358,9 @@ contains
       y = y_in
       if (y > clip(4)) return
       fl = ior(flags, dl%flags)
-      if (iand(fl, TEXT_NO_PIXEL_SNAP) == 0_c_int) then
-         x = aint(x)
-         y = aint(y)
+      if (iand(fl, TEXT_NO_PIXEL_SNAP) == 0_c_int) then ! IM_TRUNC, `(float)(int)` (aint is a library call with ifx)
+         x = real(int(x, int32), c_float)
+         y = real(int(y, int32), c_float)
       endif
       te = len(text, kind=int32) + 1_int32
       bk = atlas_baked(at, f, size)
@@ -419,6 +416,15 @@ contains
       if (nr == 0_int32 .and. present(tex_at_reserve)) tex_at_reserve = at%tex_cur
       eol = 0_int32
       do while (s < te)
+         ! a run of plain characters written by a loop free of calls (the bake's lookups and glyphs allocated)
+         if (.not. (wrap .or. fine)) then
+            if (at%baked(bk)%n_index > 0_int32 .and. at%baked(bk)%glyph_cap > 0_int32) then
+               call put_glyph_run(text, s, te, at%baked(bk)%index_lookup, at%baked(bk)%n_index, at%baked(bk)%g_adv, &
+                                  at%baked(bk)%g_visible, at%baked(bk)%g_box, at%baked(bk)%g_uv, scale, x, y, clip, col, &
+                                  dl%vtx, iv, dl%idx, ii, b)
+               if (s >= te) exit
+            endif
+         endif
          if (wrap) then
             if (eol == 0_int32) eol = text_wrap_position(at, f, size, text, s, te - 1_int32, wrap_width - (x - origin_x), &
                                                          flags=fl)
@@ -543,19 +549,130 @@ contains
 
    ! private
 
-   subroutine advance_view(at, bk, adv, nlook)
-   !< A bake's advances by code point pointed at (`text_size`'s loop reads them in place), their extent.
-   type(font_atlas), intent(in), target :: at     !< Atlas.
-   integer(int32),   intent(in)         :: bk     !< Bake.
-   real(c_float),    pointer, contiguous, intent(inout) :: adv(:) !< `index_advance` (0:).
-   integer(int32),   intent(out)        :: nlook  !< `n_index` (0 without advances).
+   pure subroutine measure_run(text, s, ted, adv, nlook, scale, max_width, line_w)
+   !< `text_size`'s plain characters from byte s on (printable ASCII whose advance is loaded): their widths added to
+   !< line_w as `text_size` adds them, over a plain array and locals with no call (the general loop's calls keep its
+   !< state in memory). Stops before byte ted, or before the first other character or the one that reaches
+   !< `max_width`, for `text_size` to take.
+   character(len=*), intent(in)    :: text       !< Text (UTF-8).
+   integer(int32),   intent(inout) :: s          !< Position (the first byte not measured on return).
+   integer(int32),   intent(in)    :: ted        !< The byte after the last one measured.
+   real(c_float),    intent(in)    :: adv(0:*)   !< The bake's advances by code point (-1: not loaded).
+   integer(int32),   intent(in)    :: nlook      !< Code points indexed.
+   real(c_float),    intent(in)    :: scale      !< Scale.
+   real(c_float),    intent(in)    :: max_width  !< Width at which to stop [pixels].
+   real(c_float),    intent(inout) :: line_w     !< The line's width [pixels].
+   integer(int32)                  :: p, c       !< Position, code point.
+   real(c_float)                   :: w, cw, mw  !< Width, character width, width at which to stop.
 
-   nlook = 0_int32
-   if (allocated(at%baked(bk)%index_advance)) then
-      adv => at%baked(bk)%index_advance
-      nlook = at%baked(bk)%n_index
-   endif
-   endsubroutine advance_view
+   p = s
+   w = line_w
+   mw = max_width
+   do while (p < ted)
+      c = iand(ichar(text(p:p), int32), 255_int32)
+      if (c < 32_int32 .or. c >= 128_int32 .or. c >= nlook) exit
+      cw = adv(c)
+      if (cw < 0.0_c_float) exit
+      cw = cw * scale
+      if (w + cw >= mw) exit
+      w = w + cw
+      p = p + 1_int32
+   enddo
+   s = p
+   line_w = w
+   endsubroutine measure_run
+
+   pure subroutine put_glyph_run(text, s, te, lk, nlk, adv, vis, box, uv, scale, x, y, clip, col, vtx, iv, idx, ii, b)
+   !< `text_render`'s plain characters from byte s on (printable ASCII whose glyph is loaded; the text not wrapped nor
+   !< finely clipped): their quads written as `text_render` writes them, over plain arrays and locals with no call (the
+   !< general loop's calls keep its state in memory); s, x and the room's places advanced. Stops before byte te, or
+   !< before the first other character, for `text_render` to take.
+   character(len=*),   intent(in)    :: text      !< Text (UTF-8).
+   integer(int32),     intent(inout) :: s         !< Position (the first byte not drawn on return).
+   integer(int32),     intent(in)    :: te        !< The byte after the last one drawn.
+   integer(int32),     intent(in)    :: lk(0:*)   !< The bake's glyphs by code point (`GLYPH_UNUSED`, `GLYPH_NOT_FOUND`).
+   integer(int32),     intent(in)    :: nlk       !< Code points indexed.
+   real(c_float),      intent(in)    :: adv(*)    !< Its glyphs' advances.
+   logical,            intent(in)    :: vis(*)    !< ... visibility.
+   real(c_float),      intent(in)    :: box(4, *) !< ... boxes.
+   real(c_float),      intent(in)    :: uv(4, *)  !< ... texture coordinates.
+   real(c_float),      intent(in)    :: scale     !< Scale.
+   real(c_float),      intent(inout) :: x         !< Pen [pixels].
+   real(c_float),      intent(in)    :: y         !< Line's top [pixels].
+   real(c_float),      intent(in)    :: clip(4)   !< Clip rectangle [pixels].
+   integer(c_int32_t), intent(in)    :: col       !< Colour.
+   type(draw_vert),    intent(inout) :: vtx(*)    !< The list's vertices.
+   integer(int32),     intent(inout) :: iv        !< The next vertex's place.
+   integer(c_int),     intent(inout) :: idx(*)    !< The list's indices.
+   integer(int32),     intent(inout) :: ii        !< The next index's place.
+   integer(int32),     intent(inout) :: b         !< The next vertex, 0-based in its batch.
+   integer(int32)                    :: p, c, g, jv, ji, bb !< Position, code point, glyph, places, vertex.
+   integer(c_int32_t)                :: cl        !< Colour.
+   real(c_float)                     :: xx, cw, x1, x2, y1, y2, c1, c3 !< Pen, advance, quad, clip's sides.
+   real(c_float)                     :: yy, sc    !< y and scale (locals: not read again after each vertex's store).
+
+   p = s
+   xx = x
+   yy = y
+   sc = scale
+   jv = iv
+   ji = ii
+   bb = b
+   cl = col
+   c1 = clip(1)
+   c3 = clip(3)
+   do while (p < te)
+      c = iand(ichar(text(p:p), int32), 255_int32)
+      if (c < 32_int32 .or. c >= 128_int32 .or. c >= nlk) exit
+      g = lk(c)
+      if (g <= 0_int32) exit ! not loaded, or no source has it: text_render's
+      p = p + 1_int32
+      cw = adv(g) * sc
+      if (vis(g)) then
+         x1 = xx + box(1, g) * sc
+         x2 = xx + box(3, g) * sc
+         if (x1 <= c3 .and. x2 >= c1) then
+            y1 = yy + box(2, g) * sc
+            y2 = yy + box(4, g) * sc
+            vtx(jv)%x = x1
+            vtx(jv)%y = y1
+            vtx(jv)%u = uv(1, g)
+            vtx(jv)%v = uv(2, g)
+            vtx(jv)%col = cl
+            vtx(jv + 1_int32)%x = x2
+            vtx(jv + 1_int32)%y = y1
+            vtx(jv + 1_int32)%u = uv(3, g)
+            vtx(jv + 1_int32)%v = uv(2, g)
+            vtx(jv + 1_int32)%col = cl
+            vtx(jv + 2_int32)%x = x2
+            vtx(jv + 2_int32)%y = y2
+            vtx(jv + 2_int32)%u = uv(3, g)
+            vtx(jv + 2_int32)%v = uv(4, g)
+            vtx(jv + 2_int32)%col = cl
+            vtx(jv + 3_int32)%x = x1
+            vtx(jv + 3_int32)%y = y2
+            vtx(jv + 3_int32)%u = uv(1, g)
+            vtx(jv + 3_int32)%v = uv(4, g)
+            vtx(jv + 3_int32)%col = cl
+            idx(ji) = int(bb, c_int)
+            idx(ji + 1_int32) = int(bb + 1_int32, c_int)
+            idx(ji + 2_int32) = int(bb + 2_int32, c_int)
+            idx(ji + 3_int32) = int(bb, c_int)
+            idx(ji + 4_int32) = int(bb + 2_int32, c_int)
+            idx(ji + 5_int32) = int(bb + 3_int32, c_int)
+            jv = jv + 4_int32
+            ji = ji + 6_int32
+            bb = bb + 4_int32
+         endif
+      endif
+      xx = xx + cw
+   enddo
+   s = p
+   x = xx
+   iv = jv
+   ii = ji
+   b = bb
+   endsubroutine put_glyph_run
 
    pure function char_class(c) result(k)
    !< A code point's class for word wrapping (Dear ImGui's separator classifiers).

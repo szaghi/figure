@@ -1900,11 +1900,11 @@ contains
    ! private: Dear ImGui's arithmetic
 
    pure function im_round(x) result(y)
-   !< `IM_ROUND`, `(float)(int)(x + 0.5f)` (positive values).
+   !< `IM_ROUND`, `(float)(int)(x + 0.5f)` (positive values; aint is a library call with ifx).
    real(c_float), intent(in) :: x !< Value.
    real(c_float)             :: y !< Rounded.
 
-   y = aint(x + 0.5_c_float)
+   y = real(int(x + 0.5_c_float, int32), c_float)
    endfunction im_round
 
    pure function trunc_f(x) result(y)

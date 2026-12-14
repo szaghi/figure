@@ -102,7 +102,7 @@ use figure_ui_drawlist, only : ui_dl_add_rect_filled, ui_dl_add_rect, ui_dl_add_
                                ui_dl_channels_set_current
 use figure_ui_dragdrop, only : ui_begin_drag_drop_source, ui_set_drag_drop_payload, ui_end_drag_drop_source, &
                                ui_begin_drag_drop_target_custom, ui_accept_drag_drop_payload, ui_end_drag_drop_target
-use figure_ui_hash, only : ui_hash_str
+use figure_ui_hash, only : ui_hash_str, ui_id_hex8
 use figure_ui_idstack, only : ids_get_str
 use figure_ui_render, only : ui_color_u32, ui_color_convert_u32, ui_calc_rounding_flags_for_rect_in_rect, &
                              ui_foreground_draw_list
@@ -309,7 +309,7 @@ contains
    hf = ior(hf, ior(ImGuiWindowFlags_NoBringToFrontOnFocus, ImGuiWindowFlags_NoNavFocus))
    if (iand(f, UI_DNF_PASSTHRU_CENTRAL) /= 0_int32) hf = ior(hf, ImGuiWindowFlags_NoBackground)
    if (iand(f, UI_DNF_KEEP_ALIVE_ONLY) /= 0_int32) hf = ior(hf, ImGuiWindowFlags_NoMouseInputs)
-   write(label, '(A,Z8.8)') 'WindowOverViewport_', UI_DOCK_VIEWPORT_ID
+   label = 'WindowOverViewport_' // ui_id_hex8(UI_DOCK_VIEWPORT_ID)
    call ui_push_style_var(ctx, ImGuiStyleVar_WindowRounding, 0.0_c_float)
    call ui_push_style_var(ctx, ImGuiStyleVar_WindowBorderSize, 0.0_c_float)
    call ui_push_style_var(ctx, ImGuiStyleVar_WindowPadding, [0.0_c_float, 0.0_c_float])
@@ -381,7 +381,7 @@ contains
                     ImGuiWindowFlags_NoTitleBar))
    wf = ior(wf, ior(ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoScrollWithMouse))
    wf = ior(wf, ImGuiWindowFlags_NoBackground)
-   write(hex, '(Z8.8)') iand(int(id, int64), 4294967295_int64)
+   hex = ui_id_hex8(id)
    title = ctx%windows(w)%name // '/DockSpace_' // hex
    call ui_push_style_var(ctx, ImGuiStyleVar_ChildBorderSize, 0.0_c_float)
    visible = ui_begin(ctx, title, wf)

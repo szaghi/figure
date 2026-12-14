@@ -606,7 +606,7 @@ contains
    if (l%dl%idx_cap < l%dl%nidx + nidx) call grow_idx(l, l%dl%nidx + nidx)
    do i = 2_int32, l%nch
       j = l%ch(i)%nidx
-      if (j > 0_int32) l%dl%idx(l%dl%nidx + 1_int32:l%dl%nidx + j) = l%ch(i)%idx(1:j)
+      if (j > 0_int32) call copy_idx(j, l%ch(i)%idx(1), l%dl%idx(l%dl%nidx + 1_int32))
       l%dl%nidx = l%dl%nidx + j
    enddo
    associate(c0 => l%ch(1)%cmd)
@@ -756,7 +756,7 @@ contains
    if (l%dl%idx_cap < l%dl%nidx + nidx) call grow_idx(l, l%dl%nidx + nidx)
    do i = 2_int32, sp%nch
       j = sp%ch(i)%nidx
-      if (j > 0_int32) l%dl%idx(l%dl%nidx + 1_int32:l%dl%nidx + j) = sp%ch(i)%idx(1:j)
+      if (j > 0_int32) call copy_idx(j, sp%ch(i)%idx(1), l%dl%idx(l%dl%nidx + 1_int32))
       l%dl%nidx = l%dl%nidx + j
    enddo
    associate(c0 => l%ch(l%cur)%cmd)
@@ -2066,10 +2066,18 @@ contains
    type(ui_draw_list),  intent(in) :: l !< List.
    type(ui_cmd_buffer), intent(in) :: c !< Commands.
    integer(int32),      intent(in) :: k !< Command.
+   integer(int32)                  :: j !< Side.
 
-   header_equal = same_clip(c%clip(:, k), l%hdr_clip) .and. &
-                  same_tex(c%tex_data(k), c%tex_id(k), l%hdr_tex_data, l%hdr_tex_id) .and. &
-                  c%vtx_offset(k) == l%hdr_vtx_offset
+   ! the cheap tests first (all are needed for true); same_clip written out for the usual values, no call
+   header_equal = .false.
+   if (c%vtx_offset(k) /= l%hdr_vtx_offset) return
+   do j = 1_int32, 4_int32
+      if (c%clip(j, k) /= l%hdr_clip(j) .or. c%clip(j, k) == 0.0_c_float) then ! zeros, NaNs and differences
+         if (.not. same_clip(c%clip(:, k), l%hdr_clip)) return
+         exit
+      endif
+   enddo
+   header_equal = same_tex(c%tex_data(k), c%tex_id(k), l%hdr_tex_data, l%hdr_tex_id)
    endfunction header_equal
 
    logical function cmds_equal(a, i, b, j)
@@ -2132,13 +2140,21 @@ contains
    endsubroutine cmd_shift
 
    subroutine cmd_room(c, need)
-   !< Room for `need` commands (grown by half again, the commands kept).
+   !< Room for `need` commands (grown by half again, the commands kept; apart from `cmd_grow`: a local with allocatable
+   !< components costs every call its finalization on nvfortran).
+   type(ui_cmd_buffer), intent(inout) :: c    !< Commands.
+   integer(int32),      intent(in)    :: need !< Commands needed.
+
+   if (c%cap < need) call cmd_grow(c, need)
+   endsubroutine cmd_room
+
+   subroutine cmd_grow(c, need)
+   !< `cmd_room`'s growth.
    type(ui_cmd_buffer), intent(inout) :: c    !< Commands.
    integer(int32),      intent(in)    :: need !< Commands needed.
    type(ui_cmd_buffer)                :: t    !< Grown buffer.
    integer(int32)                     :: k    !< Command.
 
-   if (c%cap >= need) return
    t%cap = max(need, c%cap + c%cap / 2_int32, 16_int32)
    allocate(t%clip(4, t%cap), t%tex_data(t%cap), t%tex_id(t%cap), t%vtx_offset(t%cap), t%idx_offset(t%cap), &
             t%count(t%cap), t%callback(t%cap))
@@ -2153,7 +2169,7 @@ contains
    call move_alloc(t%count, c%count)
    call move_alloc(t%callback, c%callback)
    c%cap = t%cap
-   endsubroutine cmd_room
+   endsubroutine cmd_grow
 
    subroutine render_list_room(r, n)
    !< Room for n commands in a render list's arrays (kept when large enough).
@@ -2243,6 +2259,16 @@ contains
    b%nidx = 0_int32
    b%idx_cap = 0_int32
    endsubroutine set_list_channel
+
+   pure subroutine copy_idx(n, src, dst)
+   !< n indices copied (a channel's appended to the list's) through explicit-shape dummies, which cannot overlap: one
+   !< block copy (the section assignment between two components of the list compiled to an element loop).
+   integer(int32), intent(in)    :: n      !< Indices.
+   integer(c_int), intent(in)    :: src(n) !< From.
+   integer(c_int), intent(inout) :: dst(n) !< To.
+
+   dst = src
+   endsubroutine copy_idx
 
    subroutine channel_release(c)
    !< A channel's storage freed (commands, indices).
@@ -3687,10 +3713,24 @@ contains
    endfunction same_bits
 
    pure logical function same_clip(a, b)
-   !< Two clip rectangles equal to the bit.
+   !< Two clip rectangles equal to the bit, side by side: equal values of the same sign, or two NaNs of the same bits
+   !< (`same_bits`); the first side that differs ends it (no call but for NaNs).
    real(c_float), intent(in) :: a(4), b(4) !< Rectangles.
+   integer(int32)            :: k          !< Side.
 
-   same_clip = same_bits(a(1), b(1)) .and. same_bits(a(2), b(2)) .and. same_bits(a(3), b(3)) .and. same_bits(a(4), b(4))
+   same_clip = .false.
+   do k = 1_int32, 4_int32
+      if (a(k) == b(k)) then
+         if (a(k) == 0.0_c_float) then ! +0 and -0 differ
+            if (sign(1.0_c_float, a(k)) /= sign(1.0_c_float, b(k))) return
+         endif
+      elseif (a(k) == a(k) .or. b(k) == b(k)) then ! different values, not two NaNs
+         return
+      elseif (.not. same_bits(a(k), b(k))) then ! two NaNs
+         return
+      endif
+   enddo
+   same_clip = .true.
    endfunction same_clip
 
    logical function same_tex(da, ia, db, ib)

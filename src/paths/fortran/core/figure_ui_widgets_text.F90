@@ -1139,10 +1139,16 @@ contains
       function user_length() result(n)
       !< The caller's text's bytes (`strlen(buf)`).
       integer(int32) :: n !< Bytes.
+      integer(int32) :: j !< Byte.
 
       if (present(buf)) then
-         n = index(buf, achar(0), kind=int32) - 1_int32
-         if (n < 0_int32) n = len(buf, kind=int32)
+         n = len(buf, kind=int32) ! index(buf, achar(0)) - 1 without the library's call
+         do j = 1_int32, len(buf, kind=int32)
+            if (buf(j:j) == achar(0)) then
+               n = j - 1_int32
+               exit
+            endif
+         enddo
       else
          n = len(rbuf, kind=int32)
       endif

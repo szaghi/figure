@@ -1622,7 +1622,21 @@ contains
    recursive function target_list(flush) result(l)
    !< The list the drawing goes to (`cs_layer`: the bound window's, bound at the first drawing call when none is; or the
    !< viewport's foreground or background list, set up for this frame); the indices of a run waiting copied into it
-   !< first unless `flush` is false (the runs' own calls).
+   !< first unless `flush` is false (the runs' own calls). The usual case first, with no call (a window bound, no run
+   !< waiting): ifx saves no register for it.
+   logical, intent(in), optional :: flush !< Copy the indices waiting (default true).
+   type(ui_draw_list), pointer   :: l     !< List.
+
+   if (run_from == 0_int32 .and. cs_layer /= CORE_LAYER_FOREGROUND .and. cs_layer /= CORE_LAYER_BACKGROUND .and. &
+       bound_w > 0_int32 .and. bound_w <= cs_ctx%n_windows) then
+      l => cs_ctx%windows(bound_w)%draw_list
+      return
+   endif
+   l => target_list_any(flush)
+   endfunction target_list
+
+   recursive function target_list_any(flush) result(l)
+   !< `target_list`'s general case.
    logical, intent(in), optional :: flush !< Copy the indices waiting (default true).
    type(ui_draw_list), pointer   :: l     !< List.
    integer(int32)                :: w     !< The current window.
@@ -1645,7 +1659,7 @@ contains
       endif
       l => cs_ctx%windows(bound_w)%draw_list
    endselect
-   endfunction target_list
+   endfunction target_list_any
 
    subroutine run_flush()
    !< The indices of the runs waiting claimed in their target's 16-bit buffer (`ui_dl_idx16_mark`).

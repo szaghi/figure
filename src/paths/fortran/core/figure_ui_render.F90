@@ -70,7 +70,8 @@ use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_
                                ui_dl_prim_done, ui_dl_prim_rect_uv, ui_draw_data_begin, ui_draw_data_add,           &
                                ui_dl_channels_merge, ui_dl_add_draw_cmd, ui_cmd_buffer, ui_dl_pop_texture,          &
                                ui_dl_add_image, ui_dl_add_callback
-use figure_ui_font, only : text_add, text_size, TEXT_NO_PIXEL_SNAP
+use figure_ui_font, only : text_add, text_render, text_size, TEXT_NO_PIXEL_SNAP
+use figure_drawlist, only : draw_vert, dl_reserve, dl_unreserve, dl_vtx_current, DL_BATCH_VERTICES
 
 implicit none
 private
@@ -120,19 +121,32 @@ contains
 
    pure function ui_color_convert_u32(c) result(col)
    !< `ColorConvertFloat4ToU32`: each component saturated, times 255 plus a half, truncated (`IM_F32_TO_INT8_SAT`),
-   !< packed as `IM_COL32` (r in the low byte, a in the high one), the bits in an `int32`.
+   !< packed as `IM_COL32` (r in the low byte, a in the high one), the bits in an `int32`. Written out component by
+   !< component (no call, constant shifts: nvfortran calls its runtime for an `int64` shift by a variable).
    real(c_float), intent(in) :: c(4) !< r, g, b, a in [0, 1].
    integer(c_int32_t)        :: col  !< Packed colour.
    integer(int64)            :: v    !< Packed, unsigned.
-   integer(int32)            :: k    !< Component.
 
-   v = 0_int64
-   do k = 1_int32, 4_int32
-      v = ior(v, ishft(int(int(im_saturate(c(k)) * 255.0_c_float + 0.5_c_float, int32), int64), 8_int32 * (k - 1_int32)))
-   enddo
+   v = ior(ior(int(byte_sat(c(1)), int64), ishft(int(byte_sat(c(2)), int64), 8)), &
+           ior(ishft(int(byte_sat(c(3)), int64), 16), ishft(int(byte_sat(c(4)), int64), 24)))
    if (v > 2147483647_int64) v = v - 4294967296_int64
    col = int(v, c_int32_t)
    endfunction ui_color_convert_u32
+
+   pure function byte_sat(x) result(k)
+   !< `IM_F32_TO_INT8_SAT`: `(int)(ImSaturate(x) * 255.0f + 0.5f)` (ImClamp(x, 0, 1): a NaN kept).
+   real(c_float), intent(in) :: x !< Component.
+   integer(int32)            :: k !< Byte.
+   real(c_float)             :: s !< Saturated.
+
+   s = x
+   if (s < 0.0_c_float) then
+      s = 0.0_c_float
+   elseif (s > 1.0_c_float) then
+      s = 1.0_c_float
+   endif
+   k = int(s * 255.0_c_float + 0.5_c_float, int32)
+   endfunction byte_sat
 
    pure function ui_color_u32(ctx, idx, alpha_mul) result(col)
    !< `GetColorU32(idx, alpha_mul)`: the style's colour `idx`, its alpha times the style's alpha times `alpha_mul`.
@@ -611,11 +625,11 @@ contains
 
    lw = ctx%windows(ctx%current_window)%dl_window
    bs = ctx%style%frame_border_size
-   cs = ui_color_u32(ctx, ImGuiCol_BorderShadow)
-   cb = ui_color_u32(ctx, ImGuiCol_Border)
    associate(l => ctx%windows(lw)%draw_list)
    call ui_dl_add_rect_filled(l, x0, y0, x1, y1, fill_col, rounding, 0_c_int)
-   if (borders .and. bs > 0.0_c_float) then
+   if (borders .and. bs > 0.0_c_float) then ! the colours read only when drawn, as Dear ImGui's
+      cs = ui_color_u32(ctx, ImGuiCol_BorderShadow)
+      cb = ui_color_u32(ctx, ImGuiCol_Border)
       call ui_dl_add_rect(l, x0 + 1.0_c_float, y0 + 1.0_c_float, x1 + 1.0_c_float, y1 + 1.0_c_float, cs, rounding, bs, 0_c_int)
       call ui_dl_add_rect(l, x0, y0, x1, y1, cb, rounding, bs, 0_c_int)
    endif
@@ -666,9 +680,13 @@ contains
    if (present(fine_clip)) then
       call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width, fine_clip, &
                     tex_at_reserve=tr, restart_tex=rt, n_restart=nr)
-   else
-      call text_add(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, text, l%hdr_clip, wrap_width, &
-                    tex_at_reserve=tr, restart_tex=rt, n_restart=nr)
+   else ! text_add without a fine clip rectangle, its checks written out (one call a text fewer)
+      tr = -1_int32
+      nr = 0_int32
+      if (iand(ishft(iand(int(col, int64), 4294967295_int64), -24), 255_int64) /= 0_int64 .and. len(text) > 0) then
+         if (text(1:1) /= achar(0)) call text_render(ctx%atlas, l%dl, ctx%font, ctx%font_size, x, y, col, l%hdr_clip, &
+                                                     text, wrap_width, 0_c_int, tr, rt, nr)
+      endif
    endif
    endassociate
    ! the atlas' texture replaced by the text's glyphs: the lists moved as Dear ImGui moves them, this list's new
@@ -900,7 +918,9 @@ contains
    !< n glyphs of one row at y, in order, each `ui_render_char(ctx, lw, size, x(k), y, col(k), cp(k))` (no fine clip),
    !< to the bit: the bake is looked up again only after a glyph was loaded (`atlas_baked` hits its cache, changing
    !< nothing, until then), a glyph already loaded is read from the bake's lookup without a call, the atlas synced after
-   !< a load as `ui_render_char` does.
+   !< a load as `ui_render_char` does. A run of glyphs already loaded whose quads the open vertex batch holds whole is
+   !< written in one reservation by a loop free of calls (`put_char_run`), the room left given back: the vertices,
+   !< indices and command of one reservation a glyph (no batch wraps within the run).
    type(ui_context),   intent(inout) :: ctx    !< Context.
    integer(int32),     intent(in)    :: lw     !< Window whose list is drawn into.
    real(c_float),      intent(in)    :: size   !< Font size [pixels].
@@ -910,6 +930,7 @@ contains
    integer(c_int32_t), intent(in)    :: col(*) !< Their colours.
    integer(int32),     intent(in)    :: cp(*)  !< Their code points.
    integer(int32)                    :: k, bk, g, c !< Glyph, bake, its glyph, code point.
+   integer(int32)                    :: m, j, nb, ni, b, nq !< Run, counter, batches and indices before, room, quads.
    logical                           :: have_bk, snap !< The bake known; pixel snapping.
    real(c_float)                     :: scale, xs, ys, x1, x2, y1, y2 !< Geometry.
 
@@ -920,7 +941,8 @@ contains
    have_bk = .false.
    bk = 0_int32
    scale = 1.0_c_float
-   do k = 1_int32, n
+   k = 1_int32
+   do while (k <= n)
       c = cp(k)
       if (.not. have_bk) then
          bk = atlas_baked(ctx%atlas, ctx%font, size)
@@ -928,6 +950,37 @@ contains
          scale = 1.0_c_float
          if (size >= 0.0_c_float) scale = size / ctx%atlas%baked(bk)%size
       endif
+      if (ctx%atlas%tex_version == ctx%atlas_version .and. ctx%atlas%baked(bk)%n_index > 0_int32 .and. &
+          ctx%atlas%baked(bk)%glyph_cap > 0_int32) then
+         associate(bf => ctx%atlas%baked(bk))
+         m = 0_int32 ! the run: glyphs already loaded (or known missing: the fallback) from k on
+         do j = k, n
+            if (cp(j) < 0_int32 .or. cp(j) >= bf%n_index) exit
+            if (bf%index_lookup(cp(j)) == GLYPH_UNUSED) exit
+            m = m + 1_int32
+         enddo
+         endassociate
+         if (m > 0_int32) then
+            associate(l => ctx%windows(lw)%draw_list)
+            nb = l%dl%nbatch
+            if (nb > 0_int32) then
+               if (dl_vtx_current(l%dl) + 4_int32 * m <= DL_BATCH_VERTICES) then ! no wrap within the run
+                  ni = l%dl%nidx
+                  call dl_reserve(l%dl, 4_int32 * m, 6_int32 * m, b)
+                  call put_char_run(m, x(k), ys, col(k), cp(k), snap, ctx%atlas%baked(bk)%index_lookup, &
+                                    ctx%atlas%baked(bk)%fallback_glyph, ctx%atlas%baked(bk)%g_visible,    &
+                                    ctx%atlas%baked(bk)%g_box, ctx%atlas%baked(bk)%g_uv, scale, l%dl%vtx,  &
+                                    l%dl%nvtx - 4_int32 * m + 1_int32, l%dl%idx, ni + 1_int32, b, nq)
+                  call dl_unreserve(l%dl, 4_int32 * (m - nq), 6_int32 * (m - nq), ni + 1_int32) ! from the run on
+                  call ui_dl_prim_done(l, nb, ni)
+                  k = k + m
+                  cycle
+               endif
+            endif
+            endassociate
+         endif
+      endif
+      ! one glyph
       g = GLYPH_UNUSED
       if (ctx%atlas%tex_version == ctx%atlas_version .and. c >= 0_int32) then
          if (c < ctx%atlas%baked(bk)%n_index) g = ctx%atlas%baked(bk)%index_lookup(c)
@@ -941,9 +994,10 @@ contains
          scale = 1.0_c_float
          if (size >= 0.0_c_float) scale = size / ctx%atlas%baked(bk)%size
       endif
+      k = k + 1_int32
       if (g <= 0_int32) cycle
       if (.not. ctx%atlas%baked(bk)%g_visible(g)) cycle
-      xs = x(k)
+      xs = x(k - 1_int32)
       if (snap) xs = im_trunc(xs)
       x1 = xs + ctx%atlas%baked(bk)%g_box(1, g) * scale
       x2 = xs + ctx%atlas%baked(bk)%g_box(3, g) * scale
@@ -951,9 +1005,85 @@ contains
       y2 = ys + ctx%atlas%baked(bk)%g_box(4, g) * scale
       call ui_dl_prim_rect_uv(ctx%windows(lw)%draw_list, x1, y1, x2, y2, ctx%atlas%baked(bk)%g_uv(1, g), &
                               ctx%atlas%baked(bk)%g_uv(2, g), ctx%atlas%baked(bk)%g_uv(3, g),         &
-                              ctx%atlas%baked(bk)%g_uv(4, g), col(k))
+                              ctx%atlas%baked(bk)%g_uv(4, g), col(k - 1_int32))
    enddo
    endsubroutine ui_render_chars
+
+   pure subroutine put_char_run(m, x, y, col, cp, snap, lk, fallback, vis, box, uv, scale, vtx, iv, idx, ii, b, nq)
+   !< `ui_render_chars`' run of m glyphs already loaded: each visible one's quad (`PrimRectUV`) written into the room
+   !< reserved from vertex iv and index ii on (b the first vertex in its batch), in order, over plain arrays and locals
+   !< with no call; nq quads written.
+   integer(int32),     intent(in)    :: m         !< Glyphs.
+   real(c_float),      intent(in)    :: x(m)      !< Their x [pixels].
+   real(c_float),      intent(in)    :: y         !< The row's y, snapped if asked [pixels].
+   integer(c_int32_t), intent(in)    :: col(m)    !< Their colours.
+   integer(int32),     intent(in)    :: cp(m)     !< Their code points (each indexed, its lookup set).
+   logical,            intent(in)    :: snap      !< Pixel snapping.
+   integer(int32),     intent(in)    :: lk(0:*)   !< The bake's glyphs by code point.
+   integer(int32),     intent(in)    :: fallback  !< Its fallback glyph.
+   logical,            intent(in)    :: vis(*)    !< Its glyphs' visibility.
+   real(c_float),      intent(in)    :: box(4, *) !< ... boxes.
+   real(c_float),      intent(in)    :: uv(4, *)  !< ... texture coordinates.
+   real(c_float),      intent(in)    :: scale     !< Scale.
+   type(draw_vert),    intent(inout) :: vtx(*)    !< The list's vertices.
+   integer(int32),     intent(in)    :: iv        !< The room's first vertex.
+   integer(c_int),     intent(inout) :: idx(*)    !< The list's indices.
+   integer(int32),     intent(in)    :: ii        !< The room's first index.
+   integer(int32),     intent(in)    :: b         !< The room's first vertex in its batch.
+   integer(int32),     intent(out)   :: nq        !< Quads written.
+   integer(int32)                    :: j, g, jv, ji, bb !< Glyph, its glyph, places, vertex.
+   real(c_float)                     :: xs, x1, x2, y1, y2 !< Geometry.
+   real(c_float)                     :: yy, sc    !< y and scale (locals: not read again after each vertex's store).
+
+   yy = y
+   sc = scale
+   nq = 0_int32
+   jv = iv
+   ji = ii
+   bb = b
+   do j = 1_int32, m
+      g = lk(cp(j))
+      if (g == GLYPH_NOT_FOUND) g = fallback
+      if (g <= 0_int32) cycle
+      if (.not. vis(g)) cycle
+      xs = x(j)
+      if (snap) xs = real(int(xs, int32), c_float) ! im_trunc
+      x1 = xs + box(1, g) * sc
+      x2 = xs + box(3, g) * sc
+      y1 = yy + box(2, g) * sc
+      y2 = yy + box(4, g) * sc
+      idx(ji) = int(bb, c_int)
+      idx(ji + 1_int32) = int(bb + 1_int32, c_int)
+      idx(ji + 2_int32) = int(bb + 2_int32, c_int)
+      idx(ji + 3_int32) = int(bb, c_int)
+      idx(ji + 4_int32) = int(bb + 2_int32, c_int)
+      idx(ji + 5_int32) = int(bb + 3_int32, c_int)
+      vtx(jv)%x = x1
+      vtx(jv)%y = y1
+      vtx(jv)%u = uv(1, g)
+      vtx(jv)%v = uv(2, g)
+      vtx(jv)%col = col(j)
+      vtx(jv + 1_int32)%x = x2
+      vtx(jv + 1_int32)%y = y1
+      vtx(jv + 1_int32)%u = uv(3, g)
+      vtx(jv + 1_int32)%v = uv(2, g)
+      vtx(jv + 1_int32)%col = col(j)
+      vtx(jv + 2_int32)%x = x2
+      vtx(jv + 2_int32)%y = y2
+      vtx(jv + 2_int32)%u = uv(3, g)
+      vtx(jv + 2_int32)%v = uv(4, g)
+      vtx(jv + 2_int32)%col = col(j)
+      vtx(jv + 3_int32)%x = x1
+      vtx(jv + 3_int32)%y = y2
+      vtx(jv + 3_int32)%u = uv(1, g)
+      vtx(jv + 3_int32)%v = uv(4, g)
+      vtx(jv + 3_int32)%col = col(j)
+      jv = jv + 4_int32
+      ji = ji + 6_int32
+      bb = bb + 4_int32
+      nq = nq + 1_int32
+   enddo
+   endsubroutine put_char_run
 
    ! symbols
 

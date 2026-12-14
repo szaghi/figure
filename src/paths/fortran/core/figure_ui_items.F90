@@ -113,8 +113,10 @@ type :: item_table
    !< The records of a frame (figure_items.cpp's `table_t`).
    integer(int32)                  :: n = 0_int32       !< Records.
    type(item_record), allocatable  :: rec(:)            !< ...
+   integer(int32)                  :: rec_cap = 0_int32 !< `size(rec)` (0: not allocated yet).
    integer(int32)                  :: nids = 0_int32    !< ID stack entries.
    integer(int32), allocatable     :: ids(:)            !< ...
+   integer(int32)                  :: ids_cap = 0_int32 !< `size(ids)` (0: not allocated yet).
    integer(int32)                  :: nchars = 0_int32  !< Characters.
    character(len=:), allocatable   :: chars             !< ...
    integer(int32)                  :: chars_cap = 0_int32 !< `len(chars)` (0: not allocated yet).
@@ -557,7 +559,18 @@ contains
    integer(int32)                    :: i, a, gi, v0, v2, sl !< Index, its vertex, glyph, vertices, slot.
    integer(int64)                    :: key, h     !< A glyph's key, its hash.
    real(c_float)                     :: s, cx, cy, pen !< Scale, centre, pen.
+   integer(int32)                    :: m, mgi     !< ng and lgi in locals (no store and load a quad) ...
+   real(c_float)                     :: mu, mv     !< ... lu and lv.
+   real(c_float)                     :: c1, c2, c3, c4 !< The clip rectangle (not read again after each glyph's store).
 
+   c1 = cl(1)
+   c2 = cl(2)
+   c3 = cl(3)
+   c4 = cl(4)
+   m = ng
+   mgi = lgi
+   mu = lu
+   mv = lv
    i = 0_int32
    do while (i + 6_int32 <= n)
       a = iand(int(idx(j0 + i + 1_int32), int32), 65535_int32) ! unsigned 16-bit, as figure_items' (no call, no branch)
@@ -570,64 +583,62 @@ contains
          v0 = vo + a + 1_int32
          v2 = v0 + 2_int32
          i = i + 6_int32 ! a quad: passed whole whatever follows
-         if (lgi >= 0_int32 .and. vtx(v0)%u == lu .and. vtx(v0)%v == lv) then ! the last lookup's coordinates
-            gi = lgi
-         else
-            gi = lookup()
-            lu = vtx(v0)%u
-            lv = vtx(v0)%v
-            lgi = gi
+         if (mgi >= 0_int32 .and. vtx(v0)%u == mu .and. vtx(v0)%v == mv) then ! the last lookup's coordinates
+            gi = mgi
+         else ! map_get(glyph_map, uv_key(u, v)), the coordinates then compared exactly (uv_key and slot_of written
+            gi = 0_int32 ! out: nvfortran inlines no call)
+            if (vtx(v0)%u >= 0.0_c_float .and. vtx(v0)%u < 4.0_c_float .and. vtx(v0)%v >= 0.0_c_float .and. &
+                vtx(v0)%v < 4.0_c_float) then
+               key = ior(ishft(int(vtx(v0)%u * 16777216.0_c_float, int64), 27), &
+                         int(vtx(v0)%v * 16777216.0_c_float, int64))
+               h = ieor(key, ishft(key, -29))
+               h = ieor(h, ishft(h, 17))
+               h = ieor(h, ishft(h, -31))
+               h = ieor(h, ishft(h, -13))
+               sl = int(iand(h, int(mask, int64)), int32)
+               do while (vals(sl) /= 0_int32)
+                  if (keys(sl) == key) then
+                     gi = vals(sl)
+                     exit
+                  endif
+                  sl = iand(sl + 1_int32, mask)
+               enddo
+               if (gi > 0_int32) then
+                  if (gin(gi)%u0 /= vtx(v0)%u .or. gin(gi)%v0 /= vtx(v0)%v) gi = 0_int32
+               endif
+            endif
+            mu = vtx(v0)%u
+            mv = vtx(v0)%v
+            mgi = gi
          endif
          if (gi <= 0_int32) cycle
          if (gin(gi)%u1 /= vtx(v2)%u .or. gin(gi)%v1 /= vtx(v2)%v) cycle
          s = (vtx(v2)%x - vtx(v0)%x) / (gin(gi)%x1 - gin(gi)%x0)
          cx = 0.5_c_float * (vtx(v0)%x + vtx(v2)%x)
          cy = 0.5_c_float * (vtx(v0)%y + vtx(v2)%y)
-         if (cx >= cl(1) .and. cx <= cl(3) .and. cy >= cl(2) .and. cy <= cl(4)) then
-            ng = ng + 1_int32
+         if (cx >= c1 .and. cx <= c3 .and. cy >= c2 .and. cy <= c4) then
+            m = m + 1_int32
             pen = vtx(v0)%x - gin(gi)%x0 * s
-            gl(ng)%dl = own
-            gl(ng)%cp = gin(gi)%cp
-            gl(ng)%pen = pen
-            gl(ng)%fin = pen + gin(gi)%advance * s
-            gl(ng)%cy = (vtx(v0)%y - gin(gi)%y0 * s) + (0.5_c_float * gin(gi)%size) * s
-            gl(ng)%height = gin(gi)%size * s
-            gl(ng)%space = gin(gi)%space * s
-            gl(ng)%box(1) = vtx(v0)%x
-            gl(ng)%box(2) = vtx(v0)%y
-            gl(ng)%box(3) = vtx(v2)%x
-            gl(ng)%box(4) = vtx(v2)%y
+            gl(m)%dl = own
+            gl(m)%cp = gin(gi)%cp
+            gl(m)%pen = pen
+            gl(m)%fin = pen + gin(gi)%advance * s
+            gl(m)%cy = (vtx(v0)%y - gin(gi)%y0 * s) + (0.5_c_float * gin(gi)%size) * s
+            gl(m)%height = gin(gi)%size * s
+            gl(m)%space = gin(gi)%space * s
+            gl(m)%box(1) = vtx(v0)%x
+            gl(m)%box(2) = vtx(v0)%y
+            gl(m)%box(3) = vtx(v2)%x
+            gl(m)%box(4) = vtx(v2)%y
          endif
          cycle
       endblock quad
       i = i + 3_int32
    enddo
-
-   contains
-      function lookup() result(g)
-      !< The glyph whose upper-left coordinates are vtx(v0)'s (0: none): `map_get(glyph_map, uv_key(u, v))`, the
-      !< coordinates then compared exactly; uv_key and slot_of written out (nvfortran does not inline them).
-      integer(int32) :: g !< Glyph.
-
-      g = 0_int32
-      if (.not. (vtx(v0)%u >= 0.0_c_float .and. vtx(v0)%u < 4.0_c_float .and. vtx(v0)%v >= 0.0_c_float .and. &
-                 vtx(v0)%v < 4.0_c_float)) return
-      key = ior(ishft(int(vtx(v0)%u * 16777216.0_c_float, int64), 27), int(vtx(v0)%v * 16777216.0_c_float, int64))
-      h = ieor(key, ishft(key, -29))
-      h = ieor(h, ishft(h, 17))
-      h = ieor(h, ishft(h, -31))
-      h = ieor(h, ishft(h, -13))
-      sl = int(iand(h, int(mask, int64)), int32)
-      do while (vals(sl) /= 0_int32)
-         if (keys(sl) == key) then
-            g = vals(sl)
-            exit
-         endif
-         sl = iand(sl + 1_int32, mask)
-      enddo
-      if (g <= 0_int32) return
-      if (gin(g)%u0 /= vtx(v0)%u .or. gin(g)%v0 /= vtx(v0)%v) g = 0_int32
-      endfunction lookup
+   ng = m
+   lgi = mgi
+   lu = mu
+   lv = mv
    endsubroutine scan_command
 
    pure function uv_key(u, v) result(key)
@@ -1617,17 +1628,27 @@ contains
    !< A record appended.
    type(item_table),  intent(inout) :: t !< Table.
    type(item_record), intent(in)    :: r !< Record.
+
+   if (t%n >= t%rec_cap) call rec_grow(t)
+   t%n = t%n + 1_int32
+   t%rec(t%n) = r
+   endsubroutine rec_add
+
+   subroutine rec_grow(t)
+   !< `rec_add`'s room: 256 records first, then doubled, the records kept (apart from `rec_add`: an allocatable local
+   !< costs every call a check on nvfortran).
+   type(item_table),  intent(inout) :: t        !< Table.
    type(item_record), allocatable   :: grown(:) !< Grown.
 
-   if (.not. allocated(t%rec)) allocate(t%rec(256))
-   if (t%n >= size(t%rec, kind=int32)) then
+   if (.not. allocated(t%rec)) then
+      allocate(t%rec(256))
+   else
       allocate(grown(2_int32 * size(t%rec, kind=int32)))
       grown(1:t%n) = t%rec(1:t%n)
       call move_alloc(grown, t%rec)
    endif
-   t%n = t%n + 1_int32
-   t%rec(t%n) = r
-   endsubroutine rec_add
+   t%rec_cap = size(t%rec, kind=int32)
+   endsubroutine rec_grow
 
    subroutine glyphs_grow(t, need)
    !< The glyphs' room doubled until it holds `need`, the glyphs kept.
@@ -1651,15 +1672,9 @@ contains
    integer(int32),   intent(in)    :: ids(:) !< Stack.
    integer(int32),   intent(in)    :: n      !< Entries.
    integer(int32),   intent(out)   :: at     !< First in the pool.
-   integer(int32), allocatable     :: grown(:) !< Grown.
    integer(int32)                  :: k      !< Counter.
 
-   if (.not. allocated(t%ids)) allocate(t%ids(1024))
-   do while (t%nids + n > size(t%ids, kind=int32))
-      allocate(grown(2_int32 * size(t%ids, kind=int32)))
-      grown(1:t%nids) = t%ids(1:t%nids)
-      call move_alloc(grown, t%ids)
-   enddo
+   if (t%ids_cap == 0_int32 .or. t%nids + n > t%ids_cap) call ids_grow(t, t%nids + n) ! (allocated at the first call)
    at = t%nids + 1_int32
    do k = 1_int32, n
       t%ids(t%nids + k) = ids(k)
@@ -1667,22 +1682,48 @@ contains
    t%nids = t%nids + n
    endsubroutine ids_add
 
+   subroutine ids_grow(t, need)
+   !< `ids_add`'s room: 1024 entries first, then doubled until it holds `need`, the entries kept (apart from `ids_add`:
+   !< an allocatable local costs every call a check on nvfortran).
+   type(item_table), intent(inout) :: t        !< Table.
+   integer(int32),   intent(in)    :: need     !< Entries needed.
+   integer(int32), allocatable     :: grown(:) !< Grown.
+
+   if (.not. allocated(t%ids)) allocate(t%ids(1024))
+   do while (need > size(t%ids, kind=int32))
+      allocate(grown(2_int32 * size(t%ids, kind=int32)))
+      grown(1:t%nids) = t%ids(1:t%nids)
+      call move_alloc(grown, t%ids)
+   enddo
+   t%ids_cap = size(t%ids, kind=int32)
+   endsubroutine ids_grow
+
    subroutine pool_add(t, s, at, n)
    !< A text appended to the pool (copied character by character, the growth apart: no runtime call a label on
    !< nvfortran).
    type(item_table), intent(inout) :: t     !< Table.
    character(len=*), intent(in)    :: s     !< Text.
    integer(int32),   intent(out)   :: at, n !< Its start, length.
-   integer(int32)                  :: k     !< Character.
 
    n = len(s, kind=int32)
    if (t%nchars + n > t%chars_cap) call pool_grow(t, t%nchars + n)
    at = t%nchars + 1_int32
-   do k = 1_int32, n
-      t%chars(t%nchars + k:t%nchars + k) = s(k:k)
-   enddo
+   if (n > 0_int32) call put_chars(n, s, t%chars(at:t%nchars + n))
    t%nchars = t%nchars + n
    endsubroutine pool_add
+
+   pure subroutine put_chars(n, s, dst)
+   !< `pool_add`'s copy: explicit-length dummies, a character at a time (no descriptor read again a character, no
+   !< library call).
+   integer(int32),   intent(in)    :: n   !< Characters.
+   character(len=n), intent(in)    :: s   !< Text.
+   character(len=n), intent(inout) :: dst !< Its place in the pool.
+   integer(int32)                  :: k   !< Character.
+
+   do k = 1_int32, n
+      dst(k:k) = s(k:k)
+   enddo
+   endsubroutine put_chars
 
    subroutine pool_grow(t, need)
    !< The pool's room made at least `need` characters (4096 first, then doubled), the text kept.

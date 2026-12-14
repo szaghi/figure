@@ -24,7 +24,7 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 
 implicit none
 private
-public :: ui_hash_str, ui_hash_str_len, ui_hash_int, ui_hash_ptr, ui_hash_bytes, ui_id_from_u32, ui_u32_from_id
+public :: ui_hash_str, ui_hash_str_len, ui_hash_int, ui_hash_ptr, ui_hash_bytes, ui_id_from_u32, ui_u32_from_id, ui_id_hex8
 
 integer(int64), parameter :: M32 = 4294967295_int64 !< 0xFFFFFFFF: the low 32 bits.
 integer(int64), parameter :: U32 = 4294967296_int64 !< 2**32.
@@ -123,13 +123,14 @@ contains
    integer(int32)             :: id   !< ID.
    integer(int64)             :: v    !< `n`'s bits, unsigned.
    integer(int64)             :: crc  !< CRC register.
-   integer(int32)             :: k    !< Byte.
 
    v = iand(int(n, int64), M32)
    crc = ieor(iand(int(seed, int64), M32), M32)
-   do k = 0_int32, 3_int32
-      crc = ieor(ishft(crc, -8), LUT(iand(ieor(crc, ishft(v, -8 * k)), M8)))
-   enddo
+   ! the 4 bytes written out (constant shifts: nvfortran calls its runtime for an `int64` shift by a variable)
+   crc = ieor(ishft(crc, -8), LUT(iand(ieor(crc, v), M8)))
+   crc = ieor(ishft(crc, -8), LUT(iand(ieor(crc, ishft(v, -8)), M8)))
+   crc = ieor(ishft(crc, -8), LUT(iand(ieor(crc, ishft(v, -16)), M8)))
+   crc = ieor(ishft(crc, -8), LUT(iand(ieor(crc, ishft(v, -24)), M8)))
    id = ui_id_from_u32(ieor(crc, M32))
    endfunction ui_hash_int
 
@@ -183,6 +184,22 @@ contains
    u = iand(int(id, int64), M32)
    endfunction ui_u32_from_id
 
+   pure function ui_id_hex8(id) result(hex)
+   !< An ID's 32 bits as `%08X` (the windows' names of children and dock spaces, each frame: no formatted write).
+   integer(int32), intent(in)   :: id  !< ID.
+   character(len=8)             :: hex !< Eight upper-case hexadecimal digits.
+   character(len=16), parameter :: DIGITS = '0123456789ABCDEF' !< The digits.
+   integer(int64)               :: v   !< Bits left.
+   integer(int32)               :: k, d !< Place, digit.
+
+   v = iand(int(id, int64), M32)
+   do k = 8_int32, 1_int32, -1_int32
+      d = int(iand(v, 15_int64), int32)
+      hex(k:k) = DIGITS(d + 1_int32:d + 1_int32)
+      v = ishft(v, -4)
+   enddo
+   endfunction ui_id_hex8
+
    pure function hash_label(s, seed, zero_terminated) result(id)
    !< `ImHashStr`'s two loops: zero-terminated (stops at a NUL) or by length; `###` resets the register to `~seed`.
    character(len=*), intent(in) :: s               !< Label.
@@ -200,12 +217,14 @@ contains
    i = 1
    do while (i <= n)
       c = iand(ichar(s(i:i)), 255)
-      if (c == 0 .and. zero_terminated) exit
-      if (c == HASH .and. i + 2 <= n) then
-         if (s(i + 1:i + 2) == '##') then
-            crc = crc0
-            i = i + 3
-            cycle
+      if (c <= HASH) then ! a NUL or a `#` (one test a byte for the usual ones)
+         if (c == 0 .and. zero_terminated) exit
+         if (c == HASH .and. i + 2 <= n) then
+            if (s(i + 1:i + 1) == '#' .and. s(i + 2:i + 2) == '#') then ! (no string comparison's call)
+               crc = crc0
+               i = i + 3
+               cycle
+            endif
          endif
       endif
       crc = ieor(ishft(crc, -8), LUT(iand(ieor(crc, int(c, int64)), M8)))
