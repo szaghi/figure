@@ -382,7 +382,9 @@ contains
    character(len=*), intent(in)    :: label              !< Label.
    integer(int32),   intent(in)    :: extra_window_flags !< `ImGuiWindowFlags` (with `ChildMenu`).
    logical                         :: is_open            !< Begun.
-   character(len=12)               :: depth              !< The depth, `%02d`.
+   character(len=160)              :: name               !< The window's name: `label###Menu_%02d` cut to 127 bytes,
+                                                         !< as Dear ImGui's `char name[128]` and `ImFormatString`.
+   integer(int32)                  :: n, d, k, m         !< Length, depth, digit, digits.
 
    is_open = .false.
    if (.not. ui_is_popup_open_id(ctx, id, 0_int32)) then
@@ -392,12 +394,23 @@ contains
    if (iand(extra_window_flags, ImGuiWindowFlags_ChildWindow) /= 0_int32 .and. &
        iand(extra_window_flags, ImGuiWindowFlags_AlwaysAutoResize) /= 0_int32) &
       call set_next_window_child_flags(ctx, ImGuiChildFlags_AlwaysAutoResize)
-   if (ctx%begin_menu_depth < 100_int32) then
-      write(depth, '(I2.2)') ctx%begin_menu_depth
-   else
-      write(depth, '(I0)') ctx%begin_menu_depth
-   endif
-   is_open = ui_begin(ctx, label // '###Menu_' // trim(depth), ior(extra_window_flags, ImGuiWindowFlags_Popup))
+   ! the name written piece by piece, the depth as `%02d` by hand: a concatenation of non-constant lengths (gfortran's
+   ! temporary) and an internal write (nvfortran's I/O run time) allocate on every frame a menu is open (#15 §5)
+   n = min(len(label, kind=int32), 127_int32)
+   name(1:n) = label(1:n)
+   name(n + 1_int32:n + 8_int32) = '###Menu_'
+   n = n + 8_int32
+   d = max(ctx%begin_menu_depth, 0_int32)
+   m = 2_int32
+   do while (d >= 10_int32**m .and. m < 9_int32)
+      m = m + 1_int32
+   enddo
+   do k = m, 1_int32, -1_int32
+      name(n + k:n + k) = achar(iachar('0') + mod(d, 10_int32))
+      d = d / 10_int32
+   enddo
+   n = min(n + m, 127_int32)
+   is_open = ui_begin(ctx, name(1:n), ior(extra_window_flags, ImGuiWindowFlags_Popup))
    if (.not. is_open) call ui_end_popup(ctx)
    endfunction ui_begin_popup_menu_ex
 
