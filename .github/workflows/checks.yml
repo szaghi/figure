@@ -9,7 +9,9 @@
 #   - fortran-path: the tests and the examples of the Fortran path, the default build since v0.9.0 (#15 P26: the default
 #     modes of fobos; ci.yml runs its tests with coverage, the Platforms workflow on macOS, Windows, nvfortran and ifx),
 #     and the symbols their programs define: none of the C++ libraries above Dear ImGui (#15 G2,
-#     scripts/check_fortran_path_symbols.py); and, reported, the native/*.cpp units they still link (`--native`);
+#     scripts/check_fortran_path_symbols.py); and none of the native/*.cpp units either (#15 G3, `--native --strict`);
+#   - side-by-side: the side-by-side tests (#15 K10, fobos' -fortran-a modes, built into exe-a/): the Fortran core's
+#     modules checked in the same program against Dear ImGui and its C++ extensions, their oracle;
 #   - imgui-fallback: the tests and the examples of the Dear ImGui build, kept one release as the fallback (#15 P26, the
 #     -imgui modes of fobos; P27 removes it).
 # All run in the toolchain image of ci.yml (fobos [scaffold] toolchain_image: gfortran 16.2, the compiler the pictures
@@ -161,10 +163,39 @@ jobs:
         python3 scripts/check_fortran_path_symbols.py --self-test
         python3 scripts/check_fortran_path_symbols.py exe exe/examples
 
-    # #15 G3's measure, reported: the native/*.cpp units the Fortran path's programs still link (none since H9); with
-    # --strict a unit linked fails the job
-    - name: Fortran-path native units (report)
-      run: python3 scripts/check_fortran_path_symbols.py --native exe exe/examples
+    # #15 G3's measure: the native/*.cpp units the Fortran path's programs link (none since H9); with --strict a unit
+    # linked fails the job
+    - name: Fortran-path native units
+      run: python3 scripts/check_fortran_path_symbols.py --native --strict exe exe/examples
+
+  side-by-side:
+    runs-on: ubuntu-latest
+    container: ghcr.io/szaghi/fortran-toolchains:gnu-16.2
+
+    steps:
+
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Packages the toolchain image lacks
+      run: |
+        apt-get update
+        apt-get install -y --no-install-recommends \
+          ninja-build libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev \
+          libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev libdecor-0-dev
+
+    - name: Native layer
+      run: scripts/build_native.sh
+
+    - name: Fortran libraries (fobis fetch)
+      run: fobis fetch
+
+    # the Fortran core's modules (implementation B) beside implementation A, Dear ImGui, in the same program: their
+    # results compared to the bit (#15 K10); the -fortran-a modes build into exe-a/
+    - name: Tests, side by side (FoBiS)
+      run: |
+        fobis build --mode tests-gnu-fortran-a
+        bash scripts/run_tests.sh exe-a
 
   imgui-fallback:
     runs-on: ubuntu-latest
