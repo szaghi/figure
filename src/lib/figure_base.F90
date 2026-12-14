@@ -77,7 +77,8 @@ contains
    !< Message of the last failed call (the calling thread's: the path's store, szaghi/figure#15 G3).
    character(len=:), allocatable :: msg !< Message.
 
-   call hub_error_get(msg) ! a subroutine: no deferred-length temporary, whose length gfortran keeps in static storage
+   call hub_error_get(msg) ! a subroutine: code that threads run at once calls hub_error_get, not this function (gfortran
+                           ! keeps the length of a deferred-length function result in a static of the calling procedure)
    endfunction figure_last_error
 
    recursive subroutine figure_check(status, stat)

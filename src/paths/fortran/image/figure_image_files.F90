@@ -10,11 +10,14 @@ module figure_image_files
 !< (native/figure_stb_image_write.c), C libraries of K1 compiled with figure_image.cpp's configuration, their own
 !< static copies. Nothing is shared between calls: stb_image keeps its failure reason per thread and SDL its error,
 !< the encoder's bytes go to a buffer of the call, so a task may decode or encode while the main thread does; every
-!< procedure is `recursive` (ifx keeps a non-recursive procedure's locals in static memory, shared by the threads).
+!< procedure is `recursive` (ifx keeps a non-recursive procedure's locals in static memory, shared by the threads), and
+!< none calls a function with a deferred-length result (gfortran keeps that length in a `static` variable of the
+!< calling procedure, shared by the threads: figure_os_sdl's `os_c_text`): the C strings are fixed-length locals, the
+!< format a code, SDL's error and stb_image's reason subroutines' allocatable arguments.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int, c_loc, &
-                                        c_null_ptr, c_ptr, c_size_t
+                                        c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int8, int64
-use figure_os_sdl, only : SDL_free, os_cstr, os_fail, os_from_c, os_sdl_error
+use figure_os_sdl, only : SDL_free, os_c_text, os_fail, os_sdl_error_text
 use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK
 
 implicit none
@@ -30,6 +33,10 @@ endtype image_bytes
 
 integer(int8), parameter :: PNG_SIGNATURE(8) = int([-119, 80, 78, 71, 13, 10, 26, 10], int8) !< 89 'PNG' 0D 0A 1A 0A.
 integer(int8), parameter :: JPEG_SIGNATURE(3) = int([-1, -40, -1], int8)                     !< FF D8 FF.
+integer,       parameter :: FORMAT_NONE = 0 !< Neither format (`signature`).
+integer,       parameter :: FORMAT_PNG  = 1 !< A PNG.
+integer,       parameter :: FORMAT_JPEG = 2 !< A JPEG.
+character(len=4), parameter :: FORMAT_NAME(FORMAT_PNG:FORMAT_JPEG) = ['PNG ', 'JPEG'] !< Their names (trimmed).
 
 interface
    ! ---- SDL: whole files ---------------------------------------------------------------------------------------------
@@ -121,8 +128,9 @@ contains
    integer(c_int)                :: status   !< Status: FIG_OK or FIG_ERR_*.
    type(c_ptr)                   :: data     !< The file's bytes (SDL's).
    integer(c_size_t)             :: n        !< Their count.
-   character(len=:), allocatable :: form     !< 'PNG', 'JPEG' or '' (neither).
-   character(len=:), allocatable :: reason   !< stb_image's failure reason.
+   character(kind=c_char, len=len(path) + 1) :: cpath !< The name, NUL-terminated.
+   integer                       :: form     !< FORMAT_*.
+   character(len=:), allocatable :: reason   !< stb_image's failure reason, or SDL's error.
    type(c_ptr)                   :: why      !< Its C string.
    type(c_ptr)                   :: pixels   !< Decoded pixels.
    integer(c_int)                :: w        !< Width [pixels].
@@ -137,13 +145,15 @@ contains
       return
    endif
    n = 0_c_size_t
-   data = SDL_LoadFile(os_cstr(path), n)
+   cpath = path//c_null_char
+   data = SDL_LoadFile(cpath, n)
    if (.not. c_associated(data)) then
-      status = os_fail(FIG_ERR_FAILED, "'"//path//"' cannot be read: "//os_sdl_error())
+      call os_sdl_error_text(reason)
+      status = os_fail(FIG_ERR_FAILED, "'"//path//"' cannot be read: "//reason)
       return
    endif
    form = signature(data, n)
-   if (len(form) == 0) then
+   if (form == FORMAT_NONE) then
       call SDL_free(data)
       status = os_fail(FIG_ERR_ARGUMENT, "'"//path//"' is not a PNG or JPEG file (the formats FIGURE reads)")
       return
@@ -161,14 +171,15 @@ contains
    if (.not. c_associated(pixels)) then
       why = fig_stbi_failure_reason()
       if (c_associated(why)) then
-         reason = os_from_c(why)
+         call os_c_text(why, reason)
       else
          reason = 'unknown reason'
       endif
       if (reason == 'Out of memory') then
          status = os_fail(FIG_ERR_FAILED, "'"//path//"': out of memory")
       else
-         status = os_fail(FIG_ERR_ARGUMENT, "'"//path//"' is a "//form//" file that cannot be decoded: "//reason)
+         status = os_fail(FIG_ERR_ARGUMENT, "'"//path//"' is a "//trim(FORMAT_NAME(form))// &
+                          " file that cannot be decoded: "//reason)
       endif
       return
    endif
@@ -198,6 +209,8 @@ contains
    integer(c_int)               :: status   !< Status: FIG_OK or FIG_ERR_*.
    type(image_bytes), target    :: out      !< The encoded file.
    integer(c_int)               :: ok       !< The encoder's outcome.
+   character(kind=c_char, len=len(path) + 1) :: cpath !< The name, NUL-terminated.
+   character(len=:), allocatable :: why     !< SDL's error.
 
    if (len(path) == 0) then
       status = os_fail(FIG_ERR_ARGUMENT, 'no file name')
@@ -232,8 +245,10 @@ contains
       status = os_fail(FIG_ERR_FAILED, "'"//path//"': the encoder failed")
       return
    endif
-   if (.not. SDL_SaveFile(os_cstr(path), out%b, int(out%n, c_size_t))) then
-      status = os_fail(FIG_ERR_FAILED, "'"//path//"' cannot be written: "//os_sdl_error())
+   cpath = path//c_null_char
+   if (.not. SDL_SaveFile(cpath, out%b, int(out%n, c_size_t))) then
+      call os_sdl_error_text(why)
+      status = os_fail(FIG_ERR_FAILED, "'"//path//"' cannot be written: "//why)
       return
    endif
    status = FIG_OK
@@ -241,22 +256,22 @@ contains
 
    ! ---- private ------------------------------------------------------------------------------------------------------
    recursive function signature(data, n) result(fmt)
-   !< The format a file's first bytes announce: 'PNG', 'JPEG', or '' (neither).
+   !< The format a file's first bytes announce: FORMAT_PNG, FORMAT_JPEG or FORMAT_NONE (neither).
    type(c_ptr),       intent(in)  :: data     !< The file's bytes.
    integer(c_size_t), intent(in)  :: n        !< Their count.
-   character(len=:), allocatable  :: fmt      !< Its format.
+   integer                        :: fmt      !< Its format.
    integer(int8), pointer         :: bytes(:) !< The bytes.
 
-   fmt = ''
+   fmt = FORMAT_NONE
    if (n < 3_c_size_t) return
    call c_f_pointer(data, bytes, [min(n, 8_c_size_t)])
    if (n >= 8_c_size_t) then
       if (all(bytes(1:8) == PNG_SIGNATURE)) then
-         fmt = 'PNG'
+         fmt = FORMAT_PNG
          return
       endif
    endif
-   if (all(bytes(1:3) == JPEG_SIGNATURE)) fmt = 'JPEG'
+   if (all(bytes(1:3) == JPEG_SIGNATURE)) fmt = FORMAT_JPEG
    endfunction signature
 
    recursive subroutine image_bytes_append(context, data, size) bind(C)

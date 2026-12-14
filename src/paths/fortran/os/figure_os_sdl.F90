@@ -20,6 +20,12 @@ module figure_os_sdl
 !< NUL-terminated copy), `os_from_c` (a C string as Fortran text), `os_sdl_error` (SDL_GetError's text), `os_errno`
 !< and `os_strerror`, `os_wake` (figure_hub_state's `hub_wake`: native's fig_wake while the C++ loop runs; from any
 !< thread), `os_begin_thread` and `os_end_thread` (SDL's thread start's C runtime hooks).
+!<
+!< `os_c_text` and `os_sdl_error_text` are `os_from_c` and `os_sdl_error` as subroutines, for code that two threads
+!< run at once: gfortran (16.2) keeps the length of a deferred-length function result in a `static` variable of the
+!< calling procedure, one per call site, `recursive`, -frecursive and -fopenmp notwithstanding; two threads calling the
+!< same site overwrite each other's length (a message cut or run past its end). An allocatable dummy argument has no
+!< such variable.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
                                         c_int32_t, c_int64_t, c_long, c_null_char, c_null_funptr, c_ptr, c_short,   &
                                         c_size_t
@@ -30,6 +36,7 @@ implicit none
 private
 public :: sdl_atomic_int, sdl_path_info, sdl_date_time, c_tm, c_pollfd, c_timeval
 public :: os_fail, os_cstr, os_from_c, os_sdl_error, os_errno, os_strerror, os_wake, os_begin_thread, os_end_thread
+public :: os_c_text, os_sdl_error_text
 public :: SDL_GetError, SDL_free, SDL_Delay, SDL_GetTicksNS
 public :: SDL_GetPerformanceCounter, SDL_GetPerformanceFrequency, SDL_GetCurrentThreadID
 public :: SDL_CreateProperties, SDL_DestroyProperties, SDL_SetPointerProperty, SDL_SetStringProperty
@@ -960,14 +967,22 @@ contains
 
    recursive function os_from_c(p) result(s)
    !< The C string at `p` ('' for NULL).
-   type(c_ptr), intent(in)                 :: p     !< char*.
-   character(len=:), allocatable           :: s     !< Its text.
-   character(kind=c_char), pointer         :: a(:)  !< Its bytes.
-   integer                                 :: n     !< Its length [bytes].
-   integer                                 :: i     !< Byte.
+   type(c_ptr), intent(in)       :: p !< char*.
+   character(len=:), allocatable :: s !< Its text.
+
+   call os_c_text(p, s)
+   endfunction os_from_c
+
+   recursive subroutine os_c_text(p, s)
+   !< The C string at `p` ('' for NULL): `os_from_c` for code two threads run at once.
+   type(c_ptr),                   intent(in)  :: p    !< char*.
+   character(len=:), allocatable, intent(out) :: s    !< Its text.
+   character(kind=c_char), pointer            :: a(:) !< Its bytes.
+   integer                                    :: n    !< Its length [bytes].
+   integer                                    :: i    !< Byte.
 
    if (.not. c_associated(p)) then
-      s = ''
+      allocate(character(len=0) :: s)
       return
    endif
    call c_f_pointer(p, a, [huge(n)])
@@ -979,14 +994,21 @@ contains
    do i = 1, n
       s(i:i) = a(i)
    enddo
-   endfunction os_from_c
+   endsubroutine os_c_text
 
    recursive function os_sdl_error() result(msg)
    !< SDL_GetError's text (this thread's).
    character(len=:), allocatable :: msg !< Text.
 
-   msg = os_from_c(SDL_GetError())
+   call os_c_text(SDL_GetError(), msg)
    endfunction os_sdl_error
+
+   recursive subroutine os_sdl_error_text(msg)
+   !< SDL_GetError's text (this thread's): `os_sdl_error` for code two threads run at once.
+   character(len=:), allocatable, intent(out) :: msg !< Text.
+
+   call os_c_text(SDL_GetError(), msg)
+   endsubroutine os_sdl_error_text
 
    recursive function os_errno() result(e)
    !< The calling thread's errno.

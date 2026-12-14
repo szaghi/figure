@@ -23,10 +23,11 @@ module figure_texture
 !< row 1 the file's top row); it draws nothing, so a task may call it. `tex%load(path)` reads a file into a texture.
 use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_loc, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_base, only : figure_check, figure_fail, figure_last_error, figure_refused
+use figure_base, only : figure_check, figure_fail, figure_refused
 use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_hub_loop, only : loop_texture_create, loop_texture_destroy, loop_texture_update
 use figure_im_types, only : im_texture_ref
+use figure_hub_leaves, only : hub_error_get
 use figure_image_files, only : img_free, img_read
 
 implicit none
@@ -179,10 +180,13 @@ contains
    integer(c_int)                          :: h           !< Height [pixels].
    integer(c_int)                          :: status      !< Native status.
    integer(int32)                          :: ierr        !< Allocation status.
+   character(len=:), allocatable           :: why         !< img_read's message.
 
    status = img_read(path, p, w, h)
    if (status /= FIG_OK) then
-      call figure_fail(status, name//': '//figure_last_error(), stat)
+      call hub_error_get(why) ! not figure_last_error(): a task and the main thread run this call at once, and gfortran
+                              ! keeps a deferred-length function result's length in a static of the caller
+      call figure_fail(status, name//': '//why, stat)
       return
    endif
    call c_f_pointer(p, q, [4_int64, int(w, int64), int(h, int64)])
