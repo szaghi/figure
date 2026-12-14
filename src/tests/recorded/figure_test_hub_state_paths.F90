@@ -83,7 +83,8 @@ program figure_test_hub_state_paths
 !< 1. `hub_seconds_text` (the wake log's `%.6f`) and `hub_fixed_text` (`%.1f`, `%.2f`, `%.3f`, `%.6f`) against glibc's
 !<    `strfromd` to the byte: zeros, infinities, NaNs, dyadic fractions (the exact ties: ties to even), the halves of
 !<    each last decimal and their neighbours, subnormals, and random doubles below 2**62 (any bits, and exponents
-!<    around 1);
+!<    around 1); glibc only: macOS's and Windows' C libraries have no `strfromd` (`__APPLE__`, `_WIN32`: fobos'
+!<    $OS_DEFINES), and the check says so and passes there;
 !< 2. before `init_headless`, after it, inside a frame and after `destroy`: the mode, the window, the capture, the
 !<    content scale, a frame open (and the core's frame scope) recorded; the loop's `tasks_busy` and `processes_busy`;
 !< 3. the style engine's push: after the initial style, every bundled theme, look and palette, and palette "auto" as a
@@ -242,6 +243,11 @@ contains
 
    nbad = 0_int64
    ncheck = 0_int64
+#if defined(__APPLE__) || defined(_WIN32)
+   ok = .true.
+   write(output_unit, '(A)') '%.1f %.2f %.3f %.6f: no strfromd in this C library (the reference is glibc''s): skipped'
+   return
+#endif
    call one(0.0_real64)
    call one(sign(0.0_real64, -1.0_real64))
    call one(ieee_value(1.0_real64, ieee_positive_inf))
@@ -275,7 +281,8 @@ contains
       bits = x
       if (mod(k, 2_int32) == 0_int32) bits = ior(iand(bits, not(ishft(2047_int64, 52))), &
                                                  ishft(int(1023 + mod(abs(x / 4096_int64), 80_int64) - 40, int64), 52))
-      v = transfer(bits, v)
+      if (ibits(bits, 52, 11) == 2047_int64) cycle ! a NaN or an infinity, skipped (by its bits: an ordered comparison
+      v = transfer(bits, v)                         ! signals invalid on a NaN, any comparison on a signaling one)
       if (.not. (abs(v) < 2.0_real64**62)) cycle
       call one(v)
    enddo
@@ -308,7 +315,11 @@ contains
       endif
       fmt = '%.'//achar(48 + d)//'f'//c_null_char
       c = ''
+#if defined(__APPLE__) || defined(_WIN32)
+      r = -1_c_int
+#else
       r = strfromd(c, 64_c_size_t, fmt, w)
+#endif
       ncheck = ncheck + 1_int64
       if (r < 0_c_int .or. r > 63_c_int) then
          nbad = nbad + 1_int64

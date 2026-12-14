@@ -33,7 +33,7 @@ module figure_test_ui_color_state
 !< before the `8`) that kept the digits off the left border of Dear ImGui's atlas texture.
 !<
 !< Checked on each frame (labels `f<frame> ...`, recorded when they change): every widget's result (`: pressed`) and its
-!< colour bit for bit (`: colour`), the stored options (`io.ConfigColorEditFlags`), `io.WantTextInput`, `IsPopupOpen`
+!< colour within 1e-6 (`: colour`), the stored options (`io.ConfigColorEditFlags`), `io.WantTextInput`, `IsPopupOpen`
 !< (any), the windows' `Begin`, the last item's queries and rect after each widget (`: item`) and the style's alpha;
 !< each frame's draw data (`f<frame> frame`); the last frame's picture; at the start the style's colours and the glyphs'
 !< text size. The test's own conditions: frames wanting text, P5 changed by its hexadecimal field, every widget
@@ -703,7 +703,7 @@ contains
    endsubroutine b_edit
 
    subroutine widget_done(k, lab, rb)
-   !< A colour widget's result, colour (bit for bit) and last item checked.
+   !< A colour widget's result, colour (within 1e-6) and last item checked.
    integer(int32),   intent(in) :: k   !< Widget.
    character(len=*), intent(in) :: lab !< Label.
    logical,          intent(in) :: rb  !< Result.
@@ -712,13 +712,10 @@ contains
    if (rb) nchanged(k) = nchanged(k) + 1_int32
    if (k == 5_int32) hex_changed = rb
    if (k == 11_int32 .and. frame_now >= 192_int32 .and. all(col_b(1:3, k) == 0.0_c_float)) p11_black = .true.
-#if defined(__INTEL_LLVM_COMPILER)
-   ! within 1e-6 with ifx: a colour the pickers compute through the math library (Intel's with ifx, whose last bit
-   ! differs from glibc's for some arguments) may differ from the recording's (gfortran's) by a few ulps
+   ! within 1e-6 on every compiler: a colour the pickers compute through the math library may differ from the
+   ! recording's by a few ulps: Intel's with ifx, whose last bit differs from glibc's for some arguments, and glibc's
+   ! own from one version to another (CI's runners: f131 `In##p5: colour`, 4.97448772E-01 against 4.97448832E-01)
    call expect(fl() // lab // ': colour', col_b(:, k), 1.0e-6_c_float)
-#else
-   call expect(fl() // lab // ': colour', col_b(:, k))
-#endif
    call status(lab)
    endsubroutine widget_done
 

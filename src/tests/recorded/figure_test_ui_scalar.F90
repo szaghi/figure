@@ -46,6 +46,8 @@ program figure_test_ui_scalar
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_intptr_t, c_loc, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64, output_unit
 use, intrinsic :: ieee_arithmetic, only : ieee_set_underflow_mode, ieee_support_underflow_control
+use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_status, ieee_invalid, ieee_set_flag, &
+                                          ieee_set_halting_mode, ieee_set_status, ieee_status_type, ieee_support_halting
 use figure, only : app_object, ig_begin, ig_dummy, ig_end, ig_frame_height, ig_item_rect, ig_set_next_window, &
                    ImGuiWindowFlags_NoDecoration
 use figure_test_expect, only : expect, expect_done, expect_skip
@@ -287,12 +289,23 @@ contains
    integer(int32), intent(in) :: i !< Index.
    real(real32)               :: v !< Value.
    real(real64)               :: d !< A double.
+   type(ieee_status_type)     :: env !< The floating-point environment.
 
    if (modulo(i, 3_int32) == 0_int32) then
       v = transfer(low32(rnd()), v)
    else
       d = gen_double(i)
-      if (abs(d) > real(huge(v), real64) .and. d == d) then ! (out of a float's range: its bits instead)
+      if (iand(transfer(d, 0_int64), huge(0_int64)) > int(z'7FF0000000000000', int64)) then
+         ! a NaN of any bits (tested by its bits: a comparison signals invalid on a signaling NaN, an ordered one on any
+         ! NaN), converted as C's (float) converts it: invalid raised on a signaling one, on purpose, with invalid's
+         ! halting off (a debug build halts on it), the flags quiet before ieee_support_halting (nvfortran's probe
+         ! halts on a flag raised), the environment restored after
+         call ieee_get_status(env)
+         call ieee_set_flag(ieee_all, .false.)
+         if (ieee_support_halting(ieee_invalid)) call ieee_set_halting_mode(ieee_invalid, .false.)
+         v = real(d, real32)
+         call ieee_set_status(env)
+      elseif (abs(d) > real(huge(v), real64)) then ! (out of a float's range: its bits instead)
          v = transfer(low32(ishft(rnd(), -32)), v)
       else
          v = real(d, real32)
@@ -909,8 +922,8 @@ contains
    enddo
    do i = 1_int32, count_of(4000_int32) ! float halfway points (exact doubles) and their neighbours
       bits32 = int(ishft(rnd(), -33), int32) ! a positive float
-      f = transfer(bits32, f)
-      if (.not. (f < huge(f))) cycle
+      if (bits32 >= int(z'7F7FFFFF', int32)) cycle ! f < huge(f), by the bits (a positive float's order): the
+      f = transfer(bits32, f)                     ! comparison signals invalid on the NaNs among them
       mid = (real(f, real64) + real(transfer(bits32 + 1_int32, f), real64)) * 0.5_real64
       if (bits32 < 8388608_int32) mid = real(bits32, real64) * 2.0_real64**(-149) + 2.0_real64**(-150) ! (subnormal)
       call ui_data_type_format_string(b, nb, mid, '%.60e')
@@ -1218,7 +1231,18 @@ contains
    real(real32)   :: bf           !< B's float.
    real(real64)   :: bd           !< B's double.
    integer(int32) :: nan_b        !< NaN values.
+   integer                 :: k_hold            !< Exception.
+   type(ieee_status_type)  :: env               !< The floating-point environment.
 
+   ! the ranges include degenerate ones (from 0 to a negative end: pow of a negative base, NaN; a zero logarithm's
+   ! quotient): B computes them as Dear ImGui does, with the IEEE exceptions C raises (divide by zero, invalid,
+   ! overflow), on purpose: their halting off for the section (a debug build halts on them), the flags quiet before
+   ! ieee_support_halting (nvfortran's probe halts on a flag raised), the environment restored after
+   call ieee_get_status(env)
+   call ieee_set_flag(ieee_all, .false.)
+   do k_hold = 1, size(ieee_all)
+      if (ieee_support_halting(ieee_all(k_hold))) call ieee_set_halting_mode(ieee_all(k_hold), .false.)
+   enddo
    nan_b = 0_int32
    n = count_of(NSCALE)
    call dg_start()
@@ -1246,6 +1270,7 @@ contains
    enddo
    write(output_unit, '(A,I0,A)') 'section 6: ', nan_b, ' values NaN (a logarithmic range from 0 to a negative end: &
       &pow of a negative base)'
+   call ieee_set_status(env)
    endsubroutine section_scale
 
    ! 7. the grab of an inactive slider
@@ -1266,7 +1291,18 @@ contains
    character(len=24)       :: fmt               !< Format.
    real(real32), parameter :: GRABS(5) = [12.0_real32, 1.0_real32, 30.0_real32, 0.0_real32, 7.5_real32] !< GrabMinSize.
    real(real32), parameter :: DEADS(3) = [4.0_real32, 0.0_real32, 9.5_real32] !< LogSliderDeadzone.
+   integer                 :: k_hold            !< Exception.
+   type(ieee_status_type)  :: env               !< The floating-point environment.
 
+   ! the ranges include degenerate ones (a zero logarithm's quotient): B computes them as Dear ImGui does, with the
+   ! IEEE exceptions C raises (divide by zero, invalid, overflow), on purpose: their halting off for the section (a
+   ! debug build halts on them), the flags quiet before ieee_support_halting (nvfortran's probe halts on a flag
+   ! raised), the environment restored after
+   call ieee_get_status(env)
+   call ieee_set_flag(ieee_all, .false.)
+   do k_hold = 1, size(ieee_all)
+      if (ieee_support_halting(ieee_all(k_hold))) call ieee_set_halting_mode(ieee_all(k_hold), .false.)
+   enddo
    n = count_of(NGRAB)
    call dg_start()
    do i = 1_int32, n
@@ -1317,6 +1353,7 @@ contains
          call dg_start()
       endif
    enddo
+   call ieee_set_status(env)
    endsubroutine section_grab
 
    ! 8. real widgets
@@ -1345,7 +1382,18 @@ contains
    real(real32), parameter :: SPEEDS(6) = [0.0_real32, 1.0_real32, 0.1_real32, 0.01_real32, 7.25_real32, 0.001_real32] !< Speeds.
    real(real32), parameter :: GRABS(3) = [12.0_real32, 1.0_real32, 30.0_real32] !< GrabMinSize.
    real(real32), parameter :: DEADS(3) = [4.0_real32, 0.0_real32, 9.5_real32] !< LogSliderDeadzone.
+   integer                 :: k_hold            !< Exception.
+   type(ieee_status_type)  :: env               !< The floating-point environment.
 
+   ! the ranges include degenerate ones (a NaN value on some frames, a zero logarithm's quotient): B computes them as
+   ! Dear ImGui does, with the IEEE exceptions C raises (divide by zero, invalid, overflow), on purpose: their halting
+   ! off for the section (a debug build halts on them), the flags quiet before ieee_support_halting (nvfortran's probe
+   ! halts on a flag raised), the environment restored after
+   call ieee_get_status(env)
+   call ieee_set_flag(ieee_all, .false.)
+   do k_hold = 1, size(ieee_all)
+      if (ieee_support_halting(ieee_all(k_hold))) call ieee_set_halting_mode(ieee_all(k_hold), .false.)
+   enddo
    lastx = -1000_int32
    nan_frames = 0_int32
    do c = 1_int32, count_of(NWIDGET)
@@ -1531,6 +1579,7 @@ contains
       call dg_emit(trim(what))
    enddo
    write(output_unit, '(A,I0,A)') 'section 8: ', nan_frames, ' frames where the value is NaN (a degenerate range)'
+   call ieee_set_status(env)
    endsubroutine section_widgets
 
    function widget_frame(wid) result(fbb)

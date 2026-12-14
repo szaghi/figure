@@ -232,7 +232,7 @@ contains
    character(len=:), allocatable :: t    !< A text.
    integer(int32)                :: k    !< Its length.
 
-   k = NP + int(xs(2), int32) ! run-time
+   k = NP - 1_int32 + int(xs(2), int32) ! run-time (NP: int(xs(2)) is 1)
    call alloc_arm()
    allocate(a(k))
    a = xs(1:k)

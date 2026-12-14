@@ -38,6 +38,8 @@ program figure_test_ui_settings
 !< windows'.
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : compiler_options, compiler_version, int32, int64, output_unit
+use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_status, ieee_overflow, ieee_set_flag, &
+                                          ieee_set_halting_mode, ieee_set_status, ieee_status_type, ieee_support_halting
 use figure, only : app_object
 use figure_cimgui_enums, only : ImGuiWindowFlags_NoDocking, ImGuiWindowFlags_NoSavedSettings, ImGuiChildFlags_Borders, &
                                 ImGuiChildFlags_ResizeY, ImGuiCond_FirstUseEver
@@ -568,6 +570,7 @@ contains
    integer(int32)                :: st    !< Status.
    integer(int32)                :: nb    !< Values differing.
    character(len=8)              :: buf   !< -0.0 written.
+   type(ieee_status_type)        :: env   !< The floating-point environment.
 
    v = [0.1_c_float, -1.0_c_float / 3.0_c_float, tiny(1.0_c_float), huge(1.0_c_float), &
         transfer(1_int32, 1.0_c_float), transfer(-huge(1_int32) - 1_int32, 1.0_c_float), 123456.789_c_float, &
@@ -581,8 +584,15 @@ contains
       a%settings_collapsed(s) = mod(k, 2_int32) == 0_int32
       a%settings_is_child(s) = k == 3_int32
    enddo
+   ! FLT_MAX written raises overflow in PENF's `str` (its shortest-text search reads back 3.403E+38, past the range):
+   ! on purpose, with overflow's halting off (a debug build halts on it), the flags quiet before ieee_support_halting
+   ! (nvfortran's probe halts on a flag raised), the environment restored after
+   call ieee_get_status(env)
+   call ieee_set_flag(ieee_all, .false.)
+   if (ieee_support_halting(ieee_overflow)) call ieee_set_halting_mode(ieee_overflow, .false.)
    call ui_settings_save_string(a, t1)
    call ui_settings_load_string(b, t1, st)
+   call ieee_set_status(env)
    write(buf, '(F5.1)') transfer(-huge(1_int32) - 1_int32, 1.0_c_float)
    minus0 = index(buf, '-') > 0
    nminus0 = 0_int32
@@ -607,7 +617,11 @@ contains
           (a%settings_is_child(s) .neqv. b%settings_is_child(sb)) .or. a%settings_name(s) /= b%settings_name(sb)) &
          nb = nb + 1_int32
    enddo
+   call ieee_get_status(env) ! (FLT_MAX again)
+   call ieee_set_flag(ieee_all, .false.)
+   if (ieee_support_halting(ieee_overflow)) call ieee_set_halting_mode(ieee_overflow, .false.)
    call ui_settings_save_string(b, t2)
+   call ieee_set_status(env)
    if (t2 /= t1 .or. len(t2) /= len(t1)) nb = nb + 1_int32
    ok = nb == 0_int32
    write(output_unit, '(A,I0)') 'figure_test_ui_settings: store values through the string differing: ', nb

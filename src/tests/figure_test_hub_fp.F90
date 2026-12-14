@@ -71,6 +71,7 @@ implicit none
 logical :: ok(6)   !< Checks.
 logical :: h(2)    !< Halting modes after.
 logical :: f(3)    !< Flags after: invalid, divide by zero, overflow.
+logical :: halt_overflow !< Overflow's halting at the start (on in a debug build: -ffpe-trap=...,overflow).
 integer :: k       !< Check.
 
 if (.not. (ieee_support_halting(ieee_invalid) .and. ieee_support_halting(ieee_divide_by_zero))) then
@@ -81,6 +82,8 @@ if (.not. (ieee_support_halting(ieee_invalid) .and. ieee_support_halting(ieee_di
 endif
 call ieee_set_halting_mode(ieee_invalid, .true.)
 call ieee_set_halting_mode(ieee_divide_by_zero, .true.)
+call ieee_get_halting_mode(ieee_overflow, halt_overflow) ! off while its flag is raised on purpose: raising it would
+if (halt_overflow) call ieee_set_halting_mode(ieee_overflow, .false.) ! halt
 call ieee_set_flag(ieee_overflow, .true.) ! a flag the caller raised before: kept
 call fp_held_call(raise)
 call ieee_get_halting_mode(ieee_invalid, h(1))
@@ -95,6 +98,7 @@ ok(4) = ieee_class(log_zero) == ieee_negative_inf .and. ieee_is_nan(sqrt_minus_o
 ! a hold inside a hold
 halting_inside = .true.
 call ieee_set_flag(ieee_overflow, .false.)
+if (halt_overflow) call ieee_set_halting_mode(ieee_overflow, .true.)
 call fp_held_call(nested)
 call ieee_get_halting_mode(ieee_invalid, h(1))
 call ieee_get_halting_mode(ieee_divide_by_zero, h(2))

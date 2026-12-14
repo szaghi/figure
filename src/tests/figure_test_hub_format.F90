@@ -23,6 +23,8 @@ program figure_test_hub_format
 use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
+use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_status, ieee_invalid, ieee_set_flag, &
+                                          ieee_set_halting_mode, ieee_set_status, ieee_status_type, ieee_support_halting
 use figure, only : app_object, ig_get_style_color, ig_get_style_var
 use figure_hub_format, only : SHORT_FLOAT_LEN, short_float, short_float_text
 use figure_hub_leaves, only : hub_theme_count, hub_theme_name
@@ -182,7 +184,15 @@ contains
    character(kind=c_char)                     :: buf(32) !< C's `char out[32]`.
    integer(c_int)                             :: r      !< Characters needed.
    integer(int32)                             :: i      !< Counter.
+   type(ieee_status_type)                     :: env    !< The floating-point environment.
+   logical                                    :: back   !< Read back.
 
+   ! a signaling NaN raises invalid in strfromf (its conversion to double) and in the comparison: on purpose, the C
+   ! library's text of it is the reference, so with invalid's halting off (a debug build halts on it), the flags quiet
+   ! before ieee_support_halting (nvfortran's probe halts on a flag raised), the environment restored after
+   call ieee_get_status(env)
+   call ieee_set_flag(ieee_all, .false.)
+   if (ieee_support_halting(ieee_invalid)) call ieee_set_halting_mode(ieee_invalid, .false.)
    do digits = 6_int32, 9_int32
 #if defined(__APPLE__) || defined(_WIN32)
       r = 0_c_int
@@ -190,8 +200,10 @@ contains
 #else
       r = strfromf(buf, 32_c_size_t, '%.'//achar(48 + digits)//'g'//c_null_char, x)
 #endif
-      if (strtof(buf, c_null_ptr) == x) exit
+      back = strtof(buf, c_null_ptr) == x
+      if (back) exit
    enddo
+   call ieee_set_status(env)
    digits = min(digits, 9_int32)
    text = ''
    n = 0_int32
@@ -218,7 +230,8 @@ contains
    by_digits(fdigits, 2) = by_digits(fdigits, 2) + 1_int64
    if (fdigits /= digits) call fail('digits differ')
    back = c_strtof(f(1:nf))
-   if (ieee_is_nan(x)) then
+   if (iand(transfer(x, 0_int32), 2147483647_int32) > 2139095040_int32) then ! a NaN, by its bits (ieee_is_nan is a
+                                                                              ! comparison: invalid on a signaling one)
       if (.not. ieee_is_nan(back)) call fail('a NaN read back as a number: '//f(1:nf))
    elseif (back /= x) then
       call fail('not read back: '//f(1:nf))

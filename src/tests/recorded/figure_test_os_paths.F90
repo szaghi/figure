@@ -5,6 +5,7 @@ module figure_test_os_paths_work
 !< A job records what the worker saw (figure_os_task's calls, from the worker's thread); the main program records it.
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_f_pointer, c_int, c_ptr
 use, intrinsic :: iso_fortran_env, only : int64, real64
+use, intrinsic :: ieee_arithmetic, only : ieee_quiet_nan, ieee_value
 use figure_os_task, only : os_task_cancelled, os_task_fail, os_task_refuse, os_task_report, os_task_start, &
                            os_task_state, tasks_busy
 
@@ -46,14 +47,12 @@ contains
    integer(c_int)         :: nested  !< The nested task's handle.
    integer(int64)         :: i       !< Wait.
    real(c_double)         :: nan     !< A NaN.
-   real(c_double)         :: zero    !< Zero (a NaN made at run time).
 
    call c_f_pointer(arg, j)
    j%id_seen = j%id
    j%on_worker = task_on_worker()
    j%busy = tasks_busy()
-   zero = 0.0_c_double
-   nan = zero / zero
+   nan = ieee_value(nan, ieee_quiet_nan) ! (not 0 / 0: invalid raised, a debug build halts)
    select case (j%mode)
    case (1_c_int) ! reports (clamped, a NaN, a kept message) and two failures (the first kept)
       s = report(j, 0.25_c_double, 'quarter', 0_c_int)
