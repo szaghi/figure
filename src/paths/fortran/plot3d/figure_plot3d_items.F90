@@ -1125,8 +1125,8 @@ contains
    dx = b(1) - a(1)
    dy = b(2) - a(2)
    d2 = dx * dx + dy * dy
-   if (d2 > 0.0_real32) then
-      inv = 1.0_real32 / sqrt(d2)
+   if (d2 /= 0.0_real32 .and. d2 == d2) then ! d2 > 0 (d2 is not negative) without an ordered comparison: that one
+      inv = 1.0_real32 / sqrt(d2)            ! signals invalid on the NaN of a NaN end (a strip's next point)
       dx = dx * inv
       dy = dy * inv
    endif
@@ -1148,6 +1148,7 @@ contains
    mx = (n1(1) + n2(1)) * 0.5_real32
    my = (n1(2) + n2(2)) * 0.5_real32
    d2 = mx * mx + my * my
+   if (d2 /= d2) return ! a NaN normal (quiet test: the ordered comparison below signals invalid on a NaN)
    if (.not. (d2 >= 0.25_real32)) return
    off(1) = mx / d2 * hw
    off(2) = my / d2 * hw
@@ -1428,10 +1429,13 @@ contains
    endfunction any_nan
 
    function contains(p) result(yes)
-   !< `ImPlot3DBox::Contains` of the cull box.
+   !< `ImPlot3DBox::Contains` of the cull box (false for a NaN point, tested first and quietly: the ordered comparisons
+   !< signal invalid on a NaN).
    real(real64), intent(in) :: p(3) !< Point.
    logical                  :: yes  !< Inside.
 
+   yes = .false.
+   if (any_nan(p)) return
    yes = (p(1) >= cmin(1) .and. p(1) <= cmax(1)) .and. (p(2) >= cmin(2) .and. p(2) <= cmax(2)) .and. &
          (p(3) >= cmin(3) .and. p(3) <= cmax(3))
    endfunction contains
@@ -1474,6 +1478,8 @@ contains
    real(real64)                :: r      !< Ratio.
 
    ok = .true.
+   if (pp /= pp) return ! a NaN end's component: C's comparisons below are all false, no bound (tested quietly: they
+                        ! signal invalid on a NaN)
    if (pp == 0.0_real64) then
       ok = .not. (q < 0.0_real64)
       return

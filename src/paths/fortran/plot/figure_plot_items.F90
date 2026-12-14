@@ -5093,25 +5093,29 @@ contains
       ya = y1(m)
       xb = x2(m)
       yb = y2(m)
-      if (cull) then
-         xlo = merge(xa, xb, xa < xb) ! ImMin, ImMax and Overlaps written out: nvfortran -O2 -mp inlines no procedure
-         ylo = merge(ya, yb, ya < yb) ! (im_min: the NaN cases)
-         xhi = merge(xa, xb, xa >= xb)
-         yhi = merge(ya, yb, ya >= yb)
-#ifdef __NVCOMPILER
-         if (xa /= xa .or. xb /= xb) then
-            xlo = xb
-            xhi = xb
+      if (cull) then ! ImMin, ImMax and Overlaps written out: nvfortran -O2 -mp inlines no procedure (im_min: the
+         ! NaN cases). A NaN end is tested first, quietly (`/=`): an ordered comparison signals invalid on a NaN. ImMin
+         ! and ImMax of a NaN and b are b, so a NaN second end makes a NaN bound, which Overlaps fails; a NaN first end
+         ! leaves the second end's bounds (nvfortran -O2 would make the merges a min and a max: other NaN answers).
+         if (xb /= xb .or. yb /= yb) then
+            vis = .false.
+         else
+            if (xa /= xa) then
+               xlo = xb
+               xhi = xb
+            else
+               xlo = merge(xa, xb, xa < xb)
+               xhi = merge(xa, xb, xa >= xb)
+            endif
+            if (ya /= ya) then
+               ylo = yb
+               yhi = yb
+            else
+               ylo = merge(ya, yb, ya < yb)
+               yhi = merge(ya, yb, ya >= yb)
+            endif
+            vis = ry0 < yhi .and. ry1 > ylo .and. rx0 < xhi .and. rx1 > xlo
          endif
-         if (ya /= ya .or. yb /= yb) then
-            ylo = yb
-            yhi = yb
-         endif
-#endif
-         vis = ry0 < yhi .and. ry1 > ylo .and. rx0 < xhi .and. rx1 > xlo
-#ifdef __NVCOMPILER
-         if (vis) vis = .not. (xlo /= xlo .or. ylo /= ylo .or. xhi /= xhi .or. yhi /= yhi)
-#endif
          if (.not. vis) then
             nc = nc + 1_int32
             cycle
@@ -5122,8 +5126,8 @@ contains
       a = dx * dx ! (IMPLOT_NORMALIZE2F_OVER_ZERO; the products apart)
       b = dy * dy
       d2 = a + b
-      if (d2 > 0.0_real32) then
-         inv = 1.0_real32 / sqrt(d2)
+      if (d2 /= 0.0_real32 .and. d2 == d2) then ! d2 > 0 (d2 is not negative) without the ordered comparison, which
+         inv = 1.0_real32 / sqrt(d2)            ! signals invalid on the NaN of a NaN end
          dx = dx * inv
          dy = dy * inv
       endif

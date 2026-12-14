@@ -305,7 +305,9 @@ contains
       return
    endif
    f = 1.0_c_double
-   if (fraction < 1.0_c_double) f = fraction ! std::min(1.0, fraction)
+   if (fraction == fraction) then ! a NaN stays 1 (tested quietly: the ordered comparison signals invalid on a NaN)
+      if (fraction < 1.0_c_double) f = fraction ! std::min(1.0, fraction)
+   endif
    if (.not. (0.0_c_double < f)) f = 0.0_c_double ! std::max(0.0, f)
    call SDL_LockMutex(t%m)
    t%fraction = f

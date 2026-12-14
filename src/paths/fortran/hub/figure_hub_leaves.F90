@@ -849,7 +849,7 @@ contains
             endif
             theme%font = v%str
          elseif (same(key, 'font_size')) then
-            if (v%kind /= V_NUMBER .or. .not. (v%num > 0.0_c_double .and. v%num <= 200.0_c_double)) then
+            if (v%kind /= V_NUMBER .or. .not. in_range(v%num, 0.0_c_double, 200.0_c_double, above=.true.)) then
                err = fail_at(where, lineno, 'font_size must be in (0, 200]')
                return
             endif
@@ -930,7 +930,7 @@ contains
             err = fail_at(where, lineno, 'unknown FIGURE variable "'//key//'" (TitleBarHeight)')
             return
          endif
-         if (v%kind /= V_NUMBER .or. .not. (v%num >= 0.0_c_double .and. v%num <= 200.0_c_double)) then
+         if (v%kind /= V_NUMBER .or. .not. in_range(v%num, 0.0_c_double, 200.0_c_double)) then
             err = fail_at(where, lineno, 'TitleBarHeight is a height in [0, 200] pixels (0: the menu bar''s)')
             return
          endif
@@ -1073,7 +1073,12 @@ contains
 
    recursive function read_number(t, x) result(ok)
    !< `t` as C's strtod reads it, all of it (up to a NUL, as the C++ reads a std::string's c_str()); false if empty
-   !< or not all read.
+   !< or not all read. strtod raises overflow on a number past the range ("1e999": HUGE_VAL) and underflow below it,
+   !< flags C++ leaves raised: it is called with every exception's halting off and the caller's environment restored
+   !< after (figure_hub_fp's hold, here in line: the hold must be in the procedure that calls; the flags quiet before
+   !< `ieee_support_halting`, whose probe on nvfortran halts on a flag raised).
+   use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_status, ieee_set_flag, ieee_set_halting_mode, &
+                                             ieee_set_status, ieee_status_type, ieee_support_halting
    character(len=*), intent(in)                :: t      !< Text.
    real(c_double),   intent(out)               :: x      !< Value.
    logical                                     :: ok     !< Read.
@@ -1081,6 +1086,7 @@ contains
    type(c_ptr)                                 :: endp   !< Where strtod stopped.
    integer(c_intptr_t)                         :: at     !< Its offset.
    integer                                     :: i      !< Character.
+   type(ieee_status_type)                      :: env    !< The caller's floating-point environment.
 
    allocate(buf(len(t) + 1))
    do i = 1, len(t)
@@ -1088,7 +1094,13 @@ contains
    enddo
    buf(len(t) + 1) = c_null_char
    endp = c_null_ptr
+   call ieee_get_status(env)
+   call ieee_set_flag(ieee_all, .false.)
+   do i = 1, size(ieee_all)
+      if (ieee_support_halting(ieee_all(i))) call ieee_set_halting_mode(ieee_all(i), .false.)
+   enddo
    x = c_strtod(buf, endp)
+   call ieee_set_status(env)
    ok = .false.
    if (len(t) == 0 .or. .not. c_associated(endp)) return
    at = transfer(endp, at) - transfer(c_loc(buf(1)), at)
@@ -1240,7 +1252,7 @@ contains
       do i = 1, 4
          if (v%items(i)%kind /= V_NUMBER) then
             ok = .false.
-         elseif (.not. (v%items(i)%num >= 0.0_c_double .and. v%items(i)%num <= 1.0_c_double)) then
+         elseif (.not. in_range(v%items(i)%num, 0.0_c_double, 1.0_c_double)) then
             ok = .false.
          endif
          if (.not. ok) exit
@@ -1255,13 +1267,33 @@ contains
    if (v%n == 2) then
       if (v%items(1)%kind == V_STRING .and. v%items(2)%kind == V_NUMBER) then
          if (hex_color(v%items(1)%str, c)) then
-            if (.not. (v%items(2)%num >= 0.0_c_double .and. v%items(2)%num <= 1.0_c_double)) return
+            if (.not. in_range(v%items(2)%num, 0.0_c_double, 1.0_c_double)) return
             c%a = real(v%items(2)%num, c_float)
             ok = .true.
          endif
       endif
    endif
    endfunction color_value
+
+   pure recursive function in_range(x, lo, hi, above) result(yes)
+   !< C++'s `x >= lo && x <= hi` (`x > lo && x <= hi` with `above`): false on a NaN, tested first and quietly (`/=`):
+   !< the ordered comparisons signal invalid on a NaN (a theme's `nan`).
+   real(c_double), intent(in)           :: x     !< Value.
+   real(c_double), intent(in)           :: lo    !< Lower bound.
+   real(c_double), intent(in)           :: hi    !< Upper bound.
+   logical,        intent(in), optional :: above !< The lower bound excluded.
+   logical                              :: yes   !< In range.
+
+   yes = .false.
+   if (x /= x) return
+   if (present(above)) then
+      if (above) then
+         yes = x > lo .and. x <= hi
+         return
+      endif
+   endif
+   yes = x >= lo .and. x <= hi
+   endfunction in_range
 
    ! ---- C texts -----------------------------------------------------------------------------------------------------
 

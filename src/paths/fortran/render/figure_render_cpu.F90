@@ -158,7 +158,8 @@ contains
             ny = proj(3) * lst%vtx(i)%y + proj(4)
             x = real(nx * half_w + half_w, real64)
             y = real(real(height, c_float) - (ny * half_h + half_h), real64)
-            tv%v(i)%far = .not. (abs(x) <= LIMIT .and. abs(y) <= LIMIT)
+            tv%v(i)%far = .true. ! a NaN vertex too: tested first (an ordered comparison signals invalid on a NaN)
+            if (finite_value(x) .and. finite_value(y)) tv%v(i)%far = .not. (abs(x) <= LIMIT .and. abs(y) <= LIMIT)
             if (.not. tv%v(i)%far) then
                tv%v(i)%x = nint(x * real(SUB, real64), int64)
                tv%v(i)%y = nint(y * real(SUB, real64), int64)

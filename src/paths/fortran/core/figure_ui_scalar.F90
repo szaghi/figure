@@ -183,6 +183,111 @@ endinterface ui_slider_behavior
 contains
    ! helpers
 
+   pure function nan_r32(x) result(yes)
+   !< `x` is a NaN, by its bits: no exception raised, not even on a signaling NaN (any comparison signals invalid on a
+   !< signaling NaN, an ordered one on any NaN, and gfortran's `ieee_is_nan` is a comparison).
+   real(real32), intent(in) :: x   !< Value.
+   logical                  :: yes !< A NaN.
+
+   yes = iand(transfer(x, 0_int32), huge(0_int32)) > 2139095040_int32
+   endfunction nan_r32
+
+   pure function nan_r64(x) result(yes)
+   !< `x` is a NaN, by its bits (as `nan_r32`).
+   real(real64), intent(in) :: x   !< Value.
+   logical                  :: yes !< A NaN.
+
+   yes = iand(transfer(x, 0_int64), huge(0_int64)) > 9218868437227405312_int64
+   endfunction nan_r64
+
+   pure function lt_r32(a, b) result(yes)
+   !< C's `a < b`: false on a NaN, which is tested first, by its bits (the comparison signals invalid on it).
+   real(real32), intent(in) :: a   !< First operand.
+   real(real32), intent(in) :: b   !< Second operand.
+   logical                  :: yes !< Less.
+
+   yes = .false.
+   if (nan_r32(a) .or. nan_r32(b)) return
+   yes = a < b
+   endfunction lt_r32
+
+   pure function lt_r64(a, b) result(yes)
+   !< C's `a < b` (as `lt_r32`).
+   real(real64), intent(in) :: a   !< First operand.
+   real(real64), intent(in) :: b   !< Second operand.
+   logical                  :: yes !< Less.
+
+   yes = .false.
+   if (nan_r64(a) .or. nan_r64(b)) return
+   yes = a < b
+   endfunction lt_r64
+
+   pure function sum_r32(a, b, minus) result(r)
+   !< C's `a + b` (`a - b` with `minus`) of numbers (not NaNs) without raising overflow or invalid: +-Inf where the
+   !< result overflows (the halves' sum, exact, says whether it does); infinities of opposite effect give x86's default
+   !< NaN (`addsd`'s: the sign set).
+   real(real32), intent(in) :: a     !< First operand (not a NaN).
+   real(real32), intent(in) :: b     !< Second operand (not a NaN).
+   logical,      intent(in) :: minus !< Subtract.
+   real(real32)             :: r     !< Result.
+   real(real32), parameter  :: INF = transfer(2139095040_int32, 1.0_real32) !< +Inf.
+   real(real32)             :: c     !< `b`, or `-b` with `minus`.
+   real(real32)             :: h     !< Half the result.
+
+   c = b
+   if (minus) c = -b
+   if (abs(a) == INF .and. abs(c) == INF) then ! (quiet comparisons: no NaN here)
+      r = a
+      if (a /= c) r = transfer(-4194304_int32, r)
+      return
+   endif
+   if (abs(a) /= INF .and. abs(c) /= INF) then
+      h = 0.5_real32 * a + 0.5_real32 * c
+      if (abs(h) > 0.5_real32 * huge(h)) then
+         r = sign(INF, h)
+         return
+      endif
+   endif
+   if (minus) then
+      r = a - b
+   else
+      r = a + b
+   endif
+   endfunction sum_r32
+
+   pure function sum_r64(a, b, minus) result(r)
+   !< C's `a + b` (`a - b` with `minus`) of numbers (not NaNs) without raising overflow or invalid: +-Inf where the
+   !< result overflows (the halves' sum, exact, says whether it does); infinities of opposite effect give x86's default
+   !< NaN (`addsd`'s: the sign set).
+   real(real64), intent(in) :: a     !< First operand (not a NaN).
+   real(real64), intent(in) :: b     !< Second operand (not a NaN).
+   logical,      intent(in) :: minus !< Subtract.
+   real(real64)             :: r     !< Result.
+   real(real64), parameter  :: INF = transfer(9218868437227405312_int64, 1.0_real64) !< +Inf.
+   real(real64)             :: c     !< `b`, or `-b` with `minus`.
+   real(real64)             :: h     !< Half the result.
+
+   c = b
+   if (minus) c = -b
+   if (abs(a) == INF .and. abs(c) == INF) then ! (quiet comparisons: no NaN here)
+      r = a
+      if (a /= c) r = transfer(-2251799813685248_int64, r)
+      return
+   endif
+   if (abs(a) /= INF .and. abs(c) /= INF) then
+      h = 0.5_real64 * a + 0.5_real64 * c
+      if (abs(h) > 0.5_real64 * huge(h)) then
+         r = sign(INF, h)
+         return
+      endif
+   endif
+   if (minus) then
+      r = a - b
+   else
+      r = a + b
+   endif
+   endfunction sum_r64
+
    pure function flag(flags, f) result(on)
    !< A flag set.
    integer(int32), intent(in) :: flags !< Flags.
@@ -368,13 +473,13 @@ contains
 
    changed = .true.
    if (present(v_min)) then
-      if (v < v_min) then
+      if (lt_r32(v, v_min)) then
          v = v_min
          return
       endif
    endif
    if (present(v_max)) then
-      if (v > v_max) then
+      if (lt_r32(v_max, v)) then
          v = v_max
          return
       endif
@@ -391,13 +496,13 @@ contains
 
    changed = .true.
    if (present(v_min)) then
-      if (v < v_min) then
+      if (lt_r64(v, v_min)) then
          v = v_min
          return
       endif
    endif
    if (present(v_max)) then
-      if (v > v_max) then
+      if (lt_r64(v_max, v)) then
          v = v_max
          return
       endif
@@ -452,14 +557,12 @@ contains
    real(real32),     intent(in) :: b  !< Second operand.
    real(real32)                 :: r  !< Result.
 
-   if (ieee_is_nan(a)) then
+   if (nan_r32(a)) then
       r = transfer(ibset(transfer(a, 0_int32), 22), r)
-   elseif (ieee_is_nan(b)) then
+   elseif (nan_r32(b)) then
       r = transfer(ibset(transfer(b, 0_int32), 22), r)
-   elseif (op == '+') then
-      r = a + b
    else
-      r = a - b
+      r = sum_r32(a, b, op /= '+')
    endif
    endfunction op_r32
 
@@ -470,16 +573,42 @@ contains
    real(real64),     intent(in) :: b  !< Second operand.
    real(real64)                 :: r  !< Result.
 
-   if (ieee_is_nan(a)) then
+   if (nan_r64(a)) then
       r = transfer(ibset(transfer(a, 0_int64), 51), r)
-   elseif (ieee_is_nan(b)) then
+   elseif (nan_r64(b)) then
       r = transfer(ibset(transfer(b, 0_int64), 51), r)
-   elseif (op == '+') then
-      r = a + b
    else
-      r = a - b
+      r = sum_r64(a, b, op /= '+')
    endif
    endfunction op_r64
+
+   pure function range_r32(v_min, v_max) result(r)
+   !< C's `v_max - v_min` of floats, +-Inf where the difference overflows (an unbounded drag's `-FLT_MAX`, `FLT_MAX`),
+   !< without raising overflow (`sum_r32`; a NaN bound gives C's NaN).
+   real(real32), intent(in) :: v_min !< Lower bound.
+   real(real32), intent(in) :: v_max !< Upper bound.
+   real(real32)             :: r     !< Range.
+
+   if (nan_r32(v_min) .or. nan_r32(v_max)) then
+      r = v_max - v_min
+   else
+      r = sum_r32(v_max, v_min, .true.)
+   endif
+   endfunction range_r32
+
+   pure function range_r64(v_min, v_max) result(r)
+   !< C's `v_max - v_min` of doubles, +-Inf where the difference overflows (an unbounded drag's `-DBL_MAX`,
+   !< `DBL_MAX`), without raising overflow (`sum_r64`; a NaN bound gives C's NaN).
+   real(real64), intent(in) :: v_min !< Lower bound.
+   real(real64), intent(in) :: v_max !< Upper bound.
+   real(real64)             :: r     !< Range.
+
+   if (nan_r64(v_min) .or. nan_r64(v_max)) then
+      r = v_max - v_min
+   else
+      r = sum_r64(v_max, v_min, .true.)
+   endif
+   endfunction range_r64
 
    pure function compare_i32(a, b) result(c)
    !< `DataTypeCompare` of `S32`s.
@@ -516,9 +645,9 @@ contains
    integer(int32)           :: c !< -1, 0, 1.
 
    c = 0_int32
-   if (a < b) then
+   if (lt_r32(a, b)) then
       c = -1_int32
-   elseif (a > b) then
+   elseif (lt_r32(b, a)) then
       c = 1_int32
    endif
    endfunction compare_r32
@@ -530,9 +659,9 @@ contains
    integer(int32)           :: c !< -1, 0, 1.
 
    c = 0_int32
-   if (a < b) then
+   if (lt_r64(a, b)) then
       c = -1_int32
-   elseif (a > b) then
+   elseif (lt_r64(b, a)) then
       c = 1_int32
    endif
    endfunction compare_r64
@@ -837,9 +966,9 @@ contains
    real(real32)             :: r  !< Clamped.
 
    r = v
-   if (v < mn) then
+   if (lt_r32(v, mn)) then
       r = mn
-   elseif (v > mx) then
+   elseif (lt_r32(mx, v)) then
       r = mx
    endif
    endfunction clamp_f
@@ -852,9 +981,9 @@ contains
    real(real64)             :: r  !< Clamped.
 
    r = v
-   if (v < mn) then
+   if (lt_r64(v, mn)) then
       r = mn
-   elseif (v > mx) then
+   elseif (lt_r64(mx, v)) then
       r = mx
    endif
    endfunction clamp_d
@@ -1311,7 +1440,7 @@ contains
                                                        flag(flags, UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE)))
    wrapped = bounded .and. flag(flags, UI_SLIDER_FLAGS_WRAP_AROUND)
    logarithmic = flag(flags, UI_SLIDER_FLAGS_LOGARITHMIC)
-   range_f = v_max - v_min
+   range_f = range_r32(v_min, v_max)
    v_speed = v_speed0
    if (v_speed == 0.0_real32 .and. bounded .and. range_f < FLT_MAX) v_speed = range_f * input%speed_default_ratio
    call drag_delta(flags, v_speed, input, adjust, format, .true.)
@@ -1342,7 +1471,7 @@ contains
    if (v_cur == 0.0_real32) v_cur = transfer(0_int32, v_cur) ! the sign of a zero lost (bits: no signed-zero folding)
    if (v /= v_cur .and. bounded) then
       if (wrapped) then
-         rng = v_max - v_min
+         rng = range_r32(v_min, v_max)
          off = c_fmodf(v_cur - v_min, rng)
          if (off < 0.0_real32) off = off + rng
          v_cur = v_min + off
@@ -1378,7 +1507,7 @@ contains
                                                        flag(flags, UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE)))
    wrapped = bounded .and. flag(flags, UI_SLIDER_FLAGS_WRAP_AROUND)
    logarithmic = flag(flags, UI_SLIDER_FLAGS_LOGARITHMIC)
-   range_d = v_max - v_min
+   range_d = range_r64(v_min, v_max)
    v_speed = v_speed0
    if (v_speed == 0.0_real32 .and. bounded .and. range_d < real(FLT_MAX, real64)) &
       v_speed = real(range_d * real(input%speed_default_ratio, real64), real32)
@@ -1412,7 +1541,7 @@ contains
    if (v_cur == 0.0_real64) v_cur = transfer(0_int64, v_cur) ! the sign of a zero lost (bits: no signed-zero folding)
    if (v /= v_cur .and. bounded) then
       if (wrapped) then ! ImMod(double, double) is fmodf of the floats
-         rng = v_max - v_min
+         rng = range_r64(v_min, v_max)
          off = real(c_fmodf(real(v_cur - v_min, real32), real(rng, real32)), real64)
          if (off < 0.0_real64) off = off + rng
          v_cur = v_min + off

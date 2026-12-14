@@ -39,11 +39,14 @@ contains
    character(len=SHORT_FLOAT_LEN)          :: buf    !< `out`.
    real(real32)                            :: back   !< The text read back.
    integer(int32)                          :: d, used !< Precision, characters read.
+   logical                                 :: nan    !< `v` is a NaN.
 
-   n = 0_int32
+   nan = iand(transfer(v, 0_int32), 2147483647_int32) > 2139095040_int32 ! (by its bits: `==` signals invalid on a
+   n = 0_int32                                                          ! signaling NaN)
    do d = 6_int32, 9_int32
       call ui_data_type_format_string(buf, n, v, G_FORMATS(d))
       call ui_strtof(buf(1:n), back, used)
+      if (nan) cycle ! never equal
       if (back == v) exit
    enddo
    if (present(digits)) digits = min(d, 9_int32)

@@ -184,15 +184,25 @@ contains
    endfunction f32_to_int8_sat
 
    pure function f32_to_int8_unbound(v) result(i)
-   !< `IM_F32_TO_INT8_UNBOUND`: times 255, rounded half away from zero, not saturated.
-   real(c_float), intent(in) :: v !< Value.
-   integer(int32)            :: i !< Integer.
+   !< `IM_F32_TO_INT8_UNBOUND`: times 255, rounded half away from zero, not saturated. Where C's `(int)` is out of range
+   !< (a NaN, an infinity, |v * 255 +- 0.5| >= 2**31) the result is x86's integer indefinite, INT_MIN, as Dear ImGui's
+   !< conversion instruction gives it, without converting (an out-of-range conversion signals invalid) and without
+   !< v * 255 overflowing: no exception raised.
+   real(c_float), intent(in)  :: v !< Value.
+   integer(int32)             :: i !< Integer.
+   real(c_float),  parameter  :: BIG = 16777216.0_c_float   !< 2**24: from it on, |v * 255| > 2**31 (and no overflow).
+   real(c_float),  parameter  :: I31 = 2147483648.0_c_float !< 2**31.
+   real(c_float)              :: r !< v * 255 +- 0.5.
 
+   i = -huge(i) - 1_int32
+   if (v /= v) return ! a NaN (quiet test: an ordered comparison signals invalid on it)
+   if (.not. (abs(v) < BIG)) return
    if (v >= 0.0_c_float) then
-      i = int(v * 255.0_c_float + 0.5_c_float, int32)
+      r = v * 255.0_c_float + 0.5_c_float
    else
-      i = int(v * 255.0_c_float - 0.5_c_float, int32)
+      r = v * 255.0_c_float - 0.5_c_float
    endif
+   if (abs(r) < I31) i = int(r, int32)
    endfunction f32_to_int8_unbound
 
    pure function same_bytes(a, b, n) result(same)

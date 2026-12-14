@@ -309,8 +309,26 @@ contains
    real(real32),     intent(in)    :: v      !< Value.
    character(len=*), intent(in)    :: format !< printf format.
 
-   call format_value(buf, n, format, ARG_REAL, 0_int64, real(v, real64))
+   call format_value(buf, n, format, ARG_REAL, 0_int64, widen_r32(v))
    endsubroutine format_string_r32
+
+   pure function widen_r32(v) result(d)
+   !< C's `(double)v`: a NaN quiet with its sign and payload (x86's `cvtss2sd`), by its bits: the conversion signals
+   !< invalid on a signaling NaN (a float of any bits).
+   real(real32), intent(in) :: v    !< Value.
+   real(real64)             :: d    !< Double.
+   integer(int64)           :: bits !< A NaN's double bits.
+   integer(int32)           :: b    !< Its bits.
+
+   b = transfer(v, b)
+   if (iand(b, int(z'7FFFFFFF', int32)) > int(z'7F800000', int32)) then
+      bits = ior(ishft(int(iand(b, int(z'007FFFFF', int32)), int64), 29), int(z'7FF8000000000000', int64))
+      if (b < 0_int32) bits = ibset(bits, 63)
+      d = transfer(bits, d)
+   else
+      d = real(v, real64)
+   endif
+   endfunction widen_r32
 
    pure subroutine format_string_r64(buf, n, v, format)
    !< `DataTypeFormatString` of a `Double`.
@@ -586,7 +604,7 @@ contains
    real(real64)                 :: d      !< The text's double.
    logical                      :: shown  !< The format shows the value.
 
-   call round_text(format, real(v, real64), d, shown)
+   call round_text(format, widen_r32(v), d, shown)
    r = v
    if (shown) r = real(d, real32)
    endfunction round_r32
