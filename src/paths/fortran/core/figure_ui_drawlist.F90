@@ -535,7 +535,7 @@ contains
       if (c%n == 0_int32) then
          call ui_dl_add_draw_cmd(l)
       elseif (c%count(c%n) == 0_int32) then
-         call header_copy(l, c, c%n)
+         call header_copy(l, k, c%n)
       elseif (.not. header_equal(l, c, c%n)) then
          call ui_dl_add_draw_cmd(l)
       endif
@@ -575,7 +575,7 @@ contains
                l%ch(lc)%cmd%count(lk) = l%ch(lc)%cmd%count(lk) + c%count(1)
                off = off + c%count(1)
                do k = 1_int32, c%n - 1_int32 ! the first command erased
-                  call cmd_move(c, k + 1_int32, c, k)
+                  call cmd_shift(c, k + 1_int32, k)
                enddo
                c%n = c%n - 1_int32
             endif
@@ -597,7 +597,7 @@ contains
       do i = 2_int32, l%nch
          do k = 1_int32, l%ch(i)%cmd%n
             c0%n = c0%n + 1_int32
-            call cmd_move(l%ch(i)%cmd, k, c0, c0%n)
+            call cmd_move(l%ch(i)%cmd, k, c0, c0%n) ! alias-ok: channel i > 1, c0 channel 1
          enddo
       enddo
    endassociate
@@ -614,7 +614,7 @@ contains
          call ui_dl_add_draw_cmd(l)
       endif
       if (c0%count(c0%n) == 0_int32) then
-         call header_copy(l, c0, c0%n)
+         call header_copy(l, 1_int32, c0%n)
       elseif (.not. header_equal(l, c0, c0%n)) then
          call ui_dl_add_draw_cmd(l)
       endif
@@ -668,13 +668,13 @@ contains
 
    k = channel + 1_int32
    if (k < 1_int32 .or. k > sp%nch .or. k == sp%cur) return
-   call set_list_channel(l, sp%ch(sp%cur), sp%ch(k))
+   call set_list_channel(l, sp%ch(sp%cur), sp%ch(k)) ! alias-ok: k /= sp%cur
    sp%cur = k
    associate(c => l%ch(l%cur)%cmd)
       if (c%n == 0_int32) then
          call ui_dl_add_draw_cmd(l)
       elseif (c%count(c%n) == 0_int32) then
-         call header_copy(l, c, c%n)
+         call header_copy(l, l%cur, c%n)
       elseif (.not. header_equal(l, c, c%n)) then
          call ui_dl_add_draw_cmd(l)
       endif
@@ -725,7 +725,7 @@ contains
             if (merged) then
                off = off + c%count(1)
                do k = 1_int32, c%n - 1_int32 ! the first command erased
-                  call cmd_move(c, k + 1_int32, c, k)
+                  call cmd_shift(c, k + 1_int32, k)
                enddo
                c%n = c%n - 1_int32
             endif
@@ -764,7 +764,7 @@ contains
          call ui_dl_add_draw_cmd(l)
       endif
       if (c0%count(c0%n) == 0_int32) then
-         call header_copy(l, c0, c0%n)
+         call header_copy(l, l%cur, c0%n)
       elseif (.not. header_equal(l, c0, c0%n)) then
          call ui_dl_add_draw_cmd(l)
       endif
@@ -2059,16 +2059,17 @@ contains
                 b%tex_id(j)) .and. a%vtx_offset(i) == b%vtx_offset(j)
    endfunction cmds_equal
 
-   subroutine header_copy(l, c, k)
-   !< The header copied into command k (`ImDrawCmd_HeaderCopy`).
-   type(ui_draw_list),  intent(in)    :: l !< List.
-   type(ui_cmd_buffer), intent(inout) :: c !< Commands.
-   integer(int32),      intent(in)    :: k !< Command.
+   subroutine header_copy(l, ch, k)
+   !< The header copied into command k of channel ch (`ImDrawCmd_HeaderCopy`): the commands by their channel, not as a
+   !< second dummy, which would alias the part of `l` it changes.
+   type(ui_draw_list), intent(inout) :: l  !< List.
+   integer(int32),     intent(in)    :: ch !< Channel.
+   integer(int32),     intent(in)    :: k  !< Command.
 
-   c%clip(:, k) = l%hdr_clip
-   c%tex_data(k) = l%hdr_tex_data
-   c%tex_id(k) = l%hdr_tex_id
-   c%vtx_offset(k) = l%hdr_vtx_offset
+   l%ch(ch)%cmd%clip(:, k) = l%hdr_clip
+   l%ch(ch)%cmd%tex_data(k) = l%hdr_tex_data
+   l%ch(ch)%cmd%tex_id(k) = l%hdr_tex_id
+   l%ch(ch)%cmd%vtx_offset(k) = l%hdr_vtx_offset
    endsubroutine header_copy
 
    subroutine cmd_move(a, i, b, j)
@@ -2089,6 +2090,24 @@ contains
    b%count(j) = a%count(i)
    b%callback(j) = a%callback(i)
    endsubroutine cmd_move
+
+   subroutine cmd_shift(c, i, j)
+   !< Command i of c copied into its command j (`cmd_move` within one buffer, which as both its dummies would alias).
+   type(ui_cmd_buffer), intent(inout) :: c !< Commands.
+   integer(int32),      intent(in)    :: i !< From.
+   integer(int32),      intent(in)    :: j !< To.
+
+   c%clip(1, j) = c%clip(1, i)
+   c%clip(2, j) = c%clip(2, i)
+   c%clip(3, j) = c%clip(3, i)
+   c%clip(4, j) = c%clip(4, i)
+   c%tex_data(j) = c%tex_data(i)
+   c%tex_id(j) = c%tex_id(i)
+   c%vtx_offset(j) = c%vtx_offset(i)
+   c%idx_offset(j) = c%idx_offset(i)
+   c%count(j) = c%count(i)
+   c%callback(j) = c%callback(i)
+   endsubroutine cmd_shift
 
    subroutine cmd_room(c, need)
    !< Room for `need` commands (grown by half again, the commands kept).

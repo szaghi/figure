@@ -504,8 +504,11 @@ contains
           iand(fl, ImGuiInputTextFlags_AllowTabInput) /= 0_int32) ctx%nav_activate_id = 0_int32
       backup_activate_id = ctx%nav_activate_id
       if (ctx%active_id == id) ctx%nav_activate_id = 0_int32
+      ! alias-ok: FrameBg read, ChildBg set
       call ui_push_style_color(ctx, int(ImGuiCol_ChildBg, int32), ctx%style%colors(:, ImGuiCol_FrameBg))
+      ! alias-ok: FrameRounding read, ChildRounding set
       call ui_push_style_var(ctx, int(ImGuiStyleVar_ChildRounding, int32), ctx%style%frame_rounding)
+      ! alias-ok: FrameBorderSize read, ChildBorderSize set
       call ui_push_style_var(ctx, int(ImGuiStyleVar_ChildBorderSize, int32), ctx%style%frame_border_size)
       call ui_push_style_var(ctx, int(ImGuiStyleVar_WindowPadding, int32), [0.0_c_float, 0.0_c_float])
       child_visible = ui_begin_child(ctx, label, frame_bb(3) - frame_bb(1), frame_bb(4) - frame_bb(2), &

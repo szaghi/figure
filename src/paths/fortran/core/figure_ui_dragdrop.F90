@@ -59,6 +59,7 @@ contains
    integer(int32)                         :: source_id, source_parent_id !< The source's IDs.
    logical                                :: drag_active !< Dragged past the threshold.
    logical                                :: is_hovered  !< An item without ID hovered.
+   real(c_float)                          :: rect(4) !< The last item's rect, copied (a hover can change it).
    logical                                :: shown  !< The tooltip's Begin.
 
    begun = .false.
@@ -84,7 +85,8 @@ contains
          source_id = ui_window_get_id_from_rect(ctx%windows(w), ctx%last_item_rect)
          ctx%last_item_id = source_id
          call ui_keep_alive_id(ctx, source_id)
-         is_hovered = ui_item_hoverable(ctx, ctx%last_item_rect, source_id, ctx%last_item_flags)
+         rect = ctx%last_item_rect
+         is_hovered = ui_item_hoverable(ctx, rect, source_id, (ctx%last_item_flags))
          if (is_hovered .and. ctx%io%mouse_clicked(mb)) then
             call ui_set_active_id(ctx, source_id, w)
             call ui_focus_window(ctx, w)

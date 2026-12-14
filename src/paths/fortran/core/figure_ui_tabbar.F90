@@ -713,6 +713,8 @@ contains
    real(c_float)   :: sz(2), pos(2), bb(4), backup_main_cursor_pos(2), backup_cursor_max_pos(2) !< Layout.
    real(c_float)   :: drag_distance_from_edge_x, threshold_base, threshold_x, threshold_y, distance_from_edge_y !< Drag.
    real(c_float)   :: tl(2), tr(2), rounding, zero(4) !< Overline, empty rect.
+   real(c_float)   :: pad(2)            !< The bar's frame padding, copied (not part of `ctx` while it may change).
+   integer(int32)  :: name_offset       !< The name's offset (set apart from the bar `append_name` changes).
    integer(c_int32_t) :: tab_col, overline_col !< Colours.
 
    ret = .false.
@@ -802,7 +804,8 @@ contains
    if (dw > 0_int32) then
       ctx%tab_bars(b)%tabs(t)%name_offset = -1_int32
    else
-      call append_name(ctx%tab_bars(b), label, ctx%tab_bars(b)%tabs(t)%name_offset)
+      call append_name(ctx%tab_bars(b), label, name_offset)
+      ctx%tab_bars(b)%tabs(t)%name_offset = name_offset
       ctx%tab_bars(b)%tabs(t)%name_len = len(label, kind=int32)
    endif
 
@@ -982,13 +985,14 @@ contains
          if (dw > 0_int32) seed = ctx%windows(dw)%id
          close_button_id = ui_hash_str('#CLOSE', seed)
       endif
+      pad = ctx%tab_bars(b)%frame_padding
       if (tab_just_unsaved) then
-         call ui_tab_item_label_and_close_button(ctx, bb, iand(flags, not(ImGuiTabItemFlags_UnsavedDocument)), &
-                                                 ctx%tab_bars(b)%frame_padding, label, id, close_button_id, &
-                                                 tab_contents_visible, just_closed, text_clipped)
+         call ui_tab_item_label_and_close_button(ctx, bb, iand(flags, not(ImGuiTabItemFlags_UnsavedDocument)), pad, &
+                                                 label, id, close_button_id, tab_contents_visible, just_closed, &
+                                                 text_clipped)
       else
-         call ui_tab_item_label_and_close_button(ctx, bb, flags, ctx%tab_bars(b)%frame_padding, label, id, &
-                                                 close_button_id, tab_contents_visible, just_closed, text_clipped)
+         call ui_tab_item_label_and_close_button(ctx, bb, flags, pad, label, id, close_button_id, &
+                                                 tab_contents_visible, just_closed, text_clipped)
       endif
       if (just_closed .and. has_open) then
          p_open = .false.

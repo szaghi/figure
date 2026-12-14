@@ -1468,7 +1468,7 @@ contains
    if (real(at%discarded_surface, c_float) < real(at%packed_surface, c_float) * 0.20_c_float) then
       call texture_grow(at, -1_int32, -1_int32)
    else
-      call texture_repack(at, at%tex_w, at%tex_h)
+      call texture_repack(at, (at%tex_w), (at%tex_h)) ! copies: the repack sets the size
    endif
    endsubroutine make_space
 

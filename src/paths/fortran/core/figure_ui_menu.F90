@@ -310,6 +310,7 @@ contains
       bk_rect = ctx%last_item_rect
       bk_nav = ctx%last_item_nav_rect
       call ui_set_next_window_pos(ctx, popup_pos(1), popup_pos(2), ImGuiCond_Always)
+      ! alias-ok: PopupRounding read, ChildRounding set
       call ui_push_style_var(ctx, ImGuiStyleVar_ChildRounding, ctx%style%popup_rounding)
       menu_is_open = ui_begin_popup_menu_ex(ctx, id, label, wflags)
       call ui_pop_style_var(ctx)
@@ -468,6 +469,7 @@ contains
          if (icon_w > 0.0_c_float) &
             call ui_render_text(ctx, text_pos(1) + real(ctx%windows(w)%menu_offsets(0), c_float), text_pos(2), icon)
          if (shortcut_w > 0.0_c_float) then
+            ! alias-ok: TextDisabled read, Text set
             call ui_push_style_color(ctx, ImGuiCol_Text, ctx%style%colors(:, ImGuiCol_TextDisabled))
             call ui_render_text(ctx, text_pos(1) + (real(ctx%windows(w)%menu_offsets(2), c_float) + stretch_w), &
                                 text_pos(2), shortcut, .false.)

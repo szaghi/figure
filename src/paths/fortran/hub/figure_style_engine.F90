@@ -1414,6 +1414,8 @@ contains
    integer(int32)                               :: i, m    !< Colour, values.
    real(c_double)                               :: none(0) !< No values.
    type(theme_entry)                            :: e       !< An entry.
+   real(c_float)                                :: title_bar !< The look's title bar (apart from `b`, which it changes).
+   logical                                      :: looked    !< The look applied.
 
    err = ''
    ok = .false.
@@ -1432,7 +1434,10 @@ contains
       if (.not. palette_colors(t, where, b, err)) return
    endif
    if (len(t%look) > 0) then
-      if (.not. look_vars(t%look, s, b%title_bar, err, b)) return
+      title_bar = b%title_bar
+      looked = look_vars(t%look, s, title_bar, err, b)
+      b%title_bar = title_bar
+      if (.not. looked) return
       s%colors = b%s%colors
       b%s = s
       b%look = t%look

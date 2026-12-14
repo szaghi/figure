@@ -622,7 +622,7 @@ contains
 
    if (n <= 0) return
    do k = n + 1, nq
-      call move(q(k), q(k - n))
+      call move(q(k), q(k - n)) ! alias-ok: n > 0: q(k) and q(k - n) differ
    enddo
    nq = nq - n
    endsubroutine erase_front

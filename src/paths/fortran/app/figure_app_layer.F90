@@ -606,7 +606,8 @@ contains
          if (i > 0) then
             if (len(arrangements%values(i)%s) > 0) then
                call layout_pending(arrangements%values(i)%s)
-               call map_erase(arrangements, arrangements%keys(i)%s) ! live from now on
+               ! live from now on (the key as a copy: the erase moves the keys)
+               call map_erase(arrangements, (arrangements%keys(i)%s))
             endif
          endif
       endif

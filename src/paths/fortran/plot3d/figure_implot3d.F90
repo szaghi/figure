@@ -378,8 +378,8 @@ contains
                         size(z, 2, kind=int64), scale_min, scale_max, stat)) return
    if (.not. colormap3d_ok(colormap, cmap, stat)) return
    call acct_field_r32(s, z)
-   call acct_field_r32(s, x, s)
-   call acct_field_r32(s, y, s)
+   call acct_field_r32(s, x, s) ! alias-ok: s is set only without stride
+   call acct_field_r32(s, y, s) ! alias-ok: s is set only without stride
    plot_stride = s
    call pf3_surface(label, x, y, z, int(cmap, int32), scale_min, scale_max, spec=item_spec(spec))
    call figure_check(FIG_OK, stat)
@@ -406,8 +406,8 @@ contains
                         size(z, 2, kind=int64), scale_min, scale_max, stat)) return
    if (.not. colormap3d_ok(colormap, cmap, stat)) return
    call acct_field_r64(s, z)
-   call acct_field_r64(s, x, s)
-   call acct_field_r64(s, y, s)
+   call acct_field_r64(s, x, s) ! alias-ok: s is set only without stride
+   call acct_field_r64(s, y, s) ! alias-ok: s is set only without stride
    plot_stride = s
    call pf3_surface(label, x, y, z, int(cmap, int32), scale_min, scale_max, spec=item_spec(spec))
    call figure_check(FIG_OK, stat)

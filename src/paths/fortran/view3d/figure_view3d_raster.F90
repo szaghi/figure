@@ -1569,18 +1569,19 @@ contains
    call parallel(job, job%nt)
    endfunction bins_ready
 
-   recursive subroutine bin_part(v, k, nt, w, h, rows, segments, bins)
-   !< Binning thread k's range of the numbered elements into its lists (`bin_elements`' threads' body).
-   type(v3_view),  intent(in)    :: v        !< View.
-   integer(int32), intent(in)    :: k        !< Binning thread (0-based).
-   integer(int32), intent(in)    :: nt       !< Binning threads.
-   integer(int32), intent(in)    :: w, h     !< Target size.
-   integer(int32), intent(in)    :: rows     !< Rows per block.
-   logical,        intent(in)    :: segments !< Segments (else triangles).
-   type(v3_bins),  intent(inout) :: bins     !< Bins (only `bins%k(k + 1)` written).
-   integer(int64)                :: total, g0, g1, g, e !< Counts, counters.
-   integer(int32)                :: nb, mi, q, per_el, allc, anyc, minx, maxx, miny, maxy, lo_y, hi_y !< Values.
-   integer(int32)                :: b0, b1, bb, r0, r1, vt !< Blocks, rows, vertex.
+   recursive subroutine bin_part(meshes, k, nt, w, h, rows, segments, bins)
+   !< Binning thread k's range of the numbered elements into its lists (`bin_elements`' threads' body). The view's
+   !< meshes come apart from it: the bins are part of the view, which a dummy of its own would alias.
+   type(v3_mesh_slot), intent(in)    :: meshes(:) !< The view's meshes.
+   integer(int32),     intent(in)    :: k        !< Binning thread (0-based).
+   integer(int32),     intent(in)    :: nt       !< Binning threads.
+   integer(int32),     intent(in)    :: w, h     !< Target size.
+   integer(int32),     intent(in)    :: rows     !< Rows per block.
+   logical,            intent(in)    :: segments !< Segments (else triangles).
+   type(v3_bins),      intent(inout) :: bins     !< Bins (only `bins%k(k + 1)` written).
+   integer(int64)                    :: total, g0, g1, g, e !< Counts, counters.
+   integer(int32)                    :: nb, mi, q, per_el, allc, anyc, minx, maxx, miny, maxy, lo_y, hi_y !< Values.
+   integer(int32)                    :: b0, b1, bb, r0, r1, vt !< Blocks, rows, vertex.
 
    total = bins%first(bins%nm + 1_int32)
    nb = size(bins%k(k + 1_int32)%b, kind=int32)
@@ -1595,7 +1596,7 @@ contains
       do while (g >= bins%first(mi + 1_int32))
          mi = mi + 1_int32
       enddo
-      associate(m => v%meshes(bins%mesh_of(mi))%m)
+      associate(m => meshes(bins%mesh_of(mi))%m)
          e = g - bins%first(mi)
          allc = -1_int32
          anyc = 0_int32
@@ -1706,9 +1707,9 @@ contains
       enddo
    case (2_int32)
       if (job%segments) then
-         call bin_part(job%v, i, job%nt, job%fr%w, job%fr%h, job%rows, .true., job%v%sbins)
+         call bin_part(job%v%meshes, i, job%nt, job%fr%w, job%fr%h, job%rows, .true., job%v%sbins)
       else
-         call bin_part(job%v, i, job%nt, job%fr%w, job%fr%h, job%rows, .false., job%v%tbins)
+         call bin_part(job%v%meshes, i, job%nt, job%fr%w, job%fr%h, job%rows, .false., job%v%tbins)
       endif
    case (3_int32)
       do

@@ -862,7 +862,8 @@ contains
    do while (i <= nn) ! the nodes added in this loop too
       if (nodes(i)%parent /= 0_int32) then
          p = node_of(nodes(i)%parent)
-         if (p == 0_int32) p = add_node(nodes(i)%parent, 0_int32, 0_int32) ! a seed no stack shows: a root of its own
+         ! a seed no stack shows: a root of its own (its key as a copy: adding a node can reallocate the nodes)
+         if (p == 0_int32) p = add_node((nodes(i)%parent), 0_int32, 0_int32)
          if (p /= i) call add_child(p, i)
       endif
       i = i + 1_int32

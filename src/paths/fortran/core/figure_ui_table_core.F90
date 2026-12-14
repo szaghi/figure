@@ -444,7 +444,8 @@ contains
    s = ui_table_settings_find(ctx, id)
    if (s > 0_int32) then
       if (ctx%table_settings(s)%columns_count_max >= columns_count) then
-         call settings_init(ctx%table_settings(s), id, columns_count, ctx%table_settings(s)%columns_count_max)
+         call settings_init(ctx%table_settings(s), id, columns_count, &
+                            (ctx%table_settings(s)%columns_count_max)) ! a copy: the entry's initialisation sets it
          return
       endif
       ctx%table_settings(s)%id = 0_int32

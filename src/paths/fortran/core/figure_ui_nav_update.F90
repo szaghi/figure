@@ -318,7 +318,7 @@ contains
    endif
    rw = ctx%windows(ctx%nav_window)%root_nav
    pref = ctx%windows(rw)%nav_preferred_scoring_pos_rel(:, ctx%nav_layer)
-   call ui_set_nav_id(ctx, res%id, ctx%nav_layer, res%focus_scope_id, res%rect_rel)
+   call ui_set_nav_id(ctx, res%id, (ctx%nav_layer), res%focus_scope_id, res%rect_rel) ! a copy: it sets the layer
    if (res%selection_user_data /= UI_SEL_INVALID) ctx%nav_last_valid_selection_user_data = res%selection_user_data
    if (iand(ctx%nav_move_flags, UI_NAV_MOVE_IS_TABBING) == 0_int32) then ! the preferred position kept for the axis
       pref(axis) = (res%rect_rel(axis) + res%rect_rel(axis + 2_int32)) * 0.5_c_float
@@ -387,8 +387,9 @@ contains
    if (w > 0_int32 .and. ctx%nav_move_dir == ImGuiDir_None .and. ctx%config_nav_enabled) &
       page_y = nav_update_page_up_page_down(ctx)
    ctx%nav_move_forward_to_next_frame = .false.
-   if (ctx%nav_move_dir /= ImGuiDir_None) call ui_nav_move_request_submit(ctx, ctx%nav_move_dir, ctx%nav_move_clip_dir, &
-                                                                         ctx%nav_move_flags, ctx%nav_move_scroll_flags)
+   if (ctx%nav_move_dir /= ImGuiDir_None) & ! copies: the request is set from them
+      call ui_nav_move_request_submit(ctx, (ctx%nav_move_dir), (ctx%nav_move_clip_dir), (ctx%nav_move_flags), &
+                                      (ctx%nav_move_scroll_flags))
    if (ctx%nav_move_submitted .and. ctx%nav_id == 0_int32) then ! a move from nothing: the init request as a fallback
       ctx%nav_init_request = .true.
       ctx%nav_init_request_from_move = .true.
@@ -613,7 +614,7 @@ contains
    ctx%windows(w)%nav_rect_rel(:, ctx%nav_layer) = bb
    call ui_nav_clear_preferred_pos_for_axis(ctx, 1_int32)
    call ui_nav_clear_preferred_pos_for_axis(ctx, 2_int32)
-   call ui_nav_move_request_forward(ctx, ctx%nav_move_dir, clip, f, ctx%nav_move_scroll_flags)
+   call ui_nav_move_request_forward(ctx, (ctx%nav_move_dir), clip, f, (ctx%nav_move_scroll_flags)) ! copies: it sets
    endsubroutine nav_update_create_wrapping_request
 
    ! Escape, the context menu key
@@ -956,6 +957,7 @@ contains
             picked = ui_selectable(ctx, '(Untitled)', ctx%nav_windowing_target == w)
          endif
       else
+         ! alias-ok: the name only moves (move_alloc) if a window is made meanwhile
          picked = ui_selectable(ctx, ctx%windows(w)%name, ctx%nav_windowing_target == w)
       endif
    enddo

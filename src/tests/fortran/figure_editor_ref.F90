@@ -998,6 +998,7 @@ contains
    integer(c_int)                                   :: dummy(1)   !< No room, for the counts.
 
    allocate(added(0), removed(0))
+   ! alias-ok: cap 0: neither is written
    s = fig_code_diff_lines(left, len(left, c_long_long), right, len(right, c_long_long), dummy, na, dummy, nr, 0_c_int)
    if (s == FIG_OK) then
       allocate(a(max(1_c_int, max(na, nr))), r(max(1_c_int, max(na, nr))))

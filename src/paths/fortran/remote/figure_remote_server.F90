@@ -603,7 +603,7 @@ contains
    do k = 1_int32, nconn
       if (conns(k)%s == NO_SOCKET) cycle
       m = m + 1_int32
-      if (m /= k) call move_connection(conns(k), conns(m))
+      if (m /= k) call move_connection(conns(k), conns(m)) ! alias-ok: m /= k
    enddo
    nconn = m
    endsubroutine compact_connections

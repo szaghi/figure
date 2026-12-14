@@ -2027,10 +2027,10 @@ contains
    delta = (new_size - (p%v%rmax(i) - p%v%rmin(i))) * 0.5_real64
    if (locked_min(p, i) .and. locked_max(p, i)) then
       return
-   elseif (locked_min(p, i)) then
-      call set_range(p, i, p%v%rmin(i), p%v%rmax(i) + 2.0_real64 * delta)
+   elseif (locked_min(p, i)) then ! the kept end as a copy: `set_range` sets it
+      call set_range(p, i, (p%v%rmin(i)), p%v%rmax(i) + 2.0_real64 * delta)
    elseif (locked_max(p, i)) then
-      call set_range(p, i, p%v%rmin(i) - 2.0_real64 * delta, p%v%rmax(i))
+      call set_range(p, i, p%v%rmin(i) - 2.0_real64 * delta, (p%v%rmax(i)))
    else
       call set_range(p, i, p%v%rmin(i) - delta, p%v%rmax(i) + delta)
    endif

@@ -109,6 +109,11 @@ the repository. The same rule run locally writes them into `docs/guide`.
 - Joined end statements: `endif`, `enddo`, `endfunction`, `endmodule`.
 - Three-space indentation.
 - Never name a local `size` (nvfortran 26.9 internal compiler error, see [Known issues](known-issues)).
+- No dummy argument aliases a part of another that the procedure changes (`call f(doc, doc%n)` with `f` changing
+  `doc%n`, or one variable passed twice): the standard forbids it, and unoptimized gfortran reads the changed value.
+  Pass a copy (`(doc%n)`, or a local). `python3 scripts/check_aliasing.py` (Checks) finds such calls, followed
+  through the procedures they call; a call that is right all the same (two subscripts that never meet) carries
+  `! alias-ok: <reason>`.
 
 ## Documentation
 

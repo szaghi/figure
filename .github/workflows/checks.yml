@@ -46,6 +46,12 @@ jobs:
         python3 scripts/check_nvf_patterns.py --self-test
         python3 scripts/check_nvf_patterns.py
 
+    # a dummy argument aliasing a part of another the procedure changes (F2023 15.5.2.14; gfortran -O0 read it changed)
+    - name: Argument aliasing
+      run: |
+        python3 scripts/check_aliasing.py --self-test
+        python3 scripts/check_aliasing.py
+
     # the benchmark's statistics and speed gates (szaghi/figure#16), on fixed numbers
     - name: Benchmark tools
       run: |

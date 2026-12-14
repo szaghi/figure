@@ -178,7 +178,7 @@ contains
    if (.not. associated(completer)) return
    call completer(data%buf(1:data%buf_text_len), done)
    if (done == data%buf(1:data%buf_text_len) .and. len(done) == data%buf_text_len) return
-   call ui_callback_delete_chars(data, 0_int32, data%buf_text_len)
+   call ui_callback_delete_chars(data, 0_int32, (data%buf_text_len)) ! a copy: the deletion sets the length
    call ui_callback_insert_chars(data, 0_int32, done)
    endfunction text_callback
 endmodule figure_core_browser

@@ -2292,6 +2292,7 @@ contains
    type(ui_context), intent(inout) :: ctx   !< Context.
    integer(int32),   intent(in)    :: layer !< Navigation layer.
    integer(int32)                  :: w     !< Focused window.
+   real(c_float)                   :: rect(4) !< Its last rect on the layer, copied (`ui_set_nav_id` sets it).
 
    if (layer == UI_LAYER_MAIN) then
       ctx%nav_window = ui_nav_restore_last_child_nav_window(ctx, ctx%nav_window)
@@ -2299,7 +2300,8 @@ contains
    endif
    w = ctx%nav_window
    if (ctx%windows(w)%nav_last_ids(layer) /= 0_int32) then
-      call ui_set_nav_id(ctx, ctx%windows(w)%nav_last_ids(layer), layer, 0_int32, ctx%windows(w)%nav_rect_rel(:, layer))
+      rect = ctx%windows(w)%nav_rect_rel(:, layer)
+      call ui_set_nav_id(ctx, (ctx%windows(w)%nav_last_ids(layer)), layer, 0_int32, rect) ! copies: it sets them
    else
       ctx%nav_layer = layer
       call ui_nav_init_window(ctx, w, .true.)
@@ -2505,9 +2507,9 @@ contains
    endif
    init = w == ctx%windows(w)%root .or. iand(ctx%windows(w)%flags, ImGuiWindowFlags_Popup) /= 0_int32 .or. &
           ctx%windows(w)%nav_last_ids(0) == 0_int32 .or. force_reinit
-   if (init) then
-      call ui_set_nav_id(ctx, 0_int32, ctx%nav_layer, ui_window_nav_root_focus_scope(ctx, w), [0.0_c_float, 0.0_c_float, &
-                         0.0_c_float, 0.0_c_float])
+   if (init) then ! the layer as a copy: `ui_set_nav_id` sets it
+      call ui_set_nav_id(ctx, 0_int32, (ctx%nav_layer), ui_window_nav_root_focus_scope(ctx, w), &
+                         [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float])
       ctx%nav_init_request = .true.
       ctx%nav_init_request_from_move = .false. ! P23
       ctx%nav_init_result_id = 0_int32
@@ -2534,7 +2536,7 @@ contains
       ctx%nav_just_moved_to_has_selection_data = iand(ctx%nav_init_result_item_flags, &
                                                       ImGuiItemFlags_HasSelectionUserData) /= 0_int32
    endif
-   call ui_set_nav_id(ctx, ctx%nav_init_result_id, ctx%nav_layer, ctx%nav_init_result_focus_scope_id, &
+   call ui_set_nav_id(ctx, ctx%nav_init_result_id, (ctx%nav_layer), ctx%nav_init_result_focus_scope_id, & ! a copy
                       ctx%nav_init_result_rect)
    ctx%nav_id_is_alive = .true.
    if (ctx%nav_init_result_selection_user_data /= UI_SEL_INVALID) &
@@ -3668,7 +3670,7 @@ contains
    if (was .or. dis) then
       call push_item_flags(ctx, ior(ctx%current_item_flags, ImGuiItemFlags_Disabled))
    else
-      call push_item_flags(ctx, ctx%current_item_flags)
+      call push_item_flags(ctx, (ctx%current_item_flags)) ! a copy: it sets the current flags
    endif
    ctx%disabled_stack_size = ctx%disabled_stack_size + 1_int32
    endsubroutine ui_begin_disabled

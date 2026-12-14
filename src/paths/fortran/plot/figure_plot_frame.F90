@@ -2921,7 +2921,7 @@ contains
    real(real64), intent(in) :: x, y !< Point.
 
    associate(p => plots(cur))
-      call fit_point(p%ax(p%cur_x), p%ax(p%cur_y), x, y)
+      call fit_point(p%ax(p%cur_x), p%ax(p%cur_y), x, y) ! alias-ok: an x axis and a y axis
    endassociate
    endsubroutine pf_item_fit
 
@@ -4406,10 +4406,10 @@ contains
    delta = (new_size - (ax%range_max - ax%range_min)) * 0.5_real64
    if (locked_min(ax) .and. locked_max(ax)) then
       return
-   elseif (locked_min(ax) .and. .not. locked_max(ax)) then
-      call set_range(ax, ax%range_min, ax%range_max + 2.0_real64 * delta)
+   elseif (locked_min(ax) .and. .not. locked_max(ax)) then ! the kept end as a copy: `set_range` sets it
+      call set_range(ax, (ax%range_min), ax%range_max + 2.0_real64 * delta)
    elseif (.not. locked_min(ax) .and. locked_max(ax)) then
-      call set_range(ax, ax%range_min - 2.0_real64 * delta, ax%range_max)
+      call set_range(ax, ax%range_min - 2.0_real64 * delta, (ax%range_max))
    else
       call set_range(ax, ax%range_min - delta, ax%range_max + delta)
    endif

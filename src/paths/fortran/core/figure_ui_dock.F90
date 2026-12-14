@@ -1401,8 +1401,11 @@ contains
    ! positions, sizes, the splitters
    if (ctx%dock%nodes(n)%parent == 0_int32 .and. host /= 0_int32) then
       call dock_node_tree_update_pos_size(ctx, n, (ctx%windows(host)%pos), (ctx%windows(host)%size), 0_int32)
+      ! alias-ok: Border read, Separator set
       call ui_push_style_color(ctx, ImGuiCol_Separator, ctx%style%colors(:, ImGuiCol_Border))
+      ! alias-ok: ResizeGripActive read, SeparatorActive set
       call ui_push_style_color(ctx, ImGuiCol_SeparatorActive, ctx%style%colors(:, ImGuiCol_ResizeGripActive))
+      ! alias-ok: ResizeGripHovered read, SeparatorHovered set
       call ui_push_style_color(ctx, ImGuiCol_SeparatorHovered, ctx%style%colors(:, ImGuiCol_ResizeGripHovered))
       call dock_node_tree_update_splitter(ctx, n)
       call ui_pop_style_color(ctx, 3_int32)
@@ -1722,9 +1725,11 @@ contains
       tab_open = .true.
       undock = .false.
       if (ctx%windows(w)%has_close_button) then
+         ! alias-ok: the name only moves (move_alloc) if a window is made meanwhile
          pressed = ui_tab_item_ex(ctx, h, ctx%windows(w)%name, item_flags, p_open=tab_open, docked_window=w, &
                                   tab_id=(ctx%windows(w)%tab_id), can_undock=can_undock(ctx, w, n), undock=undock)
       else
+         ! alias-ok: the name only moves (move_alloc) if a window is made meanwhile
          pressed = ui_tab_item_ex(ctx, h, ctx%windows(w)%name, item_flags, docked_window=w, &
                                   tab_id=(ctx%windows(w)%tab_id), can_undock=can_undock(ctx, w, n), undock=undock)
       endif
@@ -1827,6 +1832,7 @@ contains
          if (iand(ctx%tab_bars(h)%tabs(t)%flags, UI_TAB_ITEM_FLAGS_BUTTON) /= 0_int32) cycle
          w = ctx%tab_bars(h)%tabs(t)%window
          if (w == 0_int32) cycle ! (a node's tab bar holds its windows' tabs only)
+         ! alias-ok: the name only moves (move_alloc) if a window is made meanwhile
          if (ui_selectable(ctx, ctx%windows(w)%name, selected=ctx%tab_bars(h)%tabs(t)%id == ctx%tab_bars(h)%selected_tab_id)) &
             call ui_tab_bar_queue_focus(ctx, h, t)
          call ui_same_line(ctx)

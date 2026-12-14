@@ -209,7 +209,7 @@ contains
       if (.not. ui_item_add(ctx, tb, id, extra, fb)) return
    endif
    ok = .true.
-   hovered = ui_item_hoverable(ctx, fb, id, ctx%last_item_flags)
+   hovered = ui_item_hoverable(ctx, fb, id, (ctx%last_item_flags)) ! a copy: the hover's tooltip can set it
    allowed = mode /= MODE_VSLIDER .and. iand(flags, UI_SLIDER_FLAGS_NO_INPUT) == 0_int32
    if (allowed) temp = temp_input_is_active(ctx, id)
    if (temp) return

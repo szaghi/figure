@@ -435,14 +435,16 @@ contains
    type(ui_context), intent(inout) :: ctx      !< Context.
    integer(int32)                  :: i        !< Counter.
    integer(int32)                  :: earliest !< Earliest button down.
+   integer(int32)                  :: hovered, under_moving !< The windows found (`ctx` is an input of the search).
    integer(int32)                  :: modal    !< Top-most modal.
    logical                         :: avail    !< The mouse is Dear ImGui's.
    logical                         :: clear    !< Hovering blocked by a modal.
 
    ctx%windows_border_hover_padding = im_max(im_max(ctx%style%touch_extra_padding(1), ctx%style%touch_extra_padding(2)), &
                                              ctx%style%window_border_hover_padding)
-   call find_hovered_window(ctx, ctx%io%mouse_pos(1), ctx%io%mouse_pos(2), ctx%hovered_window, &
-                            ctx%hovered_window_under_moving)
+   call find_hovered_window(ctx, ctx%io%mouse_pos(1), ctx%io%mouse_pos(2), hovered, under_moving)
+   ctx%hovered_window = hovered
+   ctx%hovered_window_under_moving = under_moving
    ctx%hovered_window_before_clear = ctx%hovered_window
    modal = ui_get_top_most_popup_modal(ctx)
    clear = .false.
@@ -547,7 +549,7 @@ contains
          p(2) = ctx%io%mouse_pos(2) - ctx%active_id_click_offset(2)
          if (ctx%windows(mw)%pos(1) /= p(1) .or. ctx%windows(mw)%pos(2) /= p(2)) &
             call ui_set_window_pos(ctx, mw, p(1), p(2), ImGuiCond_Always)
-         call ui_focus_window(ctx, ctx%moving_window)
+         call ui_focus_window(ctx, (ctx%moving_window)) ! a copy: focusing can reset the moving window
       else
          call ui_stop_mouse_moving_window(ctx)
          call ui_clear_active_id(ctx)
@@ -2270,6 +2272,7 @@ contains
    real(c_float)   :: wsy             !< Work rect height.
    real(c_float)   :: sfc(2)          !< Size for clamping.
    real(c_float)   :: sz(2)           !< Size.
+   real(c_float)   :: cs(2), csi(2)   !< Contents size, ideal (the window is an input of their computation).
    real(c_float)   :: sb_w            !< Vertical scrollbar's width this frame.
    real(c_float)   :: grip_draw       !< Resize grips' drawn size.
    integer(c_int32_t) :: grip_col(4)  !< Resize grips' colours.
@@ -2457,7 +2460,11 @@ contains
       win%dl_window = w
       win%current_table = 0_int32 ! DC.CurrentTableIdx (P21)
       if (just_activated .and. .not. just_created .and. win%name /= name) win%name = name
-      call calc_window_content_sizes(win, win%content_size, win%content_size_ideal)
+      cs = win%content_size
+      csi = win%content_size_ideal
+      call calc_window_content_sizes(win, cs, csi)
+      win%content_size = cs
+      win%content_size_ideal = csi
       after_hidden = win%hidden_frames_cannot_skip > 0_int32
       if (win%hidden_frames_can_skip > 0_int32) win%hidden_frames_can_skip = win%hidden_frames_can_skip - 1_int32
       if (win%hidden_frames_cannot_skip > 0_int32) win%hidden_frames_cannot_skip = win%hidden_frames_cannot_skip - 1_int32
@@ -3533,7 +3540,7 @@ contains
    ctx%windows(w)%flags = ior(ctx%windows(w)%flags, ImGuiWindowFlags_NoSavedSettings)
    if (w == ctx%nav_window .and. ctx%nav_layer == UI_LAYER_MAIN .and. .not. ctx%nav_any_request .and. &
        ctx%active_id == 0_int32) &
-      call ui_focus_top_most_window_under_one(ctx, ctx%nav_window, 0_int32, &
+      call ui_focus_top_most_window_under_one(ctx, (ctx%nav_window), 0_int32, & ! a copy: focusing sets it
                                               ior(UI_FOCUS_UNLESS_BELOW_MODAL, UI_FOCUS_RESTORE_CHILD))
    call ui_end(ctx)
    endsubroutine ui_end_main_menu_bar
@@ -3584,6 +3591,7 @@ contains
    real(c_float)                   :: restore(2) !< CursorMaxPos before the bar.
    logical                         :: nav_captured !< A move of a child menu captured (P23).
    integer(int32)                  :: ec      !< The focused menu's earliest child menu.
+   real(c_float)                   :: rect(4) !< The menu layer's last rect, copied (`ui_set_nav_id` sets it).
 
    w = ui_write_window(ctx)
    if (ctx%windows(w)%skip_items) return
@@ -3601,16 +3609,16 @@ contains
          if (ctx%windows(ec)%parent == w .and. ctx%windows(ec)%parent_layout_type == UI_LAYOUT_HORIZONTAL .and. &
              iand(ctx%nav_move_flags, UI_NAV_MOVE_FORWARDED) == 0_int32) then
             call ui_focus_window(ctx, w)
-            call ui_set_nav_id(ctx, ctx%windows(w)%nav_last_ids(UI_LAYER_MENU), UI_LAYER_MENU, 0_int32, &
-                               ctx%windows(w)%nav_rect_rel(:, UI_LAYER_MENU))
+            rect = ctx%windows(w)%nav_rect_rel(:, UI_LAYER_MENU)
+            call ui_set_nav_id(ctx, (ctx%windows(w)%nav_last_ids(UI_LAYER_MENU)), UI_LAYER_MENU, 0_int32, rect) ! copies
             if (ctx%nav_cursor_visible) then ! hidden two frames: the intermediate focus not shown
                ctx%nav_cursor_visible = .false.
                ctx%nav_cursor_hide_frames = 2_int32
             endif
             ctx%nav_highlight_item_under_nav = .true.
             ctx%nav_mouse_pos_dirty = .true.
-            call ui_nav_move_request_forward(ctx, ctx%nav_move_dir, ctx%nav_move_clip_dir, ctx%nav_move_flags, &
-                                             ctx%nav_move_scroll_flags)
+            call ui_nav_move_request_forward(ctx, (ctx%nav_move_dir), (ctx%nav_move_clip_dir), (ctx%nav_move_flags), &
+                                             (ctx%nav_move_scroll_flags)) ! copies: the request is set from them
          endif
       endif
    endif

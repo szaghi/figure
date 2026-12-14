@@ -363,7 +363,7 @@ contains
    d = last - first + 1_int32
    if (d <= 0_int32) return
    do k = last + 2_int32, doc%n
-      call line_move(doc%lines(k), doc%lines(k - d))
+      call line_move(doc%lines(k), doc%lines(k - d)) ! alias-ok: d > 0: lines k and k - d differ
    enddo
    doc%n = doc%n - d
    endsubroutine doc_delete_lines
@@ -607,7 +607,7 @@ contains
       call line_erase(doc%lines(a%l + 1), a%i, b%i)
    else
       doc%lines(a%l + 1)%n = a%i
-      call line_append(doc%lines(a%l + 1), doc%lines(b%l + 1), b%i)
+      call line_append(doc%lines(a%l + 1), doc%lines(b%l + 1), b%i) ! alias-ok: a%l /= b%l here
       call doc_delete_lines(doc, a%l + 1_int32, b%l)
    endif
    doc%lines(a%l + 1)%marker = 0_int32

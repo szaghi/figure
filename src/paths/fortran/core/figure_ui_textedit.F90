@@ -1129,7 +1129,7 @@ contains
    integer(int32)                     :: k    !< Bytes inserted.
 
    call makeundo_replace(st, 0_int32, st%text_len, n)
-   call te_delete_chars(st, 0_int32, st%text_len)
+   call te_delete_chars(st, 0_int32, (st%text_len)) ! a copy: the deletion sets the length
    st%cursor = 0_int32
    st%select_start = 0_int32
    st%select_end = 0_int32

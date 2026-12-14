@@ -752,6 +752,7 @@ contains
          py%imin(c) = py%imin(a)
          py%imax(c) = py%imax(a)
          py%gap(c) = py%gap(a)
+         ! alias-ok: node b < py%first(l) <= node c
          if (b < py%first(l)) call merge_node_r64(y, py%imin(b), py%imax(b), py%gap(b), py%imin(c), py%imax(c), py%gap(c))
       enddo
    enddo
@@ -890,6 +891,7 @@ contains
          py%imin(c) = py%imin(a)
          py%imax(c) = py%imax(a)
          py%gap(c) = py%gap(a)
+         ! alias-ok: node b < py%first(l) <= node c
          if (b < py%first(l)) call merge_node_r32(y, py%imin(b), py%imax(b), py%gap(b), py%imin(c), py%imax(c), py%gap(c))
       enddo
    enddo
