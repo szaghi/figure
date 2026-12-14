@@ -14,17 +14,16 @@ has no build hooks, so it cannot run CMake; this script lays out, in OUTDIR, eve
   mode's JPEG), and the bundled fonts' data file figure_font_data.c, written here by native/CMakeLists.txt's rule.
   ``native/CMakeLists.txt`` compiles them with ``-ffp-contract=off``: the copies here start with the same setting as
   pragmas, so no compiler flag is needed;
-- ``src/stb/``: ``stb_image.h`` and ``stb_image_write.h`` (vendored, third_party/stb), and Dear ImGui's copies of
-  stb_truetype and stb_rect_pack, ``imstb_truetype.h`` and ``imstb_rectpack.h`` (vendored with cimgui,
-  third_party/cimgui/imgui): figure_stb_truetype.c rasterizes with the same copies as Dear ImGui's atlas, so a glyph
-  is the same bytes on both paths;
+- ``src/stb/``: ``stb_image.h`` and ``stb_image_write.h``, and Dear ImGui's copies of stb_truetype and stb_rect_pack,
+  ``imstb_truetype.h`` and ``imstb_rectpack.h`` (all vendored, third_party/stb): figure_stb_truetype.c rasterizes
+  with the same copies as Dear ImGui's atlas, so a glyph is the same bytes on both paths;
 - ``src/md4c/``: md4c, the Markdown parser (vendored, third_party/md4c);
 - ``src/miniz/``: miniz (deflate, the remote mode), from CMake's fetched tree (build/native/_deps, so run
   scripts/build_native.sh first, or use ``--fetch``), compiled through a small wrapper that sets its options;
 - the licences (``LICENSES/``): FIGURE's, those of everything copied, and those of the libraries the Fortran path
-  ports (Dear ImGui, ImPlot, ImPlot3D, ImGuizmo, ImGuiColorTextEdit with dtl, imgui_rich_md with imgui_md) or whose
-  bindings src/lib carries (cimgui, cimplot, cimplot3d): their MIT notices go with every copy of a translation; and
-  ``fpm.toml``.
+  ports (Dear ImGui with its font ProggyClean, ImPlot, ImPlot3D, ImGuizmo, ImGuiColorTextEdit with dtl, imgui_rich_md
+  with imgui_md: third_party/licenses) or whose bindings src/lib carries (cimgui, cimplot, cimplot3d): their notices
+  go with every copy of a translation; and ``fpm.toml``.
 
 SDL3 comes from the system (a package: libsdl3-dev, Homebrew's sdl3, MSYS2's SDL3), found by the linker like any
 system library (on macOS with Homebrew: ``LIBRARY_PATH`` set to its prefix). The Fortran path calls SDL3 through its
@@ -71,8 +70,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEPS = ROOT / "build" / "native" / "_deps"
 
 NATIVE_FILES = ["figure_stb_truetype.c", "figure_stb_image.c", "figure_stb_image_write.c", "figure_font_data.h"]
-IMSTB_FILES = ["imstb_rectpack.h", "imstb_truetype.h"]  # Dear ImGui's stb copies, included by figure_stb_truetype.c
-STB_FILES = ["stb_image.h", "stb_image_write.h"]
+# third_party/stb: Dear ImGui's stb copies (included by figure_stb_truetype.c), stb_image and stb_image_write
+STB_FILES = ["imstb_rectpack.h", "imstb_truetype.h", "stb_image.h", "stb_image_write.h"]
 MD4C_FILES = ["md4c.c", "md4c.h"]
 # The C sources the package compiles, by the names native/CMakeLists.txt compiles them under (figure_native's C
 # sources): miniz.c through the package's wrapper, figure_font_data.c generated. scripts/check_sync.py compares them.
@@ -319,9 +318,6 @@ def write(a: argparse.Namespace, deps: Path, libraries: dict[str, tuple[Path, li
     for f in NATIVE_FILES:
         copy(ROOT / "native" / f, src / "native" / f, FP_CONTRACT_OFF if f.endswith(".c") else "")
     (src / "native" / "figure_font_data.c").write_text(font_data_text())
-    imgui = ROOT / "third_party" / "cimgui" / "imgui"  # vendored with cimgui (scripts/gen_cimgui.sh), unpatched here
-    for f in IMSTB_FILES:
-        copy(imgui / f, src / "stb" / f)
     for f in STB_FILES:
         copy(ROOT / "third_party" / "stb" / f, src / "stb" / f)
     md4c = ROOT / "third_party" / "md4c"
@@ -336,23 +332,21 @@ def write(a: argparse.Namespace, deps: Path, libraries: dict[str, tuple[Path, li
     copy(ROOT / "THIRD_PARTY.md", licences / "THIRD_PARTY.md")
     for name, (folder, _) in libraries.items():  # multi-licensed: FIGURE takes them under MIT, as itself
         copy(folder / "LICENSE.mit.md", licences / f"{name.lower()}.md")
-    cimgui = ROOT / "third_party" / "cimgui"
-    cimplot = deps / "cimplot-src"
-    cte = ROOT / "third_party" / "ImGuiColorTextEdit"
-    richmd = ROOT / "third_party" / "imgui_rich_md"
-    copy(imgui / "LICENSE.txt", licences / "imgui.txt")  # imstb_*.h, and the core's translation of Dear ImGui
-    copy(cimgui / "LICENSE", licences / "cimgui.txt")  # the bindings of src/lib, generated from cimgui's definitions
-    copy(cimplot / "implot" / "LICENSE", licences / "implot.txt")  # the plots' translation of ImPlot
-    copy(cimplot / "LICENSE", licences / "cimplot.txt")
-    copy(ROOT / "third_party" / "implot3d" / "LICENSE", licences / "implot3d.txt")  # the 3-D plots' translation
+    ported = ROOT / "third_party" / "licenses"  # the projects the Fortran path ports (LICENSE-<project>.txt)
+    copy(ported / "LICENSE-imgui.txt", licences / "imgui.txt")  # imstb_*.h, and the core's translation of Dear ImGui
+    copy(ported / "LICENSE-proggyclean.txt", licences / "proggyclean.txt")  # the core's embedded font
+    copy(ROOT / "third_party" / "cimgui" / "LICENSE", licences / "cimgui.txt")  # the bindings of src/lib
+    copy(ported / "LICENSE-implot.txt", licences / "implot.txt")  # the plots' translation of ImPlot
+    copy(deps / "cimplot-src" / "LICENSE", licences / "cimplot.txt")
+    copy(ported / "LICENSE-implot3d.txt", licences / "implot3d.txt")  # the 3-D plots' translation
     copy(deps / "cimplot3d-src" / "LICENSE", licences / "cimplot3d.txt")
     copy(miniz / "LICENSE", licences / "miniz.txt")
     copy(ROOT / "third_party" / "stb" / "LICENSE-stb.txt", licences / "stb.txt")
-    copy(cte / "LICENSE", licences / "imguicolortextedit.txt")  # the code editor's translation
-    copy(cte / "LICENSE-dtl.txt", licences / "dtl.txt")  # the text diff's translation
-    copy(ROOT / "third_party" / "ImGuizmo" / "LICENSE", licences / "imguizmo.txt")  # the gizmos' translation
-    copy(richmd / "LICENSE", licences / "imgui_rich_md.txt")  # Markdown in the window
-    copy(richmd / "LICENSE.imgui_md", licences / "imgui_md.txt")
+    copy(ported / "LICENSE-imguicolortextedit.txt", licences / "imguicolortextedit.txt")  # the code editor's translation
+    copy(ported / "LICENSE-dtl.txt", licences / "dtl.txt")  # the text diff's translation
+    copy(ported / "LICENSE-imguizmo.txt", licences / "imguizmo.txt")  # the gizmos' translation
+    copy(ported / "LICENSE-imgui_rich_md.txt", licences / "imgui_rich_md.txt")  # Markdown in the window
+    copy(ported / "LICENSE-imgui_md.txt", licences / "imgui_md.txt")
     copy(md4c / "LICENSE.md", licences / "md4c.md")
     copy(ROOT / "third_party" / "fonts" / "LICENSE-IBMPlexSans.txt", licences / "ibm-plex.txt")
     copy(ROOT / "third_party" / "fonts" / "LICENSE-IBMPlexMono.txt", licences / "ibm-plex-mono.txt")

@@ -347,30 +347,6 @@ def implot_ref() -> list[str]:
     ]
 
 
-def editor_generated() -> list[str]:
-    """Check the Fortran code editor's generated modules (gen_editor_*.py; szaghi/figure#15 P16).
-
-    Returns
-    -------
-    list[str]
-        The discrepancies.
-    """
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import gen_editor_languages  # noqa: PLC0415 (a sibling script)
-    import gen_editor_path  # noqa: PLC0415 (a sibling script)
-    import gen_editor_tables  # noqa: PLC0415 (a sibling script)
-
-    errors = []
-    for script, target, generate in (
-        ("gen_editor_tables.py", gen_editor_tables.OUT, gen_editor_tables.generate),
-        ("gen_editor_path.py", gen_editor_path.TARGET, gen_editor_path.generate),
-        ("gen_editor_languages.py", gen_editor_languages.OUT, gen_editor_languages.generate),
-    ):
-        if not target.is_file() or target.read_text(encoding="utf-8") != generate():
-            errors.append(f"{target.relative_to(ROOT).as_posix()} is not current: run python3 scripts/{script}")
-    return errors
-
-
 def remote_page() -> list[str]:
     """Check the Fortran remote server's client page against native/figure_remote_client.html (szaghi/figure#15 P25).
 
@@ -852,7 +828,6 @@ def check() -> int:
     errors.extend(bench_data())
     errors.extend(path_only_tests())
     errors.extend(implot_ref())
-    errors.extend(editor_generated())
     errors.extend(remote_page())
     errors.extend(hub_themes())
     errors.extend(fortran_libraries())

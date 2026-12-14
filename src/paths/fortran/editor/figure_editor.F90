@@ -3,8 +3,7 @@ module figure_editor
 !< figure_editor, a code editor (code_editor_object) with highlighting, marks, completion and find, and a text diff.
 !<
 !< On the Fortran path (szaghi/figure#15 P16) the editor and the diff are Fortran, the fork's TextEditor and dtl and
-!< FIGURE's glue ported (src/paths/fortran/editor/): window, headless and remote modes show the same pixels. Written
-!< by scripts/gen_editor_path.py from the current path's module: do not edit.
+!< FIGURE's glue ported (src/paths/fortran/editor/): window, headless and remote modes show the same pixels.
 !< Text is UTF-8; lines and columns are numbered from 1, columns in characters. Everything is polled:
 !< `ed%draw` returns true on the frame the user changed the text, `ed%completing` while the completion popup is open.
 !<

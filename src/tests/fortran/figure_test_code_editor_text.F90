@@ -4,7 +4,7 @@ program figure_test_code_editor_text
 !<
 !< szaghi/figure#15 P16, step 10. Two editors driven by the same calls of FIGURE's public API: `code_editor_object` of
 !< `figure_editor_ref` (ImGuiColorTextEdit and the native glue) and of `figure_editor` (the same module over the
-!< Fortran editor, written by scripts/gen_editor_path.py). After every call, compared: the status and, on a failure,
+!< Fortran editor, written from it). After every call, compared: the status and, on a failure,
 !< the last error's message; the text; the line count; the cursor; the selection (its four positions, whether it is
 !< one, its text); the word at the cursor; every line's mark (severity, message); whether completion is open. Nothing
 !< is drawn (step 10: the text model), so the marks' list is never compressed and `draw` is not called. The cases:

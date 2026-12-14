@@ -2,8 +2,8 @@
 program figure_test_code_editor_languages
 !< figure_test_code_editor_languages, the Fortran code editor's languages coloured as the C++ one's: every language.
 !<
-!< szaghi/figure#15 P16, step 15. The fork's 13 languages (their re2c tokenizers translated by
-!< scripts/gen_editor_languages.py, C's and Julia's ported by hand) and FIGURE's (Fortran, input files, a program's own),
+!< szaghi/figure#15 P16, step 15. The fork's 13 languages (their re2c tokenizers translated by a generator,
+!< figure_code_languages_fork, C's and Julia's ported by hand) and FIGURE's (Fortran, input files, a program's own),
 !< each with a text that goes through its tokens (numbers of every form, strings, comments of every kind, Lua's long
 !< brackets over lines, Julia's nested comments, macros, symbols and characters, JSON's and Markdown's tokens, a
 !< preprocessor line, keywords, declarations, known identifiers, brackets), in four editors per picture: drawn by the

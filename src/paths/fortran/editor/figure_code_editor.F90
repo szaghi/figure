@@ -5,7 +5,7 @@ module figure_code_editor
 !< szaghi/figure#15 P16. The procedures are the native glue's (`native/figure_editor.cpp`), with its names, arguments,
 !< statuses and messages, as Fortran module procedures: `fig_editor_create`, `fig_editor_set_text`, ..., so that the
 !< Fortran path's `figure_editor` is the current path's with its interface block replaced by a `use` of this module
-!< (scripts/gen_editor_path.py). An editor is a slot of this module's table, addressed by its handle (from 1, never
+!< (written from it). An editor is a slot of this module's table, addressed by its handle (from 1, never
 !< reused), as the glue's map; it is the fork's `TextEditor` as FIGURE configures it (no blanks shown, no pairs
 !< completed, no mini-map, no pan indicator, a decoration column of two glyphs for the marks' icons), with the glue's
 !< marks (one marker per line, severities from the marker's colour), completion words and word at the cursor.

@@ -2,7 +2,7 @@
  *
  * The font atlas of the Fortran core rasterizes its glyphs with stb_truetype and packs them with stb_rect_pack, the
  * same two leaves Dear ImGui's atlas uses, from the same copies (Dear ImGui's imstb_truetype.h and imstb_rectpack.h,
- * found through the imgui source directory) and with the same configuration as imgui_draw.cpp: single-precision
+ * vendored unmodified in third_party/stb) and with the same configuration as imgui_draw.cpp: single-precision
  * math (ImSqrt, ImPow, ImFmod, ImFabs are sqrtf, powf, fmodf, fabsf; ImFloor and ImCeil floorf and ceilf), so a glyph
  * is the same bytes on both cores. Both libraries are compiled static here (as Dear ImGui does in imgui_draw.cpp: no
  * stbtt_ or stbrp_ symbol is exported, so a program linking its own stb_truetype does not clash); the Fortran core

@@ -1,11 +1,12 @@
-!< figure_code_unicode_tables, ImGuiColorTextEdit's 16-bit code-point tables (generated: do not edit).
+!< figure_code_unicode_tables, ImGuiColorTextEdit's 16-bit code-point tables.
 module figure_code_unicode_tables
-!< figure_code_unicode_tables, ImGuiColorTextEdit's 16-bit code-point tables (generated: do not edit).
+!< figure_code_unicode_tables, ImGuiColorTextEdit's 16-bit code-point tables.
 !<
-!< Written by scripts/gen_editor_tables.py from third_party/ImGuiColorTextEdit/TextEditor.cpp (szaghi/figure#15
-!< P16): each table flat, in the fork's order; per range `low, high, stride` (a code point in the range is in the
-!< table when its distance from `low` is a multiple of `stride`), `low, high`, or `low, high, to upper, to lower`
-!< (offsets added to the code point; 0 none, 65535 the fork's alternate case). Read by figure_code_unicode.
+!< Written from the goossens fork's TextEditor.cpp at 9f812a0 (szaghi/figure#15 P16), FIGURE's own source since P27 (its
+!< generator went with the fork's sources): each table flat, in the fork's order; per range `low, high, stride` (a code
+!< point in the range is in the table when its distance from `low` is a multiple of `stride`), `low, high`, or `low,
+!< high, to upper, to lower` (offsets added to the code point; 0 none, 65535 the fork's alternate case). Read by
+!< figure_code_unicode.
 use, intrinsic :: iso_fortran_env, only : int32
 
 implicit none

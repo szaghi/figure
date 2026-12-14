@@ -22,6 +22,9 @@
 #                            vendored unmodified in third_party/stb (one header)
 #   stb_image v2.30       -> PNG and JPEG files read (fig_read_image, tex%load; MIT or public domain), vendored
 #                            unmodified in third_party/stb (one header), the same stb commit as stb_image_write
+#   stb_truetype v1.26    -> the glyph rasterizer and, with stb_rect_pack v1.01, the atlas packer of the Fortran core
+#                            (MIT or public domain): Dear ImGui's copies, imstb_truetype.h and imstb_rectpack.h of
+#                            cf53467, vendored unmodified in third_party/stb (two headers)
 #   ImGuiColorTextEdit    -> the code editor and the text diff (code_editor_object, code_diff; MIT, with dtl, BSD-3),
 #                            the goossens fork at commit 9f812a0, vendored in third_party/ImGuiColorTextEdit with
 #                            FIGURE's two patches (its patches/ directory)
@@ -254,7 +257,9 @@ target_compile_definitions(figure_native PRIVATE MINIZ_NO_ARCHIVE_APIS MINIZ_NO_
                                                  MINIZ_NO_ZLIB_COMPATIBLE_NAMES)
 target_include_directories(figure_native PRIVATE ${miniz_SOURCE_DIR})
 # stb_image and stb_image_write: PNG and JPEG, compiled in figure_image.cpp (and again as C for the Fortran path, #15
-# K1: stb_image in figure_stb_image.c, stb_image_write in figure_stb_image_write.c), their functions static
+# K1: stb_image in figure_stb_image.c, stb_image_write in figure_stb_image_write.c), their functions static.
+# figure_stb_truetype.c takes imstb_truetype.h and imstb_rectpack.h from here too: this call precedes the one adding
+# Dear ImGui's directory, so its -I comes first (Dear ImGui's sources include their own copies, next to them)
 target_include_directories(figure_native PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb)
 # ImGuiColorTextEdit: its headers for figure_editor.cpp (TextEditor.cpp includes its languages/ by relative path)
 target_include_directories(figure_native PRIVATE ${FIGURE_CTE_DIR})
@@ -404,18 +409,23 @@ endif()
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/figure_native.h DESTINATION include)
 # The licences of the code compiled into the libraries (MIT notices must travel with copies; see THIRD_PARTY.md).
 # SDL installs its own, share/licenses/SDL3/LICENSE.txt.
-install(FILES "${cimgui_SOURCE_DIR}/imgui/LICENSE.txt" DESTINATION share/licenses/imgui)
-install(FILES "${cimplot_SOURCE_DIR}/implot/LICENSE" DESTINATION share/licenses/implot)
+# The projects FIGURE's Fortran core, plots, 3-D plots, gizmos, code editor and Markdown renderer are ported from keep
+# their licences in third_party/licenses/ (LICENSE-<project>.txt), with ProggyClean's (the core's embedded font).
+set(FIGURE_LICENSES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/licenses)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-imgui.txt" DESTINATION share/licenses/imgui)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-implot.txt" DESTINATION share/licenses/implot)
 install(FILES "${cimgui_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/cimgui)
 install(FILES "${cimplot_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/cimplot)
-install(FILES "${IMPLOT3D_DIR}/LICENSE" DESTINATION share/licenses/implot3d)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-implot3d.txt" DESTINATION share/licenses/implot3d)
 install(FILES "${cimplot3d_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/cimplot3d)
 install(FILES "${miniz_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/miniz)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb/LICENSE-stb.txt" DESTINATION share/licenses/stb)
-install(FILES "${FIGURE_CTE_DIR}/LICENSE" DESTINATION share/licenses/imguicolortextedit)
-install(FILES "${FIGURE_CTE_DIR}/LICENSE-dtl.txt" DESTINATION share/licenses/dtl)
-install(FILES "${FIGURE_GIZMO_DIR}/LICENSE" DESTINATION share/licenses/imguizmo)
-install(FILES "${FIGURE_RICHMD_DIR}/LICENSE" "${FIGURE_RICHMD_DIR}/LICENSE.imgui_md" DESTINATION share/licenses/imgui_rich_md)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-imguicolortextedit.txt" DESTINATION share/licenses/imguicolortextedit)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-dtl.txt" DESTINATION share/licenses/dtl)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-imguizmo.txt" DESTINATION share/licenses/imguizmo)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-imgui_rich_md.txt" "${FIGURE_LICENSES_DIR}/LICENSE-imgui_md.txt"
+        DESTINATION share/licenses/imgui_rich_md)
+install(FILES "${FIGURE_LICENSES_DIR}/LICENSE-proggyclean.txt" DESTINATION share/licenses/proggyclean)
 install(FILES "${FIGURE_MD4C_DIR}/LICENSE.md" DESTINATION share/licenses/md4c)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE.mit.md" DESTINATION share/licenses/figure)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-IBMPlexSans.txt" DESTINATION share/licenses/ibm-plex)

@@ -1,11 +1,11 @@
-!< figure_code_languages_fork, ImGuiColorTextEdit's languages: definitions and re2c tokenizers (generated: do not edit).
+!< figure_code_languages_fork, ImGuiColorTextEdit's languages: definitions and re2c tokenizers.
 module figure_code_languages_fork
-!< figure_code_languages_fork, ImGuiColorTextEdit's languages: definitions and re2c tokenizers (generated: do not edit).
+!< figure_code_languages_fork, ImGuiColorTextEdit's languages: definitions and re2c tokenizers.
 !<
-!< Written by scripts/gen_editor_languages.py from third_party/ImGuiColorTextEdit/languages/ (szaghi/figure#15
-!< P16): the re2c state machines as Fortran functions of the same states (a code point past the line's end is 0, as
-!< re2c's `i < end ? *i : 0`), and `fork_data`, each language's comments, strings, flags and keyword sets as
-!< figure_code_language reads them.
+!< Written from the goossens fork's languages/ at 9f812a0 (szaghi/figure#15 P16), FIGURE's own source since P27 (its
+!< generator went with the fork's sources): the re2c state machines as Fortran functions of the same states (a code
+!< point past the line's end is 0, as re2c's `i < end ? *i : 0`), and `fork_data`, each language's comments, strings,
+!< flags and keyword sets as figure_code_language reads them.
 use, intrinsic :: iso_fortran_env, only : int8, int32
 
 implicit none
