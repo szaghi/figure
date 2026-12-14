@@ -528,7 +528,7 @@ contains
          x = x + cw
       enddo
       if (at%tex_version /= version) then ! the texture was replaced: drawn again with its coordinates
-         call dl_unreserve(dl, vmax, imax)
+         call dl_unreserve(dl, vmax, imax, ii0)
          nr = nr + 1_int32
          if (present(n_restart)) n_restart = nr
          if (present(restart_tex)) then
@@ -536,7 +536,7 @@ contains
          endif
          cycle restart
       endif
-      call dl_unreserve(dl, vmax - (iv - iv0), imax - (ii - ii0))
+      call dl_unreserve(dl, vmax - (iv - iv0), imax - (ii - ii0), ii0) ! not past the reservation (in a channel)
       exit restart
    enddo restart
    endsubroutine text_render

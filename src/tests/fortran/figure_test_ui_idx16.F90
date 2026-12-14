@@ -10,16 +10,20 @@ program figure_test_ui_idx16
 !< `l%dl%idx` (32-bit, the reference), the other through the claims; their draw data must be the same to the bit (the
 !< commands, the vertices, the indices). The drawing: a rectangle, runs past 65536 vertices (a new batch, patterns
 !< with the high bit set), a run's tail given back, runs in a channel of the list's own (`ChannelsSplit`) and in a
-!< splitter's (a table's), each merged, and a second frame on the lists reset (the claims dropped). The oracle is B's own
-!< 32-bit path, no Dear ImGui: in $FORTRAN_ONLY because B's core is compiled there alongside A.
+!< splitter's (a table's), each merged, and a second frame on the lists reset (the claims dropped). A third frame gives
+!< room back inside the channels (`ui_dl_prim_unreserve`, `PrimUnreserve`), a tail and a whole run (all the channel
+!< holds since it was set): the open batch started in channel 0's indices, at a place past the other channels' indices,
+!< which the room given back must not reach (it set the count past the channel's array, read out of bounds at the
+!< merge). Both draw data hold exactly the vertices and indices of the quads kept. The oracle is B's own 32-bit path, no
+!< Dear ImGui: in $FORTRAN_ONLY because B's core is compiled there alongside A.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int16_t, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, output_unit
-use figure_drawlist, only : dl_reserve, dl_unreserve
+use figure_drawlist, only : dl_reserve
 use figure_render, only : render_frame
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_draw_splitter, ui_shared_init, ui_dl_reset,         &
                                ui_dl_add_rect_filled, ui_dl_channels_split, ui_dl_channels_set_current,             &
                                ui_dl_channels_merge, ui_splitter_split, ui_splitter_set_current, ui_splitter_merge, &
-                               ui_dl_prim_done, ui_draw_data, ui_dl_idx16_room, ui_dl_idx16_mark, ui_dl_idx16_cut
+                               ui_dl_prim_done, ui_dl_prim_unreserve, ui_draw_data, ui_dl_idx16_room, ui_dl_idx16_mark
 
 implicit none
 type(ui_draw_shared)            :: sh       !< Shared state.
@@ -29,12 +33,13 @@ type(render_frame)              :: fr(2)    !< Their draw data.
 integer(int32)                  :: nfail    !< Failures.
 integer(int32)                  :: frame    !< Frame.
 integer(int32)                  :: k        !< List.
+integer(int32)                  :: kept(2)  !< Quads kept in each list.
 
 nfail = 0_int32
 call ui_shared_init(sh, 0.30_c_float, 1.12_c_float)
-do frame = 1_int32, 2_int32
+do frame = 1_int32, 3_int32
    do k = 1_int32, 2_int32
-      call draw(ls(k), sp(k), k == 2_int32, frame)
+      call draw(ls(k), sp(k), k == 2_int32, frame, kept(k))
       call ui_draw_data(fr(k), ls(k:k), 1_int32, [0.0_c_float, 0.0_c_float], [800.0_c_float, 600.0_c_float], &
                         [1.0_c_float, 1.0_c_float])
    enddo
@@ -47,41 +52,61 @@ endif
 write(output_unit, '(A)') 'figure_test_ui_idx16: the claimed 16-bit indices give the 32-bit path''s draw data'
 
 contains
-   subroutine draw(l, s, claims, frame)
+   subroutine draw(l, s, claims, frame, kept)
    !< The drawing, the runs' indices into `l%dl%idx` or claimed in `l%idx16`.
    type(ui_draw_list),     intent(inout) :: l      !< List.
    type(ui_draw_splitter), intent(inout) :: s      !< Splitter.
    logical,                intent(in)    :: claims !< The runs' indices claimed in idx16.
-   integer(int32),         intent(in)    :: frame  !< Frame (the second draws less).
+   integer(int32),         intent(in)    :: frame  !< Frame (the second draws less, the third gives room back in
+                                                   !< the channels).
+   integer(int32),         intent(out)   :: kept   !< Quads kept.
 
+   kept = 0_int32
    call ui_dl_reset(l, sh)
    call ui_dl_add_rect_filled(l, 10.0_c_float, 10.0_c_float, 50.0_c_float, 40.0_c_float, -1_c_int32_t, &
                               0.0_c_float, 0_c_int)
-   call run(l, claims, 9000_int32, 0_int32, 1.0_c_float)   ! 36000 vertices
-   call run(l, claims, 9000_int32, 0_int32, 2.0_c_float)   ! past 65536: a new batch
-   call run(l, claims, 5000_int32, 1200_int32, 3.0_c_float) ! a tail given back
+   call run(l, claims, 9000_int32, 0_int32, 1.0_c_float, kept)   ! 36000 vertices
+   call run(l, claims, 9000_int32, 0_int32, 2.0_c_float, kept)   ! past 65536: a new batch
+   call run(l, claims, 5000_int32, 1200_int32, 3.0_c_float, kept) ! a tail given back
    call ui_dl_add_rect_filled(l, 60.0_c_float, 10.0_c_float, 90.0_c_float, 40.0_c_float, -16776961_c_int32_t, &
                               0.0_c_float, 0_c_int)
-   if (frame == 1_int32) then
-      call run(l, claims, 300_int32, 0_int32, 4.0_c_float)
+   select case (frame)
+   case (1_int32)
+      call run(l, claims, 300_int32, 0_int32, 4.0_c_float, kept)
       call ui_dl_channels_split(l, 2_int32)
       call ui_dl_channels_set_current(l, 1_int32)
-      call run(l, claims, 200_int32, 0_int32, 5.0_c_float)
+      call run(l, claims, 200_int32, 0_int32, 5.0_c_float, kept)
       call ui_dl_channels_set_current(l, 0_int32)
-      call run(l, claims, 100_int32, 0_int32, 6.0_c_float)
+      call run(l, claims, 100_int32, 0_int32, 6.0_c_float, kept)
       call ui_dl_channels_merge(l)
       call ui_splitter_split(s, 3_int32)
       call ui_splitter_set_current(s, l, 2_int32)
-      call run(l, claims, 150_int32, 0_int32, 7.0_c_float)
+      call run(l, claims, 150_int32, 0_int32, 7.0_c_float, kept)
       call ui_splitter_set_current(s, l, 1_int32)
-      call run(l, claims, 120_int32, 0_int32, 8.0_c_float)
+      call run(l, claims, 120_int32, 0_int32, 8.0_c_float, kept)
       call ui_splitter_set_current(s, l, 0_int32)
       call ui_splitter_merge(s, l)
-   endif
-   call run(l, claims, 700_int32, 0_int32, 9.0_c_float)
+   case (3_int32) ! room given back inside channels whose indices start below the open batch's first index
+      call ui_dl_channels_split(l, 2_int32)
+      call ui_dl_channels_set_current(l, 1_int32)
+      call run(l, claims, 200_int32, 60_int32, 5.0_c_float, kept)  ! a tail
+      call run(l, claims, 40_int32, 40_int32, 5.5_c_float, kept)   ! a whole run
+      call ui_dl_channels_set_current(l, 0_int32)
+      call run(l, claims, 100_int32, 30_int32, 6.0_c_float, kept)
+      call ui_dl_channels_merge(l)
+      call ui_splitter_split(s, 3_int32)
+      call ui_splitter_set_current(s, l, 2_int32)
+      call run(l, claims, 150_int32, 150_int32, 7.0_c_float, kept) ! all the channel holds
+      call run(l, claims, 90_int32, 20_int32, 7.5_c_float, kept)
+      call ui_splitter_set_current(s, l, 1_int32)
+      call run(l, claims, 120_int32, 45_int32, 8.0_c_float, kept)
+      call ui_splitter_set_current(s, l, 0_int32)
+      call ui_splitter_merge(s, l)
+   endselect
+   call run(l, claims, 700_int32, 0_int32, 9.0_c_float, kept)
    endsubroutine draw
 
-   subroutine run(l, claims, nq, back, y)
+   subroutine run(l, claims, nq, back, y, kept)
    !< A run of `nq` quads (`core_run_reserve`'s writing), the last `back` given back (`core_run_unreserve`), claimed
    !< (`run_flush`) or written as 32-bit indices.
    type(ui_draw_list), intent(inout) :: l      !< List.
@@ -89,6 +114,7 @@ contains
    integer(int32),     intent(in)    :: nq     !< Quads.
    integer(int32),     intent(in)    :: back   !< Quads given back.
    real(c_float),      intent(in)    :: y      !< Ordinate [pixels].
+   integer(int32),     intent(inout) :: kept   !< Quads kept.
    integer(int32)                    :: nb, ni, base, iv, ii, q, v, j, ni0 !< Reservation, quad, vertex, index.
    integer(int32)                    :: ix(6)  !< A quad's indices.
 
@@ -118,19 +144,14 @@ contains
          endif
       enddo
    enddo
-   if (back > 0_int32) then ! figure_core's unreserve
-      ni = l%dl%nidx
-      call dl_unreserve(l%dl, 4_int32 * back, 6_int32 * back)
-      associate(c => l%ch(l%cur)%cmd)
-         c%count(c%n) = c%count(c%n) - (ni - l%dl%nidx)
-      endassociate
-      if (claims) call ui_dl_idx16_cut(l, l%dl%nidx)
-   endif
+   if (back > 0_int32) call ui_dl_prim_unreserve(l, 4_int32 * back, 6_int32 * back) ! figure_core's unreserve
    if (claims) call ui_dl_idx16_mark(l, ni0 + 1_int32, l%dl%nidx)
+   kept = kept + nq - back
    endsubroutine run
 
    subroutine compare(frame)
-   !< The two draw data the same: commands, vertices (to the bit), indices.
+   !< The two draw data the same: commands, vertices (to the bit), indices; their sizes those of the quads kept and
+   !< the two rectangles.
    integer(int32), intent(in) :: frame !< Frame.
    integer(int32)             :: c, nv, ni, j !< Command, sizes, element.
 
@@ -165,7 +186,9 @@ contains
             exit
          endif
       enddo
-      if (ni < 6_int32 * 20000_int32) call fail(frame, 'too few indices', ni, 0_int32)
+      if (ni /= 6_int32 * kept(1) + 12_int32) call fail(frame, 'indices kept', ni, 6_int32 * kept(1) + 12_int32)
+      if (nv /= 4_int32 * kept(1) + 8_int32) call fail(frame, 'vertices kept', nv, 4_int32 * kept(1) + 8_int32)
+      if (kept(2) /= kept(1)) call fail(frame, 'quads kept', kept(2), kept(1))
    endassociate
    endsubroutine compare
 

@@ -35,7 +35,7 @@ use, intrinsic :: iso_c_binding, only : c_float, c_funptr, c_int, c_int16_t, c_i
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_cimgui_enums, only : ImDrawFlags_Closed, ImDrawFlags_AALines, ImGuiInputFlags_Repeat
 use figure_core_state, only : core_b_missing, cs_ctx, cs_layer
-use figure_drawlist, only : draw_list, draw_vert, dl_prims, dl_reserve, dl_unreserve, dl_vtx_current
+use figure_drawlist, only : draw_list, draw_vert, dl_prims, dl_reserve, dl_vtx_current
 use figure_render, only : RENDER_DRAW
 use figure_style_engine, only : style_var
 use figure_ui_atlas, only : atlas_baked, atlas_find_glyph, ATLAS_MAX_TEXTURES
@@ -52,8 +52,8 @@ use figure_ui_drawlist, only : ui_draw_list, ui_dl_add_circle, ui_dl_add_circle_
                                ui_dl_add_line_v, ui_dl_add_polyline, ui_dl_add_rect, ui_dl_add_rect_filled,                 &
                                ui_dl_add_rect_filled_multicolor, ui_dl_add_triangle_filled, ui_dl_add_callback,             &
                                ui_dl_pop_clip_rect, ui_dl_pop_texture, ui_dl_prim_done, ui_dl_push_clip_rect,               &
-                               ui_dl_push_texture, ui_dl_vtx_current, ui_dl_idx16_cut, ui_dl_idx16_mark,      &
-                               ui_dl_idx16_room
+                               ui_dl_push_texture, ui_dl_vtx_current, ui_dl_idx16_mark, ui_dl_idx16_room,     &
+                               ui_dl_prim_unreserve
 use figure_ui_dragdrop, only : ui_accept_drag_drop_payload, ui_begin_drag_drop_target, ui_end_drag_drop_target
 use figure_ui_font, only : text_add
 use figure_ui_idstack, only : ids_push_override
@@ -1490,12 +1490,12 @@ contains
    endsubroutine core_prim_reserve
 
    subroutine core_prim_unreserve(nvtx, nidx)
-   !< `PrimUnreserve(nidx, nvtx)` on the target list (`dl_unreserve`): the last room reserved and not written given back,
-   !< its indices no longer counted.
+   !< `PrimUnreserve(nidx, nvtx)` on the target list (`ui_dl_prim_unreserve`): the last room reserved and not written
+   !< given back, its indices no longer counted.
    integer(int32), intent(in) :: nvtx !< Vertices.
    integer(int32), intent(in) :: nidx !< Indices.
 
-   call unreserve(target_list(), nvtx, nidx)
+   call ui_dl_prim_unreserve(target_list(), nvtx, nidx)
    endsubroutine core_prim_unreserve
 
    function core_prim_vtx_current() result(n)
@@ -1560,7 +1560,7 @@ contains
    type(ui_draw_list), pointer :: l   !< The target.
 
    l => target_list(.false.)
-   call unreserve(l, nvtx, nidx)
+   call ui_dl_prim_unreserve(l, nvtx, nidx)
    if (run_from > l%dl%nidx) run_from = 0_int32
    endsubroutine core_run_unreserve
 
@@ -1646,22 +1646,6 @@ contains
       l => cs_ctx%windows(bound_w)%draw_list
    endselect
    endfunction target_list
-
-   subroutine unreserve(l, nvtx, nidx)
-   !< `PrimUnreserve(nidx, nvtx)`: the room given back (`dl_unreserve`), its indices no longer counted in the draw
-   !< command.
-   type(ui_draw_list), intent(inout) :: l    !< List.
-   integer(int32),     intent(in)    :: nvtx !< Vertices.
-   integer(int32),     intent(in)    :: nidx !< Indices.
-   integer(int32)                    :: ni   !< Indices before.
-
-   ni = l%dl%nidx
-   call dl_unreserve(l%dl, nvtx, nidx)
-   associate(c => l%ch(l%cur)%cmd)
-      c%count(c%n) = c%count(c%n) - (ni - l%dl%nidx)
-   endassociate
-   call ui_dl_idx16_cut(l, l%dl%nidx)
-   endsubroutine unreserve
 
    subroutine run_flush()
    !< The indices of the runs waiting claimed in their target's 16-bit buffer (`ui_dl_idx16_mark`).

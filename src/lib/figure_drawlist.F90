@@ -167,15 +167,26 @@ contains
    dl%nidx = dl%nidx + ni
    endsubroutine dl_reserve
 
-   subroutine dl_unreserve(dl, nv, ni)
-   !< `PrimUnreserve(ni, nv)`: the last nv vertices and ni indices reserved given back (not past the open batch's start).
-   type(draw_list), intent(inout) :: dl !< List.
-   integer(int32),  intent(in)    :: nv !< Vertices.
-   integer(int32),  intent(in)    :: ni !< Indices.
+   subroutine dl_unreserve(dl, nv, ni, idx_from)
+   !< `PrimUnreserve(ni, nv)`: the last nv vertices and ni indices reserved given back, the vertices not past the open
+   !< batch's start, the indices not past place `idx_from` (default the open batch's first index); neither count grows.
+   !< A list whose indices are swapped in and out (figure_ui_drawlist's channels) passes `idx_from`: the open batch may
+   !< have started in another channel's indices, its first index a place that means nothing in the current ones (it
+   !< can lie past their end).
+   type(draw_list), intent(inout)        :: dl       !< List.
+   integer(int32),  intent(in)           :: nv       !< Vertices.
+   integer(int32),  intent(in)           :: ni       !< Indices.
+   integer(int32),  intent(in), optional :: idx_from !< First index place that may be given back.
+   integer(int32)                        :: i0       !< Indices kept at least.
 
    if (dl%nbatch == 0_int32) return
-   dl%nvtx = max(dl%nvtx - nv, dl%batch_vtx(dl%nbatch) - 1_int32)
-   dl%nidx = max(dl%nidx - ni, dl%batch_idx(dl%nbatch) - 1_int32)
+   dl%nvtx = max(dl%nvtx - nv, min(dl%nvtx, dl%batch_vtx(dl%nbatch) - 1_int32))
+   if (present(idx_from)) then
+      i0 = idx_from - 1_int32
+   else
+      i0 = dl%batch_idx(dl%nbatch) - 1_int32
+   endif
+   dl%nidx = max(dl%nidx - ni, min(dl%nidx, i0))
    endsubroutine dl_unreserve
 
    subroutine dl_set_state(dl, fringe, uv_white, uv_lines, n_lines, flags)

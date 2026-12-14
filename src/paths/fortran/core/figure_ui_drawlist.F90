@@ -34,8 +34,9 @@ module figure_ui_drawlist
 !< `ImDrawData` holds them: each list's vertices and indices in place (the indices converted once to 16 bits), its
 !< commands, the display position and size and the framebuffer scale; `ui_draw_data_begin` and `ui_draw_data_add` do
 !< it a list at a time (the lists of a context's windows). The lists must have the `target` attribute. Primitives
-!< written into `l%dl` outside this module (figure_ui_font's text) are counted by `ui_dl_prim_done`;
-!< `ui_dl_prim_rect_uv` is `PrimRectUV` (a glyph's quad). Indices written as 16-bit patterns straight into `l%idx16`
+!< written into `l%dl` outside this module (figure_ui_font's text) are counted by `ui_dl_prim_done`, the room reserved
+!< there and not written (figure_core's runs) given back by `ui_dl_prim_unreserve`; `ui_dl_prim_rect_uv` is
+!< `PrimRectUV` (a glyph's quad). Indices written as 16-bit patterns straight into `l%idx16`
 !< (figure_core's runs of plot primitives, szaghi/figure#16 D2: `ui_dl_idx16_room`) are claimed with `ui_dl_idx16_mark`:
 !< their places are skipped by the conversion (`l%dl%idx` holds nothing there) until the list's indices move (a channel
 !< or a splitter's channel set, which copies them into `l%dl%idx` first) or the list is reset; `ui_dl_idx16_cut` drops
@@ -58,7 +59,8 @@ use figure_cimgui_enums, only : ImDrawFlags_AAFill, ImDrawFlags_AALineEnds, ImDr
                                 ImDrawFlags_StrokeInside, ImDrawFlags_StrokeLegacy, ImDrawFlags_StrokeMask_,             &
                                 ImDrawFlags_StrokeOutside, ImDrawFlags_UseTexForRoundCorners
 use figure_drawlist, only : draw_list, draw_vert, dl_convex_poly_filled, dl_line, dl_open, dl_prim_rect, dl_quad_uv, &
-                            dl_rect_filled_multicolor, dl_reserve, dl_reset, dl_vtx_current, DL_LINE_TEXTURES, DL_BATCH_VERTICES
+                            dl_rect_filled_multicolor, dl_reserve, dl_reset, dl_unreserve, dl_vtx_current,        &
+                            DL_LINE_TEXTURES, DL_BATCH_VERTICES
 use figure_render, only : render_frame, render_list, RENDER_DRAW
 
 implicit none
@@ -83,7 +85,7 @@ public :: ui_dl_add_quad, ui_dl_add_quad_filled, ui_dl_add_triangle, ui_dl_add_t
 public :: ui_dl_add_circle, ui_dl_add_circle_filled, ui_dl_add_ngon, ui_dl_add_ngon_filled
 public :: ui_dl_add_ellipse, ui_dl_add_ellipse_filled, ui_dl_add_bezier_cubic, ui_dl_add_bezier_quadratic
 public :: ui_dl_add_image, ui_dl_add_image_quad, ui_dl_add_image_rounded
-public :: ui_draw_data, ui_draw_data_begin, ui_draw_data_add, ui_dl_prim_done, ui_dl_prim_rect_uv
+public :: ui_draw_data, ui_draw_data_begin, ui_draw_data_add, ui_dl_prim_done, ui_dl_prim_unreserve, ui_dl_prim_rect_uv
 public :: ui_dl_idx16_room, ui_dl_idx16_mark, ui_dl_idx16_cut
 public :: UI_ARCFAST_SIZE, UI_CIRCLE_COUNTS, UI_TEX_LINES, UI_TEX_CORNERS
 
@@ -1899,6 +1901,26 @@ contains
 
    call prim_done(l, nb, ni)
    endsubroutine ui_dl_prim_done
+
+   subroutine ui_dl_prim_unreserve(l, nv, ni)
+   !< `PrimUnreserve(ni, nv)` after a reservation made outside this module (figure_core's `core_prim_reserve`,
+   !< `core_run_reserve`): the last nv vertices and ni indices reserved and not written given back (`dl_unreserve`),
+   !< the indices no longer counted in the current command, the claims past them dropped (`ui_dl_idx16_cut`). The
+   !< indices go back no further than the current command's first (`ElemCount -= idx_count` on the last command): the
+   !< open batch's first index is a place in the indices of the channel current when it opened, not in the current
+   !< channel's (each channel holds its own), and the culled room of a run is in its current command.
+   type(ui_draw_list), intent(inout) :: l  !< List.
+   integer(int32),     intent(in)    :: nv !< Vertices.
+   integer(int32),     intent(in)    :: ni !< Indices.
+   integer(int32)                    :: n0 !< Indices before.
+
+   n0 = l%dl%nidx
+   associate(c => l%ch(l%cur)%cmd)
+      call dl_unreserve(l%dl, nv, ni, n0 - c%count(c%n) + 1_int32)
+      c%count(c%n) = c%count(c%n) - (n0 - l%dl%nidx)
+   endassociate
+   call ui_dl_idx16_cut(l, l%dl%nidx)
+   endsubroutine ui_dl_prim_unreserve
 
    subroutine ui_dl_prim_rect_uv(l, x0, y0, x1, y1, u0, v0, u1, v1, col)
    !< `PrimReserve(6, 4)` and `PrimRectUV(a, c, uv_a, uv_c, col)`: an axis-aligned textured quad (a glyph's). The
