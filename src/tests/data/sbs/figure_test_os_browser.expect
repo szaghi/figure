@@ -1,0 +1,120 @@
+# figure_test_os_browser: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+f1 frame#1	lists 0
+f2 frame#1	lists 3
+f2 frame list 1#1	cmd 3 vtx 424 idx 681 geo F365A4C4D07B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f2 frame list 2#1	cmd 1 vtx 84 idx 126 geo BE5DFF5A11BAA1DB uv 519627526AD56645 cmds 0E7C2B8298B10C3E
+f2 frame list 3#1	cmd 2 vtx 574 idx 882 geo B796E4F59DF402AB uv D87F89E321531155 cmds 0921C0F1EE1E7CCB
+f3 frame list 1#1	cmd 3 vtx 424 idx 681 geo 0B2EB90F887B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+step texts#1	|/tmp/figure_test_os_browser.tmp|alpha/|||/tmp/figure_test_os_browser.tmp||sub folder/|zeta/|a.inp|c.inp
+f4 frame list 1#1	cmd 3 vtx 424 idx 681 geo 4A4305A7947B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f5 frame list 1#1	cmd 3 vtx 424 idx 681 geo 26EC52C99C7B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f6 frame list 1#1	cmd 3 vtx 424 idx 681 geo BACB6B35A87B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f6 frame list 3#1	cmd 2 vtx 578 idx 888 geo 387D8200326BAD7D uv 088D5C889E91CDF5 cmds BE2C06AA15333DEB
+f7 frame list 1#1	cmd 3 vtx 424 idx 681 geo 8B159D27D07B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f7 frame list 3#1	cmd 2 vtx 578 idx 888 geo 86394C3E15A9B5BD uv 088D5C889E91CDF5 cmds BE2C06AA15333DEB
+f8 frame list 1#1	cmd 3 vtx 424 idx 681 geo 0913CD24147B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f8 frame list 3#1	cmd 2 vtx 578 idx 888 geo 387D8200326BAD7D uv 088D5C889E91CDF5 cmds BE2C06AA15333DEB
+f9 frame list 1#1	cmd 3 vtx 424 idx 681 geo 2344CE851C7B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f9 frame list 3#1	cmd 2 vtx 578 idx 888 geo 643D4F5C4F8BC065 uv A7157162E1FCCDF5 cmds BE2C06AA15333DEB
+step texts#2	|/tmp/figure_test_os_browser.tmp|alpha/|||/tmp/figure_test_os_browser.tmp||sub folder/|zeta/|a.inp|c.inp
+f10 frame list 1#1	cmd 3 vtx 424 idx 681 geo 928714F3A87B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f11 frame list 1#1	cmd 3 vtx 424 idx 681 geo 42FA7580407B78B0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f13 frame list 3#1	cmd 2 vtx 578 idx 888 geo D87070E29BB0A4A5 uv A7157162E1FCCDF5 cmds BE2C06AA15333DEB
+f14 frame list 3#1	cmd 2 vtx 578 idx 888 geo C3E2E28B7083C435 uv 8ABFFBF3A230CDF5 cmds BE2C06AA15333DEB
+f15 frame list 3#1	cmd 2 vtx 578 idx 888 geo 02767509E57ADEF5 uv 8ABFFBF3A230CDF5 cmds BE2C06AA15333DEB
+step texts#3	|/tmp/figure_test_os_browser.tmp|zeta/|||/tmp/figure_test_os_browser.tmp||sub folder/|alpha/|c.inp|a.inp
+f17 frame list 1#1	cmd 3 vtx 424 idx 681 geo 4F61463652B6A250 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f17 frame list 3#1	cmd 2 vtx 574 idx 882 geo 6F707822F8CBE483 uv 5F14EE03456E1155 cmds 0921C0F1EE1E7CCB
+f19 frame list 1#1	cmd 3 vtx 424 idx 681 geo F821F098524B73F0 uv BF0CA857F2A20565 cmds 71F84EC48377CA51
+f20 frame list 1#1	cmd 3 vtx 434 idx 705 geo F2402766FADE5DF4 uv 663E14A14EBAFF75 cmds D4193750FEC5DCD1
+f21 frame list 3#1	cmd 2 vtx 698 idx 1068 geo 363864F84EE81DA9 uv E4E0742726327CB5 cmds D3344CC9F95C704F
+step texts#4	|/tmp/figure_test_os_browser.tmp|zeta/|||/tmp/figure_test_os_browser.tmp||sub folder/|alpha/|c.inp|a.inp|.hidden.inp
+f23 frame list 1#1	cmd 3 vtx 434 idx 705 geo 28AA82BC56A0D354 uv 663E14A14EBAFF75 cmds D4193750FEC5DCD1
+f23 frame list 2#1	cmd 1 vtx 88 idx 132 geo B6C09E836C0BE829 uv 7EF52AE03B8120E5 cmds E718E1185B4C15E0
+f34 frame#1	lists 4
+f34 frame list 4#1	cmd 2 vtx 28 idx 54 geo 575385ADC75FCE87 uv 7E8900EFABAEE585 cmds 7B7F3E4BEDC64367
+step texts#5	|/tmp/figure_test_os_browser.tmp|zeta/|||/tmp/figure_test_os_browser.tmp||sub folder/|alpha/|c.inp|a.inp|.hidden.inp
+f63 frame#1	lists 3
+f63 frame list 1#1	cmd 3 vtx 434 idx 705 geo E1E2FF9AFCA0A380 uv 663E14A14EBAFF75 cmds D4193750FEC5DCD1
+f63 frame list 2#1	cmd 1 vtx 84 idx 126 geo BE5DFF5A11BAA1DB uv 519627526AD56645 cmds 0E7C2B8298B10C3E
+f67 frame#1	lists 4
+f67 frame list 1#1	cmd 3 vtx 434 idx 705 geo ED6C5D299E3D1A00 uv 663E14A14EBAFF75 cmds D4193750FEC5DCD1
+f67 frame list 4#1	cmd 2 vtx 88 idx 144 geo 05F92BA8FD393A75 uv A2E1E2BA48B720E5 cmds DF9DF49192115065
+f69 frame list 4#1	cmd 2 vtx 92 idx 150 geo 14E6302776FC89C7 uv EF3E341249ED6F85 cmds 60C914E8ACF72887
+f71 frame list 4#1	cmd 2 vtx 92 idx 150 geo 92F677F54F510E07 uv EF3E341249ED6F85 cmds 60C914E8ACF72887
+f72 frame list 1#1	cmd 3 vtx 96 idx 156 geo 6B644DFC5DA388A5 uv FF4F55B97402D225 cmds 7F9D14249B943272
+f72 frame list 2#1	cmd 2 vtx 430 idx 699 geo 01C89B7A04D8B30E uv D82F67CC02EC12D5 cmds 6CBC363EE17BEE9D
+f72 frame list 3#1	cmd 1 vtx 84 idx 126 geo BE5DFF5A11BAA1DB uv 519627526AD56645 cmds 0E7C2B8298B10C3E
+f72 frame list 4#1	cmd 2 vtx 698 idx 1068 geo 363864F84EE81DA9 uv E4E0742726327CB5 cmds D3344CC9F95C704F
+f73 frame#1	lists 3
+f73 frame list 1#1	cmd 3 vtx 426 idx 693 geo F843BBADDD875FE4 uv 55A31F00A2B17A35 cmds 28298E58CEA9EEB9
+f73 frame list 2#1	cmd 1 vtx 84 idx 126 geo BE5DFF5A11BAA1DB uv 519627526AD56645 cmds 0E7C2B8298B10C3E
+f73 frame list 3#1	cmd 2 vtx 806 idx 1230 geo 4212148B79B566DB uv 85EEF463551CB195 cmds E5F119A0C5DA7535
+step texts#6	|/tmp/figure_test_os_browser.tmp|zeta/|||/tmp/figure_test_os_browser.tmp||sub folder/|alpha/|c.inp|b.dat|a.inp|.hidden.inp
+f75 frame list 3#1	cmd 2 vtx 810 idx 1236 geo D914E822CD3BBAF5 uv 2F0EB2ED0FF0F635 cmds 671C39F7E0C04D57
+f77 frame list 3#1	cmd 2 vtx 810 idx 1236 geo 1E1374B1F2268AF5 uv 2F0EB2ED0FF0F635 cmds 671C39F7E0C04D57
+f78 frame list 3#1	cmd 2 vtx 810 idx 1236 geo D914E822CD3BBAF5 uv 2F0EB2ED0FF0F635 cmds 671C39F7E0C04D57
+f79 frame list 3#1	cmd 2 vtx 810 idx 1236 geo 1E1374B1F2268AF5 uv 2F0EB2ED0FF0F635 cmds 671C39F7E0C04D57
+f80 frame list 1#1	cmd 3 vtx 450 idx 729 geo 5A059D474F555E5C uv 42F58812560CF9F5 cmds 04FE25335451D731
+f80 frame list 3#1	cmd 2 vtx 94 idx 162 geo C74250489EE580A3 uv CC05EDA4276ED655 cmds 6424001975A64907
+step texts#7	|/tmp/figure_test_os_browser.tmp/alpha||||/tmp/figure_test_os_browser.tmp/alpha|
+f85 frame list 1#1	cmd 3 vtx 450 idx 729 geo 77300D7422D6DDE8 uv 42F58812560CF9F5 cmds 04FE25335451D731
+f87 frame list 1#1	cmd 3 vtx 450 idx 729 geo 25737E06C4635DAC uv 42F58812560CF9F5 cmds 04FE25335451D731
+f88 frame list 1#1	cmd 3 vtx 426 idx 693 geo A8821732C9057340 uv 55A31F00A2B17A35 cmds 28298E58CEA9EEB9
+f88 frame list 3#1	cmd 2 vtx 806 idx 1230 geo 4212148B79B566DB uv 85EEF463551CB195 cmds E5F119A0C5DA7535
+step texts#8	|/tmp/figure_test_os_browser.tmp|zeta/|||/tmp/figure_test_os_browser.tmp||sub folder/|alpha/|c.inp|b.dat|a.inp|.hidden.inp
+f91 frame list 1#1	cmd 3 vtx 426 idx 693 geo D66868885FB77D80 uv 55A31F00A2B17A35 cmds 28298E58CEA9EEB9
+f93 frame list 1#1	cmd 3 vtx 426 idx 693 geo 6268B84B09809BD4 uv 55A31F00A2B17A35 cmds 28298E58CEA9EEB9
+f94 frame list 1#1	cmd 3 vtx 510 idx 819 geo 625E6DD8E063D000 uv 92C52E4B36EF6755 cmds D678A94CE9343851
+f94 frame list 2#1	cmd 1 vtx 84 idx 126 geo ACCAC45CEF51A1DB uv 519627526AD56645 cmds 10CF2644C6440C3E
+f94 frame list 3#1	cmd 2 vtx 806 idx 1230 geo 1B1BCAA1511F66DB uv 85EEF463551CB195 cmds F137B7ACDA057535
+f97 frame list 1#1	cmd 3 vtx 510 idx 819 geo E63157FBF8F046EC uv 92C52E4B36EF6755 cmds D678A94CE9343851
+f99 frame list 1#1	cmd 3 vtx 514 idx 825 geo 292CB9E93E0486E2 uv 35483A153333E3F5 cmds 6CE49F2472B13371
+f103 frame list 1#1	cmd 3 vtx 518 idx 831 geo A01654F6A3133AB4 uv 79D0773463203495 cmds D0271C2343117779
+f115 frame list 1#1	cmd 3 vtx 518 idx 831 geo C7D9F31E6BB4F998 uv 79D0773463203495 cmds D0271C2343117779
+f117 frame list 1#1	cmd 3 vtx 518 idx 831 geo 87A49DBECB9DE004 uv 79D0773463203495 cmds D0271C2343117779
+f118 frame list 1#1	cmd 3 vtx 722 idx 1137 geo 622B617A7A7FA850 uv 48FF3C2FF5E3DC75 cmds 4A0F806CDFF76AF1
+f118 frame list 2#1	cmd 1 vtx 84 idx 126 geo 75083CA9C183A1DB uv 519627526AD56645 cmds 87C69E7608050C3E
+f118 frame list 3#1	cmd 2 vtx 806 idx 1230 geo 5E4AAD4EDFAD66DB uv 85EEF463551CB195 cmds 42D4E402F75E7535
+step texts#9	|/tmp/figure_test_os_browser.tmp|zeta/|/tmp/figure_test_os_browser.tmp/alpha: already exists||/tmp/figure_test_os_browser.tmp||sub folder/|alpha/|c.inp|b.dat|a.inp|.hidden.inp
+step 9#1	figure_test_os_browser.1.png
+f121 frame list 1#1	cmd 3 vtx 722 idx 1137 geo AF47C5F5EFC31E14 uv 48FF3C2FF5E3DC75 cmds 4A0F806CDFF76AF1
+f123 frame list 1#1	cmd 3 vtx 726 idx 1143 geo 68890F38E9727BCA uv CE7A339EBFC5BD15 cmds 4B8882216AFA95A9
+f129 frame list 1#1	cmd 3 vtx 714 idx 1125 geo 38C3099CAAEFF596 uv B432E0ED52609735 cmds 8CFED89D90973739
+f131 frame#1	lists 4
+f131 frame list 1#1	cmd 2 vtx 706 idx 1113 geo AF64C96D70E45DAE uv 9B3B6390A0BA21F5 cmds B72D4ADE45D038F7
+f131 frame list 4#1	cmd 3 vtx 232 idx 360 geo 910B74E1539CD057 uv D688D3D7D79D6765 cmds BEB0D99B63B64572
+step texts#10	|/tmp/figure_test_os_browser.tmp|zeta/|/tmp/figure_test_os_browser.tmp/alpha: already exists|1|/tmp/figure_test_os_browser.tmp|a.inp|sub folder/|alpha/|c.inp|b.dat|a.inp|.hidden.inp
+f143 frame list 4#1	cmd 3 vtx 232 idx 360 geo CE5BDB715AD84D63 uv D688D3D7D79D6765 cmds BEB0D99B63B64572
+f145 frame list 4#1	cmd 3 vtx 232 idx 360 geo FD9E12B8F3CE1927 uv D688D3D7D79D6765 cmds BEB0D99B63B64572
+f146 frame list 1#1	cmd 3 vtx 232 idx 360 geo CE5BDB715AD84D63 uv D688D3D7D79D6765 cmds BEB0D99B63B64572
+f146 frame list 2#1	cmd 2 vtx 706 idx 1113 geo AF64C96D70E45DAE uv 9B3B6390A0BA21F5 cmds B72D4ADE45D038F7
+f146 frame list 3#1	cmd 1 vtx 84 idx 126 geo 75083CA9C183A1DB uv 519627526AD56645 cmds 87C69E7608050C3E
+f146 frame list 4#1	cmd 2 vtx 806 idx 1230 geo 5E4AAD4EDFAD66DB uv 85EEF463551CB195 cmds 42D4E402F75E7535
+f147 frame#1	lists 3
+f147 frame list 1#1	cmd 3 vtx 710 idx 1119 geo 70AE0A5A64AB3F80 uv 2472E46BFA8A3295 cmds 463CC5672E177039
+f147 frame list 2#1	cmd 1 vtx 84 idx 126 geo 75083CA9C183A1DB uv 519627526AD56645 cmds 87C69E7608050C3E
+f147 frame list 3#1	cmd 2 vtx 810 idx 1236 geo 0B88EDE6B5149AC5 uv C2F09638AF43F635 cmds C400045A12444D57
+step texts#11	|/tmp/figure_test_os_browser.tmp|zeta/|/tmp/figure_test_os_browser.tmp/alpha: already exists||/tmp/figure_test_os_browser.tmp|a.inp|sub folder/|alpha/|c.inp|b.dat|a.inp|.hidden.inp
+f149 frame list 3#1	cmd 2 vtx 806 idx 1230 geo 5E4AAD4EDFAD66DB uv 85EEF463551CB195 cmds 42D4E402F75E7535
+f151 frame list 1#1	cmd 3 vtx 714 idx 1125 geo 746E0A7CC4870AEE uv 1592B105A69F9735 cmds 8CFED89D90973739
+f157 frame list 1#1	cmd 3 vtx 758 idx 1191 geo 61E31C39103E4308 uv DF682D8E7B711215 cmds B406941DC87FF889
+step texts#12	|/tmp/figure_test_os_browser.tmp|zeta/|/tmp/figure_test_os_browser.tmp/alpha: already exists||/tmp/figure_test_os_browser.tmp/sub folder/|a.inp|sub folder/|alpha/|c.inp|b.dat|a.inp|.hidden.inp
+f171 frame list 1#1	cmd 3 vtx 462 idx 747 geo BB73A8A383B73180 uv 4FE956D1FF7AA7D5 cmds 74F8F296A7AE94F1
+f171 frame list 2#1	cmd 1 vtx 84 idx 126 geo BE5DFF5A11BAA1DB uv 519627526AD56645 cmds 0E7C2B8298B10C3E
+f171 frame list 3#1	cmd 2 vtx 202 idx 324 geo FE7DBAD0D1B40C51 uv B9E7D2F94AE7C735 cmds 6ACFC0FCC1E79BAD
+f172 frame list 1#1	cmd 3 vtx 454 idx 735 geo F428DF721528037C uv AC5BC9F73FF60A95 cmds E304752F3ED33839
+step texts#13	|/tmp/figure_test_os_browser.tmp/sub folder|deep.inp|||/tmp/figure_test_os_browser.tmp/sub folder|a.inp
+f179 frame list 3#1	cmd 2 vtx 206 idx 330 geo F6E02145F2038677 uv 3770E67E6B86FFD5 cmds 81D746A386BAC02F
+f181 frame list 3#1	cmd 2 vtx 206 idx 330 geo 162E7D2854491837 uv 3770E67E6B86FFD5 cmds 81D746A386BAC02F
+f182 frame list 1#1	cmd 3 vtx 466 idx 753 geo 42F0C3CAC33A99A6 uv 594D6FA556D13475 cmds EDB66DC2B45878F1
+f182 frame list 3#1	cmd 2 vtx 206 idx 330 geo F6E02145F2038677 uv 3770E67E6B86FFD5 cmds 81D746A386BAC02F
+step texts#14	|/tmp/figure_test_os_browser.tmp/sub folder|deep.inp|||/tmp/figure_test_os_browser.tmp/sub folder|deep.inp
+f185 frame list 1#1	cmd 3 vtx 466 idx 753 geo BFFC808BB7491D8A uv 594D6FA556D13475 cmds EDB66DC2B45878F1
+f187 frame list 1#1	cmd 3 vtx 466 idx 753 geo 6FB8090E1BE1C20E uv 594D6FA556D13475 cmds EDB66DC2B45878F1
+f188 frame list 1#1	cmd 2 vtx 462 idx 747 geo 6BBE94E6A92640F4 uv 88CB096751BDA7D5 cmds B4800908BAE2CA8D
+f189 frame#1	lists 0
+step texts#15	||||||
+frames#1	193
+steps#1	15
+checks	823

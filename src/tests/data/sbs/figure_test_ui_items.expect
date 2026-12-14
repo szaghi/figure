@@ -1,0 +1,830 @@
+# figure_test_ui_items: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 BeginMainMenuBar#1	T
+f1 BeginMenu(File)#1	F
+f1 File: item#1	FFFFFFFFTF 4.0E+00 1.0E+00 3.9E+01 2.0E+01
+f1 Items Begin#1	T
+f1 Run: pressed#1	F
+f1 Run: item#1	FFFFFFFFTF 1.8E+01 7.8E+01 4.7E+01 9.9E+01
+f1 Run##two: pressed#1	F
+f1 Run##two: item#1	FFFFFFFFTF 5.5E+01 7.8E+01 8.4E+01 9.9E+01
+f1 Wrap: pressed#1	F
+f1 Wrap: item#1	FFFFFFFFTF 1.8E+01 1.03E+02 7.1E+01 1.24E+02
+f1 Wrap: checked#1	F
+f1 Red: pressed#1	F
+f1 Blue: pressed#1	F
+f1 Pick: pressed#1	F
+f1 Pick: item#1	FFFFFFFFTF 1.4E+01 1.51E+02 3.86E+02 1.7E+02
+f1 Open: pressed#1	F
+f1 Open: item#1	FFFFFFFFTF 1.8E+01 1.72E+02 5.4E+01 1.93E+02
+f1 BeginPopup(pop)#1	F
+f1 TreeNode(Tree)#1	F
+f1 Tree: item#1	FFFFFFFFTF 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f1 CollapsingHeader#1	F
+f1 Header: item#1	FFFFFFFFTF 1.4E+01 2.16E+02 3.86E+02 2.37E+02
+f1 Gain: pressed#1	F
+f1 Gain: item#1	FFFFFFFFTF 1.8E+01 2.41E+02 2.92E+02 2.62E+02
+f1 Count: pressed#1	F
+f1 Steps: pressed#1	F
+f1 Steps: item#1	FFFFFFFFTF 1.8E+01 2.91E+02 2.98E+02 3.12E+02
+f1 Name: pressed#1	F
+f1 BeginCombo(Mode)#1	F
+f1 Mode: item#1	FFFFFFFFTF 1.8E+01 3.41E+02 2.97E+02 3.62E+02
+f1 BeginTabBar#1	T
+f1 BeginTabItem(One)#1	T
+f1 One: item#1	FFFFFFFFFF 0.0E+00 0.0E+00 0.0E+00 0.0E+00
+f1 In one: pressed#1	F
+f1 In one: item#1	FFFFFFFFTF 1.8E+01 3.91E+02 6.0E+01 4.12E+02
+f1 BeginTabItem(Two)#1	F
+f1 Two: item#1	FFFFFFFFFF 0.0E+00 0.0E+00 0.0E+00 0.0E+00
+f1 BeginTable#1	T
+f1 TableNextColumn#1	T
+f1 TableNextColumn#2	T
+f1 b1: pressed#1	F
+f1 b1: item#1	FFFFFFFFTF 2.0E+02 4.35E+02 3.86E+02 4.54E+02
+f1 TableNextColumn#3	T
+f1 TableNextColumn#4	T
+f1 b2: pressed#1	F
+f1 b2: item#1	FFFFFFFFTF 2.04E+02 4.56E+02 2.26E+02 4.77E+02
+f1 Dup: pressed#1	F
+f1 Dup: item#1	FFFFFFFFTF 1.8E+01 4.83E+02 4.7E+01 5.04E+02
+f1 Dup: pressed#2	F
+f1 Dup: item#2	FFFFFFFFTF 5.5E+01 4.83E+02 8.4E+01 5.04E+02
+f1 ##blank: pressed#1	F
+f1 ##blank: item#1	FFFFFFFFTF 1.8E+01 5.08E+02 2.6E+01 5.29E+02
+f1 ##tipped: pressed#1	F
+f1 ##tipped: item#1	FFFFFFFFTF 3.4E+01 5.08E+02 4.2E+01 5.29E+02
+f1 ##named: pressed#1	F
+f1 ##named: item#1	FFFFFFFFTF 5.0E+01 5.08E+02 5.8E+01 5.29E+02
+f1 BeginChild#1	T
+f1 Row 1: pressed#1	F
+f1 Row 1: item#1	FFFFFFFFTF 2.2E+01 5.39E+02 3.78E+02 5.58E+02
+f1 Row 2: pressed#1	F
+f1 Row 2: item#1	FFFFFFFFTF 2.2E+01 5.58E+02 3.78E+02 5.77E+02
+f1 Row 3: pressed#1	F
+f1 Row 3: item#1	FFFFFFFFTF 2.2E+01 5.77E+02 3.78E+02 5.96E+02
+f1 Row 4: pressed#1	F
+f1 Row 4: item#1	FFFFFFFFFF 2.2E+01 5.96E+02 3.78E+02 6.15E+02
+f1 Row 5: pressed#1	F
+f1 Row 5: item#1	FFFFFFFFFF 2.2E+01 6.15E+02 3.78E+02 6.34E+02
+f1 Row 6: pressed#1	F
+f1 Row 6: item#1	FFFFFFFFFF 2.2E+01 6.34E+02 3.78E+02 6.53E+02
+f1 Row 7: pressed#1	F
+f1 Row 7: item#1	FFFFFFFFFF 2.2E+01 6.53E+02 3.78E+02 6.72E+02
+f1 Row 8: pressed#1	F
+f1 Row 8: item#1	FFFFFFFFFF 2.2E+01 6.72E+02 3.78E+02 6.91E+02
+f1 Row 9: pressed#1	F
+f1 Row 9: item#1	FFFFFFFFFF 2.2E+01 6.91E+02 3.78E+02 7.1E+02
+f1 Row 10: pressed#1	F
+f1 Row 10: item#1	FFFFFFFFFF 2.2E+01 7.1E+02 3.78E+02 7.29E+02
+f1 Row 11: pressed#1	F
+f1 Row 11: item#1	FFFFFFFFFF 2.2E+01 7.29E+02 3.78E+02 7.48E+02
+f1 Row 12: pressed#1	F
+f1 Row 12: item#1	FFFFFFFFFF 2.2E+01 7.48E+02 3.78E+02 7.67E+02
+f1 Other Begin#1	T
+f1 Run: pressed#2	F
+f1 Run: item#2	FFFFFFFFTF 4.08E+02 5.9E+01 4.37E+02 8.0E+01
+f1 Wrap##o: pressed#1	F
+f1 Wrap##o: item#1	FFFFFFFFTF 4.08E+02 8.4E+01 4.61E+02 1.05E+02
+f1 Wrap##o: checked#1	T
+f1 frame#1	lists 4
+f1 frame list 1#1	cmd 2 vtx 32 idx 60 geo 7F4102FF2AA6392D uv 2AF8427105550825 cmds 7C363663FFC8F9C7
+f1 frame list 2#1	cmd 2 vtx 700 idx 1350 geo 3E0F2D4F02555A20 uv 5E1B2CF3F2AE0E85 cmds 2C10045BC1FCF7AB
+f1 frame list 3#1	cmd 1 vtx 48 idx 72 geo DD13E50A41F2D175 uv F6A35AEBA6355AA5 cmds CFA4C35C2E6A9394
+f1 frame list 4#1	cmd 2 vtx 92 idx 168 geo 91860161E45F7C52 uv 786B2228FC196F85 cmds 77EF8374B21DD651
+f2 Pick: item#1	FFFFFFFFTF 1.4E+01 1.51E+02 3.72E+02 1.7E+02
+f2 Header: item#1	FFFFFFFFTF 1.4E+01 2.16E+02 3.72E+02 2.37E+02
+f2 One: item#1	FFFFFFFFTF 1.8E+01 3.66E+02 4.9E+01 3.87E+02
+f2 Two: item#1	FFFFFFFFTF 5.3E+01 3.66E+02 8.4E+01 3.87E+02
+f2 b1: item#1	FFFFFFFFTF 1.93E+02 4.35E+02 3.72E+02 4.54E+02
+f2 b2: item#1	FFFFFFFFTF 1.97E+02 4.56E+02 2.19E+02 4.77E+02
+f2 Row 1: item#1	FFFFFFFFTF 2.2E+01 5.39E+02 3.5E+02 5.58E+02
+f2 Row 2: item#1	FFFFFFFFTF 2.2E+01 5.58E+02 3.5E+02 5.77E+02
+f2 Row 3: item#1	FFFFFFFFTF 2.2E+01 5.77E+02 3.5E+02 5.96E+02
+f2 Row 4: item#1	FFFFFFFFFF 2.2E+01 5.96E+02 3.5E+02 6.15E+02
+f2 Row 5: item#1	FFFFFFFFFF 2.2E+01 6.15E+02 3.5E+02 6.34E+02
+f2 Row 6: item#1	FFFFFFFFFF 2.2E+01 6.34E+02 3.5E+02 6.53E+02
+f2 Row 7: item#1	FFFFFFFFFF 2.2E+01 6.53E+02 3.5E+02 6.72E+02
+f2 Row 8: item#1	FFFFFFFFFF 2.2E+01 6.72E+02 3.5E+02 6.91E+02
+f2 Row 9: item#1	FFFFFFFFFF 2.2E+01 6.91E+02 3.5E+02 7.1E+02
+f2 Row 10: item#1	FFFFFFFFFF 2.2E+01 7.1E+02 3.5E+02 7.29E+02
+f2 Row 11: item#1	FFFFFFFFFF 2.2E+01 7.29E+02 3.5E+02 7.48E+02
+f2 Row 12: item#1	FFFFFFFFFF 2.2E+01 7.48E+02 3.5E+02 7.67E+02
+f2 Run: item#2	FFFFFFFFTT 4.08E+02 5.9E+01 4.37E+02 8.0E+01
+f2 frame list 2#1	cmd 2 vtx 754 idx 1443 geo 3D8648B6D15FE660 uv 2C1CA41EC4019175 cmds 7FA2BC6F838A782F
+f2 frame list 3#1	cmd 1 vtx 48 idx 72 geo DD13E50A41F2D175 uv F6A35AEBA6355AA5 cmds 9621210BBA309394
+f2 frame list 4#1	cmd 2 vtx 98 idx 189 geo CBB0EE62575A15D6 uv B4A262C21697B2F5 cmds 975014D4C722A049
+f5 find(//Items, must F)#1	status 0 found 1 state 65665 path "//Items" err ""
+f5 find(//Items, must F) rect#1	1.0E+01 3.0E+01 3.9E+02 5.9E+02 2.0E+02 3.1E+02
+f5 value(//Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Header 0.250 Gain 7 Count 3 - + Steps hello Name Fast Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f5 find(//Items, must T)#1	status 0 found 1 state 65665 path "//Items" err ""
+f5 find(//Items, must T) rect#1	1.0E+01 3.0E+01 3.9E+02 5.9E+02 2.0E+02 3.1E+02
+f5 find(Items, must F)#1	status 0 found 1 state 65665 path "//Items" err ""
+f5 find(Items, must F) rect#1	1.0E+01 3.0E+01 3.9E+02 5.9E+02 2.0E+02 3.1E+02
+f5 value(Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Header 0.250 Gain 7 Count 3 - + Steps hello Name Fast Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f5 find(Items, must T)#1	status 0 found 1 state 65665 path "//Items" err ""
+f5 find(Items, must T) rect#1	1.0E+01 3.0E+01 3.9E+02 5.9E+02 2.0E+02 3.1E+02
+f5 find(Items/Run, must F)#1	status 0 found 2 state 0 path "" err "'Items/Run' names 2 items: '//Items/Run' '//Items/Run##two' (a longer path tells them apart)"
+f5 find(Items/Run, must T)#1	status 2 found 0 state 0 path "" err "'Items/Run' names 2 items: '//Items/Run' '//Items/Run##two' (a longer path tells them apart)"
+f5 find(Run, must F)#1	status 0 found 2 state 0 path "" err "'Run' names 3 items: '//Items/Run' '//Items/Run##two' '//Other/Run' (a longer path tells them apart)"
+f5 find(Run, must T)#1	status 2 found 0 state 0 path "" err "'Run' names 3 items: '//Items/Run' '//Items/Run##two' '//Other/Run' (a longer path tells them apart)"
+f5 find(Items/Run##two, must F)#1	status 0 found 1 state 131073 path "//Items/Run##two" err ""
+f5 find(Items/Run##two, must F) rect#1	5.5E+01 7.8E+01 8.4E+01 9.9E+01 6.95E+01 8.85E+01
+f5 value(Items/Run##two)#1	status 0 equal F "" err ""
+f5 find(Items/Run##two, must T)#1	status 0 found 1 state 131073 path "//Items/Run##two" err ""
+f5 find(Items/Run##two, must T) rect#1	5.5E+01 7.8E+01 8.4E+01 9.9E+01 6.95E+01 8.85E+01
+f5 find(Items/##two, must F)#1	status 0 found 1 state 131073 path "//Items/Run##two" err ""
+f5 find(Items/##two, must F) rect#1	5.5E+01 7.8E+01 8.4E+01 9.9E+01 6.95E+01 8.85E+01
+f5 value(Items/##two)#1	status 0 equal F "" err ""
+f5 find(Items/##two, must T)#1	status 0 found 1 state 131073 path "//Items/Run##two" err ""
+f5 find(Items/##two, must T) rect#1	5.5E+01 7.8E+01 8.4E+01 9.9E+01 6.95E+01 8.85E+01
+f5 find(Items/Wrap, must F)#1	status 0 found 1 state 196611 path "//Items/Wrap" err ""
+f5 find(Items/Wrap, must F) rect#1	1.8E+01 1.03E+02 7.1E+01 1.24E+02 4.45E+01 1.135E+02
+f5 value(Items/Wrap)#1	status 0 equal F "" err ""
+f5 find(Items/Wrap, must T)#1	status 0 found 1 state 196611 path "//Items/Wrap" err ""
+f5 find(Items/Wrap, must T) rect#1	1.8E+01 1.03E+02 7.1E+01 1.24E+02 4.45E+01 1.135E+02
+f5 find(Other/Wrap, must F)#1	status 0 found 1 state 196679 path "//Other/Wrap##o" err ""
+f5 find(Other/Wrap, must F) rect#1	4.08E+02 8.4E+01 4.61E+02 1.05E+02 4.345E+02 9.45E+01
+f5 value(Other/Wrap)#1	status 0 equal F "" err ""
+f5 find(Other/Wrap, must T)#1	status 0 found 1 state 196679 path "//Other/Wrap##o" err ""
+f5 find(Other/Wrap, must T) rect#1	4.08E+02 8.4E+01 4.61E+02 1.05E+02 4.345E+02 9.45E+01
+f5 find(Wrap, must F)#1	status 0 found 2 state 0 path "" err "'Wrap' names 2 items: '//Items/Wrap' '//Other/Wrap##o' (a longer path tells them apart)"
+f5 find(Wrap, must T)#1	status 2 found 0 state 0 path "" err "'Wrap' names 2 items: '//Items/Wrap' '//Other/Wrap##o' (a longer path tells them apart)"
+f5 find(Items/Red, must F)#1	status 0 found 1 state 131073 path "//Items/Red" err ""
+f5 find(Items/Red, must F) rect#1	1.8E+01 1.28E+02 6.4E+01 1.49E+02 4.1E+01 1.385E+02
+f5 value(Items/Red)#1	status 0 equal F "" err ""
+f5 find(Items/Red, must T)#1	status 0 found 1 state 131073 path "//Items/Red" err ""
+f5 find(Items/Red, must T) rect#1	1.8E+01 1.28E+02 6.4E+01 1.49E+02 4.1E+01 1.385E+02
+f5 find(Items/Blue, must F)#1	status 0 found 1 state 131073 path "//Items/Blue" err ""
+f5 find(Items/Blue, must F) rect#1	7.2E+01 1.28E+02 1.21E+02 1.49E+02 9.65E+01 1.385E+02
+f5 value(Items/Blue)#1	status 0 equal F "" err ""
+f5 find(Items/Blue, must T)#1	status 0 found 1 state 131073 path "//Items/Blue" err ""
+f5 find(Items/Blue, must T) rect#1	7.2E+01 1.28E+02 1.21E+02 1.49E+02 9.65E+01 1.385E+02
+f5 find(Items/Pick, must F)#1	status 0 found 1 state 131073 path "//Items/Pick" err ""
+f5 find(Items/Pick, must F) rect#1	1.4E+01 1.51E+02 3.72E+02 1.7E+02 1.93E+02 1.605E+02
+f5 value(Items/Pick)#1	status 0 equal F "" err ""
+f5 find(Items/Pick, must T)#1	status 0 found 1 state 131073 path "//Items/Pick" err ""
+f5 find(Items/Pick, must T) rect#1	1.4E+01 1.51E+02 3.72E+02 1.7E+02 1.93E+02 1.605E+02
+f5 find(Items/Tree, must F)#1	status 0 found 1 state 262153 path "//Items/Tree" err ""
+f5 find(Items/Tree, must F) rect#1	1.8E+01 1.97E+02 8.1E+01 2.12E+02 2.55E+01 2.045E+02
+f5 value(Items/Tree)#1	status 0 equal F "" err ""
+f5 find(Items/Tree, must T)#1	status 0 found 1 state 262153 path "//Items/Tree" err ""
+f5 find(Items/Tree, must T) rect#1	1.8E+01 1.97E+02 8.1E+01 2.12E+02 2.55E+01 2.045E+02
+f5 find(Items/Tree/Leaf, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/Leaf' in the last frame: nothing named 'Leaf' in '//Items/Tree'; nearest: '//Items/Wrap'"
+f5 find(Items/Tree/Leaf, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/Leaf' in the last frame: nothing named 'Leaf' in '//Items/Tree'; nearest: '//Items/Wrap'"
+f5 find(Items/Tree/Deep, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/Deep' in the last frame: nothing named 'Deep' in '//Items/Tree'; nearest: '//Items/Dup'"
+f5 find(Items/Tree/Deep, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/Deep' in the last frame: nothing named 'Deep' in '//Items/Tree'; nearest: '//Items/Dup'"
+f5 find(Items/Tree/$$3/Deep, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/$$3/Deep' in the last frame: nothing named '$$3' in '//Items/Tree'; nearest: '//Items/Run'"
+f5 find(Items/Tree/$$3/Deep, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/$$3/Deep' in the last frame: nothing named '$$3' in '//Items/Tree'; nearest: '//Items/Run'"
+f5 find(Items/Tree/$$4/Deep, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/$$4/Deep' in the last frame: nothing named '$$4' in '//Items/Tree'; nearest: '//Items/Run'"
+f5 find(Items/Tree/$$4/Deep, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/$$4/Deep' in the last frame: nothing named '$$4' in '//Items/Tree'; nearest: '//Items/Run'"
+f5 find(Items/Header, must F)#1	status 0 found 1 state 262153 path "//Items/Header" err ""
+f5 find(Items/Header, must F) rect#1	1.4E+01 2.16E+02 3.72E+02 2.37E+02 2.45E+01 2.265E+02
+f5 value(Items/Header)#1	status 0 equal F "" err ""
+f5 find(Items/Header, must T)#1	status 0 found 1 state 262153 path "//Items/Header" err ""
+f5 find(Items/Header, must T) rect#1	1.4E+01 2.16E+02 3.72E+02 2.37E+02 2.45E+01 2.265E+02
+f5 find(Items/Inner, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Inner' in the last frame: nothing named 'Inner' in '//Items'; nearest: '//Items/*/One'"
+f5 find(Items/Inner, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Inner' in the last frame: nothing named 'Inner' in '//Items'; nearest: '//Items/*/One'"
+f5 find(Items/Gain, must F)#1	status 0 found 1 state 524321 path "//Items/Gain" err ""
+f5 find(Items/Gain, must F) rect#1	1.8E+01 2.41E+02 2.64E+02 2.62E+02 1.41E+02 2.515E+02
+f5 value(Items/Gain)#1	status 0 equal F "0.250" err ""
+f5 find(Items/Gain, must T)#1	status 0 found 1 state 524321 path "//Items/Gain" err ""
+f5 find(Items/Gain, must T) rect#1	1.8E+01 2.41E+02 2.64E+02 2.62E+02 1.41E+02 2.515E+02
+f5 find(Items/Count, must F)#1	status 0 found 1 state 524321 path "//Items/Count" err ""
+f5 find(Items/Count, must F) rect#1	1.8E+01 2.66E+02 2.64E+02 2.87E+02 1.41E+02 2.765E+02
+f5 value(Items/Count)#1	status 0 equal F "7" err ""
+f5 find(Items/Count, must T)#1	status 0 found 1 state 524321 path "//Items/Count" err ""
+f5 find(Items/Count, must T) rect#1	1.8E+01 2.66E+02 2.64E+02 2.87E+02 1.41E+02 2.765E+02
+f5 find(Items/Steps, must F)#1	status 0 found 1 state 524321 path "//Items/Steps" err ""
+f5 find(Items/Steps, must F) rect#1	1.8E+01 2.91E+02 2.14E+02 3.12E+02 1.16E+02 3.015E+02
+f5 value(Items/Steps)#1	status 0 equal F "3" err ""
+f5 find(Items/Steps, must T)#1	status 0 found 1 state 524321 path "//Items/Steps" err ""
+f5 find(Items/Steps, must T) rect#1	1.8E+01 2.91E+02 2.14E+02 3.12E+02 1.16E+02 3.015E+02
+f5 find(Items/Steps/+, must F)#1	status 0 found 1 state 131073 path "//Items/Steps/+" err ""
+f5 find(Items/Steps/+, must F) rect#1	2.43E+02 2.91E+02 2.64E+02 3.12E+02 2.535E+02 3.015E+02
+f5 value(Items/Steps/+)#1	status 0 equal F "" err ""
+f5 find(Items/Steps/+, must T)#1	status 0 found 1 state 131073 path "//Items/Steps/+" err ""
+f5 find(Items/Steps/+, must T) rect#1	2.43E+02 2.91E+02 2.64E+02 3.12E+02 2.535E+02 3.015E+02
+f5 find(Items/Steps/-, must F)#1	status 0 found 1 state 131073 path "//Items/Steps/-" err ""
+f5 find(Items/Steps/-, must F) rect#1	2.18E+02 2.91E+02 2.39E+02 3.12E+02 2.285E+02 3.015E+02
+f5 value(Items/Steps/-)#1	status 0 equal F "" err ""
+f5 find(Items/Steps/-, must T)#1	status 0 found 1 state 131073 path "//Items/Steps/-" err ""
+f5 find(Items/Steps/-, must T) rect#1	2.18E+02 2.91E+02 2.39E+02 3.12E+02 2.285E+02 3.015E+02
+f5 find(Items/Name, must F)#1	status 0 found 1 state 524321 path "//Items/Name" err ""
+f5 find(Items/Name, must F) rect#1	1.8E+01 3.16E+02 2.64E+02 3.37E+02 1.41E+02 3.265E+02
+f5 value(Items/Name)#1	status 0 equal F "hello" err ""
+f5 find(Items/Name, must T)#1	status 0 found 1 state 524321 path "//Items/Name" err ""
+f5 find(Items/Name, must T) rect#1	1.8E+01 3.16E+02 2.64E+02 3.37E+02 1.41E+02 3.265E+02
+f5 find(Items/Mode, must F)#1	status 0 found 1 state 1 path "//Items/*" err ""
+f5 find(Items/Mode, must F) rect#1	1.8E+01 3.41E+02 2.64E+02 3.62E+02 1.41E+02 3.515E+02
+f5 value(Items/Mode)#1	status 0 equal F "Fast" err ""
+f5 find(Items/Mode, must T)#1	status 0 found 1 state 1 path "//Items/*" err ""
+f5 find(Items/Mode, must T) rect#1	1.8E+01 3.41E+02 2.64E+02 3.62E+02 1.41E+02 3.515E+02
+f5 find(Items/Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//Items/Blue'"
+f5 find(Items/Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//Items/Blue'"
+f5 find(Items/Mode/Fast, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Items/Mode/Fast, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Mode/Slow' in the last frame: no window or item 'Mode'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Mode/Slow' in the last frame: no window or item 'Mode'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Items/tabs/One, must F)#1	status 0 found 1 state 458753 path "//Items/*/One" err ""
+f5 find(Items/tabs/One, must F) rect#1	1.8E+01 3.66E+02 4.9E+01 3.87E+02 3.35E+01 3.765E+02
+f5 value(Items/tabs/One)#1	status 0 equal F "" err ""
+f5 find(Items/tabs/One, must T)#1	status 0 found 1 state 458753 path "//Items/*/One" err ""
+f5 find(Items/tabs/One, must T) rect#1	1.8E+01 3.66E+02 4.9E+01 3.87E+02 3.35E+01 3.765E+02
+f5 find(Items/One, must F)#1	status 0 found 1 state 458753 path "//Items/*/One" err ""
+f5 find(Items/One, must F) rect#1	1.8E+01 3.66E+02 4.9E+01 3.87E+02 3.35E+01 3.765E+02
+f5 value(Items/One)#1	status 0 equal F "" err ""
+f5 find(Items/One, must T)#1	status 0 found 1 state 458753 path "//Items/*/One" err ""
+f5 find(Items/One, must T) rect#1	1.8E+01 3.66E+02 4.9E+01 3.87E+02 3.35E+01 3.765E+02
+f5 find(Items/Two, must F)#1	status 0 found 1 state 458753 path "//Items/*/Two" err ""
+f5 find(Items/Two, must F) rect#1	5.3E+01 3.66E+02 8.4E+01 3.87E+02 6.85E+01 3.765E+02
+f5 value(Items/Two)#1	status 0 equal F "" err ""
+f5 find(Items/Two, must T)#1	status 0 found 1 state 458753 path "//Items/*/Two" err ""
+f5 find(Items/Two, must T) rect#1	5.3E+01 3.66E+02 8.4E+01 3.87E+02 6.85E+01 3.765E+02
+f5 find(Items/In one, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/In one' in the last frame: nothing named 'In one' in '//Items'; nearest: '//Items/*/One'"
+f5 find(Items/In one, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/In one' in the last frame: nothing named 'In one' in '//Items'; nearest: '//Items/*/One'"
+f5 find(Items/Col A, must F)#1	status 0 found 1 state 131073 path "//Items/*/*/Col A" err ""
+f5 find(Items/Col A, must F) rect#1	1.8E+01 4.16E+02 1.93E+02 4.35E+02 1.055E+02 4.255E+02
+f5 value(Items/Col A)#1	status 0 equal F "" err ""
+f5 find(Items/Col A, must T)#1	status 0 found 1 state 131073 path "//Items/*/*/Col A" err ""
+f5 find(Items/Col A, must T) rect#1	1.8E+01 4.16E+02 1.93E+02 4.35E+02 1.055E+02 4.255E+02
+f5 find(Items/grid/Col A, must F)#1	status 0 found 1 state 131073 path "//Items/*/*/Col A" err ""
+f5 find(Items/grid/Col A, must F) rect#1	1.8E+01 4.16E+02 1.93E+02 4.35E+02 1.055E+02 4.255E+02
+f5 value(Items/grid/Col A)#1	status 0 equal F "" err ""
+f5 find(Items/grid/Col A, must T)#1	status 0 found 1 state 131073 path "//Items/*/*/Col A" err ""
+f5 find(Items/grid/Col A, must T) rect#1	1.8E+01 4.16E+02 1.93E+02 4.35E+02 1.055E+02 4.255E+02
+f5 find(Items/grid/Col B, must F)#1	status 0 found 1 state 131073 path "//Items/*/*/Col B" err ""
+f5 find(Items/grid/Col B, must F) rect#1	1.93E+02 4.16E+02 3.68E+02 4.35E+02 2.805E+02 4.255E+02
+f5 value(Items/grid/Col B)#1	status 0 equal F "" err ""
+f5 find(Items/grid/Col B, must T)#1	status 0 found 1 state 131073 path "//Items/*/*/Col B" err ""
+f5 find(Items/grid/Col B, must T) rect#1	1.93E+02 4.16E+02 3.68E+02 4.35E+02 2.805E+02 4.255E+02
+f5 find(Items/a1, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/a1' in the last frame: nothing named 'a1' in '//Items'; nearest: '//Items/*/b1'"
+f5 find(Items/a1, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/a1' in the last frame: nothing named 'a1' in '//Items'; nearest: '//Items/*/b1'"
+f5 find(Items/b1, must F)#1	status 0 found 1 state 131073 path "//Items/*/b1" err ""
+f5 find(Items/b1, must F) rect#1	1.93E+02 4.35E+02 3.72E+02 4.54E+02 2.805E+02 4.445E+02
+f5 value(Items/b1)#1	status 0 equal F "" err ""
+f5 find(Items/b1, must T)#1	status 0 found 1 state 131073 path "//Items/*/b1" err ""
+f5 find(Items/b1, must T) rect#1	1.93E+02 4.35E+02 3.72E+02 4.54E+02 2.805E+02 4.445E+02
+f5 find(Items/b2, must F)#1	status 0 found 1 state 131073 path "//Items/*/b2" err ""
+f5 find(Items/b2, must F) rect#1	1.97E+02 4.56E+02 2.19E+02 4.77E+02 2.08E+02 4.665E+02
+f5 value(Items/b2)#1	status 0 equal F "" err ""
+f5 find(Items/b2, must T)#1	status 0 found 1 state 131073 path "//Items/*/b2" err ""
+f5 find(Items/b2, must T) rect#1	1.97E+02 4.56E+02 2.19E+02 4.77E+02 2.08E+02 4.665E+02
+f5 find(Items/Dup, must F)#1	status 0 found 2 state 0 path "" err "'Items/Dup' names 2 items with the same id (an id conflict, test_id_conflicts): '//Items/Dup'"
+f5 find(Items/Dup, must T)#1	status 2 found 0 state 0 path "" err "'Items/Dup' names 2 items with the same id (an id conflict, test_id_conflicts): '//Items/Dup'"
+f5 find(Dup, must F)#1	status 0 found 2 state 0 path "" err "'Dup' names 2 items with the same id (an id conflict, test_id_conflicts): '//Items/Dup'"
+f5 find(Dup, must T)#1	status 2 found 0 state 0 path "" err "'Dup' names 2 items with the same id (an id conflict, test_id_conflicts): '//Items/Dup'"
+f5 find(Items/##blank, must F)#1	status 0 found 1 state 131073 path "//Items/##blank" err ""
+f5 find(Items/##blank, must F) rect#1	1.8E+01 5.08E+02 2.6E+01 5.29E+02 2.2E+01 5.185E+02
+f5 value(Items/##blank)#1	status 0 equal F "" err ""
+f5 find(Items/##blank, must T)#1	status 0 found 1 state 131073 path "//Items/##blank" err ""
+f5 find(Items/##blank, must T) rect#1	1.8E+01 5.08E+02 2.6E+01 5.29E+02 2.2E+01 5.185E+02
+f5 find(Items/##tipped, must F)#1	status 0 found 1 state 131073 path "//Items/##tipped" err ""
+f5 find(Items/##tipped, must F) rect#1	3.4E+01 5.08E+02 4.2E+01 5.29E+02 3.8E+01 5.185E+02
+f5 value(Items/##tipped)#1	status 0 equal F "" err ""
+f5 find(Items/##tipped, must T)#1	status 0 found 1 state 131073 path "//Items/##tipped" err ""
+f5 find(Items/##tipped, must T) rect#1	3.4E+01 5.08E+02 4.2E+01 5.29E+02 3.8E+01 5.185E+02
+f5 find(Items/Named, must F)#1	status 0 found 1 state 131073 path "//Items/##named" err ""
+f5 find(Items/Named, must F) rect#1	5.0E+01 5.08E+02 5.8E+01 5.29E+02 5.4E+01 5.185E+02
+f5 value(Items/Named)#1	status 0 equal F "" err ""
+f5 find(Items/Named, must T)#1	status 0 found 1 state 131073 path "//Items/##named" err ""
+f5 find(Items/Named, must T) rect#1	5.0E+01 5.08E+02 5.8E+01 5.29E+02 5.4E+01 5.185E+02
+f5 find(Items/##named, must F)#1	status 0 found 1 state 131073 path "//Items/##named" err ""
+f5 find(Items/##named, must F) rect#1	5.0E+01 5.08E+02 5.8E+01 5.29E+02 5.4E+01 5.185E+02
+f5 value(Items/##named)#1	status 0 equal F "" err ""
+f5 find(Items/##named, must T)#1	status 0 found 1 state 131073 path "//Items/##named" err ""
+f5 find(Items/##named, must T) rect#1	5.0E+01 5.08E+02 5.8E+01 5.29E+02 5.4E+01 5.185E+02
+f5 find(Items/Kids, must F)#1	status 0 found 2 state 0 path "" err "'Items/Kids' names 2 items: '//Items/*' '//Items/Kids' (a longer path tells them apart)"
+f5 find(Items/Kids, must T)#1	status 2 found 0 state 0 path "" err "'Items/Kids' names 2 items: '//Items/*' '//Items/Kids' (a longer path tells them apart)"
+f5 find(Items/Kids/Row 1, must F)#1	status 0 found 1 state 131073 path "//Items/Kids/Row 1" err ""
+f5 find(Items/Kids/Row 1, must F) rect#1	2.2E+01 5.39E+02 3.5E+02 5.58E+02 1.86E+02 5.485E+02
+f5 value(Items/Kids/Row 1)#1	status 0 equal F "" err ""
+f5 find(Items/Kids/Row 1, must T)#1	status 0 found 1 state 131073 path "//Items/Kids/Row 1" err ""
+f5 find(Items/Kids/Row 1, must T) rect#1	2.2E+01 5.39E+02 3.5E+02 5.58E+02 1.86E+02 5.485E+02
+f5 find(Items/Kids/Row 12, must F)#1	status 0 found 1 state 0 path "//Items/Kids/*" err ""
+f5 find(Items/Kids/Row 12, must F) rect#1	2.2E+01 7.48E+02 3.5E+02 7.67E+02 1.86E+02 6.685E+02
+f5 value(Items/Kids/Row 12)#1	status 0 equal F "" err ""
+f5 find(Items/Kids/Row 12, must T)#1	status 0 found 1 state 0 path "//Items/Kids/*" err ""
+f5 find(Items/Kids/Row 12, must T) rect#1	2.2E+01 7.48E+02 3.5E+02 7.67E+02 1.86E+02 6.685E+02
+f5 find(Kids/Row 5, must F)#1	status 0 found 1 state 0 path "//Items/Kids/*" err ""
+f5 find(Kids/Row 5, must F) rect#1	2.2E+01 6.15E+02 3.5E+02 6.34E+02 1.86E+02 6.02E+02
+f5 value(Kids/Row 5)#1	status 0 equal F "" err ""
+f5 find(Kids/Row 5, must T)#1	status 0 found 1 state 0 path "//Items/Kids/*" err ""
+f5 find(Kids/Row 5, must T) rect#1	2.2E+01 6.15E+02 3.5E+02 6.34E+02 1.86E+02 6.02E+02
+f5 find(Row 9, must F)#1	status 0 found 0 state 0 path "" err "no item 'Row 9' in the last frame: no window or item 'Row 9'; nearest: '//Items/Kids/Row 1'"
+f5 find(Row 9, must T)#1	status 2 found 0 state 0 path "" err "no item 'Row 9' in the last frame: no window or item 'Row 9'; nearest: '//Items/Kids/Row 1'"
+f5 find(Items/Open, must F)#1	status 0 found 1 state 131073 path "//Items/Open" err ""
+f5 find(Items/Open, must F) rect#1	1.8E+01 1.72E+02 5.4E+01 1.93E+02 3.6E+01 1.825E+02
+f5 value(Items/Open)#1	status 0 equal F "" err ""
+f5 find(Items/Open, must T)#1	status 0 found 1 state 131073 path "//Items/Open" err ""
+f5 find(Items/Open, must T) rect#1	1.8E+01 1.72E+02 5.4E+01 1.93E+02 3.6E+01 1.825E+02
+f5 find(Items/Open/Copy, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/Copy' in the last frame: nothing named 'Copy' in '//Items/Open'; nearest: '//Items/Count'"
+f5 find(Items/Open/Copy, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/Copy' in the last frame: nothing named 'Copy' in '//Items/Open'; nearest: '//Items/Count'"
+f5 find(Items/Open/More, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/More' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Items/Open/More, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/More' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Items/Open/More/Deep item, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/More/Deep item' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Items/Open/More/Deep item, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/More/Deep item' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Copy, must F)#1	status 0 found 0 state 0 path "" err "no item 'Copy' in the last frame: no window or item 'Copy'; nearest: '//Items/Count'"
+f5 find(Copy, must T)#1	status 2 found 0 state 0 path "" err "no item 'Copy' in the last frame: no window or item 'Copy'; nearest: '//Items/Count'"
+f5 find(File, must F)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f5 find(File, must F) rect#1	4.0E+00 1.0E+00 3.9E+01 2.0E+01 2.15E+01 1.05E+01
+f5 value(File)#1	status 0 equal F "" err ""
+f5 find(File, must T)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f5 find(File, must T) rect#1	4.0E+00 1.0E+00 3.9E+01 2.0E+01 2.15E+01 1.05E+01
+f5 find(//##MainMenuBar, must F)#1	status 0 found 1 state 65665 path "//##MainMenuBar" err ""
+f5 find(//##MainMenuBar, must F) rect#1	0.0E+00 0.0E+00 8.0E+02 2.1E+01 4.0E+02 1.05E+01
+f5 value(//##MainMenuBar)#1	status 0 equal F "File" err ""
+f5 find(//##MainMenuBar, must T)#1	status 0 found 1 state 65665 path "//##MainMenuBar" err ""
+f5 find(//##MainMenuBar, must T) rect#1	0.0E+00 0.0E+00 8.0E+02 2.1E+01 4.0E+02 1.05E+01
+f5 find(//##MainMenuBar/File, must F)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f5 find(//##MainMenuBar/File, must F) rect#1	4.0E+00 1.0E+00 3.9E+01 2.0E+01 2.15E+01 1.05E+01
+f5 value(//##MainMenuBar/File)#1	status 0 equal F "" err ""
+f5 find(//##MainMenuBar/File, must T)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f5 find(//##MainMenuBar/File, must T) rect#1	4.0E+00 1.0E+00 3.9E+01 2.0E+01 2.15E+01 1.05E+01
+f5 find(File/New, must F)#1	status 0 found 0 state 0 path "" err "no item 'File/New' in the last frame: nothing named 'New' in '//##MainMenuBar/*/File'; nearest: '//Items/Red'"
+f5 find(File/New, must T)#1	status 2 found 0 state 0 path "" err "no item 'File/New' in the last frame: nothing named 'New' in '//##MainMenuBar/*/File'; nearest: '//Items/Red'"
+f5 find(File/Quit, must F)#1	status 0 found 0 state 0 path "" err "no item 'File/Quit' in the last frame: nothing named 'Quit' in '//##MainMenuBar/*/File'; nearest: '//Items/Run'"
+f5 find(File/Quit, must T)#1	status 2 found 0 state 0 path "" err "no item 'File/Quit' in the last frame: nothing named 'Quit' in '//##MainMenuBar/*/File'; nearest: '//Items/Run'"
+f5 find(Items/*, must F)#1	status 0 found 2 state 0 path "" err "'Items/*' names 23 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f5 find(Items/*, must T)#1	status 2 found 0 state 0 path "" err "'Items/*' names 23 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f5 find(Items/Tree/*, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/*' in the last frame: nothing named '*' in '//Items/Tree'; nearest: '//Items/Steps/-'"
+f5 find(Items/Tree/*, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/*' in the last frame: nothing named '*' in '//Items/Tree'; nearest: '//Items/Steps/-'"
+f5 find(*, must F)#1	status 0 found 0 state 0 path "" err "no item '*' in the last frame: no window or item '*'; nearest: '//Items/Steps/-'"
+f5 find(*, must T)#1	status 2 found 0 state 0 path "" err "no item '*' in the last frame: no window or item '*'; nearest: '//Items/Steps/-'"
+f5 find(Items/Nope, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Nope' in the last frame: nothing named 'Nope' in '//Items'; nearest: '//Items/Name'"
+f5 find(Items/Nope, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Nope' in the last frame: nothing named 'Nope' in '//Items'; nearest: '//Items/Name'"
+f5 find(Itemz/Run, must F)#1	status 0 found 0 state 0 path "" err "no item 'Itemz/Run' in the last frame: no window or item 'Itemz'; nearest: '//Items'"
+f5 find(Itemz/Run, must T)#1	status 2 found 0 state 0 path "" err "no item 'Itemz/Run' in the last frame: no window or item 'Itemz'; nearest: '//Items'"
+f5 find(//Itemz, must F)#1	status 0 found 0 state 0 path "" err "no item '//Itemz' in the last frame: no window 'Itemz'; nearest: '//Items'"
+f5 find(//Itemz, must T)#1	status 2 found 0 state 0 path "" err "no item '//Itemz' in the last frame: no window 'Itemz'; nearest: '//Items'"
+f5 find(Items//Run, must F)#1	status 2 found 0 state 0 path "" err "'Items//Run' is not a path: an empty segment ('Window/Label', '//Window/Label', '##id', '*')"
+f5 find(Items//Run, must T)#1	status 2 found 0 state 0 path "" err "'Items//Run' is not a path: an empty segment ('Window/Label', '//Window/Label', '##id', '*')"
+f5 find(/Items, must F)#1	status 2 found 0 state 0 path "" err "'/Items' is not a path: an empty segment ('Window/Label', '//Window/Label', '##id', '*')"
+f5 find(/Items, must T)#1	status 2 found 0 state 0 path "" err "'/Items' is not a path: an empty segment ('Window/Label', '//Window/Label', '##id', '*')"
+f5 find(Items/Tree/Leaf/x, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/Leaf/x' in the last frame: nothing named 'Leaf' in '//Items/Tree'; nearest: '//Items/Wrap'"
+f5 find(Items/Tree/Leaf/x, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/Leaf/x' in the last frame: nothing named 'Leaf' in '//Items/Tree'; nearest: '//Items/Wrap'"
+f5 find(Debug##Default, must F)#1	status 0 found 1 state 65665 path "//Debug##Default" err ""
+f5 find(Debug##Default, must F) rect#1	6.0E+01 6.0E+01 4.6E+02 4.6E+02 2.6E+02 2.6E+02
+f5 value(Debug##Default)#1	status 0 equal F "" err ""
+f5 find(Debug##Default, must T)#1	status 0 found 1 state 65665 path "//Debug##Default" err ""
+f5 find(Debug##Default, must T) rect#1	6.0E+01 6.0E+01 4.6E+02 4.6E+02 2.6E+02 2.6E+02
+f5 find(Debug, must F)#1	status 0 found 1 state 65665 path "//Debug##Default" err ""
+f5 find(Debug, must F) rect#1	6.0E+01 6.0E+01 4.6E+02 4.6E+02 2.6E+02 2.6E+02
+f5 value(Debug)#1	status 0 equal F "" err ""
+f5 find(Debug, must T)#1	status 0 found 1 state 65665 path "//Debug##Default" err ""
+f5 find(Debug, must T) rect#1	6.0E+01 6.0E+01 4.6E+02 4.6E+02 2.6E+02 2.6E+02
+f5 find(Items/Run/More, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Run/More' in the last frame: nothing named 'More' in '//Items/Run'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Items/Run/More, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Run/More' in the last frame: nothing named 'More' in '//Items/Run'; nearest: '//##MainMenuBar/*/File'"
+f5 find(Other, must F)#1	status 0 found 1 state 65665 path "//Other" err ""
+f5 find(Other, must F) rect#1	4.0E+02 3.0E+01 7.0E+02 1.9E+02 5.5E+02 1.1E+02
+f5 value(Other)#1	status 0 equal F "Run Wrap" err ""
+f5 find(Other, must T)#1	status 0 found 1 state 65665 path "//Other" err ""
+f5 find(Other, must T) rect#1	4.0E+02 3.0E+01 7.0E+02 1.9E+02 5.5E+02 1.1E+02
+f5 find(Other/Run, must F)#1	status 0 found 1 state 131073 path "//Other/Run" err ""
+f5 find(Other/Run, must F) rect#1	4.08E+02 5.9E+01 4.37E+02 8.0E+01 4.225E+02 6.95E+01
+f5 value(Other/Run)#1	status 0 equal F "" err ""
+f5 find(Other/Run, must T)#1	status 0 found 1 state 131073 path "//Other/Run" err ""
+f5 find(Other/Run, must T) rect#1	4.08E+02 5.9E+01 4.37E+02 8.0E+01 4.225E+02 6.95E+01
+f5 list 1 count#1	1
+f5 list 1 entry 1#1	//Items/Dup
+f5 list 2 count#1	1
+f5 list 2 entry 1#1	//Items/##blank
+f8 Tree: item#1	TFFFFFFFTF 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f8 frame list 2#1	cmd 2 vtx 758 idx 1449 geo 5DE425561142E556 uv 40627D109ABC1215 cmds 6644F61A88EBA369
+f9 TreeNode(Tree)#1	T
+f9 Tree: item#1	TTTFFFTTTT 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f9 Leaf: pressed#1	F
+f9 Leaf: item#1	FFFFFFFFTF 3.9E+01 2.16E+02 7.0E+01 2.37E+02
+f9 Deep: pressed#1	F
+f9 Deep: item#1	FFFFFFFFTF 3.9E+01 2.41E+02 7.5E+01 2.62E+02
+f9 Header: item#1	FFFFFFFFTF 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f9 Gain: item#1	FFFFFFFFTF 1.8E+01 2.91E+02 2.92E+02 3.12E+02
+f9 Steps: item#1	FFFFFFFFTF 1.8E+01 3.41E+02 2.98E+02 3.62E+02
+f9 Mode: item#1	FFFFFFFFTF 1.8E+01 3.91E+02 2.97E+02 4.12E+02
+f9 One: item#1	FFFFFFFFTF 1.8E+01 4.16E+02 4.9E+01 4.37E+02
+f9 In one: item#1	FFFFFFFFTF 1.8E+01 4.41E+02 6.0E+01 4.62E+02
+f9 Two: item#1	FFFFFFFFTF 5.3E+01 4.16E+02 8.4E+01 4.37E+02
+f9 b1: item#1	FFFFFFFFTF 1.93E+02 4.85E+02 3.72E+02 5.04E+02
+f9 b2: item#1	FFFFFFFFTF 1.97E+02 5.06E+02 2.19E+02 5.27E+02
+f9 Dup: item#1	FFFFFFFFTF 1.8E+01 5.33E+02 4.7E+01 5.54E+02
+f9 Dup: item#2	FFFFFFFFTF 5.5E+01 5.33E+02 8.4E+01 5.54E+02
+f9 ##blank: item#1	FFFFFFFFTF 1.8E+01 5.58E+02 2.6E+01 5.79E+02
+f9 ##tipped: item#1	FFFFFFFFTF 3.4E+01 5.58E+02 4.2E+01 5.79E+02
+f9 ##named: item#1	FFFFFFFFTF 5.0E+01 5.58E+02 5.8E+01 5.79E+02
+f9 Row 1: item#1	FFFFFFFFFF 2.2E+01 5.89E+02 3.5E+02 6.08E+02
+f9 Row 2: item#1	FFFFFFFFFF 2.2E+01 6.08E+02 3.5E+02 6.27E+02
+f9 Row 3: item#1	FFFFFFFFFF 2.2E+01 6.27E+02 3.5E+02 6.46E+02
+f9 Row 4: item#1	FFFFFFFFFF 2.2E+01 6.46E+02 3.5E+02 6.65E+02
+f9 Row 5: item#1	FFFFFFFFFF 2.2E+01 6.65E+02 3.5E+02 6.84E+02
+f9 Row 6: item#1	FFFFFFFFFF 2.2E+01 6.84E+02 3.5E+02 7.03E+02
+f9 Row 7: item#1	FFFFFFFFFF 2.2E+01 7.03E+02 3.5E+02 7.22E+02
+f9 Row 8: item#1	FFFFFFFFFF 2.2E+01 7.22E+02 3.5E+02 7.41E+02
+f9 Row 9: item#1	FFFFFFFFFF 2.2E+01 7.41E+02 3.5E+02 7.6E+02
+f9 Row 10: item#1	FFFFFFFFFF 2.2E+01 7.6E+02 3.5E+02 7.79E+02
+f9 Row 11: item#1	FFFFFFFFFF 2.2E+01 7.79E+02 3.5E+02 7.98E+02
+f9 Row 12: item#1	FFFFFFFFFF 2.2E+01 7.98E+02 3.5E+02 8.17E+02
+f9 Run: item#2	FFFFFFFFTF 4.08E+02 5.9E+01 4.37E+02 8.0E+01
+f9 frame#1	lists 3
+f9 frame list 2#1	cmd 2 vtx 98 idx 189 geo 205EB9A0B1AB26D6 uv B4A262C21697B2F5 cmds 975014D4C722A049
+f9 frame list 3#1	cmd 2 vtx 798 idx 1509 geo 19D212E8939FB509 uv D00F76EA47D7A455 cmds C4B94D63D203E5B5
+f10 Tree: item#1	TFFTFFFFTT 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f10 frame list 3#1	cmd 2 vtx 798 idx 1509 geo 1F30034EB7AC3E49 uv D00F76EA47D7A455 cmds C4B94D63D203E5B5
+f11 Tree: item#1	TFFFFFFFTT 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f12 Tree: item#1	FFFFFFFFTT 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f12 Header: item#1	TFFFFFFFTF 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f12 frame list 3#1	cmd 2 vtx 794 idx 1503 geo 8BBB8417CCFE988B uv 175CFE05B54FDBB5 cmds 1328E110F7AC144B
+f13 value(//Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header 0.250 Gain 7 Count 3 - + Steps hello Name Fast Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f13 value(Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header 0.250 Gain 7 Count 3 - + Steps hello Name Fast Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f13 find(Items/Tree, must F)#1	status 0 found 1 state 262169 path "//Items/Tree" err ""
+f13 find(Items/Tree, must T)#1	status 0 found 1 state 262169 path "//Items/Tree" err ""
+f13 find(Items/Tree/Leaf, must F)#1	status 0 found 1 state 131073 path "//Items/Tree/Leaf" err ""
+f13 find(Items/Tree/Leaf, must F) rect#1	3.9E+01 2.16E+02 7.0E+01 2.37E+02 5.45E+01 2.265E+02
+f13 value(Items/Tree/Leaf)#1	status 0 equal F "" err ""
+f13 find(Items/Tree/Leaf, must T)#1	status 0 found 1 state 131073 path "//Items/Tree/Leaf" err ""
+f13 find(Items/Tree/Leaf, must T) rect#1	3.9E+01 2.16E+02 7.0E+01 2.37E+02 5.45E+01 2.265E+02
+f13 find(Items/Tree/Deep, must F)#1	status 0 found 1 state 131073 path "//Items/Tree/*/Deep" err ""
+f13 find(Items/Tree/Deep, must F) rect#1	3.9E+01 2.41E+02 7.5E+01 2.62E+02 5.7E+01 2.515E+02
+f13 value(Items/Tree/Deep)#1	status 0 equal F "" err ""
+f13 find(Items/Tree/Deep, must T)#1	status 0 found 1 state 131073 path "//Items/Tree/*/Deep" err ""
+f13 find(Items/Tree/Deep, must T) rect#1	3.9E+01 2.41E+02 7.5E+01 2.62E+02 5.7E+01 2.515E+02
+f13 find(Items/Tree/$$3/Deep, must F)#1	status 0 found 1 state 131073 path "//Items/Tree/*/Deep" err ""
+f13 find(Items/Tree/$$3/Deep, must F) rect#1	3.9E+01 2.41E+02 7.5E+01 2.62E+02 5.7E+01 2.515E+02
+f13 value(Items/Tree/$$3/Deep)#1	status 0 equal F "" err ""
+f13 find(Items/Tree/$$3/Deep, must T)#1	status 0 found 1 state 131073 path "//Items/Tree/*/Deep" err ""
+f13 find(Items/Tree/$$3/Deep, must T) rect#1	3.9E+01 2.41E+02 7.5E+01 2.62E+02 5.7E+01 2.515E+02
+f13 find(Items/Tree/$$4/Deep, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/$$4/Deep' in the last frame: nothing named '$$4' in '//Items/Tree'; nearest: '//Items/Tree/Leaf'"
+f13 find(Items/Tree/$$4/Deep, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/$$4/Deep' in the last frame: nothing named '$$4' in '//Items/Tree'; nearest: '//Items/Tree/Leaf'"
+f13 find(Items/Header, must F) rect#1	1.4E+01 2.66E+02 3.72E+02 2.87E+02 2.45E+01 2.765E+02
+f13 find(Items/Header, must T) rect#1	1.4E+01 2.66E+02 3.72E+02 2.87E+02 2.45E+01 2.765E+02
+f13 find(Items/Gain, must F) rect#1	1.8E+01 2.91E+02 2.64E+02 3.12E+02 1.41E+02 3.015E+02
+f13 find(Items/Gain, must T) rect#1	1.8E+01 2.91E+02 2.64E+02 3.12E+02 1.41E+02 3.015E+02
+f13 find(Items/Count, must F) rect#1	1.8E+01 3.16E+02 2.64E+02 3.37E+02 1.41E+02 3.265E+02
+f13 find(Items/Count, must T) rect#1	1.8E+01 3.16E+02 2.64E+02 3.37E+02 1.41E+02 3.265E+02
+f13 find(Items/Steps, must F) rect#1	1.8E+01 3.41E+02 2.14E+02 3.62E+02 1.16E+02 3.515E+02
+f13 find(Items/Steps, must T) rect#1	1.8E+01 3.41E+02 2.14E+02 3.62E+02 1.16E+02 3.515E+02
+f13 find(Items/Steps/+, must F) rect#1	2.43E+02 3.41E+02 2.64E+02 3.62E+02 2.535E+02 3.515E+02
+f13 find(Items/Steps/+, must T) rect#1	2.43E+02 3.41E+02 2.64E+02 3.62E+02 2.535E+02 3.515E+02
+f13 find(Items/Steps/-, must F) rect#1	2.18E+02 3.41E+02 2.39E+02 3.62E+02 2.285E+02 3.515E+02
+f13 find(Items/Steps/-, must T) rect#1	2.18E+02 3.41E+02 2.39E+02 3.62E+02 2.285E+02 3.515E+02
+f13 find(Items/Name, must F) rect#1	1.8E+01 3.66E+02 2.64E+02 3.87E+02 1.41E+02 3.765E+02
+f13 find(Items/Name, must T) rect#1	1.8E+01 3.66E+02 2.64E+02 3.87E+02 1.41E+02 3.765E+02
+f13 find(Items/Mode, must F) rect#1	1.8E+01 3.91E+02 2.64E+02 4.12E+02 1.41E+02 4.015E+02
+f13 find(Items/Mode, must T) rect#1	1.8E+01 3.91E+02 2.64E+02 4.12E+02 1.41E+02 4.015E+02
+f13 find(Items/tabs/One, must F) rect#1	1.8E+01 4.16E+02 4.9E+01 4.37E+02 3.35E+01 4.265E+02
+f13 find(Items/tabs/One, must T) rect#1	1.8E+01 4.16E+02 4.9E+01 4.37E+02 3.35E+01 4.265E+02
+f13 find(Items/One, must F) rect#1	1.8E+01 4.16E+02 4.9E+01 4.37E+02 3.35E+01 4.265E+02
+f13 find(Items/One, must T) rect#1	1.8E+01 4.16E+02 4.9E+01 4.37E+02 3.35E+01 4.265E+02
+f13 find(Items/Two, must F) rect#1	5.3E+01 4.16E+02 8.4E+01 4.37E+02 6.85E+01 4.265E+02
+f13 find(Items/Two, must T) rect#1	5.3E+01 4.16E+02 8.4E+01 4.37E+02 6.85E+01 4.265E+02
+f13 find(Items/Col A, must F) rect#1	1.8E+01 4.66E+02 1.93E+02 4.85E+02 1.055E+02 4.755E+02
+f13 find(Items/Col A, must T) rect#1	1.8E+01 4.66E+02 1.93E+02 4.85E+02 1.055E+02 4.755E+02
+f13 find(Items/grid/Col A, must F) rect#1	1.8E+01 4.66E+02 1.93E+02 4.85E+02 1.055E+02 4.755E+02
+f13 find(Items/grid/Col A, must T) rect#1	1.8E+01 4.66E+02 1.93E+02 4.85E+02 1.055E+02 4.755E+02
+f13 find(Items/grid/Col B, must F) rect#1	1.93E+02 4.66E+02 3.68E+02 4.85E+02 2.805E+02 4.755E+02
+f13 find(Items/grid/Col B, must T) rect#1	1.93E+02 4.66E+02 3.68E+02 4.85E+02 2.805E+02 4.755E+02
+f13 find(Items/b1, must F) rect#1	1.93E+02 4.85E+02 3.72E+02 5.04E+02 2.805E+02 4.945E+02
+f13 find(Items/b1, must T) rect#1	1.93E+02 4.85E+02 3.72E+02 5.04E+02 2.805E+02 4.945E+02
+f13 find(Items/b2, must F) rect#1	1.97E+02 5.06E+02 2.19E+02 5.27E+02 2.08E+02 5.165E+02
+f13 find(Items/b2, must T) rect#1	1.97E+02 5.06E+02 2.19E+02 5.27E+02 2.08E+02 5.165E+02
+f13 find(Items/##blank, must F) rect#1	1.8E+01 5.58E+02 2.6E+01 5.79E+02 2.2E+01 5.685E+02
+f13 find(Items/##blank, must T) rect#1	1.8E+01 5.58E+02 2.6E+01 5.79E+02 2.2E+01 5.685E+02
+f13 find(Items/##tipped, must F) rect#1	3.4E+01 5.58E+02 4.2E+01 5.79E+02 3.8E+01 5.685E+02
+f13 find(Items/##tipped, must T) rect#1	3.4E+01 5.58E+02 4.2E+01 5.79E+02 3.8E+01 5.685E+02
+f13 find(Items/Named, must F) rect#1	5.0E+01 5.58E+02 5.8E+01 5.79E+02 5.4E+01 5.685E+02
+f13 find(Items/Named, must T) rect#1	5.0E+01 5.58E+02 5.8E+01 5.79E+02 5.4E+01 5.685E+02
+f13 find(Items/##named, must F) rect#1	5.0E+01 5.58E+02 5.8E+01 5.79E+02 5.4E+01 5.685E+02
+f13 find(Items/##named, must T) rect#1	5.0E+01 5.58E+02 5.8E+01 5.79E+02 5.4E+01 5.685E+02
+f13 find(Items/Kids/Row 1, must F)#1	status 0 found 1 state 0 path "//Items/Kids/*" err ""
+f13 find(Items/Kids/Row 1, must F) rect#1	2.2E+01 5.89E+02 3.5E+02 6.08E+02 1.86E+02 5.89E+02
+f13 find(Items/Kids/Row 1, must T)#1	status 0 found 1 state 0 path "//Items/Kids/*" err ""
+f13 find(Items/Kids/Row 1, must T) rect#1	2.2E+01 5.89E+02 3.5E+02 6.08E+02 1.86E+02 5.89E+02
+f13 find(Items/Kids/Row 12, must F) rect#1	2.2E+01 7.98E+02 3.5E+02 8.17E+02 1.86E+02 6.935E+02
+f13 find(Items/Kids/Row 12, must T) rect#1	2.2E+01 7.98E+02 3.5E+02 8.17E+02 1.86E+02 6.935E+02
+f13 find(Kids/Row 5, must F) rect#1	2.2E+01 6.65E+02 3.5E+02 6.84E+02 1.86E+02 6.27E+02
+f13 find(Kids/Row 5, must T) rect#1	2.2E+01 6.65E+02 3.5E+02 6.84E+02 1.86E+02 6.27E+02
+f13 find(Row 9, must F)#1	status 0 found 0 state 0 path "" err "no item 'Row 9' in the last frame: no window or item 'Row 9'; nearest: '//Items/*/*/Col A'"
+f13 find(Row 9, must T)#1	status 2 found 0 state 0 path "" err "no item 'Row 9' in the last frame: no window or item 'Row 9'; nearest: '//Items/*/*/Col A'"
+f13 find(Items/Tree/*, must F)#1	status 0 found 1 state 131073 path "//Items/Tree/Leaf" err ""
+f13 find(Items/Tree/*, must F) rect#1	3.9E+01 2.16E+02 7.0E+01 2.37E+02 5.45E+01 2.265E+02
+f13 value(Items/Tree/*)#1	status 0 equal F "" err ""
+f13 find(Items/Tree/*, must T)#1	status 0 found 1 state 131073 path "//Items/Tree/Leaf" err ""
+f13 find(Items/Tree/*, must T) rect#1	3.9E+01 2.16E+02 7.0E+01 2.37E+02 5.45E+01 2.265E+02
+f13 find(Items/Tree/Leaf/x, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Tree/Leaf/x' in the last frame: nothing named 'x' in '//Items/Tree/Leaf'; nearest: '//Items/Steps/-'"
+f13 find(Items/Tree/Leaf/x, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Tree/Leaf/x' in the last frame: nothing named 'x' in '//Items/Tree/Leaf'; nearest: '//Items/Steps/-'"
+f13 Header: item#1	TTTFFFFTTT 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f13 frame list 3#1	cmd 2 vtx 794 idx 1503 geo 7FC2C9E25543C1EB uv 175CFE05B54FDBB5 cmds 1328E110F7AC144B
+f14 Tree: item#1	FFFFFFFFTF 1.8E+01 1.97E+02 8.1E+01 2.12E+02
+f14 CollapsingHeader#1	T
+f14 Header: item#1	TFFTFFTFTT 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f14 Inner: pressed#1	F
+f14 Inner: item#1	FFFFFFFFTF 1.4E+01 3.08E+02 3.72E+02 3.27E+02
+f14 Gain: item#1	FFFFFFFFTF 1.8E+01 3.29E+02 2.92E+02 3.5E+02
+f14 Steps: item#1	FFFFFFFFTF 1.8E+01 3.79E+02 2.98E+02 4.0E+02
+f14 Mode: item#1	FFFFFFFFTF 1.8E+01 4.29E+02 2.97E+02 4.5E+02
+f14 One: item#1	FFFFFFFFTF 1.8E+01 4.54E+02 4.9E+01 4.75E+02
+f14 In one: item#1	FFFFFFFFTF 1.8E+01 4.79E+02 6.0E+01 5.0E+02
+f14 Two: item#1	FFFFFFFFTF 5.3E+01 4.54E+02 8.4E+01 4.75E+02
+f14 b1: item#1	FFFFFFFFTF 1.93E+02 5.23E+02 3.72E+02 5.42E+02
+f14 b2: item#1	FFFFFFFFTF 1.97E+02 5.44E+02 2.19E+02 5.65E+02
+f14 Dup: item#1	FFFFFFFFTF 1.8E+01 5.71E+02 4.7E+01 5.92E+02
+f14 Dup: item#2	FFFFFFFFTF 5.5E+01 5.71E+02 8.4E+01 5.92E+02
+f14 ##blank: item#1	FFFFFFFFFF 1.8E+01 5.96E+02 2.6E+01 6.17E+02
+f14 ##tipped: item#1	FFFFFFFFFF 3.4E+01 5.96E+02 4.2E+01 6.17E+02
+f14 ##named: item#1	FFFFFFFFFF 5.0E+01 5.96E+02 5.8E+01 6.17E+02
+f14 BeginChild#1	F
+f14 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 8B7891C430526740 uv 41F3E4CDFF1ECE55 cmds D76B52D5806167D5
+f15 Header: item#1	TFFFFFFFTT 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f15 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 30B1F9FE34C76740 uv 41F3E4CDFF1ECE55 cmds D76B52D5806167D5
+f16 Header: item#1	FFFFFFFFTT 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f16 Mode: item#1	TFFFFFFFTF 1.8E+01 4.29E+02 2.97E+02 4.5E+02
+f16 frame list 3#1	cmd 2 vtx 862 idx 1605 geo D216C64C4997FFA4 uv 41F3E4CDFF1ECE55 cmds D76B52D5806167D5
+f17 value(//Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header Inside the header Inner 0.250 Gain 7 Count 3 - + Steps hello Name Fast Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f17 value(Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header Inside the header Inner 0.250 Gain 7 Count 3 - + Steps hello Name Fast Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f17 find(Items/Header, must F)#1	status 0 found 1 state 262169 path "//Items/Header" err ""
+f17 find(Items/Header, must T)#1	status 0 found 1 state 262169 path "//Items/Header" err ""
+f17 find(Items/Inner, must F)#1	status 0 found 1 state 131073 path "//Items/Inner" err ""
+f17 find(Items/Inner, must F) rect#1	1.4E+01 3.08E+02 3.72E+02 3.27E+02 1.93E+02 3.175E+02
+f17 value(Items/Inner)#1	status 0 equal F "" err ""
+f17 find(Items/Inner, must T)#1	status 0 found 1 state 131073 path "//Items/Inner" err ""
+f17 find(Items/Inner, must T) rect#1	1.4E+01 3.08E+02 3.72E+02 3.27E+02 1.93E+02 3.175E+02
+f17 find(Items/Gain, must F) rect#1	1.8E+01 3.29E+02 2.64E+02 3.5E+02 1.41E+02 3.395E+02
+f17 find(Items/Gain, must T) rect#1	1.8E+01 3.29E+02 2.64E+02 3.5E+02 1.41E+02 3.395E+02
+f17 find(Items/Count, must F) rect#1	1.8E+01 3.54E+02 2.64E+02 3.75E+02 1.41E+02 3.645E+02
+f17 find(Items/Count, must T) rect#1	1.8E+01 3.54E+02 2.64E+02 3.75E+02 1.41E+02 3.645E+02
+f17 find(Items/Steps, must F) rect#1	1.8E+01 3.79E+02 2.14E+02 4.0E+02 1.16E+02 3.895E+02
+f17 find(Items/Steps, must T) rect#1	1.8E+01 3.79E+02 2.14E+02 4.0E+02 1.16E+02 3.895E+02
+f17 find(Items/Steps/+, must F) rect#1	2.43E+02 3.79E+02 2.64E+02 4.0E+02 2.535E+02 3.895E+02
+f17 find(Items/Steps/+, must T) rect#1	2.43E+02 3.79E+02 2.64E+02 4.0E+02 2.535E+02 3.895E+02
+f17 find(Items/Steps/-, must F) rect#1	2.18E+02 3.79E+02 2.39E+02 4.0E+02 2.285E+02 3.895E+02
+f17 find(Items/Steps/-, must T) rect#1	2.18E+02 3.79E+02 2.39E+02 4.0E+02 2.285E+02 3.895E+02
+f17 find(Items/Name, must F) rect#1	1.8E+01 4.04E+02 2.64E+02 4.25E+02 1.41E+02 4.145E+02
+f17 find(Items/Name, must T) rect#1	1.8E+01 4.04E+02 2.64E+02 4.25E+02 1.41E+02 4.145E+02
+f17 find(Items/Mode, must F) rect#1	1.8E+01 4.29E+02 2.64E+02 4.5E+02 1.41E+02 4.395E+02
+f17 find(Items/Mode, must T) rect#1	1.8E+01 4.29E+02 2.64E+02 4.5E+02 1.41E+02 4.395E+02
+f17 find(Items/tabs/One, must F) rect#1	1.8E+01 4.54E+02 4.9E+01 4.75E+02 3.35E+01 4.645E+02
+f17 find(Items/tabs/One, must T) rect#1	1.8E+01 4.54E+02 4.9E+01 4.75E+02 3.35E+01 4.645E+02
+f17 find(Items/One, must F) rect#1	1.8E+01 4.54E+02 4.9E+01 4.75E+02 3.35E+01 4.645E+02
+f17 find(Items/One, must T) rect#1	1.8E+01 4.54E+02 4.9E+01 4.75E+02 3.35E+01 4.645E+02
+f17 find(Items/Two, must F) rect#1	5.3E+01 4.54E+02 8.4E+01 4.75E+02 6.85E+01 4.645E+02
+f17 find(Items/Two, must T) rect#1	5.3E+01 4.54E+02 8.4E+01 4.75E+02 6.85E+01 4.645E+02
+f17 find(Items/In one, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/In one' in the last frame: nothing named 'In one' in '//Items'; nearest: '//Items/Inner'"
+f17 find(Items/In one, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/In one' in the last frame: nothing named 'In one' in '//Items'; nearest: '//Items/Inner'"
+f17 find(Items/Col A, must F) rect#1	1.8E+01 5.04E+02 1.93E+02 5.23E+02 1.055E+02 5.135E+02
+f17 find(Items/Col A, must T) rect#1	1.8E+01 5.04E+02 1.93E+02 5.23E+02 1.055E+02 5.135E+02
+f17 find(Items/grid/Col A, must F) rect#1	1.8E+01 5.04E+02 1.93E+02 5.23E+02 1.055E+02 5.135E+02
+f17 find(Items/grid/Col A, must T) rect#1	1.8E+01 5.04E+02 1.93E+02 5.23E+02 1.055E+02 5.135E+02
+f17 find(Items/grid/Col B, must F) rect#1	1.93E+02 5.04E+02 3.68E+02 5.23E+02 2.805E+02 5.135E+02
+f17 find(Items/grid/Col B, must T) rect#1	1.93E+02 5.04E+02 3.68E+02 5.23E+02 2.805E+02 5.135E+02
+f17 find(Items/b1, must F) rect#1	1.93E+02 5.23E+02 3.72E+02 5.42E+02 2.805E+02 5.325E+02
+f17 find(Items/b1, must T) rect#1	1.93E+02 5.23E+02 3.72E+02 5.42E+02 2.805E+02 5.325E+02
+f17 find(Items/b2, must F) rect#1	1.97E+02 5.44E+02 2.19E+02 5.65E+02 2.08E+02 5.545E+02
+f17 find(Items/b2, must T) rect#1	1.97E+02 5.44E+02 2.19E+02 5.65E+02 2.08E+02 5.545E+02
+f17 find(Items/##blank, must F)#1	status 0 found 1 state 0 path "//Items/*" err ""
+f17 find(Items/##blank, must F) rect#1	1.8E+01 5.96E+02 2.6E+01 6.17E+02 2.2E+01 5.925E+02
+f17 find(Items/##blank, must T)#1	status 0 found 1 state 0 path "//Items/*" err ""
+f17 find(Items/##blank, must T) rect#1	1.8E+01 5.96E+02 2.6E+01 6.17E+02 2.2E+01 5.925E+02
+f17 find(Items/##tipped, must F)#1	status 0 found 1 state 0 path "//Items/*" err ""
+f17 find(Items/##tipped, must F) rect#1	3.4E+01 5.96E+02 4.2E+01 6.17E+02 3.8E+01 5.925E+02
+f17 find(Items/##tipped, must T)#1	status 0 found 1 state 0 path "//Items/*" err ""
+f17 find(Items/##tipped, must T) rect#1	3.4E+01 5.96E+02 4.2E+01 6.17E+02 3.8E+01 5.925E+02
+f17 find(Items/Named, must F)#1	status 0 found 1 state 0 path "//Items/Named" err ""
+f17 find(Items/Named, must F) rect#1	5.0E+01 5.96E+02 5.8E+01 6.17E+02 5.4E+01 5.925E+02
+f17 find(Items/Named, must T)#1	status 0 found 1 state 0 path "//Items/Named" err ""
+f17 find(Items/Named, must T) rect#1	5.0E+01 5.96E+02 5.8E+01 6.17E+02 5.4E+01 5.925E+02
+f17 find(Items/##named, must F)#1	status 0 found 1 state 0 path "//Items/Named" err ""
+f17 find(Items/##named, must F) rect#1	5.0E+01 5.96E+02 5.8E+01 6.17E+02 5.4E+01 5.925E+02
+f17 find(Items/##named, must T)#1	status 0 found 1 state 0 path "//Items/Named" err ""
+f17 find(Items/##named, must T) rect#1	5.0E+01 5.96E+02 5.8E+01 6.17E+02 5.4E+01 5.925E+02
+f17 find(Items/Kids/Row 1, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Kids/Row 1' in the last frame: nothing named 'Row 1' in '//Items/*'; no item was recorded"
+f17 find(Items/Kids/Row 1, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Kids/Row 1' in the last frame: nothing named 'Row 1' in '//Items/*'; no item was recorded"
+f17 find(Items/Kids/Row 12, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Kids/Row 12' in the last frame: nothing named 'Row 12' in '//Items/*'; no item was recorded"
+f17 find(Items/Kids/Row 12, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Kids/Row 12' in the last frame: nothing named 'Row 12' in '//Items/*'; no item was recorded"
+f17 find(Kids/Row 5, must F)#1	status 0 found 0 state 0 path "" err "no item 'Kids/Row 5' in the last frame: nothing named 'Row 5' in '//Items/Kids'; no item was recorded"
+f17 find(Kids/Row 5, must T)#1	status 2 found 0 state 0 path "" err "no item 'Kids/Row 5' in the last frame: nothing named 'Row 5' in '//Items/Kids'; no item was recorded"
+f17 find(Items/*, must F)#1	status 0 found 2 state 0 path "" err "'Items/*' names 24 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f17 find(Items/*, must T)#1	status 2 found 0 state 0 path "" err "'Items/*' names 24 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f17 list 2 count#1	0
+f17 Mode: item#1	TTTFFFFTTT 1.8E+01 4.29E+02 2.97E+02 4.5E+02
+f18 Header: item#1	FFFFFFFFTF 1.4E+01 2.66E+02 3.72E+02 2.87E+02
+f18 BeginCombo(Mode)#1	T
+f18 Mode: item#1	FFFFFFFFFF 1.58E+02 4.39E+02 4.04E+02 4.39E+02
+f18 Fast: pressed#1	F
+f18 Fast: item#1	FFFFFFFFTF 1.58E+02 4.45E+02 4.04E+02 4.64E+02
+f18 Slow: pressed#1	F
+f18 Slow: item#1	FFFFFFFFFF 1.58E+02 4.64E+02 4.04E+02 4.83E+02
+f19 Mode: item#1	FFFFFFFFFF 1.8E+01 4.5E+02 2.64E+02 4.5E+02
+f19 Fast: item#1	FFFFFFFFTT 1.8E+01 4.56E+02 2.64E+02 4.75E+02
+f19 Slow: item#1	FFFFFFFFTF 1.8E+01 4.75E+02 2.64E+02 4.94E+02
+f19 frame#1	lists 4
+f19 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 8E14A1AB61BE6C24 uv 41F3E4CDFF1ECE55 cmds D76B52D5806167D5
+f19 frame list 4#1	cmd 2 vtx 48 idx 84 geo F1999556973FAE3F uv 591B9E960F225AA5 cmds 6901088BCD548E19
+f20 Slow: item#1	TFFFFFFFTF 1.8E+01 4.75E+02 2.64E+02 4.94E+02
+f20 frame list 4#1	cmd 2 vtx 52 idx 90 geo A1D1811E3B6BC10D uv 293E82FEC70B6145 cmds EA2C28E2E83A663B
+f21 find(Items/Mode/Slow, must F)#1	status 0 found 1 state 131073 path "//Items/*/Slow" err ""
+f21 find(Items/Mode/Slow, must F) rect#1	1.8E+01 4.75E+02 2.64E+02 4.94E+02 1.41E+02 4.845E+02
+f21 value(Items/Mode/Slow)#1	status 0 equal F "" err ""
+f21 find(Items/Mode/Slow, must T)#1	status 0 found 1 state 131073 path "//Items/*/Slow" err ""
+f21 find(Items/Mode/Slow, must T) rect#1	1.8E+01 4.75E+02 2.64E+02 4.94E+02 1.41E+02 4.845E+02
+f21 find(Items/Mode/Fast, must F)#1	status 0 found 1 state 131073 path "//Items/*/Fast" err ""
+f21 find(Items/Mode/Fast, must F) rect#1	1.8E+01 4.56E+02 2.64E+02 4.75E+02 1.41E+02 4.655E+02
+f21 value(Items/Mode/Fast)#1	status 0 equal F "" err ""
+f21 find(Items/Mode/Fast, must T)#1	status 0 found 1 state 131073 path "//Items/*/Fast" err ""
+f21 find(Items/Mode/Fast, must T) rect#1	1.8E+01 4.56E+02 2.64E+02 4.75E+02 1.41E+02 4.655E+02
+f21 Slow: item#1	TTTFFFFTTT 1.8E+01 4.75E+02 2.64E+02 4.94E+02
+f21 frame list 4#1	cmd 2 vtx 52 idx 90 geo DE2B9A86CA932A0D uv 293E82FEC70B6145 cmds EA2C28E2E83A663B
+f22 Fast: item#1	FFFFFFFFTF 1.8E+01 4.56E+02 2.64E+02 4.75E+02
+f22 Slow: pressed#1	T
+f22 Slow: item#1	TFFTTTFFTF 1.8E+01 4.75E+02 2.64E+02 4.94E+02
+f22 frame list 3#1	cmd 2 vtx 52 idx 90 geo A1D1811E3B6BC10D uv 293E82FEC70B6145 cmds EA2C28E2E83A663B
+f22 frame list 4#1	cmd 2 vtx 862 idx 1605 geo 8E14A1AB61BE6C24 uv 41F3E4CDFF1ECE55 cmds D76B52D5806167D5
+f23 BeginCombo(Mode)#1	F
+f23 Mode: item#1	FFFFFFFFTT 1.8E+01 4.29E+02 2.97E+02 4.5E+02
+f23 frame#1	lists 3
+f23 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 76299056120CC516 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f24 Open: item#1	TFFFFFFFTF 1.8E+01 1.72E+02 5.4E+01 1.93E+02
+f24 frame list 3#1	cmd 2 vtx 862 idx 1605 geo BCEFACDAD4E64C32 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f25 Open: item#1	TTTFFFFTTT 1.8E+01 1.72E+02 5.4E+01 1.93E+02
+f25 Mode: item#1	FFFFFFFFTF 1.8E+01 4.29E+02 2.97E+02 4.5E+02
+f25 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 6E76EF631BC835C6 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f26 Open: pressed#1	T
+f26 Open: item#1	TFFTFFFFTT 1.8E+01 1.72E+02 5.4E+01 1.93E+02
+f26 BeginPopup(pop)#1	T
+f26 Copy: pressed#1	F
+f26 Copy: item#1	FFFFFFFFTF 4.1E+01 1.88E+02 7.6E+01 2.07E+02
+f26 Paste: pressed#1	F
+f26 Paste: item#1	FFFFFFFFFF 4.1E+01 2.07E+02 7.9E+01 2.26E+02
+f26 BeginMenu(More)#1	F
+f26 More: item#1	FFFFFFFFFF 4.1E+01 2.26E+02 4.9E+01 2.45E+02
+f26 frame list 3#1	cmd 2 vtx 862 idx 1605 geo BCEFACDAD4E64C32 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f27 value(//Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header Inside the header Inner 0.250 Gain 7 Count 3 - + Steps hello Name Slow Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f27 value(Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header Inside the header Inner 0.250 Gain 7 Count 3 - + Steps hello Name Slow Mode One Two In one Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f27 value(Items/Mode)#1	status 0 equal F "Slow" err ""
+f27 find(Items/Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//Items/Blue'"
+f27 find(Items/Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//Items/Blue'"
+f27 find(Items/Mode/Fast, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//##MainMenuBar/*/File'"
+f27 find(Items/Mode/Fast, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//##MainMenuBar/*/File'"
+f27 find(Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Mode/Slow' in the last frame: no window or item 'Mode'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Mode/Slow' in the last frame: no window or item 'Mode'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Items/Open/Copy, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/Copy' in the last frame: nothing named 'Copy' in '//Items/Open'; nearest: '//Items/##Popup_b3bca150/Copy'"
+f27 find(Items/Open/Copy, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/Copy' in the last frame: nothing named 'Copy' in '//Items/Open'; nearest: '//Items/##Popup_b3bca150/Copy'"
+f27 find(Items/Open/More, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/More' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Items/Open/More, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/More' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Items/Open/More/Deep item, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/More/Deep item' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Items/Open/More/Deep item, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/More/Deep item' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Copy, must F)#1	status 0 found 1 state 131072 path "//Items/##Popup_b3bca150/Copy" err ""
+f27 find(Copy, must F) rect#1	4.1E+01 1.88E+02 7.6E+01 2.07E+02 4.65E+01 1.925E+02
+f27 value(Copy)#1	status 0 equal F "" err ""
+f27 find(Copy, must T)#1	status 0 found 1 state 131072 path "//Items/##Popup_b3bca150/Copy" err ""
+f27 find(Copy, must T) rect#1	4.1E+01 1.88E+02 7.6E+01 2.07E+02 4.65E+01 1.925E+02
+f27 find(Items/*, must F)#1	status 0 found 2 state 0 path "" err "'Items/*' names 25 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f27 find(Items/*, must T)#1	status 2 found 0 state 0 path "" err "'Items/*' names 25 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f27 find(Items/Run/More, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Run/More' in the last frame: nothing named 'More' in '//Items/Run'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 find(Items/Run/More, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Run/More' in the last frame: nothing named 'More' in '//Items/Run'; nearest: '//Items/##Popup_b3bca150/More'"
+f27 Open: pressed#1	F
+f27 Open: item#1	FFFFFFFFTF 1.8E+01 1.72E+02 5.4E+01 1.93E+02
+f27 Copy: item#1	FFFFFFFFTT 4.1E+01 1.88E+02 1.02E+02 2.07E+02
+f27 Paste: item#1	FFFFFFFFTF 4.1E+01 2.07E+02 1.02E+02 2.26E+02
+f27 More: item#1	FFFFFFFFTF 4.1E+01 2.26E+02 1.02E+02 2.45E+02
+f27 frame#1	lists 4
+f27 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 76299056120CC516 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f27 frame list 4#1	cmd 2 vtx 74 idx 132 geo 6BE4CBC64D8E26A5 uv 9107E5D006E4B335 cmds 2557C9ACFF9D00A9
+f28 BeginMenu(More)#1	T
+f28 More: item#1	TFFFFFFFTF 4.1E+01 2.26E+02 1.02E+02 2.45E+02
+f28 Deep item: pressed#1	F
+f28 Deep item: item#1	FFFFFFFFTF 1.06E+02 2.26E+02 1.14E+02 2.45E+02
+f28 frame list 4#1	cmd 2 vtx 78 idx 138 geo 11A1CE59EDA17EEF uv F26D134B1E62EBD5 cmds A682EA041A82D8CB
+f29 find(Items/Mode/Fast, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//Items/##Popup_b3bca150/Paste'"
+f29 find(Items/Mode/Fast, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//Items/##Popup_b3bca150/Paste'"
+f29 find(Copy, must F)#1	status 0 found 1 state 131073 path "//Items/##Popup_b3bca150/Copy" err ""
+f29 find(Copy, must F) rect#1	4.1E+01 1.88E+02 1.02E+02 2.07E+02 7.15E+01 1.975E+02
+f29 find(Copy, must T)#1	status 0 found 1 state 131073 path "//Items/##Popup_b3bca150/Copy" err ""
+f29 find(Copy, must T) rect#1	4.1E+01 1.88E+02 1.02E+02 2.07E+02 7.15E+01 1.975E+02
+f29 Copy: item#1	FFFFFFFFTF 4.1E+01 1.88E+02 1.02E+02 2.07E+02
+f29 Deep item: item#1	FFFFFFFFTT 1.06E+02 2.26E+02 1.94E+02 2.45E+02
+f29 frame#1	lists 5
+f29 frame list 5#1	cmd 2 vtx 44 idx 78 geo 14A9E14A28AFE015 uv 325DFD0D67C2E805 cmds 1D86D5AFF366E2DF
+f30 More: item#1	FFFFFFFFTF 4.1E+01 2.26E+02 1.02E+02 2.45E+02
+f31 frame list 1#1	cmd 2 vtx 98 idx 189 geo 205EB9A0B1AB26D6 uv B4A262C21697B2F5 cmds 975014D4C722A049
+f31 frame list 2#1	cmd 2 vtx 862 idx 1605 geo 76299056120CC516 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f31 frame list 3#1	cmd 2 vtx 78 idx 138 geo 11A1CE59EDA17EEF uv F26D134B1E62EBD5 cmds A682EA041A82D8CB
+f31 frame list 4#1	cmd 2 vtx 44 idx 78 geo 14A9E14A28AFE015 uv 325DFD0D67C2E805 cmds 1D86D5AFF366E2DF
+f31 frame list 5#1	cmd 2 vtx 32 idx 60 geo 7F4102FF2AA6392D uv 2AF8427105550825 cmds 7C363663FFC8F9C7
+f32 File: item#1	TFFFFFFFTF 4.0E+00 1.0E+00 3.9E+01 2.0E+01
+f32 BeginPopup(pop)#1	F
+f32 frame#1	lists 3
+f32 frame list 3#1	cmd 2 vtx 36 idx 66 geo 1A74ADC9CADC335F uv 736D9683AC59BEC5 cmds 62D8700F052A2501
+f33 BeginMenu(File)#1	T
+f33 File: item#1	TTTFFTFTTF 4.0E+00 1.0E+00 3.9E+01 2.0E+01
+f33 New: pressed#1	F
+f33 New: item#1	FFFFFFFFTF 7.0E+00 2.7E+01 1.5E+01 4.6E+01
+f33 Quit: pressed#1	F
+f33 Quit: item#1	FFFFFFFFFF 7.0E+00 4.6E+01 1.5E+01 6.5E+01
+f33 frame list 2#1	cmd 2 vtx 862 idx 1605 geo 382407C85CDB6616 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f33 frame list 3#1	cmd 2 vtx 36 idx 66 geo F81C5551ADDF339F uv 736D9683AC59BEC5 cmds 62D8700F052A2501
+f34 File: item#1	TFFTTFFFTF 4.0E+00 1.0E+00 3.9E+01 2.0E+01
+f34 New: item#1	FFFFFFFFTT 7.0E+00 2.7E+01 6.5E+01 4.6E+01
+f34 Quit: item#1	FFFFFFFFTF 7.0E+00 4.6E+01 6.5E+01 6.5E+01
+f34 frame#1	lists 4
+f34 frame list 3#1	cmd 2 vtx 36 idx 66 geo 1A74ADC9CADC335F uv 736D9683AC59BEC5 cmds 62D8700F052A2501
+f34 frame list 4#1	cmd 2 vtx 40 idx 72 geo 738A665875092DAD uv 89FCA5A56D648965 cmds 0221F8F61A51BE5D
+f35 find(Items/Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//##MainMenuBar/*/File/New'"
+f35 find(Items/Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//##MainMenuBar/*/File/New'"
+f35 find(Items/Mode/Fast, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Items/Mode/Fast, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Fast' in the last frame: nothing named 'Fast' in '//Items/*'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Mode/Slow' in the last frame: no window or item 'Mode'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Mode/Slow' in the last frame: no window or item 'Mode'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Items/Open/Copy, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/Copy' in the last frame: nothing named 'Copy' in '//Items/Open'; nearest: '//Items/Count'"
+f35 find(Items/Open/Copy, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/Copy' in the last frame: nothing named 'Copy' in '//Items/Open'; nearest: '//Items/Count'"
+f35 find(Items/Open/More, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/More' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Items/Open/More, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/More' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Items/Open/More/Deep item, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Open/More/Deep item' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Items/Open/More/Deep item, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Open/More/Deep item' in the last frame: nothing named 'More' in '//Items/Open'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Copy, must F)#1	status 0 found 0 state 0 path "" err "no item 'Copy' in the last frame: no window or item 'Copy'; nearest: '//Items/Count'"
+f35 find(Copy, must T)#1	status 2 found 0 state 0 path "" err "no item 'Copy' in the last frame: no window or item 'Copy'; nearest: '//Items/Count'"
+f35 find(File, must F)#1	status 0 found 1 state 327705 path "//##MainMenuBar/*/File" err ""
+f35 find(File, must T)#1	status 0 found 1 state 327705 path "//##MainMenuBar/*/File" err ""
+f35 find(//##MainMenuBar/File, must F)#1	status 0 found 1 state 327705 path "//##MainMenuBar/*/File" err ""
+f35 find(//##MainMenuBar/File, must T)#1	status 0 found 1 state 327705 path "//##MainMenuBar/*/File" err ""
+f35 find(File/New, must F)#1	status 0 found 1 state 393219 path "//##MainMenuBar/*/File/New" err ""
+f35 find(File/New, must F) rect#1	7.0E+00 2.7E+01 6.5E+01 4.6E+01 3.6E+01 3.65E+01
+f35 value(File/New)#1	status 0 equal F "" err ""
+f35 find(File/New, must T)#1	status 0 found 1 state 393219 path "//##MainMenuBar/*/File/New" err ""
+f35 find(File/New, must T) rect#1	7.0E+00 2.7E+01 6.5E+01 4.6E+01 3.6E+01 3.65E+01
+f35 find(File/Quit, must F)#1	status 0 found 1 state 393219 path "//##MainMenuBar/*/File/Quit" err ""
+f35 find(File/Quit, must F) rect#1	7.0E+00 4.6E+01 6.5E+01 6.5E+01 3.6E+01 5.55E+01
+f35 value(File/Quit)#1	status 0 equal F "" err ""
+f35 find(File/Quit, must T)#1	status 0 found 1 state 393219 path "//##MainMenuBar/*/File/Quit" err ""
+f35 find(File/Quit, must T) rect#1	7.0E+00 4.6E+01 6.5E+01 6.5E+01 3.6E+01 5.55E+01
+f35 find(Items/*, must F)#1	status 0 found 2 state 0 path "" err "'Items/*' names 24 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f35 find(Items/*, must T)#1	status 2 found 0 state 0 path "" err "'Items/*' names 24 items: '//Items/*' '//Items/*' '//Items/*' '//Items/Run' ... (a longer path tells them apart)"
+f35 find(Items/Run/More, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Run/More' in the last frame: nothing named 'More' in '//Items/Run'; nearest: '//##MainMenuBar/*/File'"
+f35 find(Items/Run/More, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Run/More' in the last frame: nothing named 'More' in '//Items/Run'; nearest: '//##MainMenuBar/*/File'"
+f35 File: item#1	TFFFFFFFTF 4.0E+00 1.0E+00 3.9E+01 2.0E+01
+f36 File: item#1	FFFFFFFFTF 4.0E+00 1.0E+00 3.9E+01 2.0E+01
+f38 BeginMenu(File)#1	F
+f38 frame#1	lists 3
+f38 frame list 3#1	cmd 2 vtx 32 idx 60 geo 7F4102FF2AA6392D uv 2AF8427105550825 cmds 7C363663FFC8F9C7
+f42 Two: item#1	TFFFFFFFTF 5.3E+01 4.54E+02 8.4E+01 4.75E+02
+f43 Two: item#1	TTTFFFFTTT 5.3E+01 4.54E+02 8.4E+01 4.75E+02
+f43 frame list 2#1	cmd 2 vtx 32 idx 60 geo 7F4102FF2AA6392D uv 2AF8427105550825 cmds 7C363663FFC8F9C7
+f43 frame list 3#1	cmd 2 vtx 862 idx 1605 geo 7958B7A2D2CDC2B6 uv 31B08C5B50BECE55 cmds D76B52D5806167D5
+f44 BeginTabItem(One)#1	F
+f44 BeginTabItem(Two)#1	T
+f44 Two: item#1	TFFTFFFFTT 5.3E+01 4.54E+02 8.4E+01 4.75E+02
+f44 b1: item#1	FFFFFFFFTF 1.93E+02 5.17E+02 3.72E+02 5.36E+02
+f44 b2: item#1	FFFFFFFFTF 1.97E+02 5.38E+02 2.19E+02 5.59E+02
+f44 Dup: item#1	FFFFFFFFTF 1.8E+01 5.65E+02 4.7E+01 5.86E+02
+f44 Dup: item#2	FFFFFFFFTF 5.5E+01 5.65E+02 8.4E+01 5.86E+02
+f44 ##blank: item#1	FFFFFFFFFF 1.8E+01 5.9E+02 2.6E+01 6.11E+02
+f44 ##tipped: item#1	FFFFFFFFFF 3.4E+01 5.9E+02 4.2E+01 6.11E+02
+f44 ##named: item#1	FFFFFFFFFF 5.0E+01 5.9E+02 5.8E+01 6.11E+02
+f44 frame list 3#1	cmd 2 vtx 858 idx 1599 geo 3B51802F57B71438 uv AA94B9C407D4C5B5 cmds 25DAE682A609966B
+f45 Wrap: item#1	TFFFFFFFTF 1.8E+01 1.03E+02 7.1E+01 1.24E+02
+f45 Two: item#1	FFFFFFFFTT 5.3E+01 4.54E+02 8.4E+01 4.75E+02
+f45 frame list 3#1	cmd 2 vtx 858 idx 1599 geo B90BA69107559A38 uv AA94B9C407D4C5B5 cmds 25DAE682A609966B
+f46 Wrap: item#1	TTTFFFFTTT 1.8E+01 1.03E+02 7.1E+01 1.24E+02
+f46 Two: item#1	FFFFFFFFTF 5.3E+01 4.54E+02 8.4E+01 4.75E+02
+f46 frame list 3#1	cmd 2 vtx 858 idx 1599 geo E181D049BB8BA178 uv AA94B9C407D4C5B5 cmds 25DAE682A609966B
+f47 value(//Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header Inside the header Inner 0.250 Gain 7 Count 3 - + Steps hello Name Slow Mode One Two In two Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f47 value(Items)#1	status 0 equal F "Controls Run Run Wrap Red Blue Pick Open Tree Leaf Deep Header Inside the header Inner 0.250 Gain 7 Count 3 - + Steps hello Name Slow Mode One Two In two Col A Col B a1 b1 a2 b2 Dup Dup" err ""
+f47 find(Items/Mode/Slow, must F)#1	status 0 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//Items/Blue'"
+f47 find(Items/Mode/Slow, must T)#1	status 2 found 0 state 0 path "" err "no item 'Items/Mode/Slow' in the last frame: nothing named 'Slow' in '//Items/*'; nearest: '//Items/Blue'"
+f47 find(Items/Col A, must F) rect#1	1.8E+01 4.98E+02 1.93E+02 5.17E+02 1.055E+02 5.075E+02
+f47 find(Items/Col A, must T) rect#1	1.8E+01 4.98E+02 1.93E+02 5.17E+02 1.055E+02 5.075E+02
+f47 find(Items/grid/Col A, must F) rect#1	1.8E+01 4.98E+02 1.93E+02 5.17E+02 1.055E+02 5.075E+02
+f47 find(Items/grid/Col A, must T) rect#1	1.8E+01 4.98E+02 1.93E+02 5.17E+02 1.055E+02 5.075E+02
+f47 find(Items/grid/Col B, must F) rect#1	1.93E+02 4.98E+02 3.68E+02 5.17E+02 2.805E+02 5.075E+02
+f47 find(Items/grid/Col B, must T) rect#1	1.93E+02 4.98E+02 3.68E+02 5.17E+02 2.805E+02 5.075E+02
+f47 find(Items/b1, must F) rect#1	1.93E+02 5.17E+02 3.72E+02 5.36E+02 2.805E+02 5.265E+02
+f47 find(Items/b1, must T) rect#1	1.93E+02 5.17E+02 3.72E+02 5.36E+02 2.805E+02 5.265E+02
+f47 find(Items/b2, must F) rect#1	1.97E+02 5.38E+02 2.19E+02 5.59E+02 2.08E+02 5.485E+02
+f47 find(Items/b2, must T) rect#1	1.97E+02 5.38E+02 2.19E+02 5.59E+02 2.08E+02 5.485E+02
+f47 find(Items/##blank, must F) rect#1	1.8E+01 5.9E+02 2.6E+01 6.11E+02 2.2E+01 5.895E+02
+f47 find(Items/##blank, must T) rect#1	1.8E+01 5.9E+02 2.6E+01 6.11E+02 2.2E+01 5.895E+02
+f47 find(Items/##tipped, must F) rect#1	3.4E+01 5.9E+02 4.2E+01 6.11E+02 3.8E+01 5.895E+02
+f47 find(Items/##tipped, must T) rect#1	3.4E+01 5.9E+02 4.2E+01 6.11E+02 3.8E+01 5.895E+02
+f47 find(Items/Named, must F) rect#1	5.0E+01 5.9E+02 5.8E+01 6.11E+02 5.4E+01 5.895E+02
+f47 find(Items/Named, must T) rect#1	5.0E+01 5.9E+02 5.8E+01 6.11E+02 5.4E+01 5.895E+02
+f47 find(Items/##named, must F) rect#1	5.0E+01 5.9E+02 5.8E+01 6.11E+02 5.4E+01 5.895E+02
+f47 find(Items/##named, must T) rect#1	5.0E+01 5.9E+02 5.8E+01 6.11E+02 5.4E+01 5.895E+02
+f47 find(File, must F)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f47 find(File, must T)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f47 find(//##MainMenuBar/File, must F)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f47 find(//##MainMenuBar/File, must T)#1	status 0 found 1 state 327689 path "//##MainMenuBar/*/File" err ""
+f47 find(File/New, must F)#1	status 0 found 0 state 0 path "" err "no item 'File/New' in the last frame: nothing named 'New' in '//##MainMenuBar/*/File'; nearest: '//Items/Red'"
+f47 find(File/New, must T)#1	status 2 found 0 state 0 path "" err "no item 'File/New' in the last frame: nothing named 'New' in '//##MainMenuBar/*/File'; nearest: '//Items/Red'"
+f47 find(File/Quit, must F)#1	status 0 found 0 state 0 path "" err "no item 'File/Quit' in the last frame: nothing named 'Quit' in '//##MainMenuBar/*/File'; nearest: '//Items/Run'"
+f47 find(File/Quit, must T)#1	status 2 found 0 state 0 path "" err "no item 'File/Quit' in the last frame: nothing named 'Quit' in '//##MainMenuBar/*/File'; nearest: '//Items/Run'"
+f47 Wrap: pressed#1	T
+f47 Wrap: item#1	TFFTTTFFTT 1.8E+01 1.03E+02 7.1E+01 1.24E+02
+f47 Wrap: checked#1	T
+f47 frame list 3#1	cmd 2 vtx 868 idx 1623 geo 1853F9D5CE2D8E6C uv FFC25BD0E1A080C5 cmds 5640327E657B8FB3
+f48 Wrap: pressed#1	F
+f48 Wrap: item#1	TFFFFFFFTT 1.8E+01 1.03E+02 7.1E+01 1.24E+02
+f50 Wrap: item#1	FFFFFFFFTT 1.8E+01 1.03E+02 7.1E+01 1.24E+02
+f50 Steps: item#1	TFFFFFFFTF 1.8E+01 3.79E+02 2.98E+02 4.0E+02
+f50 frame list 3#1	cmd 2 vtx 868 idx 1623 geo FDD8D29961AD942C uv FFC25BD0E1A080C5 cmds 5640327E657B8FB3
+f52 find(Items/Wrap, must F)#1	status 0 found 1 state 196615 path "//Items/Wrap" err ""
+f52 find(Items/Wrap, must T)#1	status 0 found 1 state 196615 path "//Items/Wrap" err ""
+last frame#1	figure_test_ui_items.1.png
+checks	8100

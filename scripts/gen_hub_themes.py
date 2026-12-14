@@ -9,8 +9,9 @@ from 0 as the C++ tables. A text is a function, one statement per line of the fi
 width continued), each written into its place with its line feed (ifx refuses a character constant over 7198
 characters). Quotes are doubled and a "/*" cut in two (the C preprocessor runs on .F90); the files are ASCII without
 tabs, carriage returns and backslashes (the generator refuses anything else). Run after every change of a theme, look
-or palette: ``scripts/check_sync.py`` fails while the module is not current, and the side-by-side test
-(src/tests/fortran/figure_test_hub_leaves_paths.F90) compares the two tables to the byte.
+or palette: ``scripts/check_sync.py`` fails while the module is not current, and the recorded test
+(src/tests/recorded/figure_test_hub_leaves_paths.F90) checks the table against the one recorded where it equalled the
+C++ one to the byte.
 
 Usage::
 

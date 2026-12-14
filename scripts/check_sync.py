@@ -6,8 +6,9 @@ Checked:
   - the varset of the platform this runs on covers the static link line SDL reports for it
     (``lib/pkgconfig/sdl3.pc``, written by the native build): every ``-l`` library and every framework (checked only
     when the native layer is built);
-  - every program under src/examples/, src/tests/ and src/tests/bench/ (the benchmark and its scene data, its fpm
-    source-dir) is declared in fpm.toml (fobos discovers them by itself);
+  - every program under src/examples/, src/tests/, src/tests/bench/ (the benchmark and its scene data, its fpm
+    source-dir) and src/tests/recorded/ (with figure_test_expect and the harnesses, its fpm source-dir) is declared in
+    fpm.toml (fobos discovers them by itself);
   - the two paths (szaghi/figure#15 §2): every mode of fobos builds the library from ``src/lib`` and one path's set of
     seam implementations, ``$PATH_FORTRAN`` (the Fortran path, its core implementation B: the default modes, #15 P26)
     or, for the ``-imgui`` modes, ``$PATH_IMGUI`` (the fallback, drawn by Dear ImGui) or, for the ``-fortran-a``
@@ -23,7 +24,8 @@ Checked:
     templated on a test mode (``-imgui``, ``-fortran-a``) on its template's, so the paths' benchmarks compute their
     scenes with the same code;
   - each test mode leaves out the other path's tests: ``$IMGUI_ONLY`` all but the ``-imgui`` modes,
-    ``$FORTRAN_PATH_ONLY`` the ``-imgui`` and ``-fortran-a`` modes;
+    ``$FORTRAN_PATH_ONLY`` (files, ``exclude``) and ``$RECORDED`` (the tests recorded from the Fortran path,
+    szaghi/figure#15 P27 K12: a directory, ``exclude_dirs``) the ``-imgui`` and ``-fortran-a`` modes;
   - the static-library modes (``figure-static-*``) build from ``src/lib/figure_library.F90``, which uses every public
     module (``figure``, ``figure_testing``): FoBiS archives a target and what it uses, so a module left out of that
     root is missing from ``lib/libfigure.a`` and ``lib/mod`` (what ``fobis fetch`` gives a downstream project).
@@ -719,7 +721,8 @@ def path_only_tests() -> list[str]:
 
     ``$IMGUI_ONLY`` (the tests of Dear ImGui's bindings) is built by the ``-imgui`` modes only, ``$FORTRAN_PATH_ONLY``
     (the tests of what the Fortran path alone does, e.g. K8's layouts reset once) by the default modes only: the
-    ``-fortran-a`` modes (the app on A) leave out both.
+    ``-fortran-a`` modes (the app on A) leave out both. ``$RECORDED`` (the directory of the tests recorded from the
+    Fortran path, #15 P27 K12) is built by the default modes only: the others leave it out by ``exclude_dirs``.
 
     Returns
     -------
@@ -729,7 +732,8 @@ def path_only_tests() -> list[str]:
     parser = fobos_parser()
     variables = fobos_variables(parser)
     only = {"$IMGUI_ONLY": ("fortran", "fortran_a"), "$FORTRAN_PATH_ONLY": ("imgui", "fortran_a")}
-    errors = [f"fobos [common-variables] lacks {v} (#15 P26)" for v in only if v not in variables]
+    only_dirs = {"$RECORDED": ("imgui", "fortran_a")}
+    errors = [f"fobos [common-variables] lacks {v} (#15 P26, P27)" for v in [*only, *only_dirs] if v not in variables]
     if errors:
         return errors
     modes = parser.get("modes", "modes", fallback="").split() if parser.has_section("modes") else []
@@ -741,6 +745,13 @@ def path_only_tests() -> list[str]:
         for name, paths_out in only.items():
             if mode_path(mode) in paths_out and not set(expand(name, variables)) <= excluded:
                 errors.append(f"fobos [{mode}]: must exclude {name} (the other path's tests)")
+        excluded_dirs = {x.rstrip("/") for x in expand(options.get("exclude_dirs", ""), variables)}
+        for name, paths_out in only_dirs.items():
+            dirs = {x.rstrip("/") for x in expand(name, variables)}
+            if mode_path(mode) in paths_out and not dirs <= excluded_dirs:
+                errors.append(f"fobos [{mode}]: must leave out {name} (exclude_dirs: the Fortran path's tests)")
+            if mode_path(mode) not in paths_out and dirs & excluded_dirs:
+                errors.append(f"fobos [{mode}]: must build {name} (not in its exclude_dirs)")
     return errors
 
 
@@ -813,7 +824,9 @@ def check() -> int:
             f"check_sync: {pc.relative_to(ROOT)} not built: the {platform} link line is not checked against SDL"
         )
 
-    on_disk = program_sources(ROOT / "src" / "examples", ROOT / "src" / "tests", ROOT / "src" / "tests" / "bench")
+    on_disk = program_sources(
+        ROOT / "src" / "examples", ROOT / "src" / "tests", ROOT / "src" / "tests" / "bench", ROOT / "src" / "tests" / "recorded"
+    )
     declared = fpm_programs(manifest)
     errors.extend(
         f"program not declared in fpm.toml: {p}" for p in sorted(on_disk - declared)

@@ -1,0 +1,8 @@
+# figure_test_render: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+widgets#1	figure_test_render.1.png
+plot#1	figure_test_render.2.png
+field#1	figure_test_render.3.png
+texture#1	figure_test_render.4.png
+far#1	figure_test_render.5.png
+threads#1	figure_test_render.6.png
+checks	6

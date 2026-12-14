@@ -1,0 +1,37 @@
+# figure_test_hub_remote_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+note#1	init 0x480: 2 display size must be positive
+note#2	init port 70000: 2 port must be in 0..65535
+note#3	init: 0 port given yes
+note#4	init twice: 1 figure is already initialized
+note#5	token 23 "remote-paths-token-0123"
+note#6	init capped: 0
+notes#1	6
+stderr#1	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 3: -
+stderr#2	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 2: -
+stderr#3	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 1: -
+stderr#4	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#5	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#6	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#7	figure wake: # send from the loop's thread
+stderr#8	figure wake: # send from the loop's thread, merged (one is on its way)
+stderr#9	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: datagrams(1)
+stderr#10	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 3: -
+stderr#11	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 2: -
+stderr#12	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 1: -
+stderr#13	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#14	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 2: -
+stderr#15	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 1: -
+stderr#16	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#17	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#18	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 3: -
+stderr#19	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 2: -
+stderr#20	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 1: -
+stderr#21	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#22	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: max_wait
+stderr#23	figure wake: # send from the loop's thread
+stderr#24	figure wake: # send from the loop's thread, merged (one is on its way)
+stderr#25	figure wake: # frame remote: waited # s (max_wait 2 ms), frames left 0: datagrams(1)
+stderr#26	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 3: -
+stderr#27	figure wake: # frame remote: no wait, # s (max_wait 2 ms), frames left 2: -
+stderr lines#1	27
+checks	35

@@ -1,0 +1,475 @@
+# figure_test_ui_nav_select: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 List Begin#1	T
+f1 list fig_multi_select_begin status#1	0
+f1 list range source#1	-1
+f1 list Begin: selection#1	FFFFFFFFFF
+f1 list fig_multi_select_item status#1	0
+f1 list fig_multi_select_item count#1	10
+f1 line 1: pressed#1	F
+f1 line 1: item#1	FFFFFFFFTF 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f1 list fig_multi_select_item status#2	0
+f1 list fig_multi_select_item count#2	10
+f1 line 2: pressed#1	F
+f1 line 2: item#1	FFFFFFFFTF 2.4E+01 8.5E+01 2.36E+02 1.04E+02
+f1 list fig_multi_select_item status#3	0
+f1 list fig_multi_select_item count#3	10
+f1 line 3: pressed#1	F
+f1 line 3: item#1	FFFFFFFFTF 2.4E+01 1.04E+02 2.36E+02 1.23E+02
+f1 list fig_multi_select_item status#4	0
+f1 list fig_multi_select_item count#4	10
+f1 line 4: pressed#1	F
+f1 line 4: item#1	FFFFFFFFTF 2.4E+01 1.23E+02 2.36E+02 1.42E+02
+f1 list fig_multi_select_item status#5	0
+f1 list fig_multi_select_item count#5	10
+f1 line 5: pressed#1	F
+f1 line 5: item#1	FFFFFFFFTF 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f1 list fig_multi_select_item status#6	0
+f1 list fig_multi_select_item count#6	10
+f1 line 6: pressed#1	F
+f1 line 6: item#1	FFFFFFFFTF 2.4E+01 1.61E+02 2.36E+02 1.8E+02
+f1 list fig_multi_select_item status#7	0
+f1 list fig_multi_select_item count#7	10
+f1 line 7: pressed#1	F
+f1 line 7: item#1	FFFFFFFFTF 2.4E+01 1.8E+02 2.36E+02 1.99E+02
+f1 list fig_multi_select_item status#8	0
+f1 list fig_multi_select_item count#8	10
+f1 line 8: pressed#1	F
+f1 line 8: item#1	FFFFFFFFTF 2.4E+01 1.99E+02 2.36E+02 2.18E+02
+f1 list fig_multi_select_item status#9	0
+f1 list fig_multi_select_item count#9	10
+f1 line 9: pressed#1	F
+f1 line 9: item#1	FFFFFFFFTF 2.4E+01 2.18E+02 2.36E+02 2.37E+02
+f1 list fig_multi_select_item status#10	0
+f1 list fig_multi_select_item count#10	10
+f1 line 10: pressed#1	F
+f1 line 10: item#1	FFFFFFFFTF 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f1 list End: selection#1	FFFFFFFFFF
+f1 Grid Begin#1	T
+f1 grid fig_multi_select_begin status#1	0
+f1 grid range source#1	-1
+f1 grid Begin: selection#1	FFFFFFFFFFFF
+f1 grid fig_multi_select_item status#1	0
+f1 grid fig_multi_select_item count#1	12
+f1 c1: pressed#1	F
+f1 c1: item#1	FFFFFFFFTF 2.64E+02 6.6E+01 3.22E+02 8.5E+01
+f1 grid fig_multi_select_item status#2	0
+f1 grid fig_multi_select_item count#2	12
+f1 c2: pressed#1	F
+f1 c2: item#1	FFFFFFFFTF 3.22E+02 6.6E+01 3.8E+02 8.5E+01
+f1 grid fig_multi_select_item status#3	0
+f1 grid fig_multi_select_item count#3	12
+f1 c3: pressed#1	F
+f1 c3: item#1	FFFFFFFFTF 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f1 grid fig_multi_select_item status#4	0
+f1 grid fig_multi_select_item count#4	12
+f1 c4: pressed#1	F
+f1 c4: item#1	FFFFFFFFTF 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f1 grid fig_multi_select_item status#5	0
+f1 grid fig_multi_select_item count#5	12
+f1 c5: pressed#1	F
+f1 c5: item#1	FFFFFFFFTF 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f1 grid fig_multi_select_item status#6	0
+f1 grid fig_multi_select_item count#6	12
+f1 c6: pressed#1	F
+f1 c6: item#1	FFFFFFFFTF 3.22E+02 8.5E+01 3.8E+02 1.04E+02
+f1 grid fig_multi_select_item status#7	0
+f1 grid fig_multi_select_item count#7	12
+f1 c7: pressed#1	F
+f1 c7: item#1	FFFFFFFFTF 3.8E+02 8.5E+01 4.38E+02 1.04E+02
+f1 grid fig_multi_select_item status#8	0
+f1 grid fig_multi_select_item count#8	12
+f1 c8: pressed#1	F
+f1 c8: item#1	FFFFFFFFTF 4.38E+02 8.5E+01 4.96E+02 1.04E+02
+f1 grid fig_multi_select_item status#9	0
+f1 grid fig_multi_select_item count#9	12
+f1 c9: pressed#1	F
+f1 c9: item#1	FFFFFFFFTF 2.64E+02 1.04E+02 3.22E+02 1.23E+02
+f1 grid fig_multi_select_item status#10	0
+f1 grid fig_multi_select_item count#10	12
+f1 c10: pressed#1	F
+f1 c10: item#1	FFFFFFFFTF 3.22E+02 1.04E+02 3.8E+02 1.23E+02
+f1 grid fig_multi_select_item status#11	0
+f1 grid fig_multi_select_item count#11	12
+f1 c11: pressed#1	F
+f1 c11: item#1	FFFFFFFFTF 3.8E+02 1.04E+02 4.38E+02 1.23E+02
+f1 grid fig_multi_select_item status#12	0
+f1 grid fig_multi_select_item count#12	12
+f1 c12: pressed#1	F
+f1 c12: item#1	FFFFFFFFTF 4.38E+02 1.04E+02 4.96E+02 1.23E+02
+f1 grid End: selection#1	FFFFFFFFFFFF
+f1 UI: nav ids#1	0 0 0 0 0 0 0 0
+f1 UI: nav#1	FF 0.0E+00 0.0E+00
+f1 UI: nav windows#1	Grid |
+f1 frame#1	lists 2
+f1 frame list 1#1	cmd 2 vtx 278 idx 438 geo B3B135BD3B4FEBC9 uv 91608B76E7995715 cmds A8739489AD242D75
+f1 frame list 2#1	cmd 2 vtx 182 idx 294 geo 27A1D006ABDF4724 uv 44BD8075D214D815 cmds EFB0611244C195C5
+f2 NewFrame: nav ids#1	-1794072458 0 0 0 0 0 -1794072458 0
+f2 NewFrame: nav#1	FFTF 0.0E+00 0.0E+00
+f2 NewFrame: nav windows#1	Grid |
+f2 c1: pressed#1	T
+f2 c1: item#1	FFFFFTFFTT 2.64E+02 6.6E+01 3.22E+02 8.5E+01
+f2 grid End: selection#1	TFFFFFFFFFFF
+f2 UI: nav ids#1	-1794072458 0 0 0 0 0 -1794072458 0
+f2 frame list 1#1	cmd 2 vtx 284 idx 459 geo 1263F47C9FF7B1E3 uv E7DE18E0C01FCD85 cmds 939C0FF69B1DAB6D
+f2 frame list 2#1	cmd 2 vtx 200 idx 345 geo 3B24F7FC81C5873E uv 70A7ECF17E0B0265 cmds 488629B9F54A21F7
+f3 NewFrame: nav ids#1	-1794072458 0 0 0 0 0 0 0
+f3 grid range source#1	0
+f3 grid Begin: selection#1	TFFFFFFFFFFF
+f3 c1: pressed#1	F
+f3 c1: item#1	FFFFFFFFTT 2.64E+02 6.6E+01 3.22E+02 8.5E+01
+f3 UI: nav ids#1	-1794072458 0 0 0 0 0 0 0
+f4 frame list 1#1	cmd 2 vtx 200 idx 345 geo 3B24F7FC81C5873E uv 70A7ECF17E0B0265 cmds 488629B9F54A21F7
+f4 frame list 2#1	cmd 2 vtx 284 idx 459 geo 1263F47C9FF7B1E3 uv E7DE18E0C01FCD85 cmds 939C0FF69B1DAB6D
+f5 NewFrame: nav ids#1	0 0 0 0 0 0 0 0
+f5 NewFrame: nav windows#1	List |
+f5 c1: item#1	FFFFFFFFTF 2.64E+02 6.6E+01 3.22E+02 8.5E+01
+f5 UI: nav ids#1	0 0 0 0 0 0 0 0
+f5 UI: nav windows#1	List |
+f5 frame list 1#1	cmd 2 vtx 192 idx 321 geo 7F0CC39B33E07FE6 uv 81DA8C43590A4125 cmds 43D9A85D89B2C16F
+f5 frame list 2#1	cmd 2 vtx 284 idx 459 geo 0E29E3866B7E7AE3 uv E7DE18E0C01FCD85 cmds 939C0FF69B1DAB6D
+f8 NewFrame: nav#1	TFTF 0.0E+00 0.0E+00
+f8 UI: nav#1	TF 0.0E+00 0.0E+00
+f9 NewFrame: nav ids#1	-1674838671 0 0 0 0 0 -1674838671 0
+f9 NewFrame: nav#1	TTTT 0.0E+00 0.0E+00
+f9 line 1: pressed#1	T
+f9 line 1: item#1	TFFFFTFFTT 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f9 list End: selection#1	TFFFFFFFFF
+f9 UI: nav ids#1	-1674838671 0 0 0 0 0 -1674838671 0
+f9 UI: nav#1	TT 0.0E+00 0.0E+00
+f9 frame list 2#1	cmd 2 vtx 296 idx 489 geo 0FC9EA9F01CD8951 uv 7D448AA844D97165 cmds 8CF04F134EDC58C7
+f10 NewFrame: nav ids#1	-1674838671 0 0 0 0 0 0 0
+f10 list range source#1	0
+f10 list Begin: selection#1	TFFFFFFFFF
+f10 line 1: pressed#1	F
+f10 line 1: item#1	TFFFFFFFTT 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f10 UI: nav ids#1	-1674838671 0 0 0 0 0 0 0
+f13 NewFrame: nav ids#1	-1887760763 0 0 0 0 0 -1887760763 0
+f13 list Begin: selection#1	FFFFFFFFFF
+f13 line 1: item#1	FFFFFFFFTF 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f13 line 2: pressed#1	T
+f13 line 2: item#1	TFFFFTFFTT 2.4E+01 8.5E+01 2.36E+02 1.04E+02
+f13 list End: selection#1	FTFFFFFFFF
+f13 UI: nav ids#1	-1887760763 0 0 0 0 0 -1887760763 0
+f13 frame list 2#1	cmd 2 vtx 296 idx 489 geo B31362CC66BBA339 uv A4E7B61A16E87165 cmds 8CF04F134EDC58C7
+f14 NewFrame: nav ids#1	-1887760763 0 0 0 0 0 0 0
+f14 list range source#1	1
+f14 list Begin: selection#1	FTFFFFFFFF
+f14 line 2: pressed#1	F
+f14 line 2: item#1	TFFFFFFFTT 2.4E+01 8.5E+01 2.36E+02 1.04E+02
+f14 UI: nav ids#1	-1887760763 0 0 0 0 0 0 0
+f18 NewFrame: nav ids#1	2098236806 0 0 0 0 0 2098236806 0
+f18 line 2: item#1	FFFFFFFFTF 2.4E+01 8.5E+01 2.36E+02 1.04E+02
+f18 line 3: pressed#1	T
+f18 line 3: item#1	TFFFFTFFTT 2.4E+01 1.04E+02 2.36E+02 1.23E+02
+f18 list End: selection#1	FTTFFFFFFF
+f18 UI: nav ids#1	2098236806 0 0 0 0 0 2098236806 0
+f18 frame list 2#1	cmd 2 vtx 300 idx 495 geo 6124A056864A1E1B uv E90030CBCA55D005 cmds 739288BE543D8401
+f19 NewFrame: nav ids#1	2098236806 0 0 0 0 0 0 0
+f19 list Begin: selection#1	FTTFFFFFFF
+f19 line 3: pressed#1	F
+f19 line 3: item#1	TFFFFFFFTT 2.4E+01 1.04E+02 2.36E+02 1.23E+02
+f19 UI: nav ids#1	2098236806 0 0 0 0 0 0 0
+f24 NewFrame: nav ids#1	-1445271187 0 0 0 0 0 -1445271187 0
+f24 line 3: item#1	FFFFFFFFTF 2.4E+01 1.04E+02 2.36E+02 1.23E+02
+f24 line 4: pressed#1	T
+f24 line 4: item#1	TFFFFTFFTT 2.4E+01 1.23E+02 2.36E+02 1.42E+02
+f24 list End: selection#1	FTTTFFFFFF
+f24 UI: nav ids#1	-1445271187 0 0 0 0 0 -1445271187 0
+f24 frame list 2#1	cmd 2 vtx 304 idx 501 geo 57DF0D18CBA98F39 uv C1CD675F8E0742A5 cmds BFABDBBD441A0253
+f25 NewFrame: nav ids#1	-1445271187 0 0 0 0 0 0 0
+f25 list Begin: selection#1	FTTTFFFFFF
+f25 line 4: pressed#1	F
+f25 line 4: item#1	TFFFFFFFTT 2.4E+01 1.23E+02 2.36E+02 1.42E+02
+f25 UI: nav ids#1	-1445271187 0 0 0 0 0 0 0
+f30 NewFrame: nav ids#1	1538353774 0 0 0 0 0 1538353774 0
+f30 line 4: item#1	FFFFFFFFTF 2.4E+01 1.23E+02 2.36E+02 1.42E+02
+f30 line 5: item#1	TFFFFFFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f30 UI: nav ids#1	1538353774 0 0 0 0 0 1538353774 0
+f30 frame list 2#1	cmd 2 vtx 304 idx 501 geo 3D88A092828326F1 uv E11CD44C0DD142A5 cmds BFABDBBD441A0253
+f31 NewFrame: nav ids#1	1538353774 0 0 0 0 0 0 0
+f31 UI: nav ids#1	1538353774 0 0 0 0 0 0 0
+f34 NewFrame: nav ids#1	1538353774 0 0 1538353774 1538353774 1538353774 0 1538353774
+f34 line 5: pressed#1	T
+f34 line 5: item#1	TTTFFTFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f34 list End: selection#1	FFFFTFFFFF
+f34 UI: nav ids#1	1538353774 1538353774 0 1538353774 1538353774 1538353774 0 1538353774
+f34 frame list 2#1	cmd 2 vtx 308 idx 507 geo B78E5C05D279E1FB uv 285ADD71E9324945 cmds DB5FE2C07484875D
+f35 NewFrame: nav ids#1	1538353774 1538353774 0 0 0 0 0 1538353774
+f35 list range source#1	4
+f35 list Begin: selection#1	FFFFTFFFFF
+f35 line 5: pressed#1	F
+f35 line 5: item#1	TFFTTFFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f35 UI: nav ids#1	1538353774 0 0 0 0 0 0 1538353774
+f35 frame list 2#1	cmd 2 vtx 296 idx 489 geo B1178CE8F1F91D11 uv A1B86EE78EB37165 cmds 8CF04F134EDC58C7
+f36 NewFrame: nav ids#1	1538353774 0 0 0 0 0 0 1538353774
+f36 line 5: item#1	TFFFFFFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f40 NewFrame: nav ids#1	1222744474 0 0 0 0 0 1222744474 0
+f40 line 5: item#1	FFFFFFFFTF 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f40 line 6: item#1	TFFFFFFFTT 2.4E+01 1.61E+02 2.36E+02 1.8E+02
+f40 UI: nav ids#1	1222744474 0 0 0 0 0 1222744474 0
+f40 frame list 2#1	cmd 2 vtx 296 idx 489 geo B0DDF7073FFBC659 uv 2CC18049E35D7165 cmds 8CF04F134EDC58C7
+f41 NewFrame: nav ids#1	1222744474 0 0 0 0 0 0 0
+f41 UI: nav ids#1	1222744474 0 0 0 0 0 0 0
+f45 NewFrame: nav ids#1	1222744474 0 0 1222744474 1222744474 1222744474 0 1222744474
+f45 line 6: pressed#1	T
+f45 line 6: item#1	TTTFFTFFTT 2.4E+01 1.61E+02 2.36E+02 1.8E+02
+f45 list End: selection#1	FFFFTTFFFF
+f45 UI: nav ids#1	1222744474 1222744474 0 1222744474 1222744474 1222744474 0 1222744474
+f45 frame list 2#1	cmd 2 vtx 300 idx 495 geo 43CA54D2C93748E3 uv 12B674998A29D005 cmds 739288BE543D8401
+f46 NewFrame: nav ids#1	1222744474 1222744474 0 0 0 0 0 1222744474
+f46 list range source#1	5
+f46 list Begin: selection#1	FFFFTTFFFF
+f46 line 6: pressed#1	F
+f46 line 6: item#1	TFFTTFFFTT 2.4E+01 1.61E+02 2.36E+02 1.8E+02
+f46 UI: nav ids#1	1222744474 0 0 0 0 0 0 1222744474
+f46 frame list 2#1	cmd 2 vtx 300 idx 495 geo 6F9AFAA2BE3F7DA3 uv 12B674998A29D005 cmds 739288BE543D8401
+f47 NewFrame: nav ids#1	1222744474 0 0 0 0 0 0 1222744474
+f47 line 6: item#1	TFFFFFFFTT 2.4E+01 1.61E+02 2.36E+02 1.8E+02
+f51 NewFrame: nav ids#1	1222744474 0 0 0 0 0 0 0
+f51 UI: nav ids#1	1222744474 0 0 0 0 0 0 0
+f52 NewFrame: nav ids#1	1538353774 0 0 0 0 0 1538353774 0
+f52 line 5: pressed#1	T
+f52 line 5: item#1	TFFFFTFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f52 line 6: item#1	FFFFFFFFTF 2.4E+01 1.61E+02 2.36E+02 1.8E+02
+f52 UI: nav ids#1	1538353774 0 0 0 0 0 1538353774 0
+f52 frame list 2#1	cmd 2 vtx 300 idx 495 geo 3448677280B7E323 uv DCDAC6F36B97D005 cmds 739288BE543D8401
+f53 NewFrame: nav ids#1	1538353774 0 0 0 0 0 0 0
+f53 line 5: pressed#1	F
+f53 line 5: item#1	TFFFFFFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f53 UI: nav ids#1	1538353774 0 0 0 0 0 0 0
+f57 list Begin: selection#1	TTTTTTTTTT
+f57 list End: selection#1	TTTTTTTTTT
+f57 frame list 2#1	cmd 2 vtx 332 idx 543 geo B1428965C298B163 uv 57C7F52CEC669505 cmds 12C7F0C6D5599171
+f62 list Begin: selection#1	FFFFFFFFFF
+f62 list End: selection#1	FFFFFFFFFF
+f62 frame list 2#1	cmd 2 vtx 292 idx 483 geo 5AA5CC385ECD41FB uv 031A9827783DA6C5 cmds 2E24F6A2B0A25855
+f66 NewFrame: nav ids#1	1538353774 0 0 1538353774 1538353774 1538353774 0 1538353774
+f66 line 5: pressed#1	T
+f66 line 5: item#1	TTTFFTFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f66 list End: selection#1	FFFFTFFFFF
+f66 UI: nav ids#1	1538353774 1538353774 0 1538353774 1538353774 1538353774 0 1538353774
+f66 frame list 2#1	cmd 2 vtx 296 idx 489 geo 8847159499D5DD11 uv A1B86EE78EB37165 cmds 8CF04F134EDC58C7
+f67 NewFrame: nav ids#1	1538353774 1538353774 0 0 0 0 0 1538353774
+f67 list range source#1	4
+f67 list Begin: selection#1	FFFFTFFFFF
+f67 line 5: pressed#1	F
+f67 line 5: item#1	TFFTTFFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f67 UI: nav ids#1	1538353774 0 0 0 0 0 0 1538353774
+f67 frame list 2#1	cmd 2 vtx 296 idx 489 geo B1178CE8F1F91D11 uv A1B86EE78EB37165 cmds 8CF04F134EDC58C7
+f68 NewFrame: nav ids#1	1538353774 0 0 0 0 0 0 1538353774
+f68 line 5: item#1	TFFFFFFFTT 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f72 NewFrame: nav ids#1	-504240621 0 0 0 0 0 -504240621 0
+f72 line 5: item#1	FFFFFFFFTF 2.4E+01 1.42E+02 2.36E+02 1.61E+02
+f72 line 10: pressed#1	T
+f72 line 10: item#1	TFFFFTFFTT 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f72 list End: selection#1	FFFFTTTTTT
+f72 UI: nav ids#1	-504240621 0 0 0 0 0 -504240621 0
+f72 frame list 2#1	cmd 2 vtx 316 idx 519 geo F7B14ACF73879EA3 uv 4954CD8356AB1285 cmds 0E1B6F6A69C230E9
+f73 NewFrame: nav ids#1	-504240621 0 0 0 0 0 0 0
+f73 list Begin: selection#1	FFFFTTTTTT
+f73 line 10: pressed#1	F
+f73 line 10: item#1	TFFFFFFFTT 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f73 UI: nav ids#1	-504240621 0 0 0 0 0 0 0
+f78 NewFrame: nav ids#1	-1674838671 0 0 0 0 0 -1674838671 0
+f78 line 1: pressed#1	T
+f78 line 1: item#1	TFFFFTFFTT 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f78 line 10: item#1	FFFFFFFFTF 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f78 list End: selection#1	TTTTTFFFFF
+f78 UI: nav ids#1	-1674838671 0 0 0 0 0 -1674838671 0
+f78 frame list 2#1	cmd 2 vtx 312 idx 513 geo B3C5A1E3825850F1 uv 00671429D74B63E5 cmds 277935BF646105AF
+f79 NewFrame: nav ids#1	-1674838671 0 0 0 0 0 0 0
+f79 list Begin: selection#1	TTTTTFFFFF
+f79 line 1: pressed#1	F
+f79 line 1: item#1	TFFFFFFFTT 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f79 UI: nav ids#1	-1674838671 0 0 0 0 0 0 0
+f83 NewFrame: nav ids#1	-504240621 0 0 0 0 0 -504240621 0
+f83 list Begin: selection#1	FFFFFFFFFF
+f83 line 1: item#1	FFFFFFFFTF 2.4E+01 6.6E+01 2.36E+02 8.5E+01
+f83 line 10: pressed#1	T
+f83 line 10: item#1	TFFFFTFFTT 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f83 list End: selection#1	FFFFFFFFFT
+f83 UI: nav ids#1	-504240621 0 0 0 0 0 -504240621 0
+f83 frame list 2#1	cmd 2 vtx 296 idx 489 geo FC26396836D8D2B9 uv EF485CCD2E767165 cmds 8CF04F134EDC58C7
+f84 NewFrame: nav ids#1	-504240621 0 0 0 0 0 0 0
+f84 list range source#1	9
+f84 list Begin: selection#1	FFFFFFFFFT
+f84 line 10: pressed#1	F
+f84 line 10: item#1	TFFFFFFFTT 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f84 UI: nav ids#1	-504240621 0 0 0 0 0 0 0
+f90 NewFrame: nav#1	TFTT 0.0E+00 0.0E+00
+f90 line 10: item#1	FFFFFFFFTT 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f90 UI: nav#1	TF 0.0E+00 0.0E+00
+f90 frame list 1#1	cmd 2 vtx 296 idx 489 geo FC26396836D8D2B9 uv EF485CCD2E767165 cmds 8CF04F134EDC58C7
+f90 frame list 2#1	cmd 2 vtx 192 idx 321 geo 7F0CC39B33E07FE6 uv 81DA8C43590A4125 cmds 43D9A85D89B2C16F
+f91 NewFrame: nav ids#1	-1794072458 0 0 0 0 0 0 0
+f91 NewFrame: nav#1	FFTF 0.0E+00 0.0E+00
+f91 NewFrame: nav windows#1	Grid |
+f91 line 10: item#1	FFFFFFFFTF 2.4E+01 2.37E+02 2.36E+02 2.56E+02
+f91 c1: item#1	FFFFFFFFTT 2.64E+02 6.6E+01 3.22E+02 8.5E+01
+f91 UI: nav ids#1	-1794072458 0 0 0 0 0 0 0
+f91 UI: nav#1	FF 0.0E+00 0.0E+00
+f91 UI: nav windows#1	Grid |
+f91 frame list 1#1	cmd 2 vtx 288 idx 465 geo 1DEA3AE18E689771 uv 5396C0E9031EF025 cmds DFB562F58AFA29BF
+f91 frame list 2#1	cmd 2 vtx 200 idx 345 geo 3B24F7FC81C5873E uv 70A7ECF17E0B0265 cmds 488629B9F54A21F7
+f97 NewFrame: nav ids#1	-2042604670 0 0 0 0 0 -2042604670 0
+f97 NewFrame: nav#1	TTTT 0.0E+00 0.0E+00
+f97 grid Begin: selection#1	FFFFFFFFFFFF
+f97 c1: item#1	FFFFFFFFTF 2.64E+02 6.6E+01 3.22E+02 8.5E+01
+f97 c2: pressed#1	T
+f97 c2: item#1	TFFFFTFFTT 3.22E+02 6.6E+01 3.8E+02 8.5E+01
+f97 grid End: selection#1	FTFFFFFFFFFF
+f97 UI: nav ids#1	-2042604670 0 0 0 0 0 -2042604670 0
+f97 UI: nav#1	TT 0.0E+00 0.0E+00
+f97 frame list 2#1	cmd 2 vtx 200 idx 345 geo CF384B27CB8F92CE uv 690EE44765770265 cmds 488629B9F54A21F7
+f98 NewFrame: nav ids#1	-2042604670 0 0 0 0 0 0 0
+f98 grid range source#1	1
+f98 grid Begin: selection#1	FTFFFFFFFFFF
+f98 c2: pressed#1	F
+f98 c2: item#1	TFFFFFFFTT 3.22E+02 6.6E+01 3.8E+02 8.5E+01
+f98 UI: nav ids#1	-2042604670 0 0 0 0 0 0 0
+f101 NewFrame: nav ids#1	1949028481 0 0 0 0 0 1949028481 0
+f101 grid Begin: selection#1	FFFFFFFFFFFF
+f101 c2: item#1	FFFFFFFFTF 3.22E+02 6.6E+01 3.8E+02 8.5E+01
+f101 c3: pressed#1	T
+f101 c3: item#1	TFFFFTFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f101 grid End: selection#1	FFTFFFFFFFFF
+f101 UI: nav ids#1	1949028481 0 0 0 0 0 1949028481 0
+f101 frame list 2#1	cmd 2 vtx 200 idx 345 geo 437DD7F792C5959E uv 2D928F454DC00265 cmds 488629B9F54A21F7
+f102 NewFrame: nav ids#1	1949028481 0 0 0 0 0 0 0
+f102 grid range source#1	2
+f102 grid Begin: selection#1	FFTFFFFFFFFF
+f102 c3: pressed#1	F
+f102 c3: item#1	TFFFFFFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f102 UI: nav ids#1	1949028481 0 0 0 0 0 0 0
+f105 NewFrame: nav ids#1	-1595820950 0 0 0 0 0 -1595820950 0
+f105 grid Begin: selection#1	FFFFFFFFFFFF
+f105 c3: item#1	FFFFFFFFTF 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f105 c4: pressed#1	T
+f105 c4: item#1	TFFFFTFFTT 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f105 grid End: selection#1	FFFTFFFFFFFF
+f105 UI: nav ids#1	-1595820950 0 0 0 0 0 -1595820950 0
+f105 frame list 2#1	cmd 2 vtx 200 idx 345 geo C987670DDEAFBD2E uv D9F92C8A1C970265 cmds 488629B9F54A21F7
+f106 NewFrame: nav ids#1	-1595820950 0 0 0 0 0 0 0
+f106 grid range source#1	3
+f106 grid Begin: selection#1	FFFTFFFFFFFF
+f106 c4: pressed#1	F
+f106 c4: item#1	TFFFFFFFTT 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f106 UI: nav ids#1	-1595820950 0 0 0 0 0 0 0
+f110 NewFrame: nav ids#1	1384789865 0 0 0 0 0 1384789865 0
+f110 grid Begin: selection#1	FFFFFFFFFFFF
+f110 c4: item#1	FFFFFFFFTF 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f110 c5: pressed#1	T
+f110 c5: item#1	TFFFFTFFTT 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f110 grid End: selection#1	FFFFTFFFFFFF
+f110 UI: nav ids#1	1384789865 0 0 0 0 0 1384789865 0
+f110 frame list 2#1	cmd 2 vtx 200 idx 345 geo 991E6509BF5C183E uv BDCC4FE556260265 cmds 488629B9F54A21F7
+f111 NewFrame: nav ids#1	1384789865 0 0 0 0 0 0 0
+f111 grid range source#1	4
+f111 grid Begin: selection#1	FFFFTFFFFFFF
+f111 c5: pressed#1	F
+f111 c5: item#1	TFFFFFFFTT 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f111 UI: nav ids#1	1384789865 0 0 0 0 0 0 0
+f114 NewFrame: nav ids#1	1104856221 0 0 0 0 0 1104856221 0
+f114 c5: item#1	FFFFFFFFTF 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f114 c6: pressed#1	T
+f114 c6: item#1	TFFFFTFFTT 3.22E+02 8.5E+01 3.8E+02 1.04E+02
+f114 grid End: selection#1	FFFFTTFFFFFF
+f114 UI: nav ids#1	1104856221 0 0 0 0 0 1104856221 0
+f114 frame list 2#1	cmd 2 vtx 204 idx 351 geo 09FD52C5F81ECD88 uv 546E4E0645708105 cmds 2F286364FAAB4D31
+f115 NewFrame: nav ids#1	1104856221 0 0 0 0 0 0 0
+f115 grid Begin: selection#1	FFFFTTFFFFFF
+f115 c6: pressed#1	F
+f115 c6: item#1	TFFFFFFFTT 3.22E+02 8.5E+01 3.8E+02 1.04E+02
+f115 UI: nav ids#1	1104856221 0 0 0 0 0 0 0
+f119 NewFrame: nav ids#1	1384789865 0 0 0 0 0 1384789865 0
+f119 grid Begin: selection#1	FFFFFFFFFFFF
+f119 c5: pressed#1	T
+f119 c5: item#1	TFFFFTFFTT 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f119 c6: item#1	FFFFFFFFTF 3.22E+02 8.5E+01 3.8E+02 1.04E+02
+f119 grid End: selection#1	FFFFTFFFFFFF
+f119 UI: nav ids#1	1384789865 0 0 0 0 0 1384789865 0
+f119 frame list 2#1	cmd 2 vtx 200 idx 345 geo 991E6509BF5C183E uv BDCC4FE556260265 cmds 488629B9F54A21F7
+f120 NewFrame: nav ids#1	1384789865 0 0 0 0 0 0 0
+f120 grid Begin: selection#1	FFFFTFFFFFFF
+f120 c5: pressed#1	F
+f120 c5: item#1	TFFFFFFFTT 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f120 UI: nav ids#1	1384789865 0 0 0 0 0 0 0
+f124 NewFrame: nav ids#1	-1595820950 0 0 0 0 0 -1595820950 0
+f124 grid Begin: selection#1	FFFFFFFFFFFF
+f124 c4: pressed#1	T
+f124 c4: item#1	TFFFFTFFTT 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f124 c5: item#1	FFFFFFFFTF 2.64E+02 8.5E+01 3.22E+02 1.04E+02
+f124 grid End: selection#1	FFFTFFFFFFFF
+f124 UI: nav ids#1	-1595820950 0 0 0 0 0 -1595820950 0
+f124 frame list 2#1	cmd 2 vtx 200 idx 345 geo C987670DDEAFBD2E uv D9F92C8A1C970265 cmds 488629B9F54A21F7
+f125 NewFrame: nav ids#1	-1595820950 0 0 0 0 0 0 0
+f125 grid range source#1	3
+f125 grid Begin: selection#1	FFFTFFFFFFFF
+f125 c4: pressed#1	F
+f125 c4: item#1	TFFFFFFFTT 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f125 UI: nav ids#1	-1595820950 0 0 0 0 0 0 0
+f127 NewFrame: nav ids#1	-308118598 0 0 0 0 0 -308118598 0
+f127 grid Begin: selection#1	FFFFFFFFFFFF
+f127 c4: item#1	FFFFFFFFTF 4.38E+02 6.6E+01 4.96E+02 8.5E+01
+f127 c8: pressed#1	T
+f127 c8: item#1	TFFFFTFFTT 4.38E+02 8.5E+01 4.96E+02 1.04E+02
+f127 grid End: selection#1	FFFFFFFTFFFF
+f127 UI: nav ids#1	-308118598 0 0 0 0 0 -308118598 0
+f127 frame list 2#1	cmd 2 vtx 200 idx 345 geo B31589CD084C8D2E uv 800FA1B0ADD50265 cmds 488629B9F54A21F7
+f128 NewFrame: nav ids#1	-308118598 0 0 0 0 0 0 0
+f128 grid range source#1	7
+f128 grid Begin: selection#1	FFFFFFFTFFFF
+f128 c8: pressed#1	F
+f128 c8: item#1	TFFFFFFFTT 4.38E+02 8.5E+01 4.96E+02 1.04E+02
+f128 UI: nav ids#1	-308118598 0 0 0 0 0 0 0
+f132 NewFrame: nav ids#1	-1280227426 0 0 0 0 0 -1280227426 0
+f132 c7: pressed#1	T
+f132 c7: item#1	TFFFFTFFTT 3.8E+02 8.5E+01 4.38E+02 1.04E+02
+f132 c8: item#1	FFFFFFFFTF 4.38E+02 8.5E+01 4.96E+02 1.04E+02
+f132 grid End: selection#1	FFFFFFTTFFFF
+f132 UI: nav ids#1	-1280227426 0 0 0 0 0 -1280227426 0
+f132 frame list 2#1	cmd 2 vtx 204 idx 351 geo 21144D7634566590 uv 1707699FCF838105 cmds 2F286364FAAB4D31
+f133 NewFrame: nav ids#1	-1280227426 0 0 0 0 0 0 0
+f133 grid Begin: selection#1	FFFFFFTTFFFF
+f133 c7: pressed#1	F
+f133 c7: item#1	TFFFFFFFTT 3.8E+02 8.5E+01 4.38E+02 1.04E+02
+f133 UI: nav ids#1	-1280227426 0 0 0 0 0 0 0
+f137 grid Begin: selection#1	TTTTTTTTTTTT
+f137 grid End: selection#1	TTTTTTTTTTTT
+f137 frame list 2#1	cmd 2 vtx 244 idx 411 geo F4EEE58C16BA89F8 uv AEF7010415D43F45 cmds DEB99030F4592C7D
+f143 NewFrame: nav ids#1	1949028481 0 0 0 0 0 1949028481 0
+f143 grid Begin: selection#1	FFFFFFFFFFFF
+f143 c3: pressed#1	T
+f143 c3: item#1	TFFFFTFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f143 c7: item#1	FFFFFFFFTF 3.8E+02 8.5E+01 4.38E+02 1.04E+02
+f143 grid End: selection#1	FFTFFFFFFFFF
+f143 UI: nav ids#1	1949028481 0 0 0 0 0 1949028481 0
+f143 frame list 2#1	cmd 2 vtx 200 idx 345 geo 437DD7F792C5959E uv 2D928F454DC00265 cmds 488629B9F54A21F7
+f144 NewFrame: nav ids#1	1949028481 0 0 0 0 0 0 0
+f144 grid range source#1	2
+f144 grid Begin: selection#1	FFTFFFFFFFFF
+f144 c3: pressed#1	F
+f144 c3: item#1	TFFFFFFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f144 UI: nav ids#1	1949028481 0 0 0 0 0 0 0
+f146 NewFrame: nav ids#1	1949028481 0 0 1949028481 1949028481 1949028481 0 1949028481
+f146 c3: pressed#1	T
+f146 c3: item#1	TTTFFTFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f146 UI: nav ids#1	1949028481 1949028481 0 1949028481 1949028481 1949028481 0 1949028481
+f146 frame list 2#1	cmd 2 vtx 200 idx 345 geo 0528CC2F0022F71E uv 2D928F454DC00265 cmds 488629B9F54A21F7
+f147 NewFrame: nav ids#1	1949028481 1949028481 0 0 0 0 0 1949028481
+f147 c3: pressed#1	F
+f147 c3: item#1	TFFTTFFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f147 UI: nav ids#1	1949028481 0 0 0 0 0 0 1949028481
+f147 frame list 2#1	cmd 2 vtx 200 idx 345 geo 437DD7F792C5959E uv 2D928F454DC00265 cmds 488629B9F54A21F7
+f148 NewFrame: nav ids#1	1949028481 0 0 0 0 0 0 1949028481
+f148 c3: item#1	TFFFFFFFTT 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f150 NewFrame: nav ids#1	0 0 0 0 0 0 0 1949028481
+f150 c3: item#1	FFFFFFFFTF 3.8E+02 6.6E+01 4.38E+02 8.5E+01
+f150 UI: nav ids#1	0 0 0 0 0 0 0 1949028481
+f150 frame list 2#1	cmd 2 vtx 192 idx 321 geo E9953C6B5DDD9B66 uv 4701FD310A984125 cmds 43D9A85D89B2C16F
+f151 NewFrame: nav#1	TTTF 0.0E+00 0.0E+00
+f152 NewFrame: nav ids#1	0 0 0 0 0 0 0 0
+f152 UI: nav ids#1	0 0 0 0 0 0 0 0
+last frame#1	figure_test_ui_nav_select.1.png
+checks	21399

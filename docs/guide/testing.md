@@ -395,6 +395,62 @@ scripts/fpm.sh test
 
 It passes with gfortran 16.2 (release and debug), nvfortran 26.9 and fpm.
 
+### Recorded tests
+
+The tests of `src/tests/recorded` check FIGURE's own core (implementation B) below the public interface: item queries,
+window positions, the keyboard navigation's state, every frame's draw lists; and the Fortran plot frame, 3-D plot
+frame, gizmos, gradient editor, code editor and Markdown renderer (their states, statuses and pictures); and the hub,
+application layer, canvas, OS, image, style engine, 3-D view and renderer seams. They were side-by-side tests, with
+Dear ImGui, ImPlot, ImPlot3D, ImGuizmo, ImGradient, TextEditor, imgui_rich_md or FIGURE's C++ hub as their oracle in the same program; those libraries go (szaghi/figure#15 P27, K12), so each check's expected value was recorded
+once from B, on a commit where the side-by-side suite passed (B equal to its oracle to the bit there), and
+the tests now compare B with the recording. They are regression tests: a change of B that alters what they check fails
+them, intended or not.
+
+The module `figure_test_expect` (`src/tests/recorded/figure_test_expect.F90`, its header documents the interface) holds
+the machinery: `expect(label, value [, tol])` for logicals, integers, reals and text (and arrays of them),
+`expect_picture(label, pixels, width, height)` through [`test_compare_image`](#pictures-as-tests),
+`expect_drawdata(label, frame)` for a frame's draw lists (their sizes and 64-bit digests), and `expect_done()` at the
+end; `figure_test_expect_capture`'s `expect_capture(label, path)` checks a frame captured by
+[`test_capture`](#pictures-as-tests) as `expect_picture` does (the tests driven by an application). A program's data
+are `src/tests/data/sbs/<program>.expect`, one `key<TAB>value` line per check (the key is the label and how many times
+that label was checked, `label#k`), and its pictures `src/tests/data/sbs/<program>.<n>.png`. A check of a frame (a label
+that starts with `f<frame> `) is written only when its value changed since the last one written for the same label, so
+a recording holds what each frame changes; the last line counts the checks.
+
+The plot tests (`figure_test_plot_frame*`, `figure_test_gizmo_gradient*`, ImPlot and ImGradient their oracle once)
+check the application's captured frames with `expect_capture(label, path)` (`figure_test_expect_plot`: a
+[`test_capture`](#pictures-as-tests) file read back, checked as a picture, then removed), the plots' ranges and
+queried state with `expect_close(label, values)` (within 10⁻¹² of the largest magnitude: recorded with gfortran, they
+are replayed by nvfortran and ifx, whose `sin`, `cos`, `exp` and `log10` differ from glibc's in the last bit), and the
+window's draw list with `expect_dd` (`figure_test_drawdata`: the numbers of commands, vertices and indices, and each
+command's offsets and count). Under OpenACC (`tests-nvf-acc`) `figure_test_plot_frame_device` and
+`figure_test_plot_frame_rest` draw other series, so their data there are `<program>_acc.*`, recorded with that mode.
+The tests of B's core share the module `figure_test_b_ui` (`src/tests/recorded/figure_test_b_ui.F90`): it sets B's
+context up as Dear ImGui's was in the side-by-side tests (the dark style, Dear ImGui's default IO configuration on
+Linux, the headless application's default font, the test's characters loaded in its order) and checks a frame's draw
+data or picture. The environment variable `FIGURE_EXPECT` chooses the mode:
+
+```bash
+exe/figure_test_ui_menu                          # replay: compare with the recording (a missing one fails)
+FIGURE_EXPECT=record exe/figure_test_ui_menu     # record: write src/tests/data/sbs/figure_test_ui_menu.*
+```
+
+`FIGURE_EXPECT_DIR` writes or reads the data elsewhere (to compare two recordings). A failure prints the key, the
+recorded value and the current one. Reals are compared to the bit (a tolerance only where a check states one); on
+macOS and Windows, and with ifx, the draw lists' digests are not compared, their sizes and the pictures are (another
+math library rounds a vertex's sine or cosine otherwise). `expect_skip(label)` marks a check a build cannot make for
+the same reason (ifx's `log`, `pow`, `sinf`): the replay takes its recorded line as checked; a recording refuses it.
+
+When a change of B is meant to change what these tests see:
+
+1. run the failing programs and read each difference (the printed values, a picture's `.diff.png`): every one must be
+   what the change intends;
+2. record them again with gfortran (`fobis build --mode tests-gnu`, then `scripts/record_tests.sh`: every program of
+   `src/tests/recorded` recorded, then replayed three times), then replay them on nvfortran and ifx
+   (`scripts/record_tests.sh --no-record` after their builds);
+3. commit the new data in a commit of its own, after the change's commit, saying which programs and why (#15 §4: a
+   golden never changes in the commit of the code that changes it).
+
 ### Canaries
 
 FIGURE works around a few compiler defects ([Known issues](known-issues), szaghi/figure#4). A **canary** is a test

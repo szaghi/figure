@@ -1,0 +1,14 @@
+# figure_test_code_editor_diff: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+f1 case 1 statuses#1	0 0
+case 1 picture#1	figure_test_code_editor_diff.1.png
+case 1 picture at frame 30#1	figure_test_code_editor_diff.2.png
+f1 case 2 statuses#1	0 0
+case 2 picture#1	figure_test_code_editor_diff.3.png
+case 2 picture at frame 30#1	figure_test_code_editor_diff.4.png
+f1 case 3 statuses#1	0 0
+case 3 picture#1	figure_test_code_editor_diff.5.png
+case 3 picture at frame 30#1	figure_test_code_editor_diff.6.png
+f1 case 4 statuses#1	0 0
+case 4 picture#1	figure_test_code_editor_diff.7.png
+case 4 picture at frame 30#1	figure_test_code_editor_diff.8.png
+checks	248

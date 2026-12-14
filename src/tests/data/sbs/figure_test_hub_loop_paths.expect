@@ -1,0 +1,1079 @@
+# figure_test_hub_loop_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+f1 frame#1	lists 2
+f1 frame list 1#1	cmd 2 vtx 32 idx 60 geo CF20649D38DCB92D uv 8CC6D128B6C70825 cmds 8143460FA8CDB9C7
+f1 frame list 2#1	cmd 5 vtx 274 idx 432 geo 8E07ABC03F02A9C3 uv B7D7370B0F92B675 cmds 9C836059778C9375
+f2 frame list 2#1	cmd 5 vtx 280 idx 453 geo 5C71CF491542DB31 uv DD62224346A1BEE5 cmds EFD6874A15315E46
+f6 frame list 2#1	cmd 6 vtx 376 idx 597 geo E055F4F3036FDDC9 uv AD5E5F86CB36ADE5 cmds B02142DC0932F684
+f7 frame list 2#1	cmd 5 vtx 288 idx 465 geo C45CC6AB74887D89 uv F9821D5D852A7025 cmds 14F5E6C60AC130CA
+f8 frame list 2#1	cmd 5 vtx 280 idx 453 geo 5C71CF491542DB31 uv DD62224346A1BEE5 cmds EFD6874A15315E46
+f19 frame list 2#1	cmd 5 vtx 288 idx 477 geo E254B7ECB6FB288D uv B23D9F8C202AF025 cmds 9ABA21DB30A02456
+f21 frame list 2#1	cmd 5 vtx 280 idx 453 geo 5C71CF491542DB31 uv DD62224346A1BEE5 cmds EFD6874A15315E46
+f24 frame list 2#1	cmd 5 vtx 288 idx 477 geo E254B7ECB6FB288D uv B23D9F8C202AF025 cmds 9ABA21DB30A02456
+f27 frame list 2#1	cmd 5 vtx 288 idx 477 geo 53CE35AA3DBA4B51 uv 0A1A438B8B86F025 cmds 9ABA21DB30A02456
+f28 frame list 2#1	cmd 5 vtx 288 idx 477 geo E254B7ECB6FB288D uv B23D9F8C202AF025 cmds 9ABA21DB30A02456
+f29 frame list 2#1	cmd 5 vtx 288 idx 477 geo EFA312460AF2E215 uv 89CBF8E7549FF025 cmds 9ABA21DB30A02456
+f30 frame list 2#1	cmd 5 vtx 288 idx 477 geo E254B7ECB6FB288D uv B23D9F8C202AF025 cmds 9ABA21DB30A02456
+f31 frame list 2#1	cmd 5 vtx 288 idx 477 geo EFA312460AF2E215 uv 89CBF8E7549FF025 cmds 9ABA21DB30A02456
+f38 frame list 2#1	cmd 5 vtx 288 idx 477 geo 3D978022CCB7940D uv 89CBF8E7549FF025 cmds 9ABA21DB30A02456
+f40 frame list 2#1	cmd 5 vtx 280 idx 453 geo F7E40647C4504B61 uv DD62224346A1BEE5 cmds EFD6874A15315E46
+f41 frame list 2#1	cmd 5 vtx 280 idx 453 geo B55BBFB597353D75 uv DD62224346A1BEE5 cmds EFD6874A15315E46
+f42 frame list 2#1	cmd 5 vtx 280 idx 453 geo 4B1999CD0D393D75 uv EA25D61DEC59BEE5 cmds EFD6874A15315E46
+f44 frame list 2#1	cmd 5 vtx 280 idx 453 geo 4C7565FAE325F8F1 uv EA25D61DEC59BEE5 cmds EFD6874A15315E46
+f48 frame list 2#1	cmd 5 vtx 280 idx 453 geo EA1BA59AE84D23B1 uv EA25D61DEC59BEE5 cmds EFD6874A15315E46
+f49 frame list 2#1	cmd 5 vtx 290 idx 477 geo 69BF2E3F46CBD639 uv 4076ED2603CAF0F5 cmds 9ABA21DB30A02456
+f52 frame list 2#1	cmd 5 vtx 290 idx 477 geo 71D1CEA0275E5CF9 uv 4076ED2603CAF0F5 cmds 9ABA21DB30A02456
+f54 frame list 2#1	cmd 5 vtx 298 idx 489 geo 160D1B8793EF497D uv 105ADBE300592635 cmds 87E9511FF20E2476
+f59 frame list 2#1	cmd 5 vtx 294 idx 483 geo 0B259A156FABE60F uv 085BA66582D7E195 cmds A285022AFE6590D2
+f61 frame list 2#1	cmd 5 vtx 290 idx 477 geo B372EF67B3455011 uv B514C855E7AFF0F5 cmds 9ABA21DB30A02456
+f62 frame list 2#1	cmd 5 vtx 290 idx 477 geo F608667E15C24D91 uv B514C855E7AFF0F5 cmds 9ABA21DB30A02456
+f64 frame list 2#1	cmd 5 vtx 294 idx 483 geo FCF05CD23DB74C1F uv 8A61FDF00225E195 cmds A285022AFE6590D2
+f69 frame list 2#1	cmd 5 vtx 274 idx 453 geo 7E1457EE14952AF9 uv 5FB8AF034F097675 cmds EFD6874A15315E46
+f71 frame list 2#1	cmd 5 vtx 294 idx 501 geo DC5EF67C79DC2465 uv 3B380227E7E9E195 cmds 01306D78449C6D86
+f72 frame list 2#1	cmd 5 vtx 294 idx 501 geo 08CD9A2715953EA1 uv 3B380227E7E9E195 cmds 01306D78449C6D86
+f78 frame list 1#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f78 frame list 2#1	cmd 5 vtx 294 idx 501 geo 0994C1F171EDF0E5 uv 3B380227E7E9E195 cmds 01306D78449C6D86
+f80 frame list 1#1	cmd 5 vtx 294 idx 501 geo 5CBCF7479A6CE3E5 uv 3B380227E7E9E195 cmds 01306D78449C6D86
+f80 frame list 2#1	cmd 2 vtx 36 idx 66 geo F6E4E5CBD795B39F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f81 frame#1	lists 3
+f81 frame list 2#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f81 frame list 3#1	cmd 2 vtx 86 idx 150 geo 16CB56DBE4703C80 uv DE36E424E76D5915 cmds EA5F77FB16DE2887
+f82 frame list 3#1	cmd 2 vtx 90 idx 156 geo 22F35C5C5CB81416 uv 35E39B6FC09A0DB5 cmds D101B1A61C3F53C1
+f84 frame list 3#1	cmd 2 vtx 90 idx 156 geo BED3DA0C9ABFF3D6 uv 35E39B6FC09A0DB5 cmds D101B1A61C3F53C1
+f85 frame list 1#1	cmd 5 vtx 294 idx 501 geo ADE3464477D4E3E5 uv 4430D9D9F689E195 cmds 01306D78449C6D86
+f85 frame list 3#1	cmd 2 vtx 90 idx 156 geo 22F35C5C5CB81416 uv 35E39B6FC09A0DB5 cmds D101B1A61C3F53C1
+f86 frame#1	lists 2
+f86 frame list 2#1	cmd 2 vtx 32 idx 60 geo CF20649D38DCB92D uv 8CC6D128B6C70825 cmds 8143460FA8CDB9C7
+f87 frame list 1#1	cmd 2 vtx 32 idx 60 geo CF20649D38DCB92D uv 8CC6D128B6C70825 cmds 8143460FA8CDB9C7
+f87 frame list 2#1	cmd 5 vtx 294 idx 501 geo BA1B9278F96DF0E5 uv 4430D9D9F689E195 cmds 01306D78449C6D86
+f88 frame list 1#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f90 frame list 1#1	cmd 5 vtx 294 idx 501 geo ADE3464477D4E3E5 uv 4430D9D9F689E195 cmds 01306D78449C6D86
+f90 frame list 2#1	cmd 2 vtx 36 idx 66 geo F6E4E5CBD795B39F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f91 frame#1	lists 3
+f91 frame list 2#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f91 frame list 3#1	cmd 2 vtx 86 idx 150 geo 16CB56DBE4703C80 uv DE36E424E76D5915 cmds EA5F77FB16DE2887
+f92 frame list 3#1	cmd 2 vtx 90 idx 156 geo 6847F5E412877DF6 uv 3F83D27742B00DB5 cmds D101B1A61C3F53C1
+f93 frame#1	lists 4
+f93 frame list 4#1	cmd 2 vtx 24 idx 48 geo 0B988BFC55F395B5 uv A60AF1261D2DD6E5 cmds E1CC04F8C8086B45
+f94 frame list 3#1	cmd 2 vtx 90 idx 156 geo 0ADDEF72B339EDF6 uv 3F83D27742B00DB5 cmds D101B1A61C3F53C1
+f95 frame list 3#1	cmd 2 vtx 90 idx 156 geo 6847F5E412877DF6 uv 3F83D27742B00DB5 cmds D101B1A61C3F53C1
+f96 frame list 4#1	cmd 2 vtx 28 idx 54 geo CC985AC3A2D817A7 uv A3ABF4372F07E585 cmds 62F7254FE2EE4367
+f97 frame list 1#1	cmd 5 vtx 294 idx 501 geo 1A5933334D10E3E5 uv 43F6BA47C759E195 cmds 01306D78449C6D86
+f97 frame list 4#1	cmd 2 vtx 28 idx 54 geo FAA2BB76566E6167 uv A3ABF4372F07E585 cmds 62F7254FE2EE4367
+f98 frame#1	lists 2
+f98 frame list 2#1	cmd 2 vtx 32 idx 60 geo CF20649D38DCB92D uv 8CC6D128B6C70825 cmds 8143460FA8CDB9C7
+f99 frame list 1#1	cmd 2 vtx 32 idx 60 geo CF20649D38DCB92D uv 8CC6D128B6C70825 cmds 8143460FA8CDB9C7
+f99 frame list 2#1	cmd 5 vtx 294 idx 501 geo 7099CB8EF031F0E5 uv 43F6BA47C759E195 cmds 01306D78449C6D86
+f100 frame list 1#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f102 frame list 1#1	cmd 5 vtx 294 idx 501 geo 1A5933334D10E3E5 uv 43F6BA47C759E195 cmds 01306D78449C6D86
+f102 frame list 2#1	cmd 2 vtx 36 idx 66 geo F6E4E5CBD795B39F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f103 frame#1	lists 3
+f103 frame list 2#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f103 frame list 3#1	cmd 2 vtx 86 idx 150 geo 16CB56DBE4703C80 uv DE36E424E76D5915 cmds EA5F77FB16DE2887
+f104 frame list 3#1	cmd 2 vtx 90 idx 156 geo 6847F5E412877DF6 uv 3F83D27742B00DB5 cmds D101B1A61C3F53C1
+f105 frame#1	lists 4
+f105 frame list 4#1	cmd 2 vtx 24 idx 48 geo 0B988BFC55F395B5 uv A60AF1261D2DD6E5 cmds E1CC04F8C8086B45
+f106 frame list 3#1	cmd 2 vtx 90 idx 156 geo 0ADDEF72B339EDF6 uv 3F83D27742B00DB5 cmds D101B1A61C3F53C1
+f107 frame list 3#1	cmd 2 vtx 90 idx 156 geo 6847F5E412877DF6 uv 3F83D27742B00DB5 cmds D101B1A61C3F53C1
+f129 frame#1	lists 2
+f129 frame list 2#1	cmd 2 vtx 36 idx 66 geo F6E4E5CBD795B39F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f130 frame list 2#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f135 frame list 2#1	cmd 2 vtx 36 idx 66 geo F6E4E5CBD795B39F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f136 frame#1	lists 3
+f136 frame list 2#1	cmd 2 vtx 36 idx 66 geo A06345572482B35F uv 805D7F159673BEC5 cmds 67E57FBAAE2EE501
+f136 frame list 3#1	cmd 2 vtx 86 idx 150 geo 16CB56DBE4703C80 uv DE36E424E76D5915 cmds EA5F77FB16DE2887
+session#1	mouse_pos before init: status 1 "figure is not initialized"
+session#2	test_run before init: status 1 "figure is not initialized"
+session#3	frame_options 2: status 2 "init: decorations is 'native' or 'figure'"
+session#4	frame_options 0 3: status 2 "init: buttons is 'right' or 'left'"
+session#5	frame_options 0 1: ok
+session#6	init 0x10: status 2 "display size must be positive"
+session#7	init: ok
+session#8	init again: status 1 "figure is already initialized"
+session#9	frame_options after init: ok
+session#10	title ""
+session#11	set_title: ok
+session#12	title "Doc 1"
+session#13	content scale 1.0000000000000000E+00
+session#14	texture init: ok
+session#15	texture update: ok
+session#16	texture 0x4: status 2 "texture size must be positive"
+session#17	its id 0
+session#18	texture 2x2: ok
+session#19	its id 2
+session#20	texture update 3x2: status 2 "pixel array size differs from the texture size"
+session#21	texture update 2x2: ok
+session#22	texture update destroyed: status 2 "unknown texture (destroyed, or never created)"
+session#23	end before begin: status 1 "end_frame without begin_frame"
+session#24	begin 1: ok
+session#25	begin twice: status 1 "begin_frame called twice without end_frame"
+session#26	test_capture no name: status 2 "test_capture: no file name"
+session#27	test_capture: ok
+session#28	save_image no name: status 2 "save_image: no file name"
+session#29	save_image empty: status 2 "save_image: an empty rectangle"
+session#30	save_image: ok
+session#31	image_result state 0 "": ok
+session#32	end ok drawn
+session#33	begin 1 ok
+session#34	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#35	image_result state 2 "<tag>_img.png": ok
+session#36	image_result state 0 "": ok
+session#37	test_capture 2: ok
+session#38	save_image outside: ok
+session#39	end ok drawn
+session#40	begin 1 ok
+session#41	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#42	image_result state 3 "<tag>_out.png": status 3 "save_image: the rectangle is outside the window"
+session#43	end ok drawn
+session#44	begin 1 ok
+session#45	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#46	settled after 2
+session#47	mouse button 3: status 2 "mouse button: 0 left, 1 right, 2 middle"
+session#48	mouse pos: ok
+session#49	mouse button 1 down: ok
+session#50	mouse button 1 up: ok
+session#51	mouse button 2 down: ok
+session#52	mouse button 2 up: ok
+session#53	wheel: ok
+session#54	next frame: ok
+session#55	key a: ok
+session#56	key z: ok
+session#57	key m: ok
+session#58	key 0: ok
+session#59	key 9: ok
+session#60	key 5: ok
+session#61	key f1: ok
+session#62	key f12: ok
+session#63	key f7: ok
+session#64	key f13: status 2 "key: unknown name "f13""
+session#65	key f0: status 2 "key: unknown name "f0""
+session#66	key enter: ok
+session#67	key tab: ok
+session#68	key backspace: ok
+session#69	key delete: ok
+session#70	key escape: ok
+session#71	key space: ok
+session#72	key left: ok
+session#73	key right: ok
+session#74	key up: ok
+session#75	key down: ok
+session#76	key home: ok
+session#77	key end: ok
+session#78	key pageup: ok
+session#79	key pagedown: ok
+session#80	key ctrl: ok
+session#81	key shift: ok
+session#82	key alt: ok
+session#83	key super: ok
+session#84	key shortcut: ok
+session#85	key empty: status 2 "key: unknown name """
+session#86	key Enter: status 2 "key: unknown name "Enter""
+session#87	text: ok
+session#88	drop empty: status 2 "test_drop: a path is empty"
+session#89	drop: ok
+session#90	drop 2: ok
+session#91	end ok drawn
+session#92	begin 1 ok
+session#93	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#94	end ok drawn
+session#95	begin 1 ok
+session#96	dropped 2 at 4.0000000000000000E+01 5.0000000000000000E+01
+session#97	  /tmp/one file.txt
+session#98	  /tmp/two
+session#99	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#100	end ok drawn
+session#101	begin 1 ok
+session#102	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#103	end ok drawn
+session#104	begin 1 ok
+session#105	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#106	end ok drawn
+session#107	begin 1 ok
+session#108	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#109	end ok drawn
+session#110	begin 1 ok
+session#111	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#112	end ok drawn
+session#113	begin 1 ok
+session#114	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#115	end ok drawn
+session#116	begin 1 ok
+session#117	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#118	end ok drawn
+session#119	begin 1 ok
+session#120	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#121	end ok drawn
+session#122	begin 1 ok
+session#123	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#124	end ok drawn
+session#125	begin 1 ok
+session#126	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#127	end ok drawn
+session#128	begin 1 ok
+session#129	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#130	end ok drawn
+session#131	begin 1 ok
+session#132	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#133	end ok drawn
+session#134	begin 1 ok
+session#135	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#136	end ok drawn
+session#137	begin 1 ok
+session#138	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#139	end ok drawn
+session#140	begin 1 ok
+session#141	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#142	end ok drawn
+session#143	begin 1 ok
+session#144	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#145	end ok drawn
+session#146	begin 1 ok
+session#147	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#148	end ok drawn
+session#149	begin 1 ok
+session#150	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#151	end ok drawn
+session#152	begin 1 ok
+session#153	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#154	end ok drawn
+session#155	begin 1 ok
+session#156	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#157	end ok drawn
+session#158	begin 1 ok
+session#159	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#160	end ok drawn
+session#161	begin 1 ok
+session#162	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#163	end ok drawn
+session#164	begin 1 ok
+session#165	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#166	end ok drawn
+session#167	begin 1 ok
+session#168	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#169	end ok drawn
+session#170	begin 1 ok
+session#171	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#172	end ok drawn
+session#173	begin 1 ok
+session#174	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#175	end ok drawn
+session#176	begin 1 ok
+session#177	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#178	end ok drawn
+session#179	begin 1 ok
+session#180	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#181	end ok drawn
+session#182	begin 1 ok
+session#183	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#184	end ok drawn
+session#185	begin 1 ok
+session#186	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#187	end ok drawn
+session#188	begin 1 ok
+session#189	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#190	settled after 33
+session#191	end ok drawn
+session#192	begin 1 ok
+session#193	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#194	item_click button 3: status 2 "test_item_click: button 0 left, 1 right, 2 middle"
+session#195	item_click missing: status 2 "test_item_click: no item 'Main/Nowhere' in the last frame: nothing named 'Nowhere' in '//Main'; nearest: '//Main/Check'"
+session#196	item_click disabled: status 1 "test_item_click: '//Main/Off' is disabled"
+session#197	item_click malformed: status 2 "test_item_click: 'Main//' is not a path: an empty segment ('Window/Label', '//Window/Label', '##id', '*')"
+session#198	item_type button: status 2 "test_item_type_text: '//Main/Go' takes no typed text (not a text field, a number field, a slider or a drag)"
+session#199	item_type missing: status 2 "test_item_type_text: no item 'Main/Nowhere' in the last frame: nothing named 'Nowhere' in '//Main'; nearest: '//Main/Check'"
+session#200	item_click Go: ok
+session#201	end ok drawn
+session#202	begin 1 ok
+session#203	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#204	end ok drawn
+session#205	begin 1 ok
+session#206	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#207	end ok drawn
+session#208	begin 1 ok
+session#209	ui go 0 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#210	end ok drawn
+session#211	begin 1 ok
+session#212	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#213	end ok drawn
+session#214	begin 1 ok
+session#215	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#216	end ok drawn
+session#217	begin 1 ok
+session#218	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#219	settled after 7
+session#220	item_click Check right: ok
+session#221	item_click Check: ok
+session#222	end ok drawn
+session#223	begin 1 ok
+session#224	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#225	end ok drawn
+session#226	begin 1 ok
+session#227	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#228	end ok drawn
+session#229	begin 1 ok
+session#230	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#231	end ok drawn
+session#232	begin 1 ok
+session#233	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#234	end ok drawn
+session#235	begin 1 ok
+session#236	ui go 1 check F name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#237	end ok drawn
+session#238	begin 1 ok
+session#239	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#240	end ok drawn
+session#241	begin 1 ok
+session#242	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#243	end ok drawn
+session#244	begin 1 ok
+session#245	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#246	settled after 9
+session#247	item_type Name: ok
+session#248	end ok drawn
+session#249	begin 1 ok
+session#250	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#251	end ok drawn
+session#252	begin 1 ok
+session#253	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#254	end ok drawn
+session#255	begin 1 ok
+session#256	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#257	end ok drawn
+session#258	begin 1 ok
+session#259	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#260	end ok drawn
+session#261	begin 1 ok
+session#262	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#263	end ok drawn
+session#264	begin 1 ok
+session#265	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#266	end ok drawn
+session#267	begin 1 ok
+session#268	ui go 1 check T name "abc" value 5.0000000000000000E-01 open 0 one 0
+session#269	end ok drawn
+session#270	begin 1 ok
+session#271	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#272	end ok drawn
+session#273	begin 1 ok
+session#274	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#275	end ok drawn
+session#276	begin 1 ok
+session#277	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#278	settled after 11
+session#279	item_type Value: ok
+session#280	end ok drawn
+session#281	begin 1 ok
+session#282	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#283	end ok drawn
+session#284	begin 1 ok
+session#285	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#286	end ok drawn
+session#287	begin 1 ok
+session#288	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#289	end ok drawn
+session#290	begin 1 ok
+session#291	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#292	end ok drawn
+session#293	begin 1 ok
+session#294	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#295	end ok drawn
+session#296	begin 1 ok
+session#297	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#298	end ok drawn
+session#299	begin 1 ok
+session#300	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#301	end ok drawn
+session#302	begin 1 ok
+session#303	ui go 1 check T name "hel" value 5.0000000000000000E-01 open 0 one 0
+session#304	end ok drawn
+session#305	begin 1 ok
+session#306	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#307	end ok drawn
+session#308	begin 1 ok
+session#309	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#310	settled after 11
+session#311	item_click link: ok
+session#312	end ok drawn
+session#313	begin 1 ok
+session#314	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#315	end ok drawn
+session#316	begin 1 ok
+session#317	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#318	end ok drawn
+session#319	begin 1 ok
+session#320	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#321	end ok drawn
+session#322	begin 1 ok
+session#323	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#324	end ok drawn
+session#325	begin 1 ok
+session#326	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#327	end ok drawn
+session#328	begin 1 ok
+session#329	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#330	settled after 7
+session#331	opened url "https://example.org/figure"
+session#332	menu_click window: status 2 "test_menu_click: 'Main' names a window, no menu"
+session#333	menu_click malformed: status 2 "test_menu_click: 'File//x' is not a path: an empty segment"
+session#334	menu_click missing: status 2 "test_menu_click: no item 'Nothing' in the last frame: no window or item 'Nothing'; nearest: '//Main'"
+session#335	menu_click File/Open: ok
+session#336	end ok drawn
+session#337	begin 1 ok
+session#338	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#339	end ok drawn
+session#340	begin 1 ok
+session#341	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#342	end ok drawn
+session#343	begin 1 ok
+session#344	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#345	end ok drawn
+session#346	begin 1 ok
+session#347	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#348	end ok drawn
+session#349	begin 1 ok
+session#350	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#351	end ok drawn
+session#352	begin 1 ok
+session#353	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#354	end ok drawn
+session#355	begin 1 ok
+session#356	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 0 one 0
+session#357	end ok drawn
+session#358	begin 1 ok
+session#359	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#360	end ok drawn
+session#361	begin 1 ok
+session#362	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#363	end ok drawn
+session#364	begin 1 ok
+session#365	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#366	settled after 11
+session#367	menu_click File/Recent/One: ok
+session#368	end ok drawn
+session#369	begin 1 ok
+session#370	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#371	end ok drawn
+session#372	begin 1 ok
+session#373	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#374	end ok drawn
+session#375	begin 1 ok
+session#376	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#377	end ok drawn
+session#378	begin 1 ok
+session#379	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#380	end ok drawn
+session#381	begin 1 ok
+session#382	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#383	end ok drawn
+session#384	begin 1 ok
+session#385	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#386	end ok drawn
+session#387	begin 1 ok
+session#388	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#389	end ok drawn
+session#390	begin 1 ok
+session#391	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#392	end ok drawn
+session#393	begin 1 ok
+session#394	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 0
+session#395	end ok drawn
+session#396	begin 1 ok
+session#397	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#398	end ok drawn
+session#399	begin 1 ok
+session#400	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#401	end ok drawn
+session#402	begin 1 ok
+session#403	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#404	settled after 13
+session#405	menu_click File/Recent/Nothing: ok
+session#406	end ok drawn
+session#407	begin 1 ok
+session#408	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#409	end ok drawn
+session#410	begin 1 ok
+session#411	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#412	end ok drawn
+session#413	begin 1 ok
+session#414	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#415	end ok drawn
+session#416	begin 1 ok
+session#417	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#418	end ok drawn
+session#419	begin 1 ok
+session#420	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#421	end ok drawn
+session#422	begin 1 ok
+session#423	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#424	end ok drawn
+session#425	begin 1 ok
+session#426	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#427	end ok drawn
+session#428	begin 1 ok
+session#429	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#430	end ok drawn
+session#431	begin 1 ok
+session#432	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#433	end ok drawn
+session#434	begin 1 ok
+session#435	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#436	end ok drawn
+session#437	begin 1 ok
+session#438	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#439	end ok drawn
+session#440	begin 1 ok
+session#441	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#442	end ok drawn
+session#443	begin 1 ok
+session#444	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#445	end ok drawn
+session#446	begin 1 ok
+session#447	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#448	end ok drawn
+session#449	begin 1 ok
+session#450	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#451	end ok drawn
+session#452	begin 1 ok
+session#453	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#454	end ok drawn
+session#455	begin 1 ok
+session#456	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#457	end ok drawn
+session#458	begin 1 ok
+session#459	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#460	end ok drawn
+session#461	begin 1 ok
+session#462	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#463	end ok drawn
+session#464	begin 1 ok
+session#465	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#466	end ok drawn
+session#467	begin 1 ok
+session#468	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#469	end ok drawn
+session#470	begin 1 ok
+session#471	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#472	end ok drawn
+session#473	begin 1 ok
+session#474	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#475	end ok drawn
+session#476	begin 1 ok
+session#477	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#478	end ok drawn
+session#479	begin 1 ok
+session#480	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#481	end ok drawn
+session#482	begin 1 ok
+session#483	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#484	end ok drawn
+session#485	begin 1 ok
+session#486	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#487	test_run: status 1 "test_menu_click: no item 'File/Recent/Nothing' in the last frame: nothing named 'Nothing' in '//##MainMenuBar/*/File/Recent'; nearest: '//##MainMenuBar/*/File/Recent/One'"
+session#488	settled after 28
+session#489	menu_click File: ok
+session#490	end ok drawn
+session#491	begin 1 ok
+session#492	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#493	end ok drawn
+session#494	begin 1 ok
+session#495	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#496	end ok drawn
+session#497	begin 1 ok
+session#498	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#499	end ok drawn
+session#500	begin 1 ok
+session#501	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#502	end ok drawn
+session#503	begin 1 ok
+session#504	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#505	end ok drawn
+session#506	begin 1 ok
+session#507	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#508	settled after 7
+session#509	menu_click File/Locked: ok
+session#510	end ok drawn
+session#511	begin 1 ok
+session#512	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#513	end ok drawn
+session#514	begin 1 ok
+session#515	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#516	end ok drawn
+session#517	begin 1 ok
+session#518	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#519	end ok drawn
+session#520	begin 1 ok
+session#521	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#522	end ok drawn
+session#523	begin 1 ok
+session#524	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#525	end ok drawn
+session#526	begin 1 ok
+session#527	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#528	end ok drawn
+session#529	begin 1 ok
+session#530	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#531	end ok drawn
+session#532	begin 1 ok
+session#533	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#534	end ok drawn
+session#535	begin 1 ok
+session#536	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#537	end ok drawn
+session#538	begin 1 ok
+session#539	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#540	end ok drawn
+session#541	begin 1 ok
+session#542	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#543	end ok drawn
+session#544	begin 1 ok
+session#545	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#546	end ok drawn
+session#547	begin 1 ok
+session#548	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#549	end ok drawn
+session#550	begin 1 ok
+session#551	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#552	end ok drawn
+session#553	begin 1 ok
+session#554	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#555	end ok drawn
+session#556	begin 1 ok
+session#557	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#558	end ok drawn
+session#559	begin 1 ok
+session#560	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#561	end ok drawn
+session#562	begin 1 ok
+session#563	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#564	end ok drawn
+session#565	begin 1 ok
+session#566	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#567	end ok drawn
+session#568	begin 1 ok
+session#569	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#570	end ok drawn
+session#571	begin 1 ok
+session#572	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#573	end ok drawn
+session#574	begin 1 ok
+session#575	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#576	end ok drawn
+session#577	begin 1 ok
+session#578	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#579	test_run: status 1 "test_menu_click: '//##MainMenuBar/*/File/Locked' is disabled"
+session#580	settled after 24
+session#581	test_run 0: status 2 "test_run: max_frames must be positive"
+session#582	end ok drawn
+session#583	begin 1 ok
+session#584	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#585	end ok drawn
+session#586	begin 1 ok
+session#587	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#588	end ok drawn
+session#589	begin 1 ok
+session#590	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#591	test_run: status 1 "test_run: the interface is not idle after 3 frames: frames are still asked for (app%request_frames, an animation, a process or a task)"
+session#592	settled after 4
+session#593	end ok drawn
+session#594	begin 1 ok
+session#595	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#596	end ok drawn
+session#597	begin 1 ok
+session#598	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#599	end ok drawn
+session#600	begin 1 ok
+session#601	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#602	end ok drawn
+session#603	begin 1 ok
+session#604	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#605	end ok drawn
+session#606	begin 1 ok
+session#607	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#608	end ok drawn
+session#609	begin 1 ok
+session#610	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#611	end ok drawn
+session#612	begin 1 ok
+session#613	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#614	end ok drawn
+session#615	begin 1 ok
+session#616	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#617	end ok drawn
+session#618	begin 1 ok
+session#619	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#620	end ok drawn
+session#621	begin 1 ok
+session#622	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#623	end ok drawn
+session#624	begin 1 ok
+session#625	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#626	end ok drawn
+session#627	begin 1 ok
+session#628	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#629	end ok drawn
+session#630	begin 1 ok
+session#631	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#632	end ok drawn
+session#633	begin 1 ok
+session#634	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#635	end ok drawn
+session#636	begin 1 ok
+session#637	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#638	end ok drawn
+session#639	begin 1 ok
+session#640	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#641	end ok drawn
+session#642	begin 1 ok
+session#643	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#644	end ok drawn
+session#645	begin 1 ok
+session#646	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#647	end ok drawn
+session#648	begin 1 ok
+session#649	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#650	end ok drawn
+session#651	begin 1 ok
+session#652	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#653	end ok drawn
+session#654	begin 1 ok
+session#655	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#656	end ok drawn
+session#657	begin 1 ok
+session#658	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#659	end ok drawn
+session#660	begin 1 ok
+session#661	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#662	end ok drawn
+session#663	begin 1 ok
+session#664	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#665	end ok drawn
+session#666	begin 1 ok
+session#667	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#668	end ok drawn
+session#669	begin 1 ok
+session#670	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#671	end ok drawn
+session#672	begin 1 ok
+session#673	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#674	end ok drawn
+session#675	begin 1 ok
+session#676	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#677	end ok drawn
+session#678	begin 1 ok
+session#679	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#680	end ok drawn
+session#681	begin 1 ok
+session#682	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#683	end ok drawn
+session#684	begin 1 ok
+session#685	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#686	end ok drawn
+session#687	begin 1 ok
+session#688	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#689	end ok drawn
+session#690	begin 1 ok
+session#691	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#692	end ok drawn
+session#693	begin 1 ok
+session#694	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#695	end ok drawn
+session#696	begin 1 ok
+session#697	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#698	end ok drawn
+session#699	begin 1 ok
+session#700	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#701	end ok drawn
+session#702	begin 1 ok
+session#703	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#704	end ok drawn
+session#705	begin 1 ok
+session#706	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#707	end ok drawn
+session#708	begin 1 ok
+session#709	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#710	end ok drawn
+session#711	begin 1 ok
+session#712	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#713	end ok drawn
+session#714	begin 1 ok
+session#715	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#716	end ok drawn
+session#717	begin 1 ok
+session#718	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#719	end ok drawn
+session#720	begin 1 ok
+session#721	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#722	end ok drawn
+session#723	begin 1 ok
+session#724	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#725	end ok drawn
+session#726	begin 1 ok
+session#727	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#728	end ok drawn
+session#729	begin 1 ok
+session#730	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#731	end ok drawn
+session#732	begin 1 ok
+session#733	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#734	settled after 48
+session#735	end ok drawn
+session#736	begin 1 ok
+session#737	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#738	end ok drawn
+session#739	begin 1 ok
+session#740	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#741	test_run: status 1 "test_run: the interface is not idle after 2 frames: 8 input events still queued"
+session#742	settled after 3
+session#743	end ok drawn
+session#744	begin 1 ok
+session#745	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#746	end ok drawn
+session#747	begin 1 ok
+session#748	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#749	end ok drawn
+session#750	begin 1 ok
+session#751	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#752	end ok drawn
+session#753	begin 1 ok
+session#754	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#755	end ok drawn
+session#756	begin 1 ok
+session#757	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#758	end ok drawn
+session#759	begin 1 ok
+session#760	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#761	end ok drawn
+session#762	begin 1 ok
+session#763	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#764	end ok drawn
+session#765	begin 1 ok
+session#766	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#767	settled after 9
+session#768	end ok drawn
+session#769	begin 1 ok
+session#770	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#771	settled after 2
+session#772	input_quit confirm: ok
+session#773	quit requested T
+session#774	quit requested F
+session#775	end ok drawn
+session#776	begin 1 ok
+session#777	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#778	end ok drawn
+session#779	begin 1 ok
+session#780	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#781	end ok drawn
+session#782	begin 1 ok
+session#783	ui go 1 check T name "hel" value 2.5000000000000000E-01 open 1 one 1
+session#784	settled after 4
+session#785	input_quit: ok
+session#786	end: ok
+session#787	begin 0: ok
+session#788	end after the loop ended: status 1 "end_frame without begin_frame"
+session#789	title after shutdown ""
+session#790	mouse_pos after shutdown: status 1 "figure is not initialized"
+session lines#1	790
+session stderr bytes#1	0
+session capture read#1	0
+session capture size#1	400 300
+session capture#1	figure_test_hub_loop_paths.1.png
+session capture 2 read#1	0
+session capture 2 size#1	400 300
+session capture 2#1	figure_test_hub_loop_paths.2.png
+session save_image read#1	0
+session save_image size#1	201 148
+session save_image#1	figure_test_hub_loop_paths.3.png
+f219 frame list 1#1	cmd 2 vtx 32 idx 60 geo 5359671E06DCB92D uv 8CC6D128B6C70825 cmds 2DD4C77E439BB9C7
+f219 frame list 2#1	cmd 2 vtx 270 idx 426 geo B2628A96E178FF71 uv E94BA1829CC2E9D5 cmds 01FAF0C82CE5DDB9
+f219 frame list 3#1	cmd 1 vtx 16 idx 24 geo 8403538F36E9C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f220 frame list 2#1	cmd 2 vtx 276 idx 447 geo 4D278E0558E8B9FF uv D5DC60F69B324445 cmds 595C1C7C94D2A811
+f220 frame list 3#1	cmd 1 vtx 16 idx 24 geo A8E81C6E7369C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f221 frame list 3#1	cmd 1 vtx 16 idx 24 geo B43B18A2A289C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f223 frame list 2#1	cmd 2 vtx 344 idx 549 geo EA41B5686E02FF9F uv A4DF84F1532508E5 cmds 8C6EAA4DDF320FC3
+f224 frame list 2#1	cmd 2 vtx 276 idx 447 geo EAE664B6A2854441 uv 9B462B3A51CD4445 cmds 595C1C7C94D2A811
+f233 frame list 3#1	cmd 1 vtx 16 idx 24 geo 1F6EAC5C0D59C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f234 frame list 3#1	cmd 1 vtx 16 idx 24 geo 01650EB527E9C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f235 frame list 3#1	cmd 1 vtx 16 idx 24 geo 4B5132767BA1C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f236 frame list 3#1	cmd 1 vtx 16 idx 24 geo 30962AF08EB1C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+f238 frame list 2#1	cmd 2 vtx 280 idx 453 geo 1C9FF169D9215E7B uv E004AF0A15F43EE5 cmds 2B7D6AD5926E5061
+f238 frame list 3#1	cmd 1 vtx 16 idx 24 geo 396C509A31B1C671 uv ADFC8AD654CEF5A5 cmds 5057821DB38F14A4
+capture#1	capture init: ok
+capture#2	task start: ok
+capture#3	capture begin 0 1 ok
+capture#4	capture end ok drawn
+capture#5	capture begin 1 1 ok
+capture#6	capture end ok drawn
+capture#7	capture begin 2 1 ok
+capture#8	capture end ok drawn
+capture#9	capture begin 3 1 ok
+capture#10	capture end ok drawn
+capture#11	capture begin 4 1 ok
+capture#12	dropped 1 at 1.0000000000000000E+01 2.0000000000000000E+01
+capture#13	  /tmp/some path.txt
+capture#14	capture end ok drawn
+capture#15	capture begin 5 1 ok
+capture#16	capture end ok drawn
+capture#17	capture begin 6 1 ok
+capture#18	capture end ok drawn
+capture#19	capture begin 7 1 ok
+capture#20	capture end ok drawn
+capture#21	capture begin 8 1 ok
+capture#22	capture end ok drawn
+capture#23	capture begin 9 1 ok
+capture#24	capture end ok drawn
+capture#25	capture begin 10 1 ok
+capture#26	capture end ok drawn
+capture#27	capture begin 11 1 ok
+capture#28	capture end ok drawn
+capture#29	capture begin 12 1 ok
+capture#30	capture end ok drawn
+capture#31	capture begin 13 1 ok
+capture#32	capture end ok drawn
+capture#33	capture begin 14 1 ok
+capture#34	capture end ok drawn
+capture#35	capture begin 15 1 ok
+capture#36	capture end ok drawn
+capture#37	capture begin 16 1 ok
+capture#38	capture end ok drawn
+capture#39	capture begin 17 1 ok
+capture#40	capture end ok drawn
+capture#41	capture begin 18 1 ok
+capture#42	capture end ok drawn
+capture#43	capture begin 19 1 ok
+capture#44	capture end ok drawn
+capture#45	capture begin 20 1 ok
+capture#46	capture end ok drawn
+capture#47	capture begin 21 1 ok
+capture#48	capture end ok drawn
+capture#49	capture begin 22 1 ok
+capture#50	capture end ok drawn
+capture#51	capture begin 23 1 ok
+capture#52	capture end ok drawn
+capture#53	capture begin 24 1 ok
+capture#54	capture end ok drawn
+capture#55	capture begin 25 1 ok
+capture#56	capture end ok drawn
+capture#57	capture begin 26 1 ok
+capture#58	capture end ok drawn
+capture#59	capture begin 27 1 ok
+capture#60	capture end ok drawn
+capture#61	capture begin 28 1 ok
+capture#62	capture end ok drawn
+capture#63	capture begin 29 1 ok
+capture#64	capture end ok drawn
+capture#65	capture begin 30 1 ok
+capture#66	capture end ok drawn
+capture#67	capture begin 31 1 ok
+capture#68	capture end ok drawn
+capture#69	capture begin 32 1 ok
+capture#70	capture end ok drawn
+capture#71	capture begin 33 1 ok
+capture#72	capture end ok drawn
+capture#73	capture begin 34 1 ok
+capture#74	capture end ok drawn
+capture#75	capture begin 35 1 ok
+capture#76	capture end ok drawn
+capture#77	capture begin 36 1 ok
+capture#78	capture end ok drawn
+capture#79	capture begin 37 1 ok
+capture#80	capture end ok drawn
+capture#81	capture begin 38 1 ok
+capture#82	capture end ok drawn
+capture#83	capture begin 39 0 ok
+capture#84	capture frames 39
+capture lines#1	84
+capture stderr bytes#1	830
+capture stderr#1	figure capture: figure_test_hub_loop_script.txt:3: expected <frame> <event>
+capture stderr#2	figure capture: figure_test_hub_loop_script.txt:10: bad event "3 key-nope"
+capture stderr#3	figure capture: figure_test_hub_loop_script.txt:16: expected <frame> <event>
+capture stderr#4	figure capture: figure_test_hub_loop_script.txt:17: bad event "5 bogus"
+capture stderr#5	figure capture: figure_test_hub_loop_script.txt:18: bad event "5 key nokey"
+capture stderr#6	figure capture: figure_test_hub_loop_script.txt:19: bad event "5 wheel 1"
+capture stderr#7	figure capture: figure_test_hub_loop_script.txt:20: bad event "5 drop 1 2"
+capture stderr#8	figure capture: figure_test_hub_loop_script.txt:21: bad event "5 drop 1 2   "
+capture stderr#9	figure capture: figure_test_hub_loop_script.txt:22: bad event "5 move 1"
+capture stderr#10	figure capture: figure_test_hub_loop_script.txt:23: expected <frame> <event>
+capture stderr#11	figure capture: figure_test_hub_loop_script.txt:26: expected <frame> <event>
+capture frame bytes#1	230415
+capture frame size#1	320 240
+capture frame#1	figure_test_hub_loop_paths.4.png
+capture frame bytes#2	230415
+capture frame size#2	320 240
+capture frame#2	figure_test_hub_loop_paths.5.png
+capture frame bytes#3	230415
+capture frame size#3	320 240
+capture frame#3	figure_test_hub_loop_paths.6.png
+capture frame bytes#4	230415
+capture frame size#4	320 240
+capture frame#4	figure_test_hub_loop_paths.7.png
+capture frame bytes#5	230415
+capture frame size#5	320 240
+capture frame#5	figure_test_hub_loop_paths.8.png
+capture frame bytes#6	230415
+capture frame size#6	320 240
+capture frame#6	figure_test_hub_loop_paths.9.png
+capture frame bytes#7	230415
+capture frame size#7	320 240
+capture frame#7	figure_test_hub_loop_paths.10.png
+capture frame bytes#8	230415
+capture frame size#8	320 240
+capture frame#8	figure_test_hub_loop_paths.11.png
+capture frame bytes#9	230415
+capture frame size#9	320 240
+capture frame#9	figure_test_hub_loop_paths.12.png
+capture frame bytes#10	230415
+capture frame size#10	320 240
+capture frame#10	figure_test_hub_loop_paths.13.png
+capture frame bytes#11	230415
+capture frame size#11	320 240
+capture frame#11	figure_test_hub_loop_paths.14.png
+capture frame bytes#12	230415
+capture frame size#12	320 240
+capture frame#12	figure_test_hub_loop_paths.15.png
+capture frame bytes#13	230415
+capture frame size#13	320 240
+capture frame#13	figure_test_hub_loop_paths.16.png
+capture frame bytes#14	230415
+capture frame size#14	320 240
+capture frame#14	figure_test_hub_loop_paths.17.png
+capture frame bytes#15	230415
+capture frame size#15	320 240
+capture frame#15	figure_test_hub_loop_paths.18.png
+capture frame bytes#16	230415
+capture frame size#16	320 240
+capture frame#16	figure_test_hub_loop_paths.19.png
+capture frame bytes#17	230415
+capture frame size#17	320 240
+capture frame#17	figure_test_hub_loop_paths.20.png
+capture frame bytes#18	230415
+capture frame size#18	320 240
+capture frame#18	figure_test_hub_loop_paths.21.png
+capture frame bytes#19	230415
+capture frame size#19	320 240
+capture frame#19	figure_test_hub_loop_paths.22.png
+capture frame bytes#20	230415
+capture frame size#20	320 240
+capture frame#20	figure_test_hub_loop_paths.23.png
+capture frames#1	20
+capture atlas bytes#1	65551
+capture atlas size#1	512 128
+capture atlas#1	figure_test_hub_loop_paths.24.png
+f258 frame#1	lists 2
+f258 frame list 1#1	cmd 2 vtx 32 idx 60 geo 17A83D5063E8B92D uv 8CC6D128B6C70825 cmds 41C55B4D488FB9C7
+f258 frame list 2#1	cmd 2 vtx 250 idx 396 geo 0F0449C64C08D11B uv BB24A87D9372D6B5 cmds B737806639F34487
+f259 frame list 2#1	cmd 2 vtx 256 idx 417 geo 8F4937D1B962EB01 uv 958FE185DED00B25 cmds 5483593029EEEACF
+window#1	window init 0x0: status 2 "window size must be positive"
+window#2	window init: ok
+window#3	window title "Window title"
+window#4	window begin 1 ok
+window#5	window end ok drawn
+window#6	window begin 1 ok
+window#7	window end ok drawn
+window#8	window begin 0 ok
+window lines#1	8
+window frame bytes#1	180015
+window frame size#1	300 200
+window frame#1	figure_test_hub_loop_paths.25.png
+window frame bytes#2	180015
+window frame size#2	300 200
+window frame#2	figure_test_hub_loop_paths.26.png
+checks	1943

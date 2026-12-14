@@ -1,0 +1,6 @@
+# figure_test_code_editor_languages: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+picture 1#1	figure_test_code_editor_languages.1.png
+picture 2#1	figure_test_code_editor_languages.2.png
+picture 3#1	figure_test_code_editor_languages.3.png
+picture 4#1	figure_test_code_editor_languages.4.png
+checks	4

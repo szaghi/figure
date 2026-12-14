@@ -1,0 +1,212 @@
+# figure_test_ui_glue: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 Glue Begin#1	T
+f1 Glue: window#1	T 1.0E+01 1.0E+01 4.2E+02 3.6E+02 0.0E+00
+f1 line open#1	T
+f1 line closed#1	F
+f1 window state(1)#1	1.0E+01
+f1 window state(2)#1	1.0E+01
+f1 window state(3)#1	0.0E+00
+f1 window state(4)#1	0.0E+00
+f1 window state(5)#1	0.0E+00
+f1 window state(6)#1	0.0E+00
+f1 window state(7)#1	2.1E+01
+f1 window state(8)#1	0.0E+00
+f1 window state(9)#1	4.22E+02
+f1 window state(10)#1	4.2E+02
+f1 window state(11)#1	3.6E+02
+f1 window state(12)#1	0.0E+00
+f1 window state(13)#1	8.0E+00
+f1 window state(14)#1	2.9E+01
+f1 style(1)#1	4.0E+00
+f1 style(2)#1	3.0E+00
+f1 style(3)#1	2.1E+01
+f1 style(4)#1	8.0E+00
+f1 style(5)#1	4.0E+00
+f1 style(6)#1	8.0E+00
+f1 style(7)#1	8.0E+00
+f1 style(8)#1	4.0E+00
+f1 style(9)#1	4.0E+00
+f1 style(10)#1	1.4E+01
+f1 style(11)#1	1.0E+00
+f1 style(12)#1	1.0E+00
+f1 io state(1)#1	0.0E+00
+f1 io state(2)#1	0.0E+00
+f1 io state(3)#1	0.0E+00
+f1 io state(4)#1	0.0E+00
+f1 io flags(1)#1	0
+f1 io flags(2)#1	0
+f1 io flags(3)#1	0
+f1 io flags(4)#1	0
+f1 io flags(5)#1	0
+f1 io flags(6)#1	0
+f1 font scale#1	1.33333337E+00
+f1 font scale after the pop#1	1.0E+00
+f1 vertices before#1	78
+f1 vertices after#1	106
+f1 IsRectVisible 1#1	T
+f1 IsRectVisible 2#1	T
+f1 IsRectVisible 3#1	T
+f1 IsRectVisible 4#1	F
+f1 scrollbar rect(1)#1	4.29E+02
+f1 scrollbar rect(2)#1	3.1E+01
+f1 scrollbar rect(3)#1	4.29E+02
+f1 scrollbar rect(4)#1	3.69E+02
+f1 find changed#1	F
+f1 find step#1	0
+f1 find dropdown#1	F
+f1 find select#1	F
+f1 find text bytes#1	0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+f1 Code BeginChild#1	T
+f1 Code: window#1	T 1.8E+01 1.02E+02 3.6E+02 1.4E+02 0.0E+00
+f1 text state(1)#1	3.6E+02
+f1 text state(2)#1	1.4E+02
+f1 text state(3)#1	1.0E+00
+f1 text state(4)#1	1.0E+00
+f1 text state(5)#1	1.0E+00
+f1 text state(6)#1	1.66666675E-02
+f1 text state(7)#1	3.00000012E-01
+f1 text state(8)#1	1.4E+01
+f1 text state(9)#1	1.0E+00
+f1 text state(10)#1	8.0E+00
+f1 text state(11)#1	8.0E+00
+f1 text state(12)#1	8.0E+00
+f1 text state(13)#1	4.0E+00
+f1 text state(14)#1	4.0E+00
+f1 text state(15)#1	3.0E+00
+f1 text state(16)#1	3.6E+02
+f1 text flags(1)#1	0
+f1 text flags(2)#1	1
+f1 text flags(3)#1	0
+f1 text flags(4)#1	1
+f1 text flags(5)#1	1
+f1 characters typed#1	0
+f1 characters(1)#1	0
+f1 characters(2)#1	0
+f1 characters(3)#1	0
+f1 characters(4)#1	0
+f1 characters(5)#1	0
+f1 characters(6)#1	0
+f1 characters(7)#1	0
+f1 characters(8)#1	0
+f1 hscroll held#1	F
+f1 hscroll#1	0
+f1 vscroll has#1	F
+f1 vscroll(1)#1	0.0E+00
+f1 vscroll(2)#1	0.0E+00
+f1 vscroll(3)#1	0.0E+00
+f1 vscroll(4)#1	0.0E+00
+f1 vscroll(5)#1	1.0E+00
+f1 vscroll(6)#1	0.0E+00
+f1 vscroll(7)#1	0.0E+00
+f1 frame#1	lists 2
+f1 frame list 1#1	cmd 2 vtx 186 idx 312 geo 04CA73892C5EDA4C uv 10FE849ACB4CECB5 cmds D3D81C8BAFDBFDA3
+f1 frame list 2#1	cmd 1 vtx 72 idx 108 geo BE15BDDF68E83D09 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f2 Glue: window#1	F 1.0E+01 1.0E+01 4.2E+02 3.6E+02 0.0E+00
+f2 window state(6)#1	3.84E+02
+f2 window state(9)#1	4.08E+02
+f2 window state(12)#1	1.0E+00
+f2 vertices before#1	92
+f2 vertices after#1	120
+f2 scrollbar rect(1)#1	4.15E+02
+f2 Code: window#1	F 1.8E+01 1.02E+02 3.6E+02 1.4E+02 0.0E+00
+f2 frame list 1#1	cmd 2 vtx 200 idx 345 geo 07BF45A812BFD1E8 uv 4928A29161718265 cmds 452067F6D098DF3B
+f4 io state(1)#1	1.54E+02
+f4 io state(2)#1	8.7E+01
+f4 frame list 1#1	cmd 2 vtx 204 idx 351 geo 9058F9F40107B06E uv 3F4C0953689E0105 cmds F6B0D449AAF0B0A5
+f5 io flags(2)#1	1
+f7 io flags(5)#1	1
+f7 find changed#1	T
+f7 find text bytes#1	97 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+f7 frame list 1#1	cmd 2 vtx 140 idx 255 geo 739EEC7B1FA11B36 uv 45F2192F60B67705 cmds 8C8D399954DDFD05
+f8 io flags(5)#1	2
+f8 io flags(6)#1	1
+f8 find text bytes#1	97 98 47 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+f8 frame list 1#1	cmd 2 vtx 148 idx 267 geo 2987570279FE3B94 uv 447BFD367333B045 cmds 296C60F3A02E5A31
+f9 io flags(5)#1	0
+f9 io flags(6)#1	0
+f9 find changed#1	F
+f10 find step#1	-1
+f11 find step#1	0
+f13 find step#1	1
+f13 find dropdown#1	T
+f14 find step#1	0
+f14 find dropdown#1	F
+f18 io state(4)#1	-8.6E+01
+f18 frame list 2#1	cmd 1 vtx 72 idx 108 geo FB51160BA513B3C9 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f19 io state(1)#1	6.8E+01
+f19 io state(2)#1	2.34E+02
+f19 io state(4)#1	0.0E+00
+f19 hscroll held#1	T
+f19 frame list 2#1	cmd 1 vtx 72 idx 108 geo 87D8D75A92261889 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f20 io state(4)#1	2.5E+01
+f20 io flags(2)#1	0
+f20 hscroll#1	62
+f20 frame list 1#1	cmd 2 vtx 144 idx 261 geo 7AD8AFA4EC4D684A uv 728615289825C9A5 cmds 42CA27489ACD2EF7
+f20 frame list 2#1	cmd 1 vtx 76 idx 132 geo 73300746D57CFD6D uv 445841DB9128AD05 cmds 316FB404D88515E0
+f21 hscroll#1	125
+f21 frame list 2#1	cmd 1 vtx 72 idx 108 geo 5DB37A2AF4FA1889 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f22 hscroll#1	187
+f22 frame list 2#1	cmd 1 vtx 76 idx 132 geo 993650AE146927E1 uv 445841DB9128AD05 cmds 316FB404D88515E0
+f23 hscroll#1	250
+f23 frame list 2#1	cmd 1 vtx 72 idx 108 geo D881CC97CAB61889 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f24 io state(4)#1	0.0E+00
+f25 hscroll held#1	F
+f25 frame list 2#1	cmd 1 vtx 72 idx 108 geo 52DE0AA9B9B3B3C9 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f28 io state(4)#1	1.44E+02
+f29 io state(1)#1	3.12E+02
+f29 io state(4)#1	0.0E+00
+f29 hscroll held#1	T
+f29 hscroll#1	440
+f29 frame list 2#1	cmd 1 vtx 72 idx 108 geo 71008F197C5A1889 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f31 hscroll held#1	F
+f31 frame list 2#1	cmd 1 vtx 72 idx 108 geo 385B670A4B6BB3C9 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f34 io state(4)#1	-1.14E+02
+f34 frame list 2#1	cmd 1 vtx 72 idx 108 geo D1C730DCC6443D09 uv 9DA338676AB8AE65 cmds 0A636AC1F041DDA8
+f35 io state(1)#1	1.98E+02
+f35 io state(2)#1	1.44E+02
+f35 io state(4)#1	0.0E+00
+f38 io flags(5)#1	2
+f38 characters typed#1	2
+f38 characters(1)#1	120
+f38 characters(2)#1	121
+f39 io flags(5)#1	0
+f39 characters typed#1	0
+f39 characters(1)#1	0
+f39 characters(2)#1	0
+f40 io state(4)#1	2.2E+01
+f41 Glue: window#1	F 1.0E+01 1.0E+01 4.2E+02 3.6E+02 7.5E+01
+f41 window state(4)#1	7.5E+01
+f41 window state(14)#1	-4.6E+01
+f41 io state(3)#1	-1.0E+00
+f41 io state(4)#1	0.0E+00
+f41 vertices before#1	60
+f41 vertices after#1	60
+f41 Code: window#1	F 1.8E+01 2.7E+01 3.6E+02 1.4E+02 0.0E+00
+f41 frame list 1#1	cmd 2 vtx 68 idx 165 geo 5BC8335F2A4FB610 uv B73788E099B003C5 cmds 9A01363BDC77B18F
+f41 frame list 2#1	cmd 1 vtx 72 idx 108 geo A23B55808BC03D09 uv 9DA338676AB8AE65 cmds 24AC8143F260DDA8
+f42 io state(3)#1	0.0E+00
+f43 Glue: window#1	F 1.0E+01 1.0E+01 4.2E+02 3.6E+02 1.5E+02
+f43 window state(4)#1	1.5E+02
+f43 window state(14)#1	-1.21E+02
+f43 io state(3)#1	-1.0E+00
+f43 Code: window#1	F 1.8E+01 -4.8E+01 3.6E+02 1.4E+02 0.0E+00
+f43 frame list 1#1	cmd 2 vtx 68 idx 165 geo 37E1DF40159AA610 uv B73788E099B003C5 cmds 9A01363BDC77B18F
+f43 frame list 2#1	cmd 1 vtx 28 idx 42 geo 8C142BD5BEB3F57F uv F36B11732EA1E585 cmds 4FF6E309DBD2C33A
+f44 io state(3)#1	0.0E+00
+f45 vscroll(7)#1	1.0E+00
+f46 vscroll(7)#1	0.0E+00
+f48 io state(4)#1	-6.6E+01
+f49 io state(1)#1	1.54E+02
+f49 io state(2)#1	-6.3E+01
+f49 io state(4)#1	0.0E+00
+f49 find select#1	T
+f50 frame list 1#1	cmd 2 vtx 68 idx 165 geo BE747EF3DC51A910 uv B73788E099B003C5 cmds 9A01363BDC77B18F
+f52 io flags(5)#1	1
+f52 characters typed#1	1
+f52 characters(1)#1	122
+f53 io flags(5)#1	0
+f53 characters typed#1	0
+f53 characters(1)#1	0
+last frame#1	figure_test_ui_glue.1.png
+checks	7142

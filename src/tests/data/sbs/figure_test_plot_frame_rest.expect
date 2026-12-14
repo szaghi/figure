@@ -1,0 +1,20 @@
+# figure_test_plot_frame_rest: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 frame 1 ranges#1	1.0E+000 4.1E+001 -2.0E+000 2.0E+000
+case 1 frame 2 ranges#1	1.0E+000 4.1E+001 -2.0E+000 2.0E+000
+case 1 frame 3 ranges#1	1.0E+000 4.1E+001 -2.0E+000 2.0E+000
+case 1 frame 4 ranges#1	1.0E+000 4.1E+001 -2.0E+000 2.0E+000
+case 1 cache builds, hits#1	2 6
+case 1 picture#1	figure_test_plot_frame_rest.1.png
+case 2 frame 1 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 2 frame 2 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 2 frame 3 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 2 frame 4 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 2 cache builds, hits#1	0 0
+case 2 picture#1	figure_test_plot_frame_rest.2.png
+case 3 frame 1 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 3 frame 2 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 3 frame 3 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 3 frame 4 ranges#1	0.0E+000 4.2E+001 -2.0E+000 2.0E+000
+case 3 cache builds, hits#1	0 0
+case 3 picture#1	figure_test_plot_frame_rest.3.png
+checks	18

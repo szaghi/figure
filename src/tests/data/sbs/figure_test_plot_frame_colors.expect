@@ -1,0 +1,12 @@
+# figure_test_plot_frame_colors: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 picture#1	figure_test_plot_frame_colors.1.png
+case 2 picture#1	figure_test_plot_frame_colors.2.png
+case 3 picture#1	figure_test_plot_frame_colors.3.png
+case 4 picture#1	figure_test_plot_frame_colors.4.png
+case 5 picture#1	figure_test_plot_frame_colors.5.png
+case 6 picture#1	figure_test_plot_frame_colors.6.png
+case 7 picture#1	figure_test_plot_frame_colors.7.png
+case 8 picture#1	figure_test_plot_frame_colors.8.png
+case 9 picture#1	figure_test_plot_frame_colors.9.png
+case 10 picture#1	figure_test_plot_frame_colors.10.png
+checks	10

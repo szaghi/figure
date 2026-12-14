@@ -1,0 +1,157 @@
+# figure_test_hub_window_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+gpu frames#1	12
+capture#1	frame options: ok
+capture#2	init 0x10: status 2 "window size must be positive"
+capture#3	init: ok
+capture#4	init again: status 1 "figure is already initialized"
+capture#5	title "Capture title" scale 1.0000000000000000E+00
+capture#6	icon glyph "ab": status 2 "set_icon: the icon is one ICON_* character"
+capture#7	icon glyph: status 3 "set_icon: SDL_SetWindowIcon: That operation is not supported"
+capture#8	texture nearest: ok
+capture#9	texture nearest update: ok
+capture#10	texture linear: ok
+capture#11	texture linear update: ok
+capture#12	capture begin 0 1 ok
+capture#13	capture end ok 2 lists, 220 vertices, 372 indices, 10 commands, hash 71267B81F2F9B834 go 0 name "cap"
+capture#14	capture begin 1 1 ok
+capture#15	capture end ok 3 lists, 250 vertices, 429 indices, 11 commands, hash C1D10AAFD11C3DE2 go 0 name "cap"
+capture#16	capture begin 2 1 ok
+capture#17	test_capture: ok
+capture#18	icon image: status 3 "set_icon: SDL_SetWindowIcon: That operation is not supported"
+capture#19	icon image 0x16: status 2 "set_icon: the image is rgba(4, width, height), 1 to 1024 pixels a side"
+capture#20	capture end ok 3 lists, 250 vertices, 429 indices, 11 commands, hash E9126BB90EFFAA5E go 0 name "cap"
+capture#21	capture begin 3 1 ok
+capture#22	capture end ok 3 lists, 250 vertices, 429 indices, 12 commands, hash 6B472EB130F9E1ED go 1 name "cap"
+capture#23	capture begin 4 1 ok
+capture#24	save_image: ok
+capture#25	set_title: ok
+capture#26	capture end ok 3 lists, 254 vertices, 435 indices, 12 commands, hash 3C230BC2304E4565 go 1 name "cap"
+capture#27	capture begin 5 1 ok
+capture#28	image_result state 2 "img.png": ok
+capture#29	icon glyph again: status 3 "set_icon: SDL_SetWindowIcon: That operation is not supported"
+capture#30	capture end ok 3 lists, 254 vertices, 435 indices, 12 commands, hash 22AB54CC456C7A8D go 1 name "cap"
+capture#31	capture begin 6 1 ok
+capture#32	capture end ok 3 lists, 294 vertices, 495 indices, 9 commands, hash 5ED534A23F817B7F go 1 name "cap"
+capture#33	capture begin 7 1 ok
+capture#34	capture end ok 3 lists, 294 vertices, 495 indices, 9 commands, hash FE26F4F69E5E22DF go 1 name "cap"
+capture#35	capture begin 8 1 ok
+capture#36	capture end ok 3 lists, 314 vertices, 525 indices, 9 commands, hash C4330F1E82888403 go 1 name "captyped"
+capture#37	capture begin 9 1 ok
+capture#38	capture end ok 3 lists, 330 vertices, 567 indices, 9 commands, hash A99D80B25F41C4C7 go 1 name "captyped"
+capture#39	capture begin 10 1 ok
+capture#40	dropped 1 at 1.0000000000000000E+01 2.0000000000000000E+01
+capture#41	  /tmp/figure capture drop.txt
+capture#42	capture end ok 3 lists, 330 vertices, 567 indices, 9 commands, hash A99D80B25F41C4C7 go 1 name "captyped"
+capture#43	capture begin 11 1 ok
+capture#44	capture end ok 3 lists, 330 vertices, 567 indices, 9 commands, hash A99D80B25F41C4C7 go 1 name "captyped"
+capture#45	capture begin 12 0 ok
+capture#46	capture frames 12
+capture#47	title "Capture title 2"
+capture stderr lines#1	0
+gpu frame 00000 size#1	320 240
+gpu frame 00000 mean#1	3.3228059895833333E+001 2.9619205729166666E+001 2.5324973958333334E+001
+gpu frame 00001 size#1	320 240
+gpu frame 00001 mean#1	3.4068085937500001E+001 2.9878736979166668E+001 2.5526875E+001
+gpu frame 00002 size#1	320 240
+gpu frame 00002 mean#1	3.4323919270833336E+001 2.9949140624999998E+001 2.5577070312499998E+001
+gpu frame 00003 size#1	320 240
+gpu frame 00003 mean#1	3.423561197916667E+001 3.0068177083333332E+001 2.5832812499999999E+001
+gpu frame 00004 size#1	320 240
+gpu frame 00004 mean#1	3.3934179687499999E+001 3.0272526041666666E+001 2.6067421875000001E+001
+gpu frame 00005 size#1	320 240
+gpu frame 00005 mean#1	3.1412395833333335E+001 2.7838697916666668E+001 2.4121445312500001E+001
+gpu frame 00006 size#1	320 240
+gpu frame 00006 mean#1	3.2754752604166669E+001 2.9456002604166667E+001 2.4908502604166667E+001
+gpu frame 00007 size#1	320 240
+gpu frame 00007 mean#1	3.2766471354166669E+001 2.9466158854166668E+001 2.4917486979166668E+001
+gpu frame 00008 size#1	320 240
+gpu frame 00008 mean#1	3.2952630208333332E+001 2.9653294270833332E+001 2.5101888020833332E+001
+gpu frame 00009 size#1	320 240
+gpu frame 00009 mean#1	3.3106106770833335E+001 2.9847226562500001E+001 2.5316705729166667E+001
+gpu frame 00010 size#1	320 240
+gpu frame 00010 mean#1	3.3106106770833335E+001 2.9847226562500001E+001 2.5316705729166667E+001
+gpu frame 00011 size#1	320 240
+gpu frame 00011 mean#1	3.3106106770833335E+001 2.9847226562500001E+001 2.5316705729166667E+001
+gpu frame 00011#1	figure_test_hub_window_paths.1.png
+test_capture size#1	320 240
+test_capture mean#1	3.4323919270833336E+001 2.9949140624999998E+001 2.5577070312499998E+001
+save_image size#1	190 90
+save_image mean#1	3.3793157894736844E+001 3.0224619883040937E+001 2.5926198830409358E+001
+events#1	frame options: ok
+events#2	init: ok
+events#3	window id known T
+events#4	begin 0 1 ok quit requested F
+events#5	  mouse -3.4028234663852886E+38 -3.4028234663852886E+38 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 0 check F name "win" scroll 0.0000000000000000E+00
+events#6	begin 1 1 ok quit requested F
+events#7	  mouse -3.4028234663852886E+38 -3.4028234663852886E+38 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 0 check F name "win" scroll 0.0000000000000000E+00
+events#8	begin 2 1 ok quit requested F
+events#9	  mouse 2.9000000000000000E+01 9.8000000000000000E+01 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 0 check F name "win" scroll 0.0000000000000000E+00
+events#10	begin 3 1 ok quit requested F
+events#11	  mouse 2.9000000000000000E+01 9.8000000000000000E+01 buttons 100 keys A 0 backspace 0 ctrl 0 ui go 0 check F name "win" scroll 0.0000000000000000E+00
+events#12	begin 4 1 ok quit requested F
+events#13	  mouse 2.9000000000000000E+01 9.8000000000000000E+01 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check F name "win" scroll 0.0000000000000000E+00
+events#14	begin 5 1 ok quit requested F
+events#15	  mouse 2.3000000000000000E+01 1.2300000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check F name "win" scroll 0.0000000000000000E+00
+events#16	begin 6 1 ok quit requested F
+events#17	  mouse 2.3000000000000000E+01 1.2300000000000000E+02 buttons 100 keys A 0 backspace 0 ctrl 0 ui go 1 check F name "win" scroll 0.0000000000000000E+00
+events#18	begin 7 1 ok quit requested F
+events#19	  mouse 2.3000000000000000E+01 1.2300000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "win" scroll 0.0000000000000000E+00
+events#20	begin 8 1 ok quit requested F
+events#21	  mouse 1.2000000000000000E+02 1.4800000000000000E+02 buttons 100 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "win" scroll 0.0000000000000000E+00
+events#22	begin 9 1 ok quit requested F
+events#23	  mouse 1.2000000000000000E+02 1.4800000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "win" scroll 0.0000000000000000E+00
+events#24	begin 10 1 ok quit requested F
+events#25	  mouse 1.2000000000000000E+02 1.4800000000000000E+02 buttons 000 keys A 1 backspace 0 ctrl 0 ui go 1 check T name "winhé" scroll 0.0000000000000000E+00
+events#26	begin 11 1 ok quit requested F
+events#27	  mouse 1.2000000000000000E+02 1.4800000000000000E+02 buttons 000 keys A 0 backspace 1 ctrl 0 ui go 1 check T name "winh" scroll 0.0000000000000000E+00
+events#28	begin 12 1 ok quit requested F
+events#29	dropped 1 at 1.2500000000000000E+01 2.0250000000000000E+01
+events#30	  /tmp/figure drop test.txt
+events#31	  mouse 1.2000000000000000E+02 1.4800000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "winh" scroll 0.0000000000000000E+00
+events#32	begin 13 1 ok quit requested F
+events#33	  mouse 1.5000000000000000E+02 1.5000000000000000E+02 buttons 010 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "winh" scroll 0.0000000000000000E+00
+events#34	begin 14 1 ok quit requested T
+events#35	  mouse 1.5000000000000000E+02 1.5000000000000000E+02 buttons 010 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "winh" scroll 1.5000000000000000E+02
+events#36	begin 15 1 ok quit requested F
+events#37	  mouse 1.5000000000000000E+02 1.5000000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "winh" scroll 1.5000000000000000E+02
+events#38	begin 16 1 ok quit requested T
+events#39	  mouse 1.5000000000000000E+02 1.5000000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "winh" scroll 1.5000000000000000E+02
+events#40	begin 17 1 ok quit requested F
+events#41	  mouse 1.5000000000000000E+02 1.5000000000000000E+02 buttons 000 keys A 0 backspace 0 ctrl 0 ui go 1 check T name "winh" scroll 1.5000000000000000E+02
+events#42	begin 18 0 ok quit requested F
+events#43	plain frames 18
+events#44	init after: ok
+events stderr lines#1	0
+waits#1	frame options: ok
+waits#2	init: ok
+waits#3	begin 0 1 ok
+waits#4	begin 1 1 ok
+waits#5	begin 2 1 ok
+waits#6	begin 3 1 ok
+waits#7	begin 4 1 ok
+waits#8	begin 5 1 ok
+waits#9	begin 6 1 ok
+waits#10	begin 7 1 ok
+waits#11	begin 8 1 ok
+waits#12	begin 9 1 ok
+waits#13	begin 10 1 ok
+waits#14	task start: ok
+waits#15	begin 11 1 ok
+waits#16	task done T
+waits#17	begin after quit 0 ok
+waits stderr#1	figure wake: # frame window: no wait, # s (max_wait 20 ms), frames left 3: -
+waits stderr#2	figure wake: # frame window: no wait, # s (max_wait 20 ms), frames left 3: -
+waits stderr#3	figure wake: # frame window: no wait, # s (max_wait 20 ms), frames left 2: -
+waits stderr#4	figure wake: # frame window: no wait, # s (max_wait 20 ms), frames left 1: -
+waits stderr#5	figure wake: # frame window: waited # s (max_wait 20 ms), frames left 0: max_wait
+waits stderr#6	figure wake: # frame window: waited # s (max_wait 20 ms), frames left 0: max_wait
+waits stderr#7	figure wake: # frame window: waited # s (max_wait 20 ms), frames left 0: max_wait
+waits stderr#8	figure wake: # frame window: waited # s (max_wait 20 ms), frames left 0: max_wait
+waits stderr#9	figure redraw: # s frames=8 timeouts=4 wait=#ms build=#ms render=#ms swap=#ms events: 0x202=1 0x207=1 0x20c=1 0x20e=1
+waits stderr#10	figure wake: # frame window: waited # s (max_wait 20 ms), frames left 0: max_wait
+waits stderr#11	figure wake: # frame window: no wait, # s (max_wait 20 ms), frames left 1: -
+waits stderr#12	figure wake: # frame window: waited # s (max_wait 20 ms), frames left 0: max_wait
+waits stderr#13	figure wake: # send from another thread
+waits stderr#14	figure wake: # frame window: waited # s (max_wait 5000 ms), frames left 0: wake event
+waits stderr lines#1	14
+checks	155

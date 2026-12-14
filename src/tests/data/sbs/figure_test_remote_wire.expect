@@ -1,0 +1,16 @@
+# figure_test_remote_wire: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+always: connection 1: bytes, digests#1	13509 652483288 417332765
+always: connection 2: bytes, digests#1	126 1369380997 2077182623
+always: connection 3: bytes, digests#1	245 1603550545 1343439926
+always: connection 4: bytes, digests#1	245 1603550545 1343439926
+always: connection 5: bytes, digests#1	13509 652483288 417332765
+always: connection 6: bytes, digests#1	476658 1449332891 2008113126
+never: connection 1: bytes, digests#1	13509 652483288 417332765
+never: connection 2: bytes, digests#1	126 1369380997 2077182623
+never: connection 3: bytes, digests#1	245 1603550545 1343439926
+never: connection 4: bytes, digests#1	245 1603550545 1343439926
+never: connection 5: bytes, digests#1	13509 652483288 417332765
+never: connection 6: bytes, digests#1	1658808 1380026335 1850115365
+always: messages per kind 0-11#1	0 0 0 1 2 0 17 1 5 1 23 1
+never: messages per kind 0-11#1	0 13 4 1 2 0 0 1 5 1 23 1
+checks	14

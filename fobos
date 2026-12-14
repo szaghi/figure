@@ -113,8 +113,18 @@ $FORTRAN_ONLY   = src/tests/fortran
 # $IMGUI_ONLY: the tests of Dear ImGui's bindings, built by the -imgui modes only (the Fortran path links no Dear ImGui)
 $IMGUI_ONLY     = src/tests/figure_test_layout.F90
 # $FORTRAN_PATH_ONLY: the tests of what the Fortran path alone does (szaghi/figure#15 K8: layouts of Dear ImGui's ini
-# reset once), left out by the -imgui modes, which read that ini, and by the -fortran-a modes (the app on A)
-$FORTRAN_PATH_ONLY = src/tests/figure_test_layout_reset.F90
+# reset once) and of its own modules, with no oracle (#15 P27.0: B's 16-bit index splitter, the gizmos' and the style
+# editors' allocations, the remote's SHA-1, the hub's float format and FP hold, the 3-D frame's arithmetic canary), left
+# out by the -imgui modes, which read that ini and have no such modules, and by the -fortran-a modes (the app on A)
+$FORTRAN_PATH_ONLY = src/tests/figure_test_layout_reset.F90 src/tests/figure_test_ui_idx16.F90
+                     src/tests/figure_test_gizmo_alloc.F90 src/tests/figure_test_style_editor.F90
+                     src/tests/figure_test_plot_style_editor.F90 src/tests/figure_test_remote_sha1.F90
+                     src/tests/figure_test_hub_format.F90 src/tests/figure_test_hub_fp.F90
+                     src/tests/figure_test_plot_frame_3d_canary.F90
+# $RECORDED: the tests recorded from the Fortran path (szaghi/figure#15 P27, K12: once side-by-side tests, their oracle's
+# values recorded from B where B equalled it, src/tests/data/sbs; figure_test_expect there), left out, as
+# $FORTRAN_PATH_ONLY, by the -imgui and -fortran-a modes (their exclude_dirs): they run B's core alone
+$RECORDED = src/tests/recorded
 # the benchmark's per-frame scene data (figure_bench_data, next to the benchmark figure_bench_scenes; szaghi/figure#16
 # C7): left out of the test modes' sources (the templates' exclude) and linked from bench-data-<mode> (below), the same
 # build on both paths
@@ -194,9 +204,9 @@ dependon  = fobos:bench-data-nvf
 # tests-nvf-acc: the tests with OpenACC on the GPU (szaghi/figure#15 P6): FUNDAL and figure_decimate_device's kernels
 # compiled for the device (FUNDAL's -DDEV_OAC -DCOMPILER_NVF), for the RTX 4070 of the WSL box (-gpu=cc89; another GPU:
 # its compute capability). No OpenMP: FUNDAL's macros name OpenMP directives only in its OpenMP and CPU modes. The
-# other modes build FUNDAL's CPU mode, where the device is the host. figure_test_plot_frame_device (a side-by-side
-# test: 10**8 device points drawn by `ip_line_device` and by the frame's `pf_line_device`) is built by
-# tests-nvf-acc-fortran-a. figure_test_sibling_libs fails in it by construction (it reads FUNDAL's device memory from
+# other modes build FUNDAL's CPU mode, where the device is the host. figure_test_plot_frame_device (a recorded test,
+# src/tests/recorded: here 10**8 device points drawn by the frame's `pf_line_device`, its data of their own) is built
+# by every test mode. figure_test_sibling_libs fails in it by construction (it reads FUNDAL's device memory from
 # the host, as its CPU mode allows); figure_test_tasks can (nvfortran's I/O is thread-safe with -mp only), and does in
 # tests-nvf-acc-imgui
 [tests-nvf-acc]
@@ -272,12 +282,14 @@ template  = tests-gnu
 src       = src/lib/ $PATH_IMGUI src/tests/
 cflags    = $CGNU -O2
 exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
+exclude_dirs = $FORTRAN_ONLY $RECORDED
 
 [tests-gnu-debug-imgui]
 template  = tests-gnu-debug
 src       = src/lib/ $PATH_IMGUI src/tests/
 cflags    = $CGNU $CGNU_DEBUG
 exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
+exclude_dirs = $FORTRAN_ONLY $RECORDED
 
 [examples-gnu-imgui]
 template  = examples-gnu
@@ -294,12 +306,14 @@ template  = tests-nvf
 src       = src/lib/ $PATH_IMGUI src/tests/
 cflags    = $CNVF -O2
 exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
+exclude_dirs = $FORTRAN_ONLY $RECORDED
 
 [tests-nvf-acc-imgui]
 template  = tests-nvf-acc
 src       = src/lib/ $PATH_IMGUI src/tests/
 cflags    = $CNVF -O2 -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
 exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
+exclude_dirs = $FORTRAN_ONLY $RECORDED
 
 [examples-nvf-imgui]
 template  = examples-nvf
@@ -311,6 +325,7 @@ template  = tests-ifx
 src       = src/lib/ $PATH_IMGUI src/tests/
 cflags    = $CIFX -O2
 exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
+exclude_dirs = $FORTRAN_ONLY $RECORDED
 
 [examples-ifx-imgui]
 template  = examples-ifx
@@ -343,7 +358,7 @@ cflags    = $CIFX -O2
 template     = tests-gnu
 src          = src/lib/ $PATH_FORTRAN_A src/tests/
 exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B
+exclude_dirs = $SEAM_B $RECORDED
 build_dir    = exe-a
 
 [examples-gnu-fortran-a]
@@ -356,14 +371,14 @@ build_dir    = exe-a/examples
 template     = tests-nvf
 src          = src/lib/ $PATH_FORTRAN_A src/tests/
 exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B
+exclude_dirs = $SEAM_B $RECORDED
 build_dir    = exe-a
 
 [tests-nvf-acc-fortran-a]
 template     = tests-nvf-acc
 src          = src/lib/ $PATH_FORTRAN_A src/tests/
 exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B
+exclude_dirs = $SEAM_B $RECORDED
 build_dir    = exe-a
 
 [examples-nvf-fortran-a]
@@ -376,7 +391,7 @@ build_dir    = exe-a/examples
 template     = tests-ifx
 src          = src/lib/ $PATH_FORTRAN_A src/tests/
 exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B
+exclude_dirs = $SEAM_B $RECORDED
 build_dir    = exe-a
 
 [examples-ifx-fortran-a]

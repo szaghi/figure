@@ -1,0 +1,340 @@
+# figure_test_ui_dragdrop: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 Sources Begin#1	T
+f1 Drag me: pressed#1	F
+f1 Drag me: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f1 BeginDragDropSource(Drag me)#1	F
+f1 BeginDragDropSource(Plain words)#1	F
+f1 Paint##src: pressed#1	F
+f1 Paint##src: item#1	FFFFFFFFTF 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f1 Flat##src: pressed#1	F
+f1 Flat##src: item#1	FFFFFFFFTF 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f1 Targets Begin#1	T
+f1 Drop numbers: pressed#1	F
+f1 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f1 BeginDragDropTarget(Drop numbers)#1	F
+f1 Drop words: pressed#1	F
+f1 Drop words: item#1	FFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f1 BeginDragDropTarget(Drop words)#1	F
+f1 Color##dst: pressed#1	F
+f1 Color##dst: item#1	FFFFFFFFTF 4.08E+02 8.3E+01 6.86E+02 1.04E+02
+f1 the edit's colour#1	2.00000003E-01 3.00000012E-01 4.00000006E-01 5.0E-01
+f1 TreeNode(Folder)#1	F
+f1 Folder: item#1	FFFFFFFFTF 4.08E+02 1.08E+02 4.81E+02 1.23E+02
+f1 BeginDragDropTarget(Any)#1	F
+f1 GetDragDropPayload#1	F
+f1 end: any popup#1	F
+f1 frame#1	lists 2
+f1 frame list 1#1	cmd 2 vtx 162 idx 288 geo 1AA413BE5011DF46 uv E4CA0376DAC15CF5 cmds A9F70643DD53C31D
+f1 frame list 2#1	cmd 2 vtx 304 idx 498 geo C9A60B17D31496E1 uv 1B39804417A402A5 cmds 1B57C0608A6DFB9B
+f2 Drop numbers: item#1	FFFFFFFFTT 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f2 frame list 1#1	cmd 2 vtx 168 idx 309 geo 110B45BEE26D0E8E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f2 frame list 2#1	cmd 2 vtx 310 idx 519 geo B0895B0CBCCC9F23 uv 9B88FC6AC40C6C15 cmds 492983FA86E584C3
+f4 Drag me: item#1	TFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f4 frame list 1#1	cmd 2 vtx 168 idx 309 geo 6BEC4699C7C8F8AA uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f5 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f5 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f5 frame list 1#1	cmd 2 vtx 310 idx 519 geo EBC9E1650AFB3A23 uv 9B88FC6AC40C6C15 cmds 492983FA86E584C3
+f5 frame list 2#1	cmd 2 vtx 168 idx 309 geo DD137B22626F6AC6 uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f6 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f6 BeginDragDropSource(Drag me)#1	T
+f6 SetDragDropPayload(Drag me)#1	F
+f6 preview: window#1	T 1.27E+02 5.9E+01 1.6E+01 1.6E+01 0.0E+00
+f6 GetDragDropPayload#1	T
+f6 payload type#1	NUMS
+f6 payload size#1	16
+f6 payload source#1	1649942640
+f6 payload frame (from the frame)#1	0
+f6 payload preview#1	F
+f6 payload delivery#1	F
+f6 payload bytes#1	3 0 0 0 1 0 0 0 4 0 0 0 1 0 0 0
+f6 frame list 2#1	cmd 2 vtx 168 idx 309 geo 5594CEC0631A938E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f7 preview: window#1	F 1.95E+02 5.9E+01 8.9E+01 3.1E+01 0.0E+00
+f7 frame#1	lists 3
+f7 frame list 3#1	cmd 2 vtx 56 idx 96 geo F8A7251BE8344617 uv BEF74D92B9037BE5 cmds 07F66FB9732CDDD5
+f8 preview: window#1	F 2.62E+02 5.9E+01 8.9E+01 3.1E+01 0.0E+00
+f8 frame list 3#1	cmd 2 vtx 56 idx 96 geo 0C0E907BC1D78F9D uv BEF74D92B9037BE5 cmds 89ABD825DDDDDDD5
+f9 preview: window#1	F 3.3E+02 5.9E+01 8.9E+01 3.1E+01 0.0E+00
+f9 frame list 3#1	cmd 2 vtx 56 idx 96 geo 21E4634324A78F9D uv BEF74D92B9037BE5 cmds 793B1827761DDDD5
+f10 preview: window#1	F 3.97E+02 5.9E+01 8.9E+01 3.1E+01 0.0E+00
+f10 frame list 3#1	cmd 2 vtx 56 idx 96 geo 6028C9FB13978F9D uv BEF74D92B9037BE5 cmds FC9960FD57E8DDD5
+f11 preview: window#1	F 4.65E+02 5.9E+01 8.9E+01 3.1E+01 0.0E+00
+f11 BeginDragDropTarget(Drop numbers)#1	T
+f11 AcceptDragDropPayload(Drop numbers)#1	F
+f11 frame list 3#1	cmd 2 vtx 56 idx 96 geo 74F52373742C0D91 uv BEF74D92B9037BE5 cmds 4B47C47BC1CE1DD5
+f12 SetDragDropPayload(Drag me)#1	T
+f12 payload preview#1	T
+f12 frame list 1#1	cmd 2 vtx 322 idx 549 geo 7C6CD7F54D584485 uv 65E5CF8B89C925F5 cmds 2B1F3C4920AF4F75
+f15 Drag me: item#1	FFFTFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f15 BeginDragDropSource(Drag me)#1	F
+f15 Drop numbers: item#1	TFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f15 AcceptDragDropPayload(Drop numbers)#1	T
+f15 Drop numbers delivered size#1	16
+f15 Drop numbers delivered bytes#1	3 0 0 0 1 0 0 0 4 0 0 0 1 0 0 0
+f15 GetDragDropPayload#1	F
+f15 frame#1	lists 2
+f15 frame list 1#1	cmd 2 vtx 322 idx 549 geo 2B3F1FA25F872461 uv 65E5CF8B89C925F5 cmds 2B1F3C4920AF4F75
+f16 Drag me: item#1	FFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f16 BeginDragDropTarget(Drop numbers)#1	F
+f16 frame list 1#1	cmd 2 vtx 310 idx 519 geo 0E7357CD24CF2A9F uv 9B88FC6AC40C6C15 cmds 492983FA86E584C3
+f19 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f19 frame list 1#1	cmd 2 vtx 310 idx 519 geo EBC9E1650AFB3A23 uv 9B88FC6AC40C6C15 cmds 492983FA86E584C3
+f21 BeginDragDropSource(Plain words)#1	T
+f21 SetDragDropPayload(Plain words)#1	F
+f21 preview: window#1	T 1.54E+02 8.1E+01 1.6E+01 1.6E+01 0.0E+00
+f21 GetDragDropPayload#1	T
+f21 payload type#1	TEXT
+f21 payload size#1	11
+f21 payload source#1	1469492412
+f21 payload preview#1	F
+f21 payload bytes#1	80 108 97 105 110 32 119 111 114 100 115
+f22 preview: window#1	F 2.45E+02 8.1E+01 7.7E+01 3.1E+01 0.0E+00
+f22 frame#1	lists 3
+f22 frame list 3#1	cmd 2 vtx 52 idx 90 geo 2DFBED8C8496E913 uv DFBB142215FE6145 cmds 5C9B11B724A1663B
+f23 preview: window#1	F 3.35E+02 8.1E+01 7.7E+01 3.1E+01 0.0E+00
+f23 frame list 3#1	cmd 2 vtx 52 idx 90 geo D68568972ABA6913 uv DFBB142215FE6145 cmds 6DFD8B2BF9E2663B
+f24 preview: window#1	F 4.25E+02 8.1E+01 7.7E+01 3.1E+01 0.0E+00
+f24 BeginDragDropTarget(Drop words)#1	T
+f24 AcceptDragDropPayload(Drop words)#1	F
+f24 frame list 3#1	cmd 2 vtx 52 idx 90 geo 7AA39129540C6913 uv DFBB142215FE6145 cmds 2D83E8BF7C60663B
+f25 SetDragDropPayload(Plain words)#1	T
+f25 preview: window#1	F 5.15E+02 8.1E+01 7.7E+01 3.1E+01 0.0E+00
+f25 payload preview#1	T
+f25 frame list 1#1	cmd 2 vtx 322 idx 549 geo 941FC7CECD5F001D uv 8081986E033425F5 cmds 2B1F3C4920AF4F75
+f25 frame list 3#1	cmd 2 vtx 52 idx 90 geo 2A0A8B4D7D4E49E3 uv DFBB142215FE6145 cmds 4A15985EFFBA263B
+f26 preview: window#1	F 6.06E+02 8.1E+01 7.7E+01 3.1E+01 0.0E+00
+f26 frame list 3#1	cmd 2 vtx 52 idx 90 geo 3D9E85A984DFC9E3 uv DFBB142215FE6145 cmds 81E2ADB98C4FA63B
+f30 BeginDragDropSource(Plain words)#1	F
+f30 AcceptDragDropPayload(Drop words)#1	T
+f30 Drop words delivered size#1	11
+f30 Drop words delivered bytes#1	80 108 97 105 110 32 119 111 114 100 115
+f30 GetDragDropPayload#1	F
+f30 frame#1	lists 2
+f31 Drop words: item#1	TFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f31 BeginDragDropTarget(Drop words)#1	F
+f31 frame list 1#1	cmd 2 vtx 314 idx 525 geo 32A253ED9385C419 uv 69F520E4FD2100B5 cmds FAB9F04D613D562D
+f34 Paint##src: item#1	TFFFFFFFTF 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f34 Drop words: item#1	FFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f34 frame list 1#1	cmd 2 vtx 310 idx 519 geo EBC9E1650AFB3A23 uv 9B88FC6AC40C6C15 cmds 492983FA86E584C3
+f35 Paint##src: item#1	TTTFFFFTTT 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f36 Drag me: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f36 Paint##src: item#1	FTFFFFFFTT 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f36 GetDragDropPayload#1	T
+f36 payload type#1	_COL4F
+f36 payload size#1	16
+f36 payload source#1	328302150
+f36 payload preview#1	F
+f36 payload bytes#1	102 102 102 63 -51 -52 76 62 -51 -52 -52 61 -102 -103 25 63
+f37 frame#1	lists 3
+f37 frame list 3#1	cmd 2 vtx 60 idx 114 geo C8FF640F04E656AB uv 545515D976BB2A85 cmds 2DD8F605D43705B3
+f38 frame list 3#1	cmd 2 vtx 60 idx 114 geo 80D2D24D38EC16AB uv 545515D976BB2A85 cmds 2DC15268F3DC05B3
+f39 frame list 3#1	cmd 2 vtx 60 idx 114 geo 67A70F76FC7B16AB uv 545515D976BB2A85 cmds 8E8E09AC425905B3
+f40 frame list 3#1	cmd 2 vtx 60 idx 114 geo E0702D3D9E26C383 uv 545515D976BB2A85 cmds AF6D1426521405B3
+f41 payload preview#1	T
+f41 frame list 1#1	cmd 2 vtx 322 idx 549 geo 665D9D493F4F1245 uv 6D58A6FA49A225F5 cmds 2B1F3C4920AF4F75
+f41 frame list 3#1	cmd 2 vtx 60 idx 114 geo 119A0D405A21C383 uv 545515D976BB2A85 cmds E9E1DDBAE74EC5B3
+f45 Paint##src: item#1	FFFTFFFFTT 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f45 Color##dst: pressed#1	T
+f45 Color##dst: item#1	TFFFFFFFTF 4.08E+02 8.3E+01 6.86E+02 1.04E+02
+f45 the edit's colour#1	8.99999976E-01 2.00000003E-01 1.00000001E-01 6.00000024E-01
+f45 GetDragDropPayload#1	F
+f45 frame#1	lists 2
+f45 frame list 1#1	cmd 2 vtx 322 idx 549 geo CAACC719430A25C5 uv 6D58A6FA49A225F5 cmds 2B1F3C4920AF4F75
+f46 Paint##src: item#1	FFFFFFFFTT 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f46 Color##dst: pressed#1	F
+f46 frame list 1#1	cmd 2 vtx 310 idx 519 geo 35AAF52A4595106B uv 4DAC8CD13B066C15 cmds 492983FA86E584C3
+f49 Flat##src: item#1	TFFFFFFFTF 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f49 Color##dst: item#1	FFFFFFFFTF 4.08E+02 8.3E+01 6.86E+02 1.04E+02
+f49 frame list 1#1	cmd 2 vtx 310 idx 519 geo F5E302F80F0C2EEB uv 4DAC8CD13B066C15 cmds 492983FA86E584C3
+f50 Flat##src: item#1	TTTFFFFTTT 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f51 Paint##src: item#1	FFFFFFFFTF 1.8E+01 8.3E+01 3.9E+01 1.04E+02
+f51 Flat##src: item#1	FTFFFFFFTT 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f51 GetDragDropPayload#1	T
+f51 payload type#1	_COL3F
+f51 payload size#1	12
+f51 payload source#1	-1736340738
+f51 payload preview#1	F
+f51 payload bytes#1	-51 -52 -52 61 -102 -103 25 63 -102 -103 -103 62
+f52 frame#1	lists 3
+f52 frame list 3#1	cmd 2 vtx 44 idx 90 geo 8242862535C2BD8F uv 57C6B0CCD009E805 cmds 293F5F538449663B
+f53 frame list 3#1	cmd 2 vtx 44 idx 90 geo FAB500E93D63FD8F uv 57C6B0CCD009E805 cmds 8BB07C496338663B
+f54 frame list 3#1	cmd 2 vtx 44 idx 90 geo DE7DCD563508FD8F uv 57C6B0CCD009E805 cmds E3D56DDB00A8663B
+f55 frame list 3#1	cmd 2 vtx 44 idx 90 geo EC18E124CE4724E7 uv 57C6B0CCD009E805 cmds 7A6F05110A1F663B
+f56 payload preview#1	T
+f56 frame list 1#1	cmd 2 vtx 322 idx 549 geo 6D629365E33F1D9D uv B47C4840CC7425F5 cmds 2B1F3C4920AF4F75
+f56 frame list 3#1	cmd 2 vtx 44 idx 90 geo E8911461567A24E7 uv 57C6B0CCD009E805 cmds EE8E5F1752E6263B
+f60 Flat##src: item#1	FFFTFFFFTT 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f60 Color##dst: pressed#1	T
+f60 Color##dst: item#1	TFFFFFFFTF 4.08E+02 8.3E+01 6.86E+02 1.04E+02
+f60 the edit's colour#1	1.00000001E-01 6.00000024E-01 3.00000012E-01 6.00000024E-01
+f60 GetDragDropPayload#1	F
+f60 frame#1	lists 2
+f60 frame list 1#1	cmd 2 vtx 322 idx 549 geo 7848747A3039451D uv B47C4840CC7425F5 cmds 2B1F3C4920AF4F75
+f61 Flat##src: item#1	FFFFFFFFTT 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f61 Color##dst: pressed#1	F
+f61 frame list 1#1	cmd 2 vtx 310 idx 519 geo 4E03AE3908F0783F uv 527FDAAAB14B6C15 cmds 492983FA86E584C3
+f64 Drag me: item#1	TFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f64 Color##dst: item#1	FFFFFFFFTF 4.08E+02 8.3E+01 6.86E+02 1.04E+02
+f64 frame list 1#1	cmd 2 vtx 310 idx 519 geo EA6B41175CDE7DBF uv 527FDAAAB14B6C15 cmds 492983FA86E584C3
+f64 frame list 2#1	cmd 2 vtx 168 idx 309 geo 906264FF21CF8DAA uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f65 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f65 Flat##src: item#1	FFFFFFFFTF 1.8E+01 1.08E+02 3.9E+01 1.29E+02
+f65 frame list 2#1	cmd 2 vtx 168 idx 309 geo FCF893B34BC543C6 uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f66 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f66 BeginDragDropSource(Drag me)#1	T
+f66 SetDragDropPayload(Drag me)#1	F
+f66 preview: window#1	T 1.26E+02 7.0E+01 1.6E+01 1.6E+01 0.0E+00
+f66 GetDragDropPayload#1	T
+f66 payload type#1	NUMS
+f66 payload size#1	16
+f66 payload source#1	1649942640
+f66 payload preview#1	F
+f66 payload bytes#1	3 0 0 0 1 0 0 0 4 0 0 0 1 0 0 0
+f66 frame list 2#1	cmd 2 vtx 168 idx 309 geo 5594CEC0631A938E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f67 preview: window#1	F 1.93E+02 8.1E+01 8.9E+01 3.1E+01 0.0E+00
+f67 frame#1	lists 3
+f67 frame list 3#1	cmd 2 vtx 56 idx 96 geo 87115DCEC8264617 uv BEF74D92B9037BE5 cmds 6AF1C4EC3ED7DDD5
+f68 preview: window#1	F 2.6E+02 9.2E+01 8.9E+01 3.1E+01 0.0E+00
+f68 frame list 3#1	cmd 2 vtx 56 idx 96 geo 1B14F2AB91A38F9D uv BEF74D92B9037BE5 cmds 044D1FA119BDDDD5
+f69 preview: window#1	F 3.27E+02 1.03E+02 8.9E+01 3.1E+01 0.0E+00
+f69 frame list 3#1	cmd 2 vtx 56 idx 96 geo DE1E04C2930B8F9D uv BEF74D92B9037BE5 cmds 5EE944422EAFDDD5
+f70 preview: window#1	F 3.93E+02 1.14E+02 8.9E+01 3.1E+01 0.0E+00
+f70 frame list 3#1	cmd 2 vtx 56 idx 96 geo 39C32A613A5D8F9D uv BEF74D92B9037BE5 cmds A3CA62FFC67CDDD5
+f71 preview: window#1	F 4.6E+02 1.25E+02 8.9E+01 3.1E+01 0.0E+00
+f71 frame list 1#1	cmd 2 vtx 314 idx 525 geo 12323D7774D953BD uv ACC4A267E2DD00B5 cmds FAB9F04D613D562D
+f71 frame list 3#1	cmd 2 vtx 56 idx 96 geo 95BA49F324D29B99 uv BEF74D92B9037BE5 cmds C2DEEBA40C7DDDD5
+f113 TreeNode(Folder)#1	T
+f113 Folder: item#1	FFFFFFTFTF 4.08E+02 1.08E+02 4.81E+02 1.23E+02
+f113 Inside: pressed#1	F
+f113 Inside: item#1	FFFFFFFFTF 4.29E+02 1.27E+02 4.7E+02 1.48E+02
+f113 BeginDragDropTarget(Inside)#1	F
+f113 frame list 1#1	cmd 2 vtx 168 idx 309 geo 5594CEC0631A938E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f113 frame list 2#1	cmd 2 vtx 342 idx 567 geo E15056AD4E35351A uv 50CF2857A2694115 cmds A9F41BF205C97753
+f114 Drag me: item#1	FTFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f114 Drop numbers: item#1	FFFFFFFFTT 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f114 Folder: item#1	FFFFFFFFTF 4.08E+02 1.08E+02 4.81E+02 1.23E+02
+f114 frame list 1#1	cmd 2 vtx 168 idx 309 geo 110B45BEE26D0E8E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f114 frame list 2#1	cmd 2 vtx 342 idx 567 geo 9206DE7CE6F12E1A uv 50CF2857A2694115 cmds A9F41BF205C97753
+f118 preview: window#1	F 4.65E+02 1.47E+02 8.9E+01 3.1E+01 0.0E+00
+f118 BeginDragDropTarget(Inside)#1	T
+f118 AcceptDragDropPayload(Inside)#1	F
+f118 frame list 2#1	cmd 2 vtx 338 idx 561 geo 1258A787EB221A4C uv 75D34FBA357D6075 cmds 5DDAC8F315ECF901
+f118 frame list 3#1	cmd 2 vtx 56 idx 96 geo 5D98AF2A80300D91 uv BEF74D92B9037BE5 cmds 0F541184AB4D1DD5
+f119 SetDragDropPayload(Drag me)#1	T
+f119 payload preview#1	T
+f119 frame list 2#1	cmd 2 vtx 350 idx 591 geo C493D39E6E2BE316 uv 6DF8EA38DF937E55 cmds DA5967EDC53B709B
+f128 Drag me: item#1	FFFTFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f128 BeginDragDropSource(Drag me)#1	F
+f128 Inside: item#1	TFFFFFFFTF 4.29E+02 1.27E+02 4.7E+02 1.48E+02
+f128 AcceptDragDropPayload(Inside)#1	T
+f128 Inside delivered size#1	16
+f128 Inside delivered bytes#1	3 0 0 0 1 0 0 0 4 0 0 0 1 0 0 0
+f128 GetDragDropPayload#1	F
+f128 frame#1	lists 2
+f128 frame list 2#1	cmd 2 vtx 350 idx 591 geo C6165A0508FCE7EA uv 6DF8EA38DF937E55 cmds DA5967EDC53B709B
+f129 Drag me: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f129 BeginDragDropTarget(Inside)#1	F
+f129 frame list 2#1	cmd 2 vtx 338 idx 561 geo 777CA5EEA7B76578 uv 75D34FBA357D6075 cmds 5DDAC8F315ECF901
+f131 Drag me: item#1	TFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f131 Inside: item#1	FFFFFFFFTF 4.29E+02 1.27E+02 4.7E+02 1.48E+02
+f131 frame list 1#1	cmd 2 vtx 168 idx 309 geo 6BEC4699C7C8F8AA uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f131 frame list 2#1	cmd 2 vtx 338 idx 561 geo 1258A787EB221A4C uv 75D34FBA357D6075 cmds 5DDAC8F315ECF901
+f132 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f132 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f132 frame list 1#1	cmd 2 vtx 338 idx 561 geo F02A9928AF04A14C uv 75D34FBA357D6075 cmds 5DDAC8F315ECF901
+f132 frame list 2#1	cmd 2 vtx 168 idx 309 geo DD137B22626F6AC6 uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f133 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f133 BeginDragDropSource(Drag me)#1	T
+f133 SetDragDropPayload(Drag me)#1	F
+f133 preview: window#1	T 1.52E+02 1.44E+02 1.6E+01 1.6E+01 0.0E+00
+f133 GetDragDropPayload#1	T
+f133 payload preview#1	F
+f133 frame list 2#1	cmd 2 vtx 168 idx 309 geo 5594CEC0631A938E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f134 preview: window#1	F 2.45E+02 2.29E+02 8.9E+01 3.1E+01 0.0E+00
+f134 frame#1	lists 3
+f134 frame list 3#1	cmd 2 vtx 56 idx 96 geo 324925C41B7E0F9D uv BEF74D92B9037BE5 cmds BB1DECDE25AB5DD5
+f135 preview: window#1	F 3.38E+02 3.14E+02 8.9E+01 3.1E+01 0.0E+00
+f135 frame list 3#1	cmd 2 vtx 56 idx 96 geo 934920F6AF378F9D uv BEF74D92B9037BE5 cmds 1310BE9F5C515DD5
+f136 preview: window#1	F 4.3E+02 3.99E+02 8.9E+01 3.1E+01 0.0E+00
+f136 frame list 3#1	cmd 2 vtx 56 idx 96 geo 5CAAA0EC58248F9D uv BEF74D92B9037BE5 cmds AF5CCCDBD209DDD5
+f137 preview: window#1	F 5.23E+02 4.84E+02 8.9E+01 3.1E+01 0.0E+00
+f137 frame list 3#1	cmd 2 vtx 56 idx 96 geo E7E52E9FCF59132D uv BEF74D92B9037BE5 cmds B68E7D148C279DD5
+f138 preview: window#1	F 6.16E+02 5.7E+02 8.9E+01 3.1E+01 0.0E+00
+f138 frame list 3#1	cmd 2 vtx 56 idx 96 geo 56E6CBCFBC28932D uv BEF74D92B9037BE5 cmds 375743C7F9E95DD5
+f142 Drag me: item#1	FFFTFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f142 BeginDragDropSource(Drag me)#1	F
+f142 payload frame (from the frame)#1	-1
+f142 frame#1	lists 2
+f143 Drag me: item#1	FFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f143 payload frame (from the frame)#1	-2
+f144 GetDragDropPayload#1	F
+f145 Drag me: item#1	TFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f145 frame list 2#1	cmd 2 vtx 168 idx 309 geo 906264FF21CF8DAA uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f146 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f146 frame list 2#1	cmd 2 vtx 168 idx 309 geo FCF893B34BC543C6 uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f147 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f147 BeginDragDropSource(Drag me)#1	T
+f147 preview: window#1	T 1.51E+02 6.3E+01 1.6E+01 1.6E+01 0.0E+00
+f147 GetDragDropPayload#1	T
+f147 payload frame (from the frame)#1	0
+f147 frame list 2#1	cmd 2 vtx 168 idx 309 geo 5594CEC0631A938E uv D3A920187F84DD65 cmds D313E92140C5D2A5
+f148 preview: window#1	F 2.42E+02 6.6E+01 8.9E+01 3.1E+01 0.0E+00
+f148 frame#1	lists 3
+f148 frame list 3#1	cmd 2 vtx 56 idx 96 geo 268826C685E40F9D uv BEF74D92B9037BE5 cmds 55A520CC49165DD5
+f149 preview: window#1	F 3.33E+02 7.0E+01 8.9E+01 3.1E+01 0.0E+00
+f149 frame list 3#1	cmd 2 vtx 56 idx 96 geo 93AE1DA52AB38F9D uv BEF74D92B9037BE5 cmds 26A775FF1D9CDDD5
+f150 preview: window#1	F 4.24E+02 7.4E+01 8.9E+01 3.1E+01 0.0E+00
+f150 BeginDragDropTarget(Drop words)#1	T
+f150 AcceptDragDropPayload(Drop words)#1	F
+f150 frame list 3#1	cmd 2 vtx 56 idx 96 geo D02D57E408FE8F9D uv BEF74D92B9037BE5 cmds 8A5B35C3ED7DDDD5
+f151 preview: window#1	F 5.15E+02 7.7E+01 8.9E+01 3.1E+01 0.0E+00
+f151 frame list 3#1	cmd 2 vtx 56 idx 96 geo DB31E22E881F932D uv BEF74D92B9037BE5 cmds 7EF30AE6175F9DD5
+f152 preview: window#1	F 6.06E+02 8.1E+01 8.9E+01 3.1E+01 0.0E+00
+f152 frame list 3#1	cmd 2 vtx 56 idx 96 geo 3842B0001A70132D uv BEF74D92B9037BE5 cmds 904A84A6EC191DD5
+f156 Drag me: item#1	FFFTFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f156 BeginDragDropSource(Drag me)#1	F
+f156 Drop words: item#1	TFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f156 payload frame (from the frame)#1	-1
+f156 frame#1	lists 2
+f156 frame list 1#1	cmd 2 vtx 342 idx 567 geo 73BF45A6C483F302 uv 9E4E837DA35D4115 cmds A9F41BF205C97753
+f157 Drag me: item#1	FFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f157 payload frame (from the frame)#1	-2
+f158 BeginDragDropTarget(Drop words)#1	F
+f158 GetDragDropPayload#1	F
+f159 Drop words: item#1	FFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f159 frame list 1#1	cmd 2 vtx 338 idx 561 geo F02A9928AF04A14C uv 75D34FBA357D6075 cmds 5DDAC8F315ECF901
+f161 BeginDragDropSource(Plain words)#1	T
+f161 SetDragDropPayload(Plain words)#1	F
+f161 preview: window#1	T 1.26E+02 9.6E+01 1.6E+01 1.6E+01 0.0E+00
+f161 GetDragDropPayload#1	T
+f161 payload type#1	TEXT
+f161 payload size#1	11
+f161 payload source#1	1469492412
+f161 payload frame (from the frame)#1	0
+f161 payload bytes#1	80 108 97 105 110 32 119 111 114 100 115
+f162 preview: window#1	F 1.87E+02 1.1E+02 7.7E+01 3.1E+01 0.0E+00
+f162 frame#1	lists 3
+f162 frame list 3#1	cmd 2 vtx 52 idx 90 geo 378BF1070A2B634F uv DFBB142215FE6145 cmds 86D82EF6D70C663B
+f163 preview: window#1	F 2.49E+02 1.25E+02 7.7E+01 3.1E+01 0.0E+00
+f163 frame list 3#1	cmd 2 vtx 52 idx 90 geo C1393B8DF8766913 uv DFBB142215FE6145 cmds F462E61A5324663B
+f164 preview: window#1	F 3.1E+02 1.4E+02 7.7E+01 3.1E+01 0.0E+00
+f164 frame list 3#1	cmd 2 vtx 52 idx 90 geo 09E17E9114726913 uv DFBB142215FE6145 cmds 50521EE7518A663B
+f165 preview: window#1	F 3.72E+02 1.54E+02 7.7E+01 3.1E+01 0.0E+00
+f165 frame list 3#1	cmd 2 vtx 52 idx 90 geo AF3F84FD59486913 uv DFBB142215FE6145 cmds 0EEB6EA60346663B
+f166 preview: window#1	F 4.34E+02 1.69E+02 7.7E+01 3.1E+01 0.0E+00
+f166 BeginDragDropTarget(Any)#1	T
+f166 AcceptDragDropPayload(Any)#1	F
+f166 frame list 3#1	cmd 2 vtx 52 idx 90 geo EFD02BBAA5A66913 uv DFBB142215FE6145 cmds A7A4131027A8663B
+f167 SetDragDropPayload(Plain words)#1	T
+f167 payload preview#1	T
+f167 frame list 1#1	cmd 2 vtx 350 idx 591 geo CCED2AE8DB233CEE uv ACD8D7AC64A97E55 cmds DA5967EDC53B709B
+f170 BeginDragDropSource(Plain words)#1	F
+f170 AcceptDragDropPayload(Any)#1	T
+f170 Any delivered size#1	11
+f170 Any delivered bytes#1	80 108 97 105 110 32 119 111 114 100 115
+f170 GetDragDropPayload#1	F
+f170 frame#1	lists 2
+f171 BeginDragDropTarget(Any)#1	F
+f171 frame list 1#1	cmd 2 vtx 338 idx 561 geo F02A9928AF04A14C uv 75D34FBA357D6075 cmds 5DDAC8F315ECF901
+last frame#1	figure_test_ui_dragdrop.1.png
+checks	6344

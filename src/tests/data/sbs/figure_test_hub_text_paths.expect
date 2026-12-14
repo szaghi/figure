@@ -1,0 +1,457 @@
+# figure_test_hub_text_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+store#1	get 0 length 0 read 0 hash CBF29CE484222325 bytes
+store#2	get -1 length 0 read 0 hash CBF29CE484222325 bytes
+store#3	get 7 length 0 read 0 hash CBF29CE484222325 bytes
+store#4	set 1 status 0
+store#5	get 1 length 3 read 3 hash E71FA2190541574B bytes 97 98 99
+store#6	set 2 status 0
+store#7	get 2 length 18 read 18 hash 69E70FFC7EE5F13F bytes 108 105 110 101 32 111 110 101 10 108 105 110 101 32 116 119 111 10
+store#8	set 3 status 0
+store#9	get 3 length 0 read 0 hash CBF29CE484222325 bytes
+store#10	set 1 status 0
+store#11	get 1 length 8 read 8 hash E8B2127F959999DA bytes 10 13 10 10 13 120 13 10
+store#12	set 1 status 0
+store#13	get 1 length 4 read 4 hash 91254A605D90FBE5 bytes 101 110 100 13
+store#14	set 1 status 0
+store#15	get 1 length 1 read 1 hash AF63C04C8601BCF8 bytes 13
+store#16	set 1 status 0
+store#17	get 1 length 2 read 2 hash 089C4407B545986A bytes 97 98
+store#18	set 1 status 0
+store#19	get 1 length 0 read 0 hash CBF29CE484222325 bytes
+store#20	set 1 status 0
+store#21	get 1 length 1 read 1 hash AF63C04C8601BCF8 bytes 13
+store#22	set 1 status 0
+store#23	get 1 length 9 read 9 hash 1E892AA4B5B4F2FF bytes 99 97 102 195 169 32 226 134 146
+store#24	set 2 status 0
+store#25	get 2 length 255 read 255 hash 85A31012D20817C7 bytes 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
+store#26	set 2 status 0
+store#27	get 2 length 255 read 255 hash 85A31012D20817C7 bytes 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
+store#28	set 3 status 0
+store#29	get 3 length 1114112 read 1114112 hash 53697C1B75A22325 bytes 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99
+store#30	get 1 length 0 read 0 hash CBF29CE484222325 bytes
+store#31	set 4 status 0
+store#32	get 4 length 13 read 13 hash 24DA017D61AF9CD8 bytes 97 102 116 101 114 32 114 101 108 101 97 115 101
+store#33	set 5 status 0
+store#34	get 5 length 5 read 5 hash FCD500563D7A36CF bytes 102 114 101 115 104
+store#35	set 6 status 0
+store#36	get 6 length 5 read 5 hash AF7BFE15AF02B5CF bytes 97 103 97 105 110
+store#37	get 2 length 255 read 255 hash 85A31012D20817C7 bytes 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
+store#38	get 3 length 1114112 read 1114112 hash 53697C1B75A22325 bytes 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99
+store#39	big set 7 status 2 message text_buffer%set: the text is 2 GiB or more
+store#40	big set 6 status 2 message text_buffer%set: the text is 2 GiB or more
+store#41	get 6 length 5 read 5 hash AF7BFE15AF02B5CF bytes 97 103 97 105 110
+store#42	get 2 length 255 read 255 hash 85A31012D20817C7 bytes 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
+store#43	get 3 length 1114112 read 1114112 hash 53697C1B75A22325 bytes 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99 100 101 102 10 48 49 50 51 52 53 54 55 56 57 97 98 99
+store#44	get 2 length 0 read 0 hash CBF29CE484222325 bytes
+lifecycle#1	no context: handle 0
+lifecycle#2	edited FFF
+lifecycle: frame#1	lists 3
+lifecycle: frame list 1#1	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#1	cmd 1 vtx 76 idx 114 geo CF3DF6F10D265C63 uv 7CA02E4B12BDAD05 cmds C5647958B6C688E2
+lifecycle: frame list 3#1	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#1	0
+lifecycle#3	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#4	edited FFF
+lifecycle: frame#2	lists 3
+lifecycle: frame list 1#2	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#2	cmd 1 vtx 76 idx 114 geo CF3DF6F10D265C63 uv 7CA02E4B12BDAD05 cmds C5647958B6C688E2
+lifecycle: frame list 3#2	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#2	0
+lifecycle#5	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#6	edited FFF
+lifecycle: frame#3	lists 3
+lifecycle: frame list 1#3	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#3	cmd 1 vtx 76 idx 114 geo CF3DF6F10D265C63 uv 7CA02E4B12BDAD05 cmds C5647958B6C688E2
+lifecycle: frame list 3#3	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#3	0
+lifecycle#7	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#8	edited FFF
+lifecycle: frame#4	lists 3
+lifecycle: frame list 1#4	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#4	cmd 1 vtx 76 idx 114 geo CF3DF6F10D265C63 uv 7CA02E4B12BDAD05 cmds C5647958B6C688E2
+lifecycle: frame list 3#4	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#4	0
+lifecycle#9	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#10	edited FFF
+lifecycle: frame#5	lists 3
+lifecycle: frame list 1#5	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#5	cmd 1 vtx 76 idx 114 geo CF3DF6F10D265C63 uv 7CA02E4B12BDAD05 cmds C5647958B6C688E2
+lifecycle: frame list 3#5	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#5	0
+lifecycle#11	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#12	edited FFF
+lifecycle: frame#6	lists 3
+lifecycle: frame list 1#6	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#6	cmd 1 vtx 80 idx 120 geo 69398F9904500AA1 uv 5B3ECB459221BFA5 cmds 468F99AFD1AC6104
+lifecycle: frame list 3#6	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#6	0
+lifecycle#13	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#14	edited FFF
+lifecycle: frame#7	lists 3
+lifecycle: frame list 1#7	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#7	cmd 1 vtx 80 idx 120 geo 69398F9904500AA1 uv 5B3ECB459221BFA5 cmds 468F99AFD1AC6104
+lifecycle: frame list 3#7	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#7	0
+lifecycle#15	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#16	edited FFF
+lifecycle: frame#8	lists 3
+lifecycle: frame list 1#8	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#8	cmd 1 vtx 80 idx 120 geo 69398F9904500AA1 uv 5B3ECB459221BFA5 cmds 468F99AFD1AC6104
+lifecycle: frame list 3#8	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#8	0
+lifecycle#17	texts 8:22:29E4A51D35B2A3A9 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#18	edited TFF
+lifecycle: frame#9	lists 3
+lifecycle: frame list 1#9	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#9	cmd 1 vtx 200 idx 300 geo 5618361422F0C07F uv A70D834058D64265 cmds 04264A910E2061E8
+lifecycle: frame list 3#9	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#9	0
+lifecycle#19	texts 8:52:EB88B22321AC37C2 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#20	edited TFF
+lifecycle: frame#10	lists 3
+lifecycle: frame list 1#10	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#10	cmd 1 vtx 360 idx 540 geo 5010EF0AFC7D742D uv AFC13DDCE9CEFB65 cmds DBBDFCB0D1563118
+lifecycle: frame list 3#10	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#10	0
+lifecycle#21	texts 8:92:7DA88837C453B0EA 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#22	edited TFF
+lifecycle: frame#11	lists 3
+lifecycle: frame list 1#11	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#11	cmd 1 vtx 344 idx 516 geo FAACD167399ED22B uv 96E3ED27D2AD4A3D cmds 0C2348AC90C82A60
+lifecycle: frame list 3#11	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#11	0
+lifecycle#23	texts 8:142:A0543DEFFD5AE931 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#24	edited TFF
+lifecycle: frame#12	lists 3
+lifecycle: frame list 1#12	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#12	cmd 1 vtx 344 idx 516 geo B2204BCEC6DEE3AB uv DC1369BEBEB0B34D cmds 0C2348AC90C82A60
+lifecycle: frame list 3#12	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#12	0
+lifecycle#25	texts 8:202:A641F7A3EC8C87F5 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#26	edited TFF
+lifecycle: frame#13	lists 3
+lifecycle: frame list 1#13	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#13	cmd 1 vtx 480 idx 720 geo 9E39DC67EAA8C78F uv 2DF4922B2CFB7325 cmds F71B028CAC9EF7FC
+lifecycle: frame list 3#13	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#13	0
+lifecycle#27	texts 8:203:0E9FCA8AF2CB164D 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#28	edited FFF
+lifecycle: frame#14	lists 3
+lifecycle: frame list 1#14	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#14	cmd 1 vtx 480 idx 720 geo 9E39DC67EAA8C78F uv 2DF4922B2CFB7325 cmds F71B028CAC9EF7FC
+lifecycle: frame list 3#14	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#14	0
+lifecycle#29	texts 8:203:0E9FCA8AF2CB164D 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#30	edited TFF
+lifecycle: frame#15	lists 3
+lifecycle: frame list 1#15	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#15	cmd 1 vtx 504 idx 756 geo 9FBBE84625AA948B uv 06981CB6786826E5 cmds 2E8310930D740210
+lifecycle: frame list 3#15	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#15	0
+lifecycle#31	texts 8:211:4497EBF3A7D225AE 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#32	edited TFF
+lifecycle: frame#16	lists 3
+lifecycle: frame list 1#16	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#16	cmd 1 vtx 472 idx 708 geo 009DEB6CDF4CBFF7 uv 54661B9B238FDCE5 cmds 8F4DA88A8C57F4A0
+lifecycle: frame list 3#16	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#16	0
+lifecycle#33	texts 8:3213:FB15FB7E41C9FA36 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#34	edited FFF
+lifecycle: frame#17	lists 3
+lifecycle: frame list 1#17	cmd 2 vtx 44 idx 78 geo 3D59E272611787D7 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#17	cmd 1 vtx 472 idx 708 geo 009DEB6CDF4CBFF7 uv 54661B9B238FDCE5 cmds F0A105D8564574A0
+lifecycle: frame list 3#17	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#17	0
+lifecycle#35	texts 8:3213:FB15FB7E41C9FA36 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#36	edited TFF
+lifecycle: frame#18	lists 3
+lifecycle: frame list 1#18	cmd 2 vtx 44 idx 78 geo 3D59E272611787D7 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#18	cmd 1 vtx 492 idx 738 geo AFF2189ED7C026E9 uv D28813CB74253C05 cmds A6DDF3879C34A692
+lifecycle: frame list 3#18	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#18	0
+lifecycle#37	texts 8:211:4497EBF3A7D225AE 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#38	edited FFF
+lifecycle: frame#19	lists 3
+lifecycle: frame list 1#19	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#19	cmd 1 vtx 504 idx 756 geo 9FBBE84625AA948B uv 06981CB6786826E5 cmds 2E8310930D740210
+lifecycle: frame list 3#19	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#19	0
+lifecycle#39	texts 8:211:4497EBF3A7D225AE 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#40	edited TFF
+lifecycle#41	set while edited status 0
+lifecycle: frame#20	lists 3
+lifecycle: frame list 1#20	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#20	cmd 1 vtx 500 idx 750 geo A7D6CCAD3B763CF9 uv 3FA8696F446BAC45 cmds AD57F03BF28E29EE
+lifecycle: frame list 3#20	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#20	0
+lifecycle#42	texts 8:28:C646DBE935AF953D 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#43	edited FFF
+lifecycle: frame#21	lists 3
+lifecycle: frame list 1#21	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#21	cmd 1 vtx 100 idx 150 geo 620A8186DDA80B71 uv C935A30337B4C8C5 cmds 543E1C9DBF50C476
+lifecycle: frame list 3#21	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#21	0
+lifecycle#44	texts 8:28:C646DBE935AF953D 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#45	edited FFF
+lifecycle: frame#22	lists 3
+lifecycle: frame list 1#22	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#22	cmd 1 vtx 100 idx 150 geo 620A8186DDA80B71 uv C935A30337B4C8C5 cmds 543E1C9DBF50C476
+lifecycle: frame list 3#22	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#22	0
+lifecycle#46	texts 8:28:C646DBE935AF953D 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#47	edited FFF
+lifecycle: frame#23	lists 3
+lifecycle: frame list 1#23	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#23	cmd 1 vtx 100 idx 150 geo 620A8186DDA80B71 uv C935A30337B4C8C5 cmds 543E1C9DBF50C476
+lifecycle: frame list 3#23	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#23	0
+lifecycle#48	texts 8:28:C646DBE935AF953D 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#49	edited TFF
+lifecycle: frame#24	lists 3
+lifecycle: frame list 1#24	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#24	cmd 1 vtx 112 idx 168 geo C06833F35D6BC783 uv AA7CE55CBA6224A5 cmds 3D3696F6FA7D9FF4
+lifecycle: frame list 3#24	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#24	0
+lifecycle#50	texts 8:31:F8C53ED075161DF8 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#51	edited TFF
+lifecycle: frame#25	lists 3
+lifecycle: frame list 1#25	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#25	cmd 1 vtx 108 idx 162 geo 33DA17BEAF6624DD uv 97007F3355457205 cmds BC0B769FDF97C7D2
+lifecycle: frame list 3#25	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#25	0
+lifecycle#52	texts 8:30:03E0D3537561BE72 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#53	edited FFF
+lifecycle: frame#26	lists 3
+lifecycle: frame list 1#26	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#26	cmd 1 vtx 108 idx 162 geo 33DA17BEAF6624DD uv 97007F3355457205 cmds BC0B769FDF97C7D2
+lifecycle: frame list 3#26	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#26	0
+lifecycle#54	texts 8:30:03E0D3537561BE72 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#55	edited FFF
+lifecycle: frame#27	lists 3
+lifecycle: frame list 1#27	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#27	cmd 1 vtx 116 idx 174 geo 4C6742C51A08BC85 uv 8A1DDD0CD0186B45 cmds 23D8D0A1FFDECB2E
+lifecycle: frame list 3#27	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#27	0
+lifecycle#56	texts 8:30:03E0D3537561BE72 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#57	edited FFF
+lifecycle: frame#28	lists 3
+lifecycle: frame list 1#28	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#28	cmd 1 vtx 116 idx 174 geo 4C6742C51A08BC85 uv 8A1DDD0CD0186B45 cmds 23D8D0A1FFDECB2E
+lifecycle: frame list 3#28	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#28	0
+lifecycle#58	texts 8:30:03E0D3537561BE72 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#59	edited TFF
+lifecycle: frame#29	lists 3
+lifecycle: frame list 1#29	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#29	cmd 1 vtx 16 idx 24 geo C4CBB42EE2A734AD uv 6886F3A258A8F5A5 cmds B0B3346027BF14A4
+lifecycle: frame list 3#29	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#29	0
+lifecycle#60	texts 8:3:E6F09B190519DAA4 9:6:5E47CCBFCB108D09 10:0:CBF29CE484222325
+lifecycle#61	edited TFF
+lifecycle: frame#30	lists 3
+lifecycle: frame list 1#30	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#30	cmd 1 vtx 12 idx 18 geo 5F8B2474E36867BB uv 90D06DF5138C2305 cmds 2F8814090CD93C82
+lifecycle: frame list 3#30	cmd 1 vtx 20 idx 30 geo 810DEF33730C8907 uv 91B6D2D11FC75C45 cmds EB6961AE55677FDE
+lifecycle: frame status#30	0
+lifecycle#62	texts 8:2:089C3607B54580A0 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#63	edited FFF
+lifecycle: frame#31	lists 3
+lifecycle: frame list 1#31	cmd 2 vtx 36 idx 66 geo A24A8CF0DF0536B7 uv 24746219EC57BEC5 cmds D14AA513AE1B9323
+lifecycle: frame list 2#31	cmd 1 vtx 12 idx 18 geo 5F8B2474E36867BB uv 90D06DF5138C2305 cmds 2F8814090CD93C82
+lifecycle: frame list 3#31	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds FA1220AD24509AFC
+lifecycle: frame status#31	0
+lifecycle#64	texts 8:2:089C3607B54580A0 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#65	edited TFF
+lifecycle: frame#32	lists 3
+lifecycle: frame list 1#32	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#32	cmd 1 vtx 8 idx 12 geo 1F9AB669AB1EC9A5 uv A2EBFBB3692F6465 cmds 48E5DA5E07781148
+lifecycle: frame list 3#32	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#32	0
+lifecycle#66	texts 8:1:AF63DC4C8601EC8C 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#67	edited FFF
+lifecycle: frame#33	lists 3
+lifecycle: frame list 1#33	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#33	cmd 1 vtx 8 idx 12 geo 1F9AB669AB1EC9A5 uv A2EBFBB3692F6465 cmds 48E5DA5E07781148
+lifecycle: frame list 3#33	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#33	0
+lifecycle#68	texts 8:1:AF63DC4C8601EC8C 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#69	edited TFF
+lifecycle: frame#34	lists 3
+lifecycle: frame list 1#34	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#34	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#34	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#34	0
+lifecycle#70	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#71	edited FFF
+lifecycle: frame#35	lists 3
+lifecycle: frame list 1#35	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#35	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#35	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#35	0
+lifecycle#72	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#73	edited FFF
+lifecycle: frame#36	lists 3
+lifecycle: frame list 1#36	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#36	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#36	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#36	0
+lifecycle#74	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#75	edited FFF
+lifecycle: frame#37	lists 2
+lifecycle: frame list 1#37	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#37	cmd 1 vtx 996 idx 1494 geo B384592FFB1F9A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame status#37	0
+lifecycle#76	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#77	edited FFF
+lifecycle: frame#38	lists 2
+lifecycle: frame list 1#38	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#38	cmd 1 vtx 996 idx 1494 geo 8C077099C50A1A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame status#38	0
+lifecycle#78	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#79	edited FFF
+lifecycle: frame#39	lists 2
+lifecycle: frame list 1#39	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#39	cmd 1 vtx 996 idx 1494 geo 8C077099C50A1A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame status#39	0
+lifecycle#80	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#81	edited FFF
+lifecycle: frame#40	lists 2
+lifecycle: frame list 1#40	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#40	cmd 1 vtx 996 idx 1494 geo 8C077099C50A1A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame status#40	0
+lifecycle#82	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#83	edited FFF
+lifecycle: frame#41	lists 2
+lifecycle: frame list 1#41	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#41	cmd 1 vtx 996 idx 1494 geo 8C077099C50A1A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame status#41	0
+lifecycle#84	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#85	edited FFF
+lifecycle: frame#42	lists 2
+lifecycle: frame list 1#42	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#42	cmd 1 vtx 996 idx 1494 geo 8C077099C50A1A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame status#42	0
+lifecycle#86	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#87	edited FFF
+lifecycle: frame#43	lists 3
+lifecycle: frame list 1#43	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#43	cmd 1 vtx 996 idx 1494 geo 8C077099C50A1A2F uv 64C174FEC92B54C5 cmds 78644258E5BF4636
+lifecycle: frame list 3#37	cmd 1 vtx 4 idx 6 geo 853E6544037A1FC7 uv 3C01B377CC1A39C5 cmds D57F830098E23926
+lifecycle: frame status#43	0
+lifecycle#88	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#89	edited FFF
+lifecycle: frame#44	lists 3
+lifecycle: frame list 1#44	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#44	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame list 3#38	cmd 1 vtx 4 idx 6 geo 853E6544037A1FC7 uv 3C01B377CC1A39C5 cmds D57F830098E23926
+lifecycle: frame status#44	0
+lifecycle#90	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#91	edited FFF
+lifecycle: frame#45	lists 3
+lifecycle: frame list 1#45	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#45	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame list 3#39	cmd 1 vtx 4 idx 6 geo 853E6544037A1FC7 uv 3C01B377CC1A39C5 cmds D57F830098E23926
+lifecycle: frame status#45	0
+lifecycle#92	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#93	edited FFT
+lifecycle: frame#46	lists 3
+lifecycle: frame list 1#46	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#46	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame list 3#40	cmd 1 vtx 16 idx 24 geo 82EC965B3FBC300D uv 195BC4C2F6B1F5A5 cmds BE77FD59D40F14A4
+lifecycle: frame status#46	0
+lifecycle#94	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:4:010C92B9983F08D3
+lifecycle#95	edited FFT
+lifecycle: frame#47	lists 3
+lifecycle: frame list 1#47	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#47	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame list 3#41	cmd 1 vtx 32 idx 48 geo EB500EF974AC3259 uv E45F24267C0B0825 cmds 8E12B15E149D1B5C
+lifecycle: frame status#47	0
+lifecycle#96	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:8:5A5C24C0991D096D
+lifecycle#97	edited FFT
+lifecycle: frame#48	lists 2
+lifecycle: frame list 1#48	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#48	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#48	0
+lifecycle#98	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#99	edited FFF
+lifecycle: frame#49	lists 2
+lifecycle: frame list 1#49	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#49	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#49	0
+lifecycle#100	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#101	edited FFF
+lifecycle: frame#50	lists 2
+lifecycle: frame list 1#50	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#50	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#50	0
+lifecycle#102	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#103	edited FFF
+lifecycle: frame#51	lists 2
+lifecycle: frame list 1#51	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#51	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#51	0
+lifecycle#104	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#105	edited FFF
+lifecycle: frame#52	lists 3
+lifecycle: frame list 1#52	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#52	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#42	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#52	0
+lifecycle#106	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#107	edited FFF
+lifecycle: frame#53	lists 3
+lifecycle: frame list 1#53	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#53	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#43	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#53	0
+lifecycle#108	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#109	edited FFF
+lifecycle: frame#54	lists 3
+lifecycle: frame list 1#54	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#54	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#44	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#54	0
+lifecycle#110	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#111	edited FFF
+lifecycle: frame#55	lists 3
+lifecycle: frame list 1#55	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#55	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#45	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#55	0
+lifecycle#112	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#113	edited FFF
+lifecycle: frame#56	lists 3
+lifecycle: frame list 1#56	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#56	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#46	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#56	0
+lifecycle#114	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#115	edited FFF
+lifecycle: frame#57	lists 3
+lifecycle: frame list 1#57	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#57	cmd 1 vtx 4 idx 6 geo 275A0188DBBC1FC7 uv 3C01B377CC1A39C5 cmds C7BABA06EC923926
+lifecycle: frame list 3#47	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#57	0
+lifecycle#116	texts 8:0:CBF29CE484222325 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#117	edited TFF
+lifecycle: frame#58	lists 3
+lifecycle: frame list 1#58	cmd 2 vtx 44 idx 78 geo 45F89037262C5B97 uv C23772B7B5F4E805 cmds CEF46465784FE2DF
+lifecycle: frame list 2#58	cmd 1 vtx 268 idx 402 geo 790835F0C5120613 uv 448146FC21A00B2D cmds D8167ECA65240B02
+lifecycle: frame list 3#48	cmd 1 vtx 992 idx 1488 geo 0C9C4DF2DA1CFACD uv 4737798F69ADDE25 cmds 91C208ADE05E1AFC
+lifecycle: frame status#58	0
+lifecycle#118	texts 8:600:C4A976CAE62C08D5 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#119	edited FFF
+lifecycle#120	texts 8:600:C4A976CAE62C08D5 9:310:D9DBF40BB502DFC1 10:0:CBF29CE484222325
+lifecycle#121	texts 8:0:CBF29CE484222325 9:0:CBF29CE484222325 10:0:CBF29CE484222325
+tasks#1	task 1 bad own 0 shared 0 status 0
+tasks#2	task 1 last 3F0C84CD6BC50995
+tasks#3	task 2 bad own 0 shared 0 status 0
+tasks#4	task 2 last 5A28D6A2A67D6029
+tasks#5	task 3 bad own 0 shared 0 status 0
+tasks#6	task 3 last C792503F12E1902F
+tasks#7	task 4 bad own 0 shared 0 status 0
+tasks#8	task 4 last AF9B4F7B4CF96493
+tasks#9	shared whole T
+tasks: failures#1	0
+checks	455

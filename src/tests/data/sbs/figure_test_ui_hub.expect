@@ -1,0 +1,456 @@
+# figure_test_ui_hub: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 popup found#1	F
+f1 popup rect#1	-1.0E+00
+f1 popup rect#2	-1.0E+00
+f1 popup rect#3	-1.0E+00
+f1 popup rect#4	-1.0E+00
+f1 Hub found#1	F
+f1 Hub rect#1	-1.0E+00
+f1 Hub rect#2	-1.0E+00
+f1 Hub rect#3	-1.0E+00
+f1 Hub rect#4	-1.0E+00
+f1 Side found#1	F
+f1 Side rect#1	-1.0E+00
+f1 Side rect#2	-1.0E+00
+f1 Side rect#3	-1.0E+00
+f1 Side rect#4	-1.0E+00
+f1 Nope found#1	F
+f1 Nope rect#1	-1.0E+00
+f1 Nope rect#2	-1.0E+00
+f1 Nope rect#3	-1.0E+00
+f1 Nope rect#4	-1.0E+00
+f1 sort outside code#1	1
+f1 sort outside column#1	0
+f1 sort outside descending#1	F
+f1 sort outside changed#1	F
+f1 row colour outside code#1	1
+f1 column outside code#1	1
+f1 hovered outside code#1	1
+f1 hovered outside column#1	0
+f1 Hub Begin#1	T
+f1 Alpha: pressed#1	F
+f1 Alpha: item#1	FFFFFFFFTF 1.8E+01 5.9E+01 5.6E+01 8.0E+01
+f1 Alpha hovered#1	F
+f1 Alpha active#1	F
+f1 Alpha focused#1	F
+f1 Alpha visible#1	T
+f1 Alpha activated#1	F
+f1 Alpha edited#1	F
+f1 Alpha deactivated#1	F
+f1 Alpha deactivated_after_edit#1	F
+f1 Alpha toggled_open#1	F
+f1 Alpha clicked(1)#1	F
+f1 Alpha clicked(2)#1	F
+f1 Alpha clicked(3)#1	F
+f1 Alpha double_clicked(1)#1	F
+f1 Alpha double_clicked(2)#1	F
+f1 Alpha double_clicked(3)#1	F
+f1 Alpha rect x#1	1.8E+001
+f1 Alpha rect y#1	5.9E+001
+f1 Alpha rect w#1	3.8E+001
+f1 Alpha rect h#1	2.1E+001
+f1 Beta: pressed#1	F
+f1 Beta: item#1	FFFFFFFFTF 1.4E+01 8.2E+01 4.06E+02 1.01E+02
+f1 Beta hovered#1	F
+f1 Beta active#1	F
+f1 Beta focused#1	F
+f1 Beta visible#1	T
+f1 Beta activated#1	F
+f1 Beta edited#1	F
+f1 Beta deactivated#1	F
+f1 Beta deactivated_after_edit#1	F
+f1 Beta toggled_open#1	F
+f1 Beta clicked(1)#1	F
+f1 Beta clicked(2)#1	F
+f1 Beta clicked(3)#1	F
+f1 Beta double_clicked(1)#1	F
+f1 Beta double_clicked(2)#1	F
+f1 Beta double_clicked(3)#1	F
+f1 Beta rect x#1	1.4E+001
+f1 Beta rect y#1	8.2E+001
+f1 Beta rect w#1	3.92E+002
+f1 Beta rect h#1	1.9E+001
+f1 BeginChild(List)#1	T
+f1 clipper more#1	T
+f1 clipper height#1	0.0E+000
+f1 clipper first#1	1
+f1 clipper last#1	1
+f1 clipper more#2	T
+f1 clipper height#2	1.9E+001
+f1 clipper first#2	2
+f1 clipper last#2	6
+f1 clipper more#3	T
+f1 clipper height#3	1.9E+001
+f1 clipper first#3	150
+f1 clipper last#3	150
+f1 clipper more#4	F
+f1 clipper height#4	1.9E+001
+f1 early more#1	T
+f1 early height#1	3.0E+000
+f1 early first#1	1
+f1 early last#1	50
+f1 After: pressed#1	F
+f1 After: item#1	FFFFFFFFTF 1.8E+01 3.67E+02 5.2E+01 3.88E+02
+f1 BeginTable(Grid)#1	T
+f1 sort, one column declared code#1	5
+f1 sort, one column declared column#1	0
+f1 sort, one column declared descending#1	F
+f1 sort, one column declared changed#1	F
+f1 before a row code#1	4
+f1 sort code#1	0
+f1 sort column#1	1
+f1 sort descending#1	F
+f1 sort changed#1	T
+f1 hovered column, headers code#1	0
+f1 hovered column, headers column#1	0
+f1 column 9 code#1	3
+f1 TableNextColumn#1	T
+f1 TableNextColumn#2	T
+f1 TableNextColumn#3	T
+f1 hovered column, row code#1	0
+f1 hovered column, row column#1	0
+f1 row 2 code#1	0
+f1 TableNextColumn#4	T
+f1 TableNextColumn#5	T
+f1 TableNextColumn#6	T
+f1 hovered column, row code#2	0
+f1 hovered column, row column#2	0
+f1 row 3, cell 2 code#1	0
+f1 TableNextColumn#7	T
+f1 TableNextColumn#8	T
+f1 TableNextColumn#9	T
+f1 hovered column, row code#3	0
+f1 hovered column, row column#3	0
+f1 row 4, column 7 code#1	3
+f1 TableNextColumn#10	T
+f1 TableNextColumn#11	T
+f1 TableNextColumn#12	T
+f1 hovered column, row code#4	0
+f1 hovered column, row column#4	0
+f1 TableNextColumn#13	T
+f1 TableNextColumn#14	T
+f1 TableNextColumn#15	T
+f1 hovered column, row code#5	0
+f1 hovered column, row column#5	0
+f1 BeginTable(Plain)#1	T
+f1 plain sort code#1	2
+f1 plain sort column#1	0
+f1 plain sort descending#1	F
+f1 plain sort changed#1	F
+f1 plain column code#1	2
+f1 plain hovered code#1	0
+f1 plain hovered column#1	0
+f1 Notes edited#1	F
+f1 Notes text#1	
+f1 Button extent status#1	0
+f1 Button extent found#1	T
+f1 Button extent#1	1.8E+01
+f1 Button extent#2	5.9E+01
+f1 Button extent#3	5.6E+01
+f1 Button extent#4	3.88E+02
+f1 Text extent status#1	0
+f1 Text extent found#1	T
+f1 Text extent#1	1.70628357E+01
+f1 Text extent#2	3.6E+01
+f1 Text extent#3	3.12253845E+02
+f1 Text extent#4	5.49E+02
+f1 FrameBg extent status#1	0
+f1 FrameBg extent found#1	T
+f1 FrameBg extent#1	1.0E+01
+f1 FrameBg extent#2	3.0E+01
+f1 FrameBg extent#3	4.1E+02
+f1 FrameBg extent#4	6.13E+02
+f1 TableRowBg extent status#1	0
+f1 TableRowBg extent found#1	F
+f1 TableRowBg extent#1	-1.0E+00
+f1 TableRowBg extent#2	-1.0E+00
+f1 TableRowBg extent#3	-1.0E+00
+f1 TableRowBg extent#4	-1.0E+00
+f1 TableHeaderBg extent status#1	0
+f1 TableHeaderBg extent found#1	T
+f1 TableHeaderBg extent#1	1.0E+01
+f1 TableHeaderBg extent#2	3.0E+01
+f1 TableHeaderBg extent#3	4.1E+02
+f1 TableHeaderBg extent#4	6.13E+02
+f1 Nope extent status#1	2
+f1 Nope extent found#1	F
+f1 Nope extent#1	-1.0E+00
+f1 Nope extent#2	-1.0E+00
+f1 Nope extent#3	-1.0E+00
+f1 Nope extent#4	-1.0E+00
+f1 Text  extent status#1	2
+f1 Text  extent found#1	F
+f1 Text  extent#1	-1.0E+00
+f1 Text  extent#2	-1.0E+00
+f1 Text  extent#3	-1.0E+00
+f1 Text  extent#4	-1.0E+00
+f1 Side Begin#1	T
+f1 Side: window#1	T 4.3E+02 4.0E+01 2.2E+02 1.4E+02 0.0E+00
+f1 Open: pressed#1	F
+f1 Open: item#1	FFFFFFFFTF 4.38E+02 8.8E+01 4.74E+02 1.09E+02
+f1 BeginPopup(Menu)#1	F
+f1 frame#1	lists 3
+f1 frame list 1#1	cmd 2 vtx 508 idx 816 geo 34DF97154E69F6FC uv 3690B0A3014FB085 cmds 3CD289DE85CF9195
+f1 frame list 2#1	cmd 1 vtx 96 idx 144 geo 40B5A276B1018585 uv 943F7BC85226D225 cmds 2A5C71AB5A5D193C
+f1 frame list 3#1	cmd 2 vtx 94 idx 162 geo 94FDAC224BE58300 uv 567FE6BF2AD89655 cmds 158CD76F64234171
+f2 Hub found#1	T
+f2 Hub rect#1	1.0E+01
+f2 Hub rect#2	3.0E+01
+f2 Hub rect#3	4.1E+02
+f2 Hub rect#4	5.9E+02
+f2 Side found#1	T
+f2 Side rect#1	4.3E+02
+f2 Side rect#2	4.0E+01
+f2 Side rect#3	6.5E+02
+f2 Side rect#4	1.8E+02
+f2 Beta: item#1	FFFFFFFFTF 1.4E+01 8.2E+01 3.92E+02 1.01E+02
+f2 Beta rect w#1	3.78E+002
+f2 sort changed#1	F
+f2 FrameBg extent#1	1.8E+01
+f2 FrameBg extent#2	3.92E+02
+f2 FrameBg extent#3	3.87E+02
+f2 TableHeaderBg extent#1	1.8E+01
+f2 TableHeaderBg extent#2	3.92E+02
+f2 TableHeaderBg extent#3	3.87E+02
+f2 Side: window#1	F 4.3E+02 4.0E+01 2.2E+02 1.4E+02 0.0E+00
+f2 Open: item#1	FFFFFFFFTT 4.38E+02 8.8E+01 4.74E+02 1.09E+02
+f2 frame list 1#1	cmd 2 vtx 530 idx 861 geo B50357A7EDC92C0C uv 0B2245B17584DE75 cmds 416EC88193EB5829
+f2 frame list 2#1	cmd 1 vtx 96 idx 144 geo 40B5A276B1018585 uv 943F7BC85226D225 cmds D9A8C8B4F587193C
+f2 frame list 3#1	cmd 2 vtx 100 idx 183 geo B6C72399EB7B3FDC uv 744A75542A1788C5 cmds CA5E2333C3A94459
+f3 Alpha: item#1	TFFFFFFFTF 1.8E+01 5.9E+01 5.6E+01 8.0E+01
+f3 Alpha hovered#1	T
+f3 Button extent#2	3.67E+02
+f3 Button extent#3	5.2E+01
+f3 frame list 1#1	cmd 2 vtx 530 idx 861 geo 33C5C1CC81B63510 uv 0B2245B17584DE75 cmds 416EC88193EB5829
+f5 Alpha: item#1	FFFFFFFFTF 1.8E+01 5.9E+01 5.6E+01 8.0E+01
+f5 Alpha hovered#1	F
+f5 Button extent#2	5.9E+01
+f5 Button extent#3	5.6E+01
+f5 glyph "a" status#1	0
+f5 glyph "a" source length#1	13
+f5 glyph "a" source#1	IBM Plex Sans
+f5 glyph "a" pixels#1	67
+f5 glyph "a" hash#1	2267603430188477472
+f5 glyph "a" advance#1	6.1615386009216309E+000
+f5 glyph "a" height#1	8.0E+000
+f5 glyph "W" status#1	0
+f5 glyph "W" source length#1	13
+f5 glyph "W" source#1	IBM Plex Sans
+f5 glyph "W" pixels#1	122
+f5 glyph "W" hash#1	-1627836212420094156
+f5 glyph "W" advance#1	1.0280769348144531E+001
+f5 glyph "W" height#1	9.0E+000
+f5 glyph "" status#1	2
+f5 glyph "" source length#1	0
+f5 glyph "" pixels#1	0
+f5 glyph "" hash#1	0
+f5 glyph "" advance#1	0.0E+000
+f5 glyph "" height#1	0.0E+000
+f5 glyph "k" status#1	0
+f5 glyph "k" source length#1	13
+f5 glyph "k" source#1	IBM Plex Sans
+f5 glyph "k" pixels#1	67
+f5 glyph "k" hash#1	6659705146862013032
+f5 glyph "k" advance#1	6.0807695388793945E+000
+f5 glyph "k" height#1	9.0E+000
+f5 glyph "ab" status#1	2
+f5 glyph "ab" source length#1	0
+f5 glyph "ab" pixels#1	0
+f5 glyph "ab" hash#1	0
+f5 glyph "ab" advance#1	0.0E+000
+f5 glyph "ab" height#1	0.0E+000
+f5 glyph "" status#2	2
+f5 glyph "" source length#2	0
+f5 glyph "" pixels#2	0
+f5 glyph "" hash#2	0
+f5 glyph "" advance#2	0.0E+000
+f5 glyph "" height#2	0.0E+000
+f5 frame list 1#1	cmd 2 vtx 530 idx 861 geo B50357A7EDC92C0C uv 0B2245B17584DE75 cmds 416EC88193EB5829
+f6 Alpha edited#1	T
+f6 clipper first#2	8
+f6 clipper last#2	13
+f6 frame list 1#1	cmd 2 vtx 534 idx 885 geo B199CE7023B46944 uv D04032C91C627F15 cmds 140DBF82B4888B71
+f6 frame list 2#1	cmd 1 vtx 112 idx 168 geo 8F0D9EB07F5087FD uv 2A8EBD194D1D24A5 cmds A9437CB936151FF4
+f7 Alpha edited#1	F
+f7 clipper first#2	16
+f7 clipper last#2	21
+f7 frame list 1#1	cmd 2 vtx 534 idx 885 geo A0CF330C4573EA44 uv D04032C91C627F15 cmds 140DBF82B4888B71
+f7 frame list 2#1	cmd 1 vtx 120 idx 180 geo CE0736E4FC006941 uv 36B20062AFF2C5E5 cmds 1110D6BB565C2350
+f8 hide Size code#1	0
+f9 clipper first#2	23
+f9 clipper last#2	29
+f9 TableNextColumn#2	F
+f9 TableNextColumn#5	F
+f9 TableNextColumn#8	F
+f9 TableNextColumn#11	F
+f9 TableNextColumn#14	F
+f9 frame list 1#1	cmd 2 vtx 430 idx 729 geo 3D5694C6A1B0246C uv 17446F7267E552D5 cmds 1CB8BFECE173D035
+f9 frame list 2#1	cmd 1 vtx 140 idx 210 geo DDB3AE302D13A19D uv 4A3BFD4338493705 cmds 1EBF59A9440086C2
+f10 hovered column, headers column#1	3
+f10 hovered column, row column#1	3
+f10 hovered column, row column#2	3
+f10 hovered column, row column#3	3
+f10 hovered column, row column#4	3
+f10 hovered column, row column#5	3
+f11 Open: item#1	FFFFFFFFTF 4.38E+02 8.8E+01 4.74E+02 1.09E+02
+f11 frame list 1#1	cmd 2 vtx 100 idx 183 geo 9BD6DFFF3E3B16DC uv 744A75542A1788C5 cmds CA5E2333C3A94459
+f11 frame list 2#1	cmd 2 vtx 434 idx 735 geo 62B945257BD7F0FA uv D6330DFC233C3F75 cmds 68D212EBD1504E87
+f11 frame list 3#1	cmd 1 vtx 140 idx 210 geo DDB3AE302D13A19D uv 4A3BFD4338493705 cmds 1EBF59A9440086C2
+f12 sort column#1	3
+f12 sort changed#1	T
+f12 show Size code#1	0
+f12 Button extent#3	3.87E+02
+f12 Button extent#4	4.11E+02
+f12 FrameBg extent#1	1.0E+01
+f12 FrameBg extent#2	3.0E+01
+f12 FrameBg extent#3	4.1E+02
+f12 TableHeaderBg extent#1	1.0E+01
+f12 TableHeaderBg extent#2	3.0E+01
+f12 TableHeaderBg extent#3	4.1E+02
+f12 frame list 2#1	cmd 2 vtx 434 idx 735 geo 8CBCBDC34471EC7A uv D6330DFC233C3F75 cmds 68D212EBD1504E87
+f13 sort changed#1	F
+f13 hovered column, headers column#1	2
+f13 TableNextColumn#2	T
+f13 hovered column, row column#1	2
+f13 TableNextColumn#5	T
+f13 hovered column, row column#2	2
+f13 TableNextColumn#8	T
+f13 hovered column, row column#3	2
+f13 TableNextColumn#11	T
+f13 hovered column, row column#4	2
+f13 TableNextColumn#14	T
+f13 hovered column, row column#5	2
+f13 Button extent#3	5.6E+01
+f13 Button extent#4	3.88E+02
+f13 Text extent#3	3.8504718E+02
+f13 frame list 2#1	cmd 2 vtx 534 idx 885 geo BFF0DF9148B59EC0 uv 4CB83175F84E7F15 cmds 140DBF82B4888B71
+f14 frame list 2#1	cmd 2 vtx 538 idx 891 geo 0992F941939C27C6 uv 51C53C832C1C73B5 cmds 60271281A46509C3
+f15 sort column#1	2
+f15 sort changed#1	T
+f15 Button extent#3	2.64E+02
+f15 Button extent#4	4.11E+02
+f15 Text extent#3	3.12253845E+02
+f15 frame list 2#1	cmd 2 vtx 528 idx 867 geo 1407947EFAB02657 uv DF3307322A7C85A5 cmds 8D881B8083C7D67B
+f16 sort changed#1	F
+f16 frame list 2#1	cmd 2 vtx 538 idx 891 geo 509B5D8D17C0F9A9 uv 2F28B470FB0573B5 cmds 60271281A46509C3
+f18 hovered column, headers column#1	0
+f18 hovered column, row column#1	0
+f18 hovered column, row column#2	0
+f18 hovered column, row column#3	0
+f18 hovered column, row column#4	0
+f18 hovered column, row column#5	0
+f18 Button extent#3	5.6E+01
+f18 Button extent#4	3.88E+02
+f18 frame list 2#1	cmd 2 vtx 534 idx 885 geo A89BB4439C4803CF uv 00901C23C91F7F15 cmds 140DBF82B4888B71
+f19 frame#1	lists 4
+f19 frame list 4#1	cmd 1 vtx 4 idx 6 geo 6CB58EC1AE991FC7 uv 3C01B377CC1A39C5 cmds 58CED941FFFF3926
+f21 Notes edited#1	T
+f21 Notes text#1	a
+f21 frame list 4#1	cmd 1 vtx 8 idx 12 geo 6EE6F73EE13BC9A5 uv 02A9CEADA04B6465 cmds D9F9F9991AE51148
+f22 Notes text#1	ab
+f22 frame list 4#1	cmd 1 vtx 12 idx 18 geo D8C8004DB8900EB9 uv 884395CB432C2305 cmds C09C334420463C82
+f23 Notes text#1	abc
+f23 frame list 4#1	cmd 1 vtx 16 idx 24 geo E2D8121B022E103F uv 6FAC02800ECAF5A5 cmds 41C7539B3B2C14A4
+f24 Notes edited#1	F
+f26 Notes text#1	set while edited
+f26 frame list 4#1	cmd 1 vtx 60 idx 90 geo 66BE9048A07EC843 uv A3CADF98ADB02A85 cmds 86DDE48F89A5822A
+f28 Notes edited#1	T
+f28 Notes text#1	Xset while edited
+f28 frame list 4#1	cmd 1 vtx 64 idx 96 geo 21FCB8A8BF44777D uv 4E566A812C74ED25 cmds 080904E6A48B5A4C
+f29 Notes edited#1	F
+f30 save status#1	0
+f31 save without a path#1	2
+f31 save in a missing directory#1	3
+f31 load without a path#1	2
+f31 load a missing file#1	3
+f31 load a file without a layout#1	2
+f33 frame list 1#1	cmd 2 vtx 534 idx 885 geo A89BB4439C4803CF uv 00901C23C91F7F15 cmds 140DBF82B4888B71
+f33 frame list 2#1	cmd 1 vtx 140 idx 210 geo DDB3AE302D13A19D uv 4A3BFD4338493705 cmds 1EBF59A9440086C2
+f33 frame list 3#1	cmd 1 vtx 64 idx 96 geo 21FCB8A8BF44777D uv 4E566A812C74ED25 cmds 080904E6A48B5A4C
+f33 frame list 4#1	cmd 2 vtx 100 idx 183 geo 9BD6DFFF3E3B16DC uv 744A75542A1788C5 cmds CA5E2333C3A94459
+f34 Side rect#1	4.5E+02
+f34 Side rect#2	6.5E+01
+f34 Side rect#3	6.7E+02
+f34 Side rect#4	2.05E+02
+f34 FrameBg extent#1	1.8E+01
+f34 FrameBg extent#2	3.92E+02
+f34 FrameBg extent#3	3.87E+02
+f34 TableHeaderBg extent#1	1.8E+01
+f34 TableHeaderBg extent#2	3.92E+02
+f34 TableHeaderBg extent#3	3.87E+02
+f34 Side: window#1	F 4.5E+02 6.5E+01 2.2E+02 1.4E+02 0.0E+00
+f34 Open: item#1	FFFFFFFFTT 4.58E+02 1.13E+02 4.94E+02 1.34E+02
+f34 frame list 1#1	cmd 2 vtx 534 idx 885 geo 29738E1EDCC9A6CF uv 00901C23C91F7F15 cmds 140DBF82B4888B71
+f34 frame list 3#1	cmd 1 vtx 60 idx 90 geo 20254D08336A4F1F uv 64CAEA8C14BA2A85 cmds 86DDE48F89A5822A
+f34 frame list 4#1	cmd 2 vtx 100 idx 183 geo 3E739E76303D0B37 uv 744A75542A1788C5 cmds C490616AE0F34459
+f35 Side rect#1	4.7E+02
+f35 Side rect#2	9.0E+01
+f35 Side rect#3	6.9E+02
+f35 Side rect#4	2.3E+02
+f35 Side: window#1	F 4.7E+02 9.0E+01 2.2E+02 1.4E+02 0.0E+00
+f35 Open: item#1	FFFFFFFFTT 4.78E+02 1.38E+02 5.14E+02 1.59E+02
+f35 frame list 4#1	cmd 2 vtx 100 idx 183 geo DDF796F3DDF0EC87 uv 744A75542A1788C5 cmds A7C1E72C51634459
+f36 Side rect#1	4.9E+02
+f36 Side rect#2	1.15E+02
+f36 Side rect#3	7.1E+02
+f36 Side rect#4	2.55E+02
+f36 Side: window#1	F 4.9E+02 1.15E+02 2.2E+02 1.4E+02 0.0E+00
+f36 Open: item#1	FFFFFFFFTT 4.98E+02 1.63E+02 5.34E+02 1.84E+02
+f36 frame list 4#1	cmd 2 vtx 100 idx 183 geo C036CB6BDBA797AF uv 744A75542A1788C5 cmds D1EBDAD1965B4459
+f39 Open: item#1	TFFFFFFFTT 4.98E+02 1.63E+02 5.34E+02 1.84E+02
+f39 frame list 4#1	cmd 2 vtx 100 idx 183 geo 20372B869C9B9073 uv 744A75542A1788C5 cmds D1EBDAD1965B4459
+f40 Open: item#1	TTTFFFFTTT 4.98E+02 1.63E+02 5.34E+02 1.84E+02
+f40 frame list 4#1	cmd 2 vtx 100 idx 183 geo 4920FB8FA2306A9F uv 744A75542A1788C5 cmds D1EBDAD1965B4459
+f41 Open: pressed#1	T
+f41 Open: item#1	TFFTFFFFTT 4.98E+02 1.63E+02 5.34E+02 1.84E+02
+f41 BeginPopup(Menu)#1	T
+f41 First: pressed#1	F
+f41 First: item#1	FFFFFFFFTF 5.21E+02 1.79E+02 5.53E+02 1.98E+02
+f41 Second: pressed#1	F
+f41 Second: item#1	FFFFFFFFFF 5.21E+02 1.98E+02 5.68E+02 2.17E+02
+f41 frame list 4#1	cmd 2 vtx 100 idx 183 geo 20372B869C9B9073 uv 744A75542A1788C5 cmds D1EBDAD1965B4459
+f42 popup found#1	T
+f42 popup rect#1	5.17E+02
+f42 popup rect#2	1.73E+02
+f42 popup rect#3	5.33E+02
+f42 popup rect#4	1.89E+02
+f42 Open: pressed#1	F
+f42 Open: item#1	FFFFFFFFTF 4.98E+02 1.63E+02 5.34E+02 1.84E+02
+f42 First: item#1	FFFFFFFFTT 5.21E+02 1.79E+02 5.68E+02 1.98E+02
+f42 Second: item#1	FFFFFFFFTF 5.21E+02 1.98E+02 5.68E+02 2.17E+02
+f42 frame#1	lists 5
+f42 frame list 4#1	cmd 2 vtx 100 idx 183 geo C036CB6BDBA797AF uv 744A75542A1788C5 cmds D1EBDAD1965B4459
+f42 frame list 5#1	cmd 2 vtx 56 idx 96 geo F0EE124827076689 uv 565D493B32697BE5 cmds B3F2C37F1C041DD5
+f43 popup rect#3	5.72E+02
+f43 popup rect#4	2.23E+02
+f44 load status#1	0
+f45 Side rect#1	4.3E+02
+f45 Side rect#2	4.0E+01
+f45 Side rect#3	6.5E+02
+f45 Side rect#4	1.8E+02
+f45 Beta: item#1	FFFFFFFFTF 1.4E+01 8.2E+01 4.06E+02 1.01E+02
+f45 Beta rect w#1	3.92E+002
+f45 FrameBg extent#3	4.01E+02
+f45 TableHeaderBg extent#3	4.01E+02
+f45 Side: window#1	F 4.3E+02 4.0E+01 2.2E+02 1.4E+02 0.0E+00
+f45 Open: item#1	FFFFFFFFTF 4.38E+02 8.8E+01 4.74E+02 1.09E+02
+f45 frame list 1#1	cmd 2 vtx 526 idx 873 geo 2F61495CB47F2C58 uv BF777BDE8DEC91D5 cmds B5761E83D99D0B11
+f45 frame list 2#1	cmd 1 vtx 140 idx 210 geo DDB3AE302D13A19D uv 4A3BFD4338493705 cmds 937C57F6E4C386C2
+f45 frame list 4#1	cmd 2 vtx 100 idx 183 geo B6C72399EB7B3FDC uv 744A75542A1788C5 cmds CA5E2333C3A94459
+f46 Beta: item#1	FFFFFFFFTF 1.4E+01 8.2E+01 3.92E+02 1.01E+02
+f46 Beta rect w#1	3.78E+002
+f46 FrameBg extent#3	3.87E+02
+f46 TableHeaderBg extent#3	3.87E+02
+f46 frame list 1#1	cmd 2 vtx 534 idx 885 geo 29738E1EDCC9A6CF uv 00901C23C91F7F15 cmds 140DBF82B4888B71
+f46 frame list 2#1	cmd 1 vtx 140 idx 210 geo DDB3AE302D13A19D uv 4A3BFD4338493705 cmds 1EBF59A9440086C2
+f52 popup found#1	F
+f52 popup rect#1	-1.0E+00
+f52 popup rect#2	-1.0E+00
+f52 popup rect#3	-1.0E+00
+f52 popup rect#4	-1.0E+00
+f52 BeginPopup(Menu)#1	F
+f52 frame#1	lists 4
+f52 frame list 4#1	cmd 2 vtx 100 idx 183 geo 9BD6DFFF3E3B16DC uv 744A75542A1788C5 cmds CA5E2333C3A94459
+last frame#1	figure_test_ui_hub.1.png
+checks	11981

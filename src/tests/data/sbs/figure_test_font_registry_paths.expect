@@ -1,0 +1,542 @@
+# figure_test_font_registry_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+set_font before init: status#1	1
+set_font before init: message#1	figure is not initialized
+add_fallback_font before init: status#1	1
+add_fallback_font before init: message#1	app%add_fallback_font: figure is not initialized
+set_font 'plex-mono' 0.00000E+00: status#1	0
+set_font 'plex-mono' 0.00000E+00: message#1	
+set_font 'plex-mono' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' 0.00000E+00: default font#1	plex-mono
+set_font 'plex-mono' 0.00000E+00: base sizes#1	1.5E+01 0.0E+00
+set_font 'plex-sans' 0.00000E+00: status#1	0
+set_font 'plex-sans' 0.00000E+00: message#1	
+set_font 'plex-sans' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 0.00000E+00: default font#1	plex-sans
+set_font 'plex-sans' 0.00000E+00: base sizes#1	1.5E+01 0.0E+00
+set_font 'proggy' 0.00000E+00: status#1	0
+set_font 'proggy' 0.00000E+00: message#1	
+set_font 'proggy' 0.00000E+00: font#1	sources 3 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440
+set_font 'proggy' 0.00000E+00: default font#1	proggy
+set_font 'proggy' 0.00000E+00: base sizes#1	1.5E+01 0.0E+00
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 0.00000E+00: status#1	0
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 0.00000E+00: message#1	
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 0.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 0.00000E+00: base sizes#1	1.5E+01 0.0E+00
+set_font 'plex-mono' 1.50000E+01: status#1	0
+set_font 'plex-mono' 1.50000E+01: message#1	
+set_font 'plex-mono' 1.50000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' 1.50000E+01: default font#1	plex-mono
+set_font 'plex-mono' 1.50000E+01: base sizes#1	1.5E+01 1.5E+01
+set_font 'plex-sans' 1.50000E+01: status#1	0
+set_font 'plex-sans' 1.50000E+01: message#1	
+set_font 'plex-sans' 1.50000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 1.50000E+01: default font#1	plex-sans
+set_font 'plex-sans' 1.50000E+01: base sizes#1	1.5E+01 1.5E+01
+set_font 'proggy' 1.50000E+01: status#1	0
+set_font 'proggy' 1.50000E+01: message#1	
+set_font 'proggy' 1.50000E+01: font#1	sources 3 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440
+set_font 'proggy' 1.50000E+01: default font#1	proggy
+set_font 'proggy' 1.50000E+01: base sizes#1	1.5E+01 1.5E+01
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.50000E+01: status#1	0
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.50000E+01: message#1	
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.50000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.50000E+01: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.50000E+01: base sizes#1	1.5E+01 1.5E+01
+set_font 'plex-mono' 1.75000E+01: status#1	0
+set_font 'plex-mono' 1.75000E+01: message#1	
+set_font 'plex-mono' 1.75000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' 1.75000E+01: default font#1	plex-mono
+set_font 'plex-mono' 1.75000E+01: base sizes#1	1.75E+01 1.75E+01
+set_font 'plex-sans' 1.75000E+01: status#1	0
+set_font 'plex-sans' 1.75000E+01: message#1	
+set_font 'plex-sans' 1.75000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 1.75000E+01: default font#1	plex-sans
+set_font 'plex-sans' 1.75000E+01: base sizes#1	1.75E+01 1.75E+01
+set_font 'proggy' 1.75000E+01: status#1	0
+set_font 'proggy' 1.75000E+01: message#1	
+set_font 'proggy' 1.75000E+01: font#1	sources 3 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440
+set_font 'proggy' 1.75000E+01: default font#1	proggy
+set_font 'proggy' 1.75000E+01: base sizes#1	1.75E+01 1.75E+01
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.75000E+01: status#1	0
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.75000E+01: message#1	
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.75000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.75000E+01: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 1.75000E+01: base sizes#1	1.75E+01 1.75E+01
+set_font 'plex-mono' 2.00000E+02: status#1	0
+set_font 'plex-mono' 2.00000E+02: message#1	
+set_font 'plex-mono' 2.00000E+02: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' 2.00000E+02: default font#1	plex-mono
+set_font 'plex-mono' 2.00000E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-sans' 2.00000E+02: status#1	0
+set_font 'plex-sans' 2.00000E+02: message#1	
+set_font 'plex-sans' 2.00000E+02: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 2.00000E+02: default font#1	plex-sans
+set_font 'plex-sans' 2.00000E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'proggy' 2.00000E+02: status#1	0
+set_font 'proggy' 2.00000E+02: message#1	
+set_font 'proggy' 2.00000E+02: font#1	sources 3 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440
+set_font 'proggy' 2.00000E+02: default font#1	proggy
+set_font 'proggy' 2.00000E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00000E+02: status#1	0
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00000E+02: message#1	
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00000E+02: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00000E+02: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00000E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-mono' -1.00000E+00: status#1	2
+set_font 'plex-mono' -1.00000E+00: message#1	set_font: size must be in (0, 200] pixels
+set_font 'plex-mono' -1.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' -1.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'plex-mono' -1.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-sans' -1.00000E+00: status#1	2
+set_font 'plex-sans' -1.00000E+00: message#1	set_font: size must be in (0, 200] pixels
+set_font 'plex-sans' -1.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' -1.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'plex-sans' -1.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'proggy' -1.00000E+00: status#1	2
+set_font 'proggy' -1.00000E+00: message#1	set_font: size must be in (0, 200] pixels
+set_font 'proggy' -1.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'proggy' -1.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'proggy' -1.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' -1.00000E+00: status#1	2
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' -1.00000E+00: message#1	set_font: size must be in (0, 200] pixels
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' -1.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' -1.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' -1.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-mono' 2.00500E+02: status#1	2
+set_font 'plex-mono' 2.00500E+02: message#1	set_font: size must be in (0, 200] pixels
+set_font 'plex-mono' 2.00500E+02: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' 2.00500E+02: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'plex-mono' 2.00500E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-sans' 2.00500E+02: status#1	2
+set_font 'plex-sans' 2.00500E+02: message#1	set_font: size must be in (0, 200] pixels
+set_font 'plex-sans' 2.00500E+02: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 2.00500E+02: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'plex-sans' 2.00500E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'proggy' 2.00500E+02: status#1	2
+set_font 'proggy' 2.00500E+02: message#1	set_font: size must be in (0, 200] pixels
+set_font 'proggy' 2.00500E+02: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'proggy' 2.00500E+02: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'proggy' 2.00500E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00500E+02: status#1	2
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00500E+02: message#1	set_font: size must be in (0, 200] pixels
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00500E+02: font#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00500E+02: default font#1	third_party/fonts/IBMPlexSans-Bold.ttf
+set_font 'third_party/fonts/IBMPlexSans-Bold.ttf' 2.00500E+02: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-sans' 0.00000E+00: status#2	0
+set_font 'plex-sans' 0.00000E+00: message#2	
+set_font 'plex-sans' 0.00000E+00: font#2	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 0.00000E+00: default font#2	plex-sans
+set_font 'plex-sans' 0.00000E+00: base sizes#2	2.0E+02 2.0E+02
+set_font 'plex-sans-bold' 0.00000E+00: status#1	3
+set_font 'plex-sans-bold' 0.00000E+00: message#1	set_font: cannot read the font plex-sans-bold
+set_font 'plex-sans-bold' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans-bold' 0.00000E+00: default font#1	plex-sans
+set_font 'plex-sans-bold' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-sans-italic' 0.00000E+00: status#1	3
+set_font 'plex-sans-italic' 0.00000E+00: message#1	set_font: cannot read the font plex-sans-italic
+set_font 'plex-sans-italic' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans-italic' 0.00000E+00: default font#1	plex-sans
+set_font 'plex-sans-italic' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-sans-bold-italic' 0.00000E+00: status#1	3
+set_font 'plex-sans-bold-italic' 0.00000E+00: message#1	set_font: cannot read the font plex-sans-bold-italic
+set_font 'plex-sans-bold-italic' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans-bold-italic' 0.00000E+00: default font#1	plex-sans
+set_font 'plex-sans-bold-italic' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'plex-mono' 0.00000E+00: status#2	0
+set_font 'plex-mono' 0.00000E+00: message#2	
+set_font 'plex-mono' 0.00000E+00: font#2	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-mono' 0.00000E+00: default font#2	plex-mono
+set_font 'plex-mono' 0.00000E+00: base sizes#2	2.0E+02 2.0E+02
+set_font 'lucide' 0.00000E+00: status#1	3
+set_font 'lucide' 0.00000E+00: message#1	set_font: cannot read the font lucide
+set_font 'lucide' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'lucide' 0.00000E+00: default font#1	plex-mono
+set_font 'lucide' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'noto-math' 0.00000E+00: status#1	3
+set_font 'noto-math' 0.00000E+00: message#1	set_font: cannot read the font noto-math
+set_font 'noto-math' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'noto-math' 0.00000E+00: default font#1	plex-mono
+set_font 'noto-math' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: status#1	0
+set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: message#1	
+set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: default font#1	figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf
+set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: base sizes#1	1.6E+01 1.6E+01
+set_font 'third_party/fonts/IBMPlexSans-Italic.ttf' 0.00000E+00: status#1	0
+set_font 'third_party/fonts/IBMPlexSans-Italic.ttf' 0.00000E+00: message#1	
+set_font 'third_party/fonts/IBMPlexSans-Italic.ttf' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/IBMPlexSans-Italic.ttf' 0.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Italic.ttf
+set_font 'third_party/fonts/IBMPlexSans-Italic.ttf' 0.00000E+00: base sizes#1	1.6E+01 1.6E+01
+set_font 'figure_test_font_registry_paths_missing.ttf' 0.00000E+00: status#1	3
+set_font 'figure_test_font_registry_paths_missing.ttf' 0.00000E+00: message#1	set_font: cannot read the font figure_test_font_registry_paths_missing.ttf
+set_font 'figure_test_font_registry_paths_missing.ttf' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'figure_test_font_registry_paths_missing.ttf' 0.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Italic.ttf
+set_font 'figure_test_font_registry_paths_missing.ttf' 0.00000E+00: base sizes#1	1.6E+01 1.6E+01
+set_font '' 0.00000E+00: status#1	3
+set_font '' 0.00000E+00: message#1	set_font: cannot read the font
+set_font '' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font '' 0.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Italic.ttf
+set_font '' 0.00000E+00: base sizes#1	1.6E+01 1.6E+01
+set_font 'third_party/fonts/LICENSE-Lucide.txt' 0.00000E+00: status#1	2
+set_font 'third_party/fonts/LICENSE-Lucide.txt' 0.00000E+00: message#1	set_font: third_party/fonts/LICENSE-Lucide.txt is not a TrueType or OpenType font
+set_font 'third_party/fonts/LICENSE-Lucide.txt' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'third_party/fonts/LICENSE-Lucide.txt' 0.00000E+00: default font#1	third_party/fonts/IBMPlexSans-Italic.ttf
+set_font 'third_party/fonts/LICENSE-Lucide.txt' 0.00000E+00: base sizes#1	1.6E+01 1.6E+01
+set_font 'plex-sans' 1.50000E+01: status#2	0
+set_font 'plex-sans' 1.50000E+01: message#2	
+set_font 'plex-sans' 1.50000E+01: font#2	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+set_font 'plex-sans' 1.50000E+01: default font#2	plex-sans
+set_font 'plex-sans' 1.50000E+01: base sizes#2	1.5E+01 1.5E+01
+no fallback, font plex-sans#1	sources 3 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+no fallback, font plex-mono#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+no fallback, font proggy#1	sources 3 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440
+no fallback, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 3 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+no fallback, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+no fallback, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
+add_fallback_font figure_test_font_registry_paths_missing.ttf: status#1	3
+add_fallback_font figure_test_font_registry_paths_missing.ttf: message#1	app%add_fallback_font: cannot read the font figure_test_font_registry_paths_missing.ttf
+add_fallback_font third_party/fonts/LICENSE-Lucide.txt: status#1	2
+add_fallback_font third_party/fonts/LICENSE-Lucide.txt: message#1	app%add_fallback_font: third_party/fonts/LICENSE-Lucide.txt is not a TrueType or OpenType font
+add_fallback_font figure_test_font_registry_paths_junk.ttf: status#1	2
+add_fallback_font figure_test_font_registry_paths_junk.ttf: message#1	app%add_fallback_font: figure_test_font_registry_paths_junk.ttf is not a TrueType or OpenType font
+add_fallback_font figure_test_font_registry_paths_junk_long.ttf: status#1	2
+add_fallback_font figure_test_font_registry_paths_junk_long.ttf: message#1	app%add_fallback_font: figure_test_font_registry_paths_junk_long.ttf is not a TrueType or OpenType font
+add_fallback_font : status#1	3
+add_fallback_font : message#1	app%add_fallback_font: cannot read the font
+add_fallback_font figure_test_font_registry_paths_fallback_1.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_1.ttf: message#1	
+fallback 1, font plex-sans#1	sources 4 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052
+fallback 1, font plex-mono#1	sources 4 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052
+fallback 1, font proggy#1	sources 4 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052
+fallback 1, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 4 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052
+fallback 1, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 1, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 4 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_2.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_2.ttf: message#1	
+fallback 2, font plex-sans#1	sources 5 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 2, font plex-mono#1	sources 5 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 2, font proggy#1	sources 5 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588
+fallback 2, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 5 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 2, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 2, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 5 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588
+add_fallback_font figure_test_font_registry_paths_fallback_3.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_3.ttf: message#1	
+fallback 3, font plex-sans#1	sources 6 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052
+fallback 3, font plex-mono#1	sources 6 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052
+fallback 3, font proggy#1	sources 6 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052
+fallback 3, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 6 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052
+fallback 3, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 3, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 6 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_4.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_4.ttf: message#1	
+fallback 4, font plex-sans#1	sources 7 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 4, font plex-mono#1	sources 7 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 4, font proggy#1	sources 7 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588
+fallback 4, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 7 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 4, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 4, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 7 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588
+add_fallback_font figure_test_font_registry_paths_fallback_5.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_5.ttf: message#1	
+fallback 5, font plex-sans#1	sources 8 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052
+fallback 5, font plex-mono#1	sources 8 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052
+fallback 5, font proggy#1	sources 8 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052
+fallback 5, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 8 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052
+fallback 5, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 5, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 8 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_3.ttf: status#2	0
+add_fallback_font figure_test_font_registry_paths_fallback_3.ttf: message#2	
+a font loaded after 5 fallbacks, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 8 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_6.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_6.ttf: message#1	
+fallback 6, font plex-sans#1	sources 9 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 6, font plex-mono#1	sources 9 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 6, font proggy#1	sources 9 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588
+fallback 6, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 9 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 6, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 6, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 9 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 6, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 9 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588
+add_fallback_font figure_test_font_registry_paths_fallback_7.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_7.ttf: message#1	
+fallback 7, font plex-sans#1	sources 10 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052
+fallback 7, font plex-mono#1	sources 10 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052
+fallback 7, font proggy#1	sources 10 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052
+fallback 7, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 10 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052
+fallback 7, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 7, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 10 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052
+fallback 7, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 10 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_8.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_8.ttf: message#1	
+fallback 8, font plex-sans#1	sources 11 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 8, font plex-mono#1	sources 11 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 8, font proggy#1	sources 11 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588
+fallback 8, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 11 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 8, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 8, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 11 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 8, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 11 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588
+add_fallback_font figure_test_font_registry_paths_fallback_9.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_9.ttf: message#1	
+fallback 9, font plex-sans#1	sources 12 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052
+fallback 9, font plex-mono#1	sources 12 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052
+fallback 9, font proggy#1	sources 12 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052
+fallback 9, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 12 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052
+fallback 9, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 9, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 12 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052
+fallback 9, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 12 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_10.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_10.ttf: message#1	
+fallback 10, font plex-sans#1	sources 13 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 10, font plex-mono#1	sources 13 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 10, font proggy#1	sources 13 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588
+fallback 10, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 13 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 10, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 10, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 13 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588
+fallback 10, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 13 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588
+add_fallback_font figure_test_font_registry_paths_fallback_11.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_11.ttf: message#1	
+fallback 11, font plex-sans#1	sources 14 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallback 11, font plex-mono#1	sources 14 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallback 11, font proggy#1	sources 14 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052
+fallback 11, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 14 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallback 11, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallback 11, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 14 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallback 11, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 14 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_12.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_12.ttf: message#1	
+add_fallback_font figure_test_font_registry_paths_fallback_13.ttf: status#1	0
+add_fallback_font figure_test_font_registry_paths_fallback_13.ttf: message#1	
+fallbacks 12, 13 inside a frame, font plex-sans#1	sources 14 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 inside a frame, font plex-mono#1	sources 14 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 inside a frame, font proggy#1	sources 14 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052
+fallbacks 12, 13 inside a frame, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 14 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 inside a frame, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallbacks 12, 13 inside a frame, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 14 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 inside a frame, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 14 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 at the next frame, font plex-sans#1	sources 16 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 at the next frame, font plex-mono#1	sources 16 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 at the next frame, font proggy#1	sources 16 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052 | [15] size 41500000 bundled plex-sans-bold-italic 208588 | [16] size 41500000 bundled plex-mono 173052
+fallbacks 12, 13 at the next frame, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 at the next frame, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+fallbacks 12, 13 at the next frame, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+fallbacks 12, 13 at the next frame, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+add_fallback_font figure_test_font_registry_paths_fallback_14.ttf: status#1	2
+add_fallback_font figure_test_font_registry_paths_fallback_14.ttf: message#1	app%add_fallback_font: 13 fallback fonts already (Dear ImGui's 16 per font)
+add_fallback_font figure_test_font_registry_paths_fallback_13.ttf: status#2	0
+add_fallback_font figure_test_font_registry_paths_fallback_13.ttf: message#2	
+a font loaded after 13 fallbacks, font third_party/fonts/IBMPlexSans-BoldItalic.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans-bold-italic 208588 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+13 fallbacks, font plex-sans#1	sources 16 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+13 fallbacks, font plex-mono#1	sources 16 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+13 fallbacks, font proggy#1	sources 16 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052 | [15] size 41500000 bundled plex-sans-bold-italic 208588 | [16] size 41500000 bundled plex-mono 173052
+13 fallbacks, font third_party/fonts/IBMPlexSans-Bold.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans-bold 200872 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+13 fallbacks, font figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	null
+13 fallbacks, font third_party/fonts/IBMPlexSans-Italic.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+13 fallbacks, font third_party/fonts/IBMPlexSans-Regular.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+13 fallbacks, font third_party/fonts/IBMPlexSans-BoldItalic.ttf#1	sources 16 | [1] size 41700000 bundled plex-sans-bold-italic 208588 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+push/pop step 1: status#1	0
+push/pop step 1: size, width#1	1.5E+01 4.9E+01
+push/pop step 2: status#1	0
+push/pop step 2: size, width#1	2.0E+01 6.5E+01
+push/pop step 3: status#1	0
+push/pop step 3: size, width#1	1.4E+01 5.3E+01
+push/pop step 4: status#1	0
+push/pop step 4: size, width#1	1.4E+01 4.4E+01
+push/pop step 5: status#1	0
+push/pop step 5: size, width#1	1.4E+01 4.4E+01
+push/pop step 6: status#1	0
+push/pop step 6: size, width#1	3.1E+01 1.01E+02
+push/pop step 7: status#1	0
+push/pop step 7: size, width#1	2.0E+02 6.47E+02
+push/pop step 8: status#1	0
+push/pop step 8: size, width#1	7.0E+00 2.3E+01
+push/pop step 9: status#1	0
+push/pop step 9: size, width#1	2.0E+02 6.47E+02
+push/pop step 10: status#1	0
+push/pop step 10: size, width#1	3.1E+01 1.01E+02
+push/pop step 11: status#1	0
+push/pop step 11: size, width#1	1.4E+01 4.4E+01
+push/pop step 12: status#1	0
+push/pop step 12: size, width#1	1.4E+01 4.4E+01
+push/pop step 13: status#1	0
+push/pop step 13: size, width#1	1.4E+01 5.3E+01
+push/pop step 14: status#1	0
+push/pop step 14: size, width#1	2.0E+01 6.5E+01
+push/pop step 15: status#1	0
+push/pop step 15: size, width#1	1.5E+01 4.9E+01
+push/pop step 16: status#1	0
+push/pop step 16: size, width#1	1.5E+01 4.7E+01
+push a size 200.5: status#1	2
+push a size 200.5: message#1	ig_push_font: size must be in (0, 200] pixels
+push a missing file: status#1	3
+push a missing file: message#1	ig_push_font: cannot read the font figure_test_font_registry_paths_missing.ttf
+push a file not a font: status#1	2
+push a file not a font: message#1	ig_push_font: third_party/fonts/LICENSE-Lucide.txt is not a TrueType or OpenType font
+push outside a frame: status#1	1
+push outside a frame: message#1	ig_push_font: no frame is open
+pop outside a frame: status#1	1
+pop outside a frame: message#1	ig_pop_font: no frame is open
+test_glyph U+00000041 in plex-sans#1	0 "IBM Plex Sans" 77 401D95A960000000 4022000000000000 EEFB3A71EAD87E72
+test_glyph U+00000067 in plex-sans#1	0 "IBM Plex Sans" 93 40185E8600000000 4024000000000000 C9A9C33134C10F82
+test_glyph U+0000007E in plex-sans#1	0 "IBM Plex Sans" 25 401BB13B20000000 4008000000000000 2B4F3F82B41AB73C
+test_glyph U+00000020 in plex-sans#1	0 "IBM Plex Sans" 0 4005C8DCA0000000 0000000000000000 0000000000000000
+test_glyph U+000000E9 in plex-sans#1	0 "IBM Plex Sans" 81 401956A580000000 4024000000000000 1CF39EEB384BDBE2
+test_glyph U+000000DF in plex-sans#1	0 "IBM Plex Sans" 102 401D89D8A0000000 4024000000000000 8CF86C86020108E8
+test_glyph U+000003B1 in plex-sans#1	0 "IBM Plex Sans" 76 401DB91BA0000000 4020000000000000 5098A902829265E1
+test_glyph U+000003A9 in plex-sans#1	0 "IBM Plex Sans" 89 402085E860000000 4022000000000000 9EF060D6595975A7
+test_glyph U+00002026 in plex-sans#1	0 "IBM Plex Sans" 35 402287E080000000 4008000000000000 D237E9E69B61A6C9
+test_glyph U+0000E000 in plex-sans#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E0B6 in plex-sans#1	0 "Lucide" 59 402E000020000000 4022000000000000 C607AD3A4218D132
+test_glyph U+0000E1F4 in plex-sans#1	0 "Lucide" 207 402E000020000000 402C000000000000 1DDEA8D49DB38885
+test_glyph U+0000E35F in plex-sans#1	0 "Lucide" 225 402E000020000000 402C000000000000 EAF8ABE36B6BC515
+test_glyph U+00002211 in plex-sans#1	0 "IBM Plex Sans" 90 401742F440000000 4028000000000000 91E0FD91E396FE54
+test_glyph U+0000222B in plex-sans#1	0 "IBM Plex Sans" 55 4013A95AA0000000 4028000000000000 4D30A8BA5D2E7F49
+test_glyph U+00002200 in plex-sans#1	0 "Noto Sans Math" 86 40214EC4E0000000 4024000000000000 DC054ABB268777C2
+test_glyph U+00002208 in plex-sans#1	0 "Noto Sans Math" 86 4020217A00000000 4020000000000000 92878E93990A53C7
+test_glyph U+000027E8 in plex-sans#1	0 "Noto Sans Math" 55 4012EC4EC0000000 4028000000000000 5DD4A98895C50604
+test_glyph U+00002500 in plex-sans#1	0 "Noto Sans Math" 42 402356A560000000 4000000000000000 E8F0EC3BC646B4FF
+test_glyph U+00002588 in plex-sans#1	0 "Noto Sans Math" 300 402713B120000000 4028000000000000 5C5B4AC64D2AF25E
+test_glyph U+000025CF in plex-sans#1	0 "Noto Sans Math" 146 402356A560000000 4024000000000000 50401D50CB601780
+test_glyph U+00004E00 in plex-sans#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000FFFD in plex-sans#1	2 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000041 in plex-mono#1	0 "IBM Plex Mono" 75 401BB13B20000000 4022000000000000 D4E20BF3BF7B991A
+test_glyph U+00000067 in plex-mono#1	0 "IBM Plex Mono" 99 401BB13B20000000 4024000000000000 249C6C015ACCEB5D
+test_glyph U+0000007E in plex-mono#1	0 "IBM Plex Mono" 33 401BB13B20000000 4008000000000000 88DA52C571196FF7
+test_glyph U+00000020 in plex-mono#1	0 "IBM Plex Mono" 0 401BB13B20000000 0000000000000000 0000000000000000
+test_glyph U+000000E9 in plex-mono#1	0 "IBM Plex Mono" 80 401BB13B20000000 4024000000000000 1F01C6F8E41D5F7B
+test_glyph U+000000DF in plex-mono#1	0 "IBM Plex Mono" 102 401BB13B20000000 4028000000000000 2376C22DD4CBDC86
+test_glyph U+000003B1 in plex-mono#1	0 "Noto Sans Math" 80 401C627600000000 4020000000000000 0C0A0218E7BC4036
+test_glyph U+000003A9 in plex-mono#1	0 "Noto Sans Math" 101 40220BD0A0000000 4022000000000000 C835B9DC8B6A8DEB
+test_glyph U+00002026 in plex-mono#1	0 "IBM Plex Mono" 32 401BB13B20000000 4008000000000000 E9F0E6732D16FE49
+test_glyph U+0000E000 in plex-mono#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E0B6 in plex-mono#1	0 "Lucide" 59 402E000020000000 4022000000000000 C607AD3A4218D132
+test_glyph U+0000E1F4 in plex-mono#1	0 "Lucide" 207 402E000020000000 402C000000000000 1DDEA8D49DB38885
+test_glyph U+0000E35F in plex-mono#1	0 "Lucide" 225 402E000020000000 402C000000000000 EAF8ABE36B6BC515
+test_glyph U+00002211 in plex-mono#1	0 "IBM Plex Mono" 94 401BB13B20000000 4028000000000000 9A2926E86DD65FDE
+test_glyph U+0000222B in plex-mono#1	0 "IBM Plex Mono" 66 401BB13B20000000 4028000000000000 552615339614C332
+test_glyph U+00002200 in plex-mono#1	0 "Noto Sans Math" 86 40214EC4E0000000 4024000000000000 DC054ABB268777C2
+test_glyph U+00002208 in plex-mono#1	0 "Noto Sans Math" 86 4020217A00000000 4020000000000000 92878E93990A53C7
+test_glyph U+000027E8 in plex-mono#1	0 "Noto Sans Math" 55 4012EC4EC0000000 4028000000000000 5DD4A98895C50604
+test_glyph U+00002500 in plex-mono#1	0 "IBM Plex Mono" 17 401BB13B20000000 3FF0000000000000 8C9BAE62F98A5FB7
+test_glyph U+00002588 in plex-mono#1	0 "IBM Plex Mono" 240 401BB13B20000000 4030000000000000 7931308A6921E192
+test_glyph U+000025CF in plex-mono#1	0 "Noto Sans Math" 146 402356A560000000 4024000000000000 50401D50CB601780
+test_glyph U+00004E00 in plex-mono#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000FFFD in plex-mono#1	2 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000041 in proggy#1	0 "ProggyClean.ttf" 94 4020276280000000 4024000000000000 28D6DB0EE6BEA248
+test_glyph U+00000067 in proggy#1	0 "ProggyClean.ttf" 100 4020276280000000 4026000000000000 7D65E7D3CFA7057E
+test_glyph U+0000007E in proggy#1	0 "ProggyClean.ttf" 45 4020276280000000 4008000000000000 6F477CA7AAE34D14
+test_glyph U+00000020 in proggy#1	0 "ProggyClean.ttf" 0 4020276280000000 0000000000000000 0000000000000000
+test_glyph U+000000E9 in proggy#1	0 "ProggyClean.ttf" 94 4020276280000000 4026000000000000 58B66EB9A4953478
+test_glyph U+000000DF in proggy#1	0 "ProggyClean.ttf" 130 4020276280000000 402A000000000000 2076C7CAD4D71DDF
+test_glyph U+000003B1 in proggy#1	0 "Noto Sans Math" 80 401C627600000000 4020000000000000 0C0A0218E7BC4036
+test_glyph U+000003A9 in proggy#1	0 "Noto Sans Math" 101 40220BD0A0000000 4022000000000000 C835B9DC8B6A8DEB
+test_glyph U+00002026 in proggy#1	0 "Noto Sans Math" 36 402240FC00000000 4008000000000000 A13E8EFB798BA236
+test_glyph U+0000E000 in proggy#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E0B6 in proggy#1	0 "Lucide" 59 402E000020000000 4022000000000000 C607AD3A4218D132
+test_glyph U+0000E1F4 in proggy#1	0 "Lucide" 207 402E000020000000 402C000000000000 1DDEA8D49DB38885
+test_glyph U+0000E35F in proggy#1	0 "Lucide" 225 402E000020000000 402C000000000000 EAF8ABE36B6BC515
+test_glyph U+00002211 in proggy#1	0 "Noto Sans Math" 119 4023A95A80000000 4028000000000000 2C74F912FC0E7BCE
+test_glyph U+0000222B in proggy#1	0 "Noto Sans Math" 72 40234AD4A0000000 402C000000000000 9301501EA80954CB
+test_glyph U+00002200 in proggy#1	0 "Noto Sans Math" 86 40214EC4E0000000 4024000000000000 DC054ABB268777C2
+test_glyph U+00002208 in proggy#1	0 "Noto Sans Math" 86 4020217A00000000 4020000000000000 92878E93990A53C7
+test_glyph U+000027E8 in proggy#1	0 "Noto Sans Math" 55 4012EC4EC0000000 4028000000000000 5DD4A98895C50604
+test_glyph U+00002500 in proggy#1	0 "Noto Sans Math" 42 402356A560000000 4000000000000000 E8F0EC3BC646B4FF
+test_glyph U+00002588 in proggy#1	0 "Noto Sans Math" 300 402713B120000000 4028000000000000 5C5B4AC64D2AF25E
+test_glyph U+000025CF in proggy#1	0 "Noto Sans Math" 146 402356A560000000 4024000000000000 50401D50CB601780
+test_glyph U+00004E00 in proggy#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000FFFD in proggy#1	2 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000041 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 99 401F9D89E0000000 4022000000000000 50FAF413348702D1
+test_glyph U+00000067 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 124 40197A17A0000000 4026000000000000 D4E8DD86D11EE2A1
+test_glyph U+0000007E in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 33 401BB13B20000000 4008000000000000 4A29436466C04C36
+test_glyph U+00000020 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 0 4005C8DCA0000000 0000000000000000 0000000000000000
+test_glyph U+000000E9 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 98 4019F03F00000000 4026000000000000 515F2777E6E0F93A
+test_glyph U+000000DF in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 125 401FF03F00000000 4024000000000000 F1F45F0210F025F2
+test_glyph U+000003B1 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 92 401EC8DCA0000000 4020000000000000 FB57C0FD39ABFC59
+test_glyph U+000003A9 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 114 4020B52B60000000 4022000000000000 4B74744E50739278
+test_glyph U+00002026 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 45 4024B33340000000 4008000000000000 E67F1E1E76B7D135
+test_glyph U+0000E000 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E0B6 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Lucide" 59 402E000020000000 4022000000000000 C607AD3A4218D132
+test_glyph U+0000E1F4 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Lucide" 207 402E000020000000 402C000000000000 1DDEA8D49DB38885
+test_glyph U+0000E35F in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Lucide" 225 402E000020000000 402C000000000000 EAF8ABE36B6BC515
+test_glyph U+00002211 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 117 4019C0FC20000000 4028000000000000 C871CF2F1014A31C
+test_glyph U+0000222B in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "IBMPlexSans-Bold.ttf" 72 4014AD4AE0000000 4028000000000000 491AFD3C03A843B6
+test_glyph U+00002200 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Noto Sans Math" 86 40214EC4E0000000 4024000000000000 DC054ABB268777C2
+test_glyph U+00002208 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Noto Sans Math" 86 4020217A00000000 4020000000000000 92878E93990A53C7
+test_glyph U+000027E8 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Noto Sans Math" 55 4012EC4EC0000000 4028000000000000 5DD4A98895C50604
+test_glyph U+00002500 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Noto Sans Math" 42 402356A560000000 4000000000000000 E8F0EC3BC646B4FF
+test_glyph U+00002588 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Noto Sans Math" 300 402713B120000000 4028000000000000 5C5B4AC64D2AF25E
+test_glyph U+000025CF in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "Noto Sans Math" 146 402356A560000000 4024000000000000 50401D50CB601780
+test_glyph U+00004E00 in third_party/fonts/IBMPlexSans-Bold.ttf#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000FFFD in third_party/fonts/IBMPlexSans-Bold.ttf#1	2 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000041 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000067 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000007E in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000020 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+000000E9 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+000000DF in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+000003B1 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+000003A9 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00002026 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E000 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E0B6 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E1F4 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E35F in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00002211 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000222B in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00002200 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00002208 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+000027E8 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00002500 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00002588 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+000025CF in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00004E00 in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000FFFD in figure_test_font_registry_paths_a_font_file_named_well_past_thir#1	3 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+00000041 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 77 401CC0FC20000000 4022000000000000 8CFB33D3920DE98F
+test_glyph U+00000067 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 96 4017723720000000 4024000000000000 6BC3B51019CB1A46
+test_glyph U+0000007E in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 25 401BB13B20000000 4008000000000000 1C5F969C1A8E63B6
+test_glyph U+00000020 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 0 4005C8DCA0000000 0000000000000000 0000000000000000
+test_glyph U+000000E9 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 72 401795A960000000 4024000000000000 F587029174B9EA9C
+test_glyph U+000000DF in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 103 401D95A960000000 4024000000000000 7438E4186644114F
+test_glyph U+000003B1 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 75 401D07E080000000 4020000000000000 F47A608121A083C3
+test_glyph U+000003A9 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 87 401EE07E20000000 4022000000000000 5BEA62EF4C61D19D
+test_glyph U+00002026 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 36 4022589DA0000000 4008000000000000 63CB7D64F3C35CBA
+test_glyph U+0000E000 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000E0B6 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Lucide" 59 402E000020000000 4022000000000000 C607AD3A4218D132
+test_glyph U+0000E1F4 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Lucide" 207 402E000020000000 402C000000000000 1DDEA8D49DB38885
+test_glyph U+0000E35F in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Lucide" 225 402E000020000000 402C000000000000 EAF8ABE36B6BC515
+test_glyph U+00002211 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 92 4017666660000000 4028000000000000 C3ED7C8868F8E91C
+test_glyph U+0000222B in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "IBMPlexSans-Italic.ttf" 57 4013627620000000 4028000000000000 425D305142987474
+test_glyph U+00002200 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Noto Sans Math" 86 40214EC4E0000000 4024000000000000 DC054ABB268777C2
+test_glyph U+00002208 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Noto Sans Math" 86 4020217A00000000 4020000000000000 92878E93990A53C7
+test_glyph U+000027E8 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Noto Sans Math" 55 4012EC4EC0000000 4028000000000000 5DD4A98895C50604
+test_glyph U+00002500 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Noto Sans Math" 42 402356A560000000 4000000000000000 E8F0EC3BC646B4FF
+test_glyph U+00002588 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Noto Sans Math" 300 402713B120000000 4028000000000000 5C5B4AC64D2AF25E
+test_glyph U+000025CF in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "Noto Sans Math" 146 402356A560000000 4024000000000000 50401D50CB601780
+test_glyph U+00004E00 in third_party/fonts/IBMPlexSans-Italic.ttf#1	0 "" 0 0000000000000000 0000000000000000 0000000000000000
+test_glyph U+0000FFFD in third_party/fonts/IBMPlexSans-Italic.ttf#1	2 "" 0 0000000000000000 0000000000000000 0000000000000000
+theme font plex-mono, op 1#1	0 0
+theme font plex-mono, op 1: font#1	sources 16 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+theme font plex-mono, op 2#1	0 9 plex-mono
+theme font plex-mono, op 0#1	0 0
+theme font proggy, op 1#1	0 0
+theme font proggy, op 1: font#1	sources 16 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052 | [15] size 41500000 bundled plex-sans-bold-italic 208588 | [16] size 41500000 bundled plex-mono 173052
+theme font proggy, op 2#1	0 6 proggy
+theme font proggy, op 0#1	0 0
+theme font figure_test_font_registry_paths_missing.ttf, op 1#1	2 64 cannot read the font figure_test_font_registry_paths_missing.ttf
+theme font figure_test_font_registry_paths_missing.ttf, op 1: font#1	sources 16 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052 | [15] size 41500000 bundled plex-sans-bold-italic 208588 | [16] size 41500000 bundled plex-mono 173052
+theme font figure_test_font_registry_paths_missing.ttf, op 2#1	0 6 proggy
+theme font figure_test_font_registry_paths_missing.ttf, op 0#1	2 64 cannot
+theme font third_party/fonts/LICENSE-Lucide.txt, op 1#1	2 71 third_party/fonts/LICENSE-Lucide.txt is not a TrueType or OpenType font
+theme font third_party/fonts/LICENSE-Lucide.txt, op 1: font#1	sources 16 | [1] size 41500000 bytes 41208 69E04BBD54DCE292 | [2] size 41500000 bundled lucide 932460 | [3] size 416EB850 bundled noto-math 657440 | [4] size 41500000 bundled plex-mono 173052 | [5] size 41500000 bundled plex-sans-bold-italic 208588 | [6] size 41500000 bundled plex-mono 173052 | [7] size 41500000 bundled plex-sans-bold-italic 208588 | [8] size 41500000 bundled plex-mono 173052 | [9] size 41500000 bundled plex-sans-bold-italic 208588 | [10] size 41500000 bundled plex-mono 173052 | [11] size 41500000 bundled plex-sans-bold-italic 208588 | [12] size 41500000 bundled plex-mono 173052 | [13] size 41500000 bundled plex-sans-bold-italic 208588 | [14] size 41500000 bundled plex-mono 173052 | [15] size 41500000 bundled plex-sans-bold-italic 208588 | [16] size 41500000 bundled plex-mono 173052
+theme font third_party/fonts/LICENSE-Lucide.txt, op 2#1	0 6 proggy
+theme font third_party/fonts/LICENSE-Lucide.txt, op 0#1	2 71 third_p
+theme font plex-sans, op 1#1	0 0
+theme font plex-sans, op 1: font#1	sources 16 | [1] size 41700000 bundled plex-sans 200500 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588 | [6] size 41700000 bundled plex-mono 173052 | [7] size 41700000 bundled plex-sans-bold-italic 208588 | [8] size 41700000 bundled plex-mono 173052 | [9] size 41700000 bundled plex-sans-bold-italic 208588 | [10] size 41700000 bundled plex-mono 173052 | [11] size 41700000 bundled plex-sans-bold-italic 208588 | [12] size 41700000 bundled plex-mono 173052 | [13] size 41700000 bundled plex-sans-bold-italic 208588 | [14] size 41700000 bundled plex-mono 173052 | [15] size 41700000 bundled plex-sans-bold-italic 208588 | [16] size 41700000 bundled plex-mono 173052
+theme font plex-sans, op 2#1	0 9 plex-sans
+theme font plex-sans, op 0#1	0 0
+markdown fonts: status#1	0
+markdown fonts: message#1	test_glyph: not one character (of the Basic Multilingual Plane) in UTF-8
+markdown font 1#1	sources 5 | [1] size 41800000 bundled plex-sans 200500 | [2] size 41800000 bundled lucide 932460 | [3] size 4192E794 bundled noto-math 657440 | [4] size 41800000 bundled plex-mono 173052 | [5] size 41800000 bundled plex-sans-bold-italic 208588
+markdown font 2#1	sources 5 | [1] size 41800000 bundled plex-sans-bold 200872 | [2] size 41800000 bundled lucide 932460 | [3] size 4192E794 bundled noto-math 657440 | [4] size 41800000 bundled plex-mono 173052 | [5] size 41800000 bundled plex-sans-bold-italic 208588
+markdown font 3#1	sources 5 | [1] size 41800000 bundled plex-sans-italic 207920 | [2] size 41800000 bundled lucide 932460 | [3] size 4192E794 bundled noto-math 657440 | [4] size 41800000 bundled plex-mono 173052 | [5] size 41800000 bundled plex-sans-bold-italic 208588
+markdown font 4#1	sources 5 | [1] size 41800000 bundled plex-sans-bold-italic 208588 | [2] size 41800000 bundled lucide 932460 | [3] size 4192E794 bundled noto-math 657440 | [4] size 41800000 bundled plex-mono 173052 | [5] size 41800000 bundled plex-sans-bold-italic 208588
+markdown font 5#1	sources 5 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588
+checks	540

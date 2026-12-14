@@ -1,0 +1,343 @@
+# figure_test_ui_dock: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.93E+02 1.5E+01
+style colours#1	9.64705884E-01 9.49019611E-01 9.17647064E-01 1.0E+00 5.41176498E-01 5.09803951E-01 4.70588237E-01 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 0.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 9.70000029E-01 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 0.0E+00 0.0E+00 0.0E+00 0.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 3.52941185E-01 3.05882365E-01 2.66666681E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 5.8431375E-01 1.41176477E-01 7.84313753E-02 1.0E+00 7.84313738E-01 1.96078435E-01 1.17647059E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 7.79999971E-01 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 2.00000003E-01 8.50980401E-01 2.66666681E-01 1.72549024E-01 6.70000017E-01 8.50980401E-01 2.66666681E-01 1.72549024E-01 9.49999988E-01 9.64705884E-01 9.49019611E-01 9.17647064E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 5.50000012E-01 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 9.13725495E-01 8.86274517E-01 8.31372559E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 7.88235307E-01 6.35294139E-01 3.52941185E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 0.0E+00 9.64705884E-01 9.49019611E-01 9.17647064E-01 3.99999991E-02 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 3.49999994E-01 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.00000001E-01 9.64705884E-01 9.49019611E-01 9.17647064E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 9.64705884E-01 9.49019611E-01 9.17647064E-01 6.99999988E-01 0.0E+00 0.0E+00 0.0E+00 3.00000012E-01 0.0E+00 0.0E+00 0.0E+00 4.49999988E-01
+f1 dock space ID#1	607339321
+f1 dock layout to build#1	T
+f1 split nodes' IDs#1	1 2 4 3
+f1 Tree: Begin#1	T
+f1 Tree: window#1	0.0E+00 0.0E+00 2.79E+02 6.0E+02
+f1 Tree: dock ID, docked#1	1 1
+f1 Log: Begin#1	T
+f1 Log: window#1	0.0E+00 4.2E+02 8.0E+02 1.8E+02
+f1 Log: dock ID, docked#1	4 1
+f1 Notes: Begin#1	T
+f1 Notes: window#1	5.0E+02 3.8E+02 2.2E+02 1.4E+02
+f1 Notes: dock ID, docked#1	0 0
+f1 Extra: Begin#1	T
+f1 Extra: window#1	4.0E+01 4.6E+02 2.0E+02 1.1E+02
+f1 Extra: dock ID, docked#1	0 0
+f1 Props: Begin#1	T
+f1 Props: window#1	5.6E+02 2.5E+02 1.8E+02 9.0E+01
+f1 Props: dock ID, docked#1	0 0
+f1 Mesh: Begin#1	T
+f1 Mesh: window#1	0.0E+00 0.0E+00 8.0E+02 6.0E+02
+f1 Mesh: dock ID, docked#1	3 1
+f1 node root: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	607339321 4104 1024 5128 0 0 0 -1454654060 0 3 0
+f1 node root: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 8.0E+02 6.0E+02 8.0E+02 6.0E+02
+f1 node root.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	1 4104 0 4104 -1 0 0 -1454654060 0 0 1 -504849545
+f1 node root.0: visible; pos, size, size_ref#1	F 0.0E+00 0.0E+00 2.79E+02 6.0E+02 2.79E+02 6.0E+02
+f1 node root.0: tab bar selected, next selected, visible contents, tabs#1	0 0 0 1 -897499714
+f1 node root.0: tab bar rect#1	0.0E+00 0.0E+00 0.0E+00 0.0E+00
+f1 node root.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	2 4104 0 4104 1 0 0 -1454654060 0 0 0
+f1 node root.1: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 8.0E+02 6.0E+02 5.19E+02 6.0E+02
+f1 node root.1.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	3 4104 2048 6152 -1 0 0 -1454654060 0 0 1 -822274409
+f1 node root.1.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 8.0E+02 6.0E+02 5.19E+02 4.18E+02
+f1 node root.1.0: tab bar selected, next selected, visible contents, tabs#1	0 0 0 1 1879603935
+f1 node root.1.0: tab bar rect#1	0.0E+00 0.0E+00 0.0E+00 0.0E+00
+f1 node root.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	4 4104 0 4104 -1 0 0 -1454654060 0 0 1 -748199666
+f1 node root.1.1: visible; pos, size, size_ref#1	F 0.0E+00 4.2E+02 8.0E+02 1.8E+02 5.19E+02 1.8E+02
+f1 node root.1.1: tab bar selected, next selected, visible contents, tabs#1	0 0 0 1 329243199
+f1 node root.1.1: tab bar rect#1	0.0E+00 0.0E+00 0.0E+00 0.0E+00
+f1 nodes#1	5
+f1 hovered window#1	0
+f1 frame#1	lists 3
+f1 frame list 1#1	cmd 2 vtx 170 idx 276 geo D4565AEBC4385633 uv 0F30A108A9969235 cmds 98A74983A07B00ED
+f1 frame list 2#1	cmd 2 vtx 170 idx 276 geo B3B2518FDE1EFEA3 uv 7F6202A871109235 cmds FD5C30AC422340ED
+f1 frame list 3#1	cmd 2 vtx 170 idx 276 geo E054EBA4836CD7CF uv 5ABC82B4C13C9235 cmds 3EC19756ABC500ED
+f2 dock layout to build#1	F
+f2 Log: window#1	2.81E+02 4.2E+02 5.19E+02 1.8E+02
+f2 Mesh: window#1	2.81E+02 0.0E+00 5.19E+02 4.18E+02
+f2 node root: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	607339321 4104 1024 5128 0 3 0 -1454654060 -822274409 3 0
+f2 node root.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	1 4104 0 4104 -1 0 -897499714 -1454654060 -504849545 0 1 -504849545
+f2 node root.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 2.79E+02 6.0E+02 2.79E+02 6.0E+02
+f2 node root.1: visible; pos, size, size_ref#1	T 2.81E+02 0.0E+00 5.19E+02 6.0E+02 5.19E+02 6.0E+02
+f2 node root.1.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	3 4104 2048 6152 -1 0 1879603935 -1454654060 -822274409 0 1 -822274409
+f2 node root.1.0: visible; pos, size, size_ref#1	T 2.81E+02 0.0E+00 5.19E+02 4.18E+02 5.19E+02 4.18E+02
+f2 node root.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	4 4104 0 4104 -1 0 329243199 -1454654060 -748199666 0 1 -748199666
+f2 node root.1.1: visible; pos, size, size_ref#1	T 2.81E+02 4.2E+02 5.19E+02 1.8E+02 5.19E+02 1.8E+02
+f2 hovered window#1	-1454654060
+f2 frame#1	lists 7
+f2 frame list 1#1	cmd 1 vtx 32 idx 48 geo 10A1A41CA69F3065 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f2 frame list 2#1	cmd 1 vtx 120 idx 180 geo 58A61DE9AE5D8369 uv 8688078AC137C5E5 cmds F7599B54A5196350
+f2 frame list 3#1	cmd 1 vtx 116 idx 174 geo 2E7C9830ACC3516B uv 17082373078C6B45 cmds D8CE6D1875474B2E
+f2 frame list 4#1	cmd 1 vtx 120 idx 180 geo 34F4B58BE06743D1 uv 95179B29A2B7C5E5 cmds 331B41D041DCE350
+f2 frame list 5#1	cmd 2 vtx 176 idx 297 geo 74ADF8D86373F179 uv 386E09215843AEA5 cmds 8528A3B1BBB89525
+f2 frame list 6#1	cmd 2 vtx 176 idx 297 geo 5C792CFADE7F25ED uv 83DC237C2683AEA5 cmds 5D70D9ED3444D525
+f2 frame list 7#1	cmd 2 vtx 176 idx 297 geo F0F5C9014C92AFAD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f3 hovered window#1	-748199666
+f8 hovered window#1	-1454654060
+f10 frame list 1#1	cmd 1 vtx 32 idx 48 geo 464331BB5A2FA0D9 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f12 Tree: window#1	0.0E+00 0.0E+00 2.94E+02 6.0E+02
+f12 Log: window#1	2.96E+02 4.2E+02 5.04E+02 1.8E+02
+f12 Mesh: window#1	2.96E+02 0.0E+00 5.04E+02 4.18E+02
+f12 node root.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 2.94E+02 6.0E+02 2.94E+02 6.0E+02
+f12 node root.1: visible; pos, size, size_ref#1	T 2.96E+02 0.0E+00 5.04E+02 6.0E+02 5.04E+02 6.0E+02
+f12 node root.1.0: visible; pos, size, size_ref#1	T 2.96E+02 0.0E+00 5.04E+02 4.18E+02 5.19E+02 4.18E+02
+f12 node root.1.1: visible; pos, size, size_ref#1	T 2.96E+02 4.2E+02 5.04E+02 1.8E+02 5.19E+02 1.8E+02
+f12 hovered window#1	-822274409
+f12 frame list 1#1	cmd 1 vtx 32 idx 48 geo ABD08C1EA8D8A0D9 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f12 frame list 2#1	cmd 1 vtx 120 idx 180 geo 58A61DE9AE5D8369 uv 8688078AC137C5E5 cmds A113BAFE26E4E350
+f12 frame list 3#1	cmd 1 vtx 116 idx 174 geo D28A3BA7E2F7516B uv 17082373078C6B45 cmds 4494245B8FBECB2E
+f12 frame list 4#1	cmd 1 vtx 120 idx 180 geo 82387DBEADA643D1 uv 95179B29A2B7C5E5 cmds BBC8DFF975CB6350
+f13 hovered window#1	-1454654060
+f14 Tree: window#1	0.0E+00 0.0E+00 3.09E+02 6.0E+02
+f14 Log: window#1	3.11E+02 4.2E+02 4.89E+02 1.8E+02
+f14 Mesh: window#1	3.11E+02 0.0E+00 4.89E+02 4.18E+02
+f14 node root.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 3.09E+02 6.0E+02 3.09E+02 6.0E+02
+f14 node root.1: visible; pos, size, size_ref#1	T 3.11E+02 0.0E+00 4.89E+02 6.0E+02 4.89E+02 6.0E+02
+f14 node root.1.0: visible; pos, size, size_ref#1	T 3.11E+02 0.0E+00 4.89E+02 4.18E+02 5.19E+02 4.18E+02
+f14 node root.1.1: visible; pos, size, size_ref#1	T 3.11E+02 4.2E+02 4.89E+02 1.8E+02 5.19E+02 1.8E+02
+f14 hovered window#1	-822274409
+f14 frame list 1#1	cmd 1 vtx 32 idx 48 geo 2BB8F0CB8C27A0D9 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f14 frame list 2#1	cmd 1 vtx 120 idx 180 geo 58A61DE9AE5D8369 uv 8688078AC137C5E5 cmds 2DE81923FD426350
+f14 frame list 3#1	cmd 1 vtx 116 idx 174 geo AFCD56E3F01D516B uv 17082373078C6B45 cmds F6F88212E7C84B2E
+f14 frame list 4#1	cmd 1 vtx 120 idx 180 geo 1214B5D0E0C143D1 uv 95179B29A2B7C5E5 cmds 8A70A2CD3F77E350
+f15 hovered window#1	-1454654060
+f16 Tree: window#1	0.0E+00 0.0E+00 3.24E+02 6.0E+02
+f16 Log: window#1	3.26E+02 4.2E+02 4.74E+02 1.8E+02
+f16 Mesh: window#1	3.26E+02 0.0E+00 4.74E+02 4.18E+02
+f16 node root.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 3.24E+02 6.0E+02 3.24E+02 6.0E+02
+f16 node root.1: visible; pos, size, size_ref#1	T 3.26E+02 0.0E+00 4.74E+02 6.0E+02 4.74E+02 6.0E+02
+f16 node root.1.0: visible; pos, size, size_ref#1	T 3.26E+02 0.0E+00 4.74E+02 4.18E+02 5.19E+02 4.18E+02
+f16 node root.1.1: visible; pos, size, size_ref#1	T 3.26E+02 4.2E+02 4.74E+02 1.8E+02 5.19E+02 1.8E+02
+f16 hovered window#1	-822274409
+f16 frame list 1#1	cmd 1 vtx 32 idx 48 geo F49282213952A0D9 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f16 frame list 2#1	cmd 1 vtx 120 idx 180 geo 58A61DE9AE5D8369 uv 8688078AC137C5E5 cmds B402AA42941DE350
+f16 frame list 3#1	cmd 1 vtx 116 idx 174 geo F5E8FB7D7E5D516B uv 17082373078C6B45 cmds 01B22090C717CB2E
+f16 frame list 4#1	cmd 1 vtx 120 idx 180 geo FF023237F4B643D1 uv 95179B29A2B7C5E5 cmds 1D6123B45BF26350
+f17 hovered window#1	-1454654060
+f19 frame list 1#1	cmd 1 vtx 32 idx 48 geo 33837CE9161E3065 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f20 frame list 1#1	cmd 1 vtx 32 idx 48 geo F51DA15EF152A0D9 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f22 hovered window#1	-1010483285
+f22 frame list 1#1	cmd 1 vtx 32 idx 48 geo 33837CE9161E3065 uv 4C22D21F35FD0825 cmds C9E5BFBA9B9F1B5C
+f24 frame list 5#1	cmd 2 vtx 176 idx 297 geo 5C792CFADE7F25ED uv 83DC237C2683AEA5 cmds 5D70D9ED3444D525
+f24 frame list 6#1	cmd 2 vtx 176 idx 297 geo F0F5C9014C92AFAD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f24 frame list 7#1	cmd 2 vtx 176 idx 297 geo 74ADF8D86373F179 uv 386E09215843AEA5 cmds 8528A3B1BBB89525
+f25 frame list 7#1	cmd 2 vtx 176 idx 297 geo 00D355231044D679 uv 386E09215843AEA5 cmds 8528A3B1BBB89525
+f26 Notes: window#1	5.0E+02 3.6E+02 2.2E+02 1.4E+02
+f26 frame list 7#1	cmd 2 vtx 176 idx 297 geo 05EF4EF44D629679 uv 386E09215843AEA5 cmds 52B7ECFBF0E2D525
+f28 Notes: window#1	5.0E+02 3.4E+02 2.2E+02 1.4E+02
+f28 frame list 7#1	cmd 2 vtx 176 idx 297 geo 5CC89F4F910A9679 uv 386E09215843AEA5 cmds 211AC6B0B596D525
+f38 Notes: window#1	4.21E+02 3.27E+02 2.2E+02 1.4E+02
+f38 frame list 7#1	cmd 2 vtx 176 idx 297 geo 00E2908029A18ADF uv 386E09215843AEA5 cmds 96A37421D60D1525
+f40 Notes: window#1	3.42E+02 3.15E+02 2.2E+02 1.4E+02
+f40 frame#1	lists 8
+f40 frame list 7#1	cmd 2 vtx 176 idx 297 geo F181CED8D945BC61 uv 386E09215843AEA5 cmds 6663E2D7C5AA5525
+f40 frame list 8#1	cmd 1 vtx 464 idx 966 geo F16E387D490180E2 uv 1EE5BFA5B1D47BA5 cmds 43601BB86ADE6666
+f42 Notes: window#1	2.63E+02 3.02E+02 2.2E+02 1.4E+02
+f42 frame list 7#1	cmd 2 vtx 176 idx 297 geo A981E243612BFE15 uv 386E09215843AEA5 cmds D847A1983CCD1525
+f42 frame list 8#1	cmd 1 vtx 464 idx 966 geo C229BDD8E30380E2 uv 1EE5BFA5B1D47BA5 cmds 43601BB86ADE6666
+f44 Notes: window#1	1.84E+02 2.9E+02 2.2E+02 1.4E+02
+f44 frame list 7#1	cmd 2 vtx 176 idx 297 geo 05B4DE0D0A06D0EB uv 386E09215843AEA5 cmds 675D7312866E9525
+f44 frame list 8#1	cmd 1 vtx 468 idx 972 geo 2A39DAF7F0313704 uv E62B88C3B54DA245 cmds C48B3C0F85C43E88
+f51 Tree: window#1	0.0E+00 0.0E+00 1.62E+02 6.0E+02
+f51 Tree: dock ID, docked#1	5 1
+f51 Notes: window#1	1.64E+02 0.0E+00 1.6E+02 6.0E+02
+f51 Notes: dock ID, docked#1	6 1
+f51 node root: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	607339321 4104 1024 5128 0 6 0 -1454654060 -1010483285 3 0
+f51 node root.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	1 4104 0 4104 0 0 -897499714 -1454654060 0 0 0
+f51 node root.0.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	5 4104 0 4104 -1 0 -897499714 -1454654060 -504849545 0 1 -504849545
+f51 node root.0.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 1.62E+02 6.0E+02 1.62E+02 6.0E+02
+f51 node root.0.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	6 4104 0 4104 -1 0 -586594501 -1454654060 -1010483285 0 1 -1010483285
+f51 node root.0.1: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.6E+02 6.0E+02 1.6E+02 6.0E+02
+f51 nodes#1	7
+f51 frame#1	lists 7
+f51 frame list 1#1	cmd 1 vtx 44 idx 66 geo 65DE7F0FD4397947 uv A0CA65676F7EE805 cmds 6FC6E8A668FC7B72
+f51 frame list 2#1	cmd 1 vtx 120 idx 180 geo 58A61DE9AE5D8369 uv 8688078AC137C5E5 cmds 8D394E3E00F76350
+f51 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds 9120C56151060E8A
+f51 frame list 5#1	cmd 1 vtx 120 idx 180 geo FF023237F4B643D1 uv 95179B29A2B7C5E5 cmds 1D6123B45BF26350
+f51 frame list 6#1	cmd 2 vtx 176 idx 297 geo 5C792CFADE7F25ED uv 83DC237C2683AEA5 cmds 5D70D9ED3444D525
+f51 frame list 7#1	cmd 2 vtx 176 idx 297 geo F0F5C9014C92AFAD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f56 hovered window#1	171442789
+f58 frame list 6#1	cmd 2 vtx 176 idx 297 geo F0F5C9014C92AFAD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f58 frame list 7#1	cmd 2 vtx 176 idx 297 geo 5C792CFADE7F25ED uv 83DC237C2683AEA5 cmds 5D70D9ED3444D525
+f59 frame list 7#1	cmd 2 vtx 176 idx 297 geo 902316B4F2E072ED uv 83DC237C2683AEA5 cmds 5D70D9ED3444D525
+f60 Extra: window#1	1.22E+02 4.88E+02 2.0E+02 1.1E+02
+f60 frame list 7#1	cmd 2 vtx 176 idx 297 geo BDCF2B025B51E645 uv 83DC237C2683AEA5 cmds FEE19EC0BA765525
+f62 Extra: window#1	2.05E+02 5.16E+02 2.0E+02 1.1E+02
+f62 frame#1	lists 8
+f62 frame list 7#1	cmd 2 vtx 176 idx 297 geo 59F77589E0E3FC0E uv 83DC237C2683AEA5 cmds 764B153C9AAED525
+f62 frame list 8#1	cmd 1 vtx 464 idx 966 geo BC098752927080E2 uv 1EE5BFA5B1D47BA5 cmds 43601BB86ADE6666
+f64 Extra: window#1	2.87E+02 5.44E+02 2.0E+02 1.1E+02
+f64 frame list 7#1	cmd 2 vtx 176 idx 297 geo 90EFD117F314F1D4 uv 83DC237C2683AEA5 cmds 3C4708707CC4D525
+f66 Extra: window#1	3.7E+02 5.72E+02 2.0E+02 1.1E+02
+f66 frame list 7#1	cmd 1 vtx 52 idx 111 geo A7C91A4E0991261E uv 8118CE7D13C32145 cmds 465BF02E6BD6C561
+f66 frame list 8#1	cmd 1 vtx 468 idx 972 geo 24FCEE2DA79361B8 uv 0AE403C1FCCFA245 cmds C48B3C0F85C43E88
+f73 Tree: window#1	0.0E+00 0.0E+00 1.62E+02 4.88E+02
+f73 Log: window#1	3.26E+02 3.08E+02 4.74E+02 1.8E+02
+f73 Notes: window#1	1.64E+02 0.0E+00 1.6E+02 4.88E+02
+f73 Extra: window#1	0.0E+00 4.9E+02 8.0E+02 1.1E+02
+f73 Extra: dock ID, docked#1	8 1
+f73 Mesh: window#1	3.26E+02 0.0E+00 4.74E+02 3.06E+02
+f73 node root: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	607339321 4104 1024 5128 1 8 0 -1454654060 171442789 3 0
+f73 node root.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	7 4104 0 4104 0 0 0 -1454654060 -1010483285 0 0
+f73 node root.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 8.0E+02 4.88E+02 8.0E+02 4.88E+02
+f73 node root.0.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	1 4104 0 4104 0 0 -897499714 -1454654060 0 0 0
+f73 node root.0.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 3.24E+02 4.88E+02 3.24E+02 6.0E+02
+f73 node root.0.0.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	5 4104 0 4104 -1 0 -897499714 -1454654060 -504849545 0 1 -504849545
+f73 node root.0.0.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 1.62E+02 4.88E+02 1.62E+02 6.0E+02
+f73 node root.0.0.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	6 4104 0 4104 -1 0 -586594501 -1454654060 -1010483285 0 1 -1010483285
+f73 node root.0.0.1: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.6E+02 4.88E+02 1.6E+02 6.0E+02
+f73 node root.0.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	2 4104 0 4104 1 0 0 -1454654060 0 0 0
+f73 node root.0.1: visible; pos, size, size_ref#1	T 3.26E+02 0.0E+00 4.74E+02 4.88E+02 4.74E+02 6.0E+02
+f73 node root.0.1.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	3 4104 2048 6152 -1 0 1879603935 -1454654060 -822274409 0 1 -822274409
+f73 node root.0.1.0: visible; pos, size, size_ref#1	T 3.26E+02 0.0E+00 4.74E+02 3.06E+02 5.19E+02 4.18E+02
+f73 node root.0.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	4 4104 0 4104 -1 0 329243199 -1454654060 -748199666 0 1 -748199666
+f73 node root.0.1.1: visible; pos, size, size_ref#1	T 3.26E+02 3.08E+02 4.74E+02 1.8E+02 5.19E+02 1.8E+02
+f73 node root.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	8 4104 0 4104 -1 0 -1145059539 -1454654060 171442789 0 1 171442789
+f73 node root.1: visible; pos, size, size_ref#1	T 0.0E+00 4.9E+02 8.0E+02 1.1E+02 8.0E+02 1.1E+02
+f73 nodes#1	9
+f73 frame#1	lists 7
+f73 frame list 1#1	cmd 1 vtx 56 idx 84 geo 8609BB517ADC74C5 uv E4B319BE99377BE5 cmds 58BF62FFA42956F0
+f73 frame list 2#1	cmd 1 vtx 120 idx 180 geo 58A61DE9AE5D8369 uv 8688078AC137C5E5 cmds 66CEAB072F552350
+f73 frame list 3#1	cmd 1 vtx 116 idx 174 geo A667CE115ACD516B uv 17082373078C6B45 cmds 8FBFB39AD17E0B2E
+f73 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds CDF224A1FDD7CE8A
+f73 frame list 5#1	cmd 1 vtx 124 idx 186 geo 82199C66EF9932E7 uv 9D53AC083969B485 cmds A148EB96FE544E8A
+f73 frame list 6#1	cmd 1 vtx 120 idx 180 geo FF023237F4B643D1 uv 95179B29A2B7C5E5 cmds 17EC3701353A6350
+f73 frame list 7#1	cmd 2 vtx 176 idx 297 geo F0F5C9014C92AFAD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f74 hovered window#1	1620113031
+f76 frame#1	lists 6
+f76 frame list 1#1	cmd 1 vtx 56 idx 84 geo F88087C0545E74C5 uv E4B319BE99377BE5 cmds 58BF62FFA42956F0
+f76 frame list 3#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds CDF224A1FDD7CE8A
+f76 frame list 4#1	cmd 1 vtx 124 idx 186 geo 82199C66EF9932E7 uv 9D53AC083969B485 cmds A148EB96FE544E8A
+f76 frame list 5#1	cmd 1 vtx 120 idx 180 geo FF023237F4B643D1 uv 95179B29A2B7C5E5 cmds 17EC3701353A6350
+f76 frame list 6#1	cmd 2 vtx 176 idx 297 geo F0F5C9014C92AFAD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f77 Mesh: window#1	3.26E+02 0.0E+00 4.74E+02 4.88E+02
+f77 node root.0.1.0: visible; pos, size, size_ref#1	T 3.26E+02 0.0E+00 4.74E+02 4.88E+02 5.19E+02 4.18E+02
+f77 node root.0.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	4 4104 0 4104 -1 0 329243199 -1454654060 0 0 0
+f77 node root.0.1.1: visible; pos, size, size_ref#1	F 3.26E+02 3.08E+02 4.74E+02 1.8E+02 5.19E+02 1.8E+02
+f77 frame list 1#1	cmd 1 vtx 44 idx 66 geo 5384449B96CF7947 uv A0CA65676F7EE805 cmds 6FC6E8A668FC7B72
+f77 frame list 5#1	cmd 1 vtx 120 idx 180 geo FF023237F4B643D1 uv 95179B29A2B7C5E5 cmds 539DA26B7E756350
+f77 frame list 6#1	cmd 2 vtx 176 idx 297 geo 67D16D0001B258AD uv D450E107E495AEA5 cmds C17E60B5FF831525
+f78 Props: window#1	4.73E+02 2.58E+02 1.8E+02 9.0E+01
+f78 frame list 6#1	cmd 2 vtx 176 idx 297 geo B6AA1EB53361174B uv D450E107E495AEA5 cmds D8E1BC65D6F11525
+f80 Props: window#1	3.87E+02 2.66E+02 1.8E+02 9.0E+01
+f80 frame#1	lists 7
+f80 frame list 6#1	cmd 2 vtx 176 idx 297 geo C3A100462127F3B9 uv D450E107E495AEA5 cmds B7596649FB6E9525
+f80 frame list 7#1	cmd 1 vtx 464 idx 966 geo EE59474AB2A780E2 uv 1EE5BFA5B1D47BA5 cmds 43601BB86ADE6666
+f82 Props: window#1	3.0E+02 2.74E+02 1.8E+02 9.0E+01
+f82 frame list 6#1	cmd 2 vtx 176 idx 297 geo C97B27A23DD56F8D uv D450E107E495AEA5 cmds DBF545188E5E1525
+f84 Props: window#1	2.14E+02 2.82E+02 1.8E+02 9.0E+01
+f84 frame list 6#1	cmd 2 vtx 176 idx 297 geo DAA84A53FBB12F2B uv D450E107E495AEA5 cmds 47D87F9CDD529525
+f84 frame list 7#1	cmd 1 vtx 468 idx 972 geo 4A75B273D5873704 uv E62B88C3B54DA245 cmds C48B3C0F85C43E88
+f85 node root.0.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	4 4104 0 4104 -1 0 329243199 -1454654060 0 0 1 -748199666
+f85 node root.0.1.1: tab bar selected, next selected, visible contents, tabs#1	329243199 329243199 0 1 329243199
+f85 node root.0.1.1: tab bar rect#1	0.0E+00 0.0E+00 0.0E+00 0.0E+00
+f85 frame list 6#1	cmd 2 vtx 176 idx 297 geo CC06E939C2EE0E2B uv D450E107E495AEA5 cmds 47D87F9CDD529525
+f86 Mesh: window#1	3.26E+02 0.0E+00 4.74E+02 3.06E+02
+f86 node root.0.1.0: visible; pos, size, size_ref#1	T 3.26E+02 0.0E+00 4.74E+02 3.06E+02 5.19E+02 4.18E+02
+f86 node root.0.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	4 4104 0 4104 -1 0 329243199 -1454654060 -748199666 0 1 -748199666
+f86 node root.0.1.1: visible; pos, size, size_ref#1	T 3.26E+02 3.08E+02 4.74E+02 1.8E+02 5.19E+02 1.8E+02
+f86 frame#1	lists 8
+f86 frame list 1#1	cmd 1 vtx 56 idx 84 geo 8609BB517ADC74C5 uv E4B319BE99377BE5 cmds 58BF62FFA42956F0
+f86 frame list 3#1	cmd 1 vtx 116 idx 174 geo A667CE115ACD516B uv 17082373078C6B45 cmds 8FBFB39AD17E0B2E
+f86 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds CDF224A1FDD7CE8A
+f86 frame list 5#1	cmd 1 vtx 124 idx 186 geo 82199C66EF9932E7 uv 9D53AC083969B485 cmds A148EB96FE544E8A
+f86 frame list 6#1	cmd 1 vtx 120 idx 180 geo FF023237F4B643D1 uv 95179B29A2B7C5E5 cmds 17EC3701353A6350
+f86 frame list 7#1	cmd 2 vtx 176 idx 297 geo DAA84A53FBB12F2B uv D450E107E495AEA5 cmds 47D87F9CDD529525
+f86 frame list 8#1	cmd 1 vtx 468 idx 972 geo 4A75B273D5873704 uv E62B88C3B54DA245 cmds C48B3C0F85C43E88
+f88 Mesh: window#1	2.0E+01 3.8E+02 1.8E+02 1.4E+02
+f88 Mesh: dock ID, docked#1	0 0
+f88 node root.0.1.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	3 4104 2048 6152 -1 0 1879603935 -1454654060 0 0 0
+f88 frame list 1#1	cmd 1 vtx 56 idx 84 geo 0EE7C0D7FBCC74C5 uv E4B319BE99377BE5 cmds 58BF62FFA42956F0
+f88 frame list 6#1	cmd 2 vtx 168 idx 285 geo AFEDDBB45BE339DD uv 3EF40CEEF262DD65 cmds 32B09720AA87DFAB
+f89 Notes: window#1	1.64E+02 0.0E+00 1.6E+02 3.96E+02
+f89 Notes: dock ID, docked#1	9 1
+f89 Props: window#1	1.64E+02 3.98E+02 1.6E+02 9.0E+01
+f89 Props: dock ID, docked#1	10 1
+f89 node root: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	607339321 4104 1024 5128 1 10 0 -1454654060 1620113031 3 0
+f89 node root.0.0.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	6 4104 0 4104 1 0 -586594501 -1454654060 0 0 0
+f89 node root.0.0.1.0: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	9 4104 0 4104 -1 0 -586594501 -1454654060 -1010483285 0 1 -1010483285
+f89 node root.0.0.1.0: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.6E+02 3.96E+02 1.6E+02 3.96E+02
+f89 node root.0.0.1.1: ID, flags (shared, local, merged), axis, last focused, selected tab, host, visible window, central node, windows#1	10 4104 0 4104 -1 0 2063192824 -1454654060 1620113031 0 1 1620113031
+f89 node root.0.0.1.1: visible; pos, size, size_ref#1	T 1.64E+02 3.98E+02 1.6E+02 9.0E+01 1.6E+02 9.0E+01
+f89 nodes#1	11
+f89 frame#1	lists 7
+f89 frame list 1#1	cmd 1 vtx 72 idx 108 geo CB40BA2DF4AAD7C5 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f89 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds C9DA731BA0CDCE8A
+f89 frame list 6#1	cmd 1 vtx 124 idx 186 geo B7590477FE568FC5 uv AF6D6F61EC1BB485 cmds D3F03C8E55BE4E8A
+f89 frame list 7#1	cmd 2 vtx 168 idx 285 geo AFEDDBB45BE339DD uv 3EF40CEEF262DD65 cmds 32B09720AA87DFAB
+f90 hovered window#1	-1010483285
+f92 hovered window#1	0
+f96 hovered window#1	-1454654060
+f98 frame list 1#1	cmd 1 vtx 72 idx 108 geo 682CC67ABF7AD0B9 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f100 Log: window#1	3.16E+02 3.08E+02 4.84E+02 1.8E+02
+f100 Notes: window#1	1.64E+02 0.0E+00 1.5E+02 3.96E+02
+f100 Props: window#1	1.64E+02 3.98E+02 1.5E+02 9.0E+01
+f100 node root.0.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 3.14E+02 4.88E+02 3.14E+02 6.0E+02
+f100 node root.0.0.1: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.5E+02 4.88E+02 1.5E+02 6.0E+02
+f100 node root.0.0.1.0: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.5E+02 3.96E+02 1.6E+02 3.96E+02
+f100 node root.0.0.1.1: visible; pos, size, size_ref#1	T 1.64E+02 3.98E+02 1.5E+02 9.0E+01 1.6E+02 9.0E+01
+f100 node root.0.1: visible; pos, size, size_ref#1	T 3.16E+02 0.0E+00 4.84E+02 4.88E+02 4.84E+02 6.0E+02
+f100 node root.0.1.0: visible; pos, size, size_ref#1	T 3.16E+02 0.0E+00 4.84E+02 3.06E+02 5.19E+02 4.18E+02
+f100 node root.0.1.1: visible; pos, size, size_ref#1	T 3.16E+02 3.08E+02 4.84E+02 1.8E+02 5.19E+02 1.8E+02
+f100 hovered window#1	-1010483285
+f100 frame list 1#1	cmd 1 vtx 72 idx 108 geo 93DF8B4E71FED0B9 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f100 frame list 3#1	cmd 1 vtx 116 idx 174 geo B6917B8575DF516B uv 17082373078C6B45 cmds 5BBC45B2AF470B2E
+f100 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds B39456509E9CCE8A
+f100 frame list 6#1	cmd 1 vtx 124 idx 186 geo B7590477FE568FC5 uv AF6D6F61EC1BB485 cmds 4D463C67543F4E8A
+f101 hovered window#1	-1454654060
+f102 Log: window#1	3.06E+02 3.08E+02 4.94E+02 1.8E+02
+f102 Notes: window#1	1.64E+02 0.0E+00 1.4E+02 3.96E+02
+f102 Props: window#1	1.64E+02 3.98E+02 1.4E+02 9.0E+01
+f102 node root.0.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 3.04E+02 4.88E+02 3.04E+02 6.0E+02
+f102 node root.0.0.1: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.4E+02 4.88E+02 1.4E+02 6.0E+02
+f102 node root.0.0.1.0: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.4E+02 3.96E+02 1.6E+02 3.96E+02
+f102 node root.0.0.1.1: visible; pos, size, size_ref#1	T 1.64E+02 3.98E+02 1.4E+02 9.0E+01 1.6E+02 9.0E+01
+f102 node root.0.1: visible; pos, size, size_ref#1	T 3.06E+02 0.0E+00 4.94E+02 4.88E+02 4.94E+02 6.0E+02
+f102 node root.0.1.0: visible; pos, size, size_ref#1	T 3.06E+02 0.0E+00 4.94E+02 3.06E+02 5.19E+02 4.18E+02
+f102 node root.0.1.1: visible; pos, size, size_ref#1	T 3.06E+02 3.08E+02 4.94E+02 1.8E+02 5.19E+02 1.8E+02
+f102 hovered window#1	-1010483285
+f102 frame list 1#1	cmd 1 vtx 72 idx 108 geo ED5BF1C0A576D0B9 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f102 frame list 3#1	cmd 1 vtx 116 idx 174 geo 393FF8B9A8A1516B uv 17082373078C6B45 cmds AABBA2B1B7F00B2E
+f102 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds 4AFECD96C727CE8A
+f102 frame list 6#1	cmd 1 vtx 124 idx 186 geo B7590477FE568FC5 uv AF6D6F61EC1BB485 cmds 00EDB5CBC7104E8A
+f103 hovered window#1	-1454654060
+f104 Log: window#1	2.96E+02 3.08E+02 5.04E+02 1.8E+02
+f104 Notes: window#1	1.64E+02 0.0E+00 1.3E+02 3.96E+02
+f104 Props: window#1	1.64E+02 3.98E+02 1.3E+02 9.0E+01
+f104 node root.0.0: visible; pos, size, size_ref#1	T 0.0E+00 0.0E+00 2.94E+02 4.88E+02 2.94E+02 6.0E+02
+f104 node root.0.0.1: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.3E+02 4.88E+02 1.3E+02 6.0E+02
+f104 node root.0.0.1.0: visible; pos, size, size_ref#1	T 1.64E+02 0.0E+00 1.3E+02 3.96E+02 1.6E+02 3.96E+02
+f104 node root.0.0.1.1: visible; pos, size, size_ref#1	T 1.64E+02 3.98E+02 1.3E+02 9.0E+01 1.6E+02 9.0E+01
+f104 node root.0.1: visible; pos, size, size_ref#1	T 2.96E+02 0.0E+00 5.04E+02 4.88E+02 5.04E+02 6.0E+02
+f104 node root.0.1.0: visible; pos, size, size_ref#1	T 2.96E+02 0.0E+00 5.04E+02 3.06E+02 5.19E+02 4.18E+02
+f104 node root.0.1.1: visible; pos, size, size_ref#1	T 2.96E+02 3.08E+02 5.04E+02 1.8E+02 5.19E+02 1.8E+02
+f104 hovered window#1	-1010483285
+f104 frame list 1#1	cmd 1 vtx 72 idx 108 geo C428051DF94AD0B9 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f104 frame list 3#1	cmd 1 vtx 116 idx 174 geo 20C0B0188D47516B uv 17082373078C6B45 cmds 76475BB63A090B2E
+f104 frame list 4#1	cmd 1 vtx 124 idx 186 geo 8321A46686CB26E9 uv B0B3002E60F9B485 cmds 1B23BFFB8586CE8A
+f104 frame list 6#1	cmd 1 vtx 124 idx 186 geo B7590477FE568FC5 uv AF6D6F61EC1BB485 cmds 39C6D005F7394E8A
+f105 hovered window#1	-1454654060
+f106 frame list 1#1	cmd 1 vtx 72 idx 108 geo 131618A500B4D7C5 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f108 BeginMainMenuBar#1	T
+f108 frame#1	lists 8
+f108 frame list 1#1	cmd 1 vtx 72 idx 108 geo 46FC3BC77B4AD0B9 uv 1233413816FCAE65 cmds 285A1703E4B75DA8
+f108 frame list 8#1	cmd 2 vtx 32 idx 60 geo AF6C3FEADB42E76D uv 6373526B671C0825 cmds 7C363663FFC8F9C7
+f109 Tree: window#1	0.0E+00 2.1E+01 1.62E+02 4.67E+02
+f109 Notes: window#1	1.64E+02 2.1E+01 1.3E+02 3.79E+02
+f109 Props: window#1	1.64E+02 4.02E+02 1.3E+02 8.6E+01
+f109 node root: visible; pos, size, size_ref#1	T 0.0E+00 2.1E+01 8.0E+02 5.79E+02 8.0E+02 5.79E+02
+f109 node root.0: visible; pos, size, size_ref#1	T 0.0E+00 2.1E+01 8.0E+02 4.67E+02 8.0E+02 4.88E+02
+f109 node root.0.0: visible; pos, size, size_ref#1	T 0.0E+00 2.1E+01 2.94E+02 4.67E+02 2.94E+02 6.0E+02
+f109 node root.0.0.0: visible; pos, size, size_ref#1	T 0.0E+00 2.1E+01 1.62E+02 4.67E+02 1.62E+02 6.0E+02
+f109 node root.0.0.1: visible; pos, size, size_ref#1	T 1.64E+02 2.1E+01 1.3E+02 4.67E+02 1.3E+02 6.0E+02
+f109 node root.0.0.1.0: visible; pos, size, size_ref#1	T 1.64E+02 2.1E+01 1.3E+02 3.79E+02 1.6E+02 3.96E+02
+f109 node root.0.0.1.1: visible; pos, size, size_ref#1	T 1.64E+02 4.02E+02 1.3E+02 8.6E+01 1.6E+02 9.0E+01
+f109 node root.0.1: visible; pos, size, size_ref#1	T 2.96E+02 2.1E+01 5.04E+02 4.67E+02 5.04E+02 6.0E+02
+f109 node root.0.1.0: visible; pos, size, size_ref#1	T 2.96E+02 2.1E+01 5.04E+02 2.85E+02 5.19E+02 4.18E+02
+f109 frame list 1#1	cmd 1 vtx 72 idx 108 geo D7A6F3F54FCED0B9 uv 1233413816FCAE65 cmds 23ACC8DE12EF5DA8
+f109 frame list 2#1	cmd 1 vtx 120 idx 180 geo 73982B242E758369 uv 8688078AC137C5E5 cmds 3802C738EFA52350
+f109 frame list 4#1	cmd 1 vtx 124 idx 186 geo 77E4B96905EB26E9 uv B0B3002E60F9B485 cmds 03F68E212D18CE8A
+f109 frame list 6#1	cmd 1 vtx 124 idx 186 geo 1D068D7C9BFE8FC5 uv AF6D6F61EC1BB485 cmds 6745BF583A734E8A
+f110 hovered window#1	-822274409
+f110 frame list 1#1	cmd 1 vtx 72 idx 108 geo 11927817C24CD7C5 uv 1233413816FCAE65 cmds 23ACC8DE12EF5DA8
+f111 frame list 7#1	cmd 2 vtx 32 idx 60 geo AF6C3FEADB42E76D uv 6373526B671C0825 cmds 7C363663FFC8F9C7
+f111 frame list 8#1	cmd 2 vtx 168 idx 285 geo AFEDDBB45BE339DD uv 3EF40CEEF262DD65 cmds 32B09720AA87DFAB
+f112 frame list 8#1	cmd 2 vtx 168 idx 285 geo 4330FF754EEF02DD uv 3EF40CEEF262DD65 cmds 32B09720AA87DFAB
+f114 hovered window#1	-504849545
+ini [Window] sections#1	[Window][Tree] Pos=0,21 Size=162,467 Collapsed=0 DockId=0x00000005  [Window][Log] Pos=296,308 Size=504,180 Collapsed=0 DockId=0x00000004  [Window][Mesh] Pos=20,380 Size=180,140 Collapsed=0  [Window][WindowOverViewport_11111111] Pos=0,21 Size=800,579 Collapsed=0  [Window][Notes] Pos=164,21 Size=130,379 Collapsed=0 DockId=0x00000009  [Window][Extra] Pos=0,490 Size=800,110 Collapsed=0 DockId=0x00000008  [Window][Props] Pos=164,402 Size=130,86 Collapsed=0 DockId=0x0000000A  [Window][Debug##Default] Pos=60,60 Size=400,400 Collapsed=0  
+last frame#1	figure_test_ui_dock.1.png
+glyphs: text size#2	5.93E+02 1.5E+01
+style colours#2	9.64705884E-01 9.49019611E-01 9.17647064E-01 1.0E+00 5.41176498E-01 5.09803951E-01 4.70588237E-01 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 0.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 9.70000029E-01 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 0.0E+00 0.0E+00 0.0E+00 0.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 3.52941185E-01 3.05882365E-01 2.66666681E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 5.8431375E-01 1.41176477E-01 7.84313753E-02 1.0E+00 7.84313738E-01 1.96078435E-01 1.17647059E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 7.79999971E-01 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 2.00000003E-01 8.50980401E-01 2.66666681E-01 1.72549024E-01 6.70000017E-01 8.50980401E-01 2.66666681E-01 1.72549024E-01 9.49999988E-01 9.64705884E-01 9.49019611E-01 9.17647064E-01 1.0E+00 2.27450982E-01 1.96078435E-01 1.68627456E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.90196091E-01 2.50980407E-01 2.19607845E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.0E+00 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 5.50000012E-01 7.84313753E-02 7.05882385E-02 5.88235296E-02 1.0E+00 9.13725495E-01 8.86274517E-01 8.31372559E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 7.88235307E-01 6.35294139E-01 3.52941185E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 1.64705887E-01 1.45098045E-01 1.25490203E-01 1.0E+00 1.09803922E-01 9.80392173E-02 8.23529437E-02 0.0E+00 9.64705884E-01 9.49019611E-01 9.17647064E-01 3.99999991E-02 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 3.49999994E-01 2.27450982E-01 2.00000003E-01 1.72549024E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 8.50980401E-01 2.66666681E-01 1.72549024E-01 1.00000001E-01 9.64705884E-01 9.49019611E-01 9.17647064E-01 1.0E+00 9.41176474E-01 5.41176498E-01 4.47058827E-01 1.0E+00 9.64705884E-01 9.49019611E-01 9.17647064E-01 6.99999988E-01 0.0E+00 0.0E+00 0.0E+00 3.00000012E-01 0.0E+00 0.0E+00 0.0E+00 4.49999988E-01
+checks	5647

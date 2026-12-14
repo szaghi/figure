@@ -1,0 +1,163 @@
+# figure_test_ui_tooltip: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 Tips Begin#1	T
+f1 Amber: pressed#1	F
+f1 Amber: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 6.1E+01 6.0E+01
+f1 BeginItemTooltip(Tip of amber)#1	F
+f1 Beta: pressed#1	F
+f1 Beta: item#1	FFFFFFFFTF 1.8E+01 6.4E+01 5.1E+01 8.5E+01
+f1 Gamma: pressed#1	F
+f1 Gamma: item#1	FFFFFFFFTF 1.8E+01 8.9E+01 6.7E+01 1.1E+02
+f1 Gamma IsItemHovered(0)#1	F
+f1 Gamma IsItemHovered(32768)#1	F
+f1 Gamma IsItemHovered(65536)#1	F
+f1 Gamma IsItemHovered(8192)#1	F
+f1 Gamma IsItemHovered(4096)#1	F
+f1 Gamma IsItemHovered(196608)#1	F
+f1 Gamma DelayNormal#1	F
+f1 Delta: pressed#1	F
+f1 Delta: item#1	FFFFFFFFTF 1.8E+01 1.14E+02 5.4E+01 1.35E+02
+f1 Delta IsItemHovered(0)#1	F
+f1 Delta IsItemHovered(32768)#1	F
+f1 Delta IsItemHovered(65536)#1	F
+f1 Delta IsItemHovered(8192)#1	F
+f1 Delta IsItemHovered(4096)#1	F
+f1 Delta IsItemHovered(196608)#1	F
+f1 Off: pressed#1	F
+f1 Off: item#1	FFFFFFFFTF 1.8E+01 1.39E+02 4.2E+01 1.6E+02
+f1 BeginItemTooltip(Disabled tip)#1	F
+f1 Sample##rgba: pressed#1	F
+f1 Sample##rgba: item#1	FFFFFFFFTF 1.8E+01 1.64E+02 3.9E+01 1.85E+02
+f1 Sample##rgb: pressed#1	F
+f1 Sample##rgb: item#1	FFFFFFFFTF 1.8E+01 1.89E+02 3.9E+01 2.1E+02
+f1 Sample##hsv: pressed#1	F
+f1 Sample##hsv: item#1	FFFFFFFFTF 1.8E+01 2.14E+02 3.9E+01 2.35E+02
+f1 Link: pressed#1	F
+f1 Link: item#1	FFFFFFFFTF 1.8E+01 2.39E+02 4.0E+01 2.54E+02
+f1 Corner Begin#1	T
+f1 Edge: pressed#1	F
+f1 Edge: item#1	FFFFFFFFTF 6.08E+02 5.69E+02 6.42E+02 5.9E+02
+f1 BeginItemTooltip(Tip at an edge, wide enough)#1	F
+f1 end: any popup#1	F
+f1 frame#1	lists 2
+f1 frame list 1#1	cmd 2 vtx 238 idx 414 geo A55644134DBE4314 uv 5E9B274D32E954D5 cmds 502517A3224ECDFD
+f1 frame list 2#1	cmd 2 vtx 70 idx 126 geo 666B0EBDC8A8C796 uv 138CA5D8D3F5CE95 cmds EABAC8C8EF6A20E1
+f2 Edge: item#1	FFFFFFFFTT 6.08E+02 5.69E+02 6.42E+02 5.9E+02
+f2 frame list 1#1	cmd 2 vtx 244 idx 435 geo D8CE9A33EA65372C uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f2 frame list 2#1	cmd 2 vtx 84 idx 159 geo 5E177A65E0EC58BE uv 00E00D1DF4EFA645 cmds BFBA130A585AFC29
+f4 Amber: item#1	TFFFFFFFTF 1.8E+01 3.9E+01 6.1E+01 6.0E+01
+f4 frame list 1#1	cmd 2 vtx 244 idx 435 geo B48A16C600231738 uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f13 BeginItemTooltip(Tip of amber)#1	T
+f13 Amber tooltip: window#1	T 6.4E+01 5.9E+01 1.6E+01 1.6E+01 0.0E+00
+f14 Amber tooltip: window#1	F 6.4E+01 5.9E+01 8.2E+01 3.1E+01 0.0E+00
+f14 frame#1	lists 3
+f14 frame list 3#1	cmd 2 vtx 52 idx 90 geo 93B3102D88340C81 uv CEA2DF396AD86145 cmds EC4F12CCB926E63B
+f26 Amber: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 6.1E+01 6.0E+01
+f26 BeginItemTooltip(Tip of amber)#1	F
+f26 Beta: item#1	TFFFFFFFTF 1.8E+01 6.4E+01 5.1E+01 8.5E+01
+f26 frame#1	lists 2
+f26 frame list 1#1	cmd 2 vtx 244 idx 435 geo 06863FAB0E4422D8 uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f37 frame#1	lists 3
+f37 frame list 3#1	cmd 2 vtx 40 idx 72 geo 8E5B90B30D41BF11 uv B81D092AA1AE8965 cmds 94D3884947E1BE5D
+f45 Beta: item#1	FFFFFFFFTF 1.8E+01 6.4E+01 5.1E+01 8.5E+01
+f45 Gamma: item#1	TFFFFFFFTF 1.8E+01 8.9E+01 6.7E+01 1.1E+02
+f45 Gamma IsItemHovered(0)#1	T
+f45 Gamma IsItemHovered(32768)#1	T
+f45 Gamma IsItemHovered(65536)#1	T
+f45 frame#1	lists 2
+f45 frame list 1#1	cmd 2 vtx 244 idx 435 geo 7204CC55DEF98178 uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f46 Gamma IsItemHovered(32768)#1	F
+f46 Gamma IsItemHovered(65536)#1	F
+f54 Gamma IsItemHovered(32768)#1	T
+f55 Gamma IsItemHovered(8192)#1	T
+f55 Gamma IsItemHovered(4096)#1	T
+f69 Gamma IsItemHovered(65536)#1	T
+f69 Gamma IsItemHovered(196608)#1	T
+f69 Gamma DelayNormal#1	T
+f69 BeginTooltip#1	T
+f69 Gamma tooltip: window#1	T 6.7E+01 1.09E+02 1.6E+01 1.6E+01 0.0E+00
+f70 Gamma tooltip: window#1	F 6.7E+01 1.09E+02 6.6E+01 5.5E+01 0.0E+00
+f70 frame#1	lists 3
+f70 frame list 3#1	cmd 2 vtx 76 idx 126 geo EC300F97DFC906C3 uv 4355FF12F3FBAD05 cmds 39C392AC3CCFD56F
+f82 Gamma: item#1	FFFFFFFFTF 1.8E+01 8.9E+01 6.7E+01 1.1E+02
+f82 Gamma IsItemHovered(0)#1	F
+f82 Gamma IsItemHovered(32768)#1	F
+f82 Gamma IsItemHovered(65536)#1	F
+f82 Gamma IsItemHovered(8192)#1	F
+f82 Gamma IsItemHovered(4096)#1	F
+f82 Gamma IsItemHovered(196608)#1	F
+f82 Gamma DelayNormal#1	F
+f82 Delta: item#1	TFFFFFFFTF 1.8E+01 1.14E+02 5.4E+01 1.35E+02
+f82 Delta IsItemHovered(0)#1	T
+f82 Delta IsItemHovered(32768)#1	T
+f82 Delta IsItemHovered(65536)#1	T
+f82 frame#1	lists 2
+f82 frame list 1#1	cmd 2 vtx 244 idx 435 geo 8341B899378161B8 uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f83 Delta IsItemHovered(32768)#1	F
+f83 Delta IsItemHovered(65536)#1	F
+f83 frame#1	lists 3
+f83 frame list 3#1	cmd 2 vtx 36 idx 66 geo F290B933688B6787 uv 37D124840DABBEC5 cmds C9E0A7E0FD479323
+f91 Delta IsItemHovered(32768)#1	T
+f92 Delta: item#1	FFFFFFFFTF 1.8E+01 1.14E+02 5.4E+01 1.35E+02
+f92 Delta IsItemHovered(0)#1	F
+f92 Delta IsItemHovered(32768)#1	F
+f92 frame#1	lists 2
+f92 frame list 1#1	cmd 2 vtx 244 idx 435 geo D8CE9A33EA65372C uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f102 BeginItemTooltip(Disabled tip)#1	T
+f102 Off tooltip: window#1	T 5.5E+01 1.59E+02 1.6E+01 1.6E+01 0.0E+00
+f103 Off tooltip: window#1	F 5.5E+01 1.59E+02 7.8E+01 3.1E+01 0.0E+00
+f103 frame#1	lists 3
+f103 frame list 3#1	cmd 2 vtx 56 idx 96 geo 98707F02D7F3F40D uv 37D8C2A6C8157BE5 cmds 37E3B02D21775DD5
+f112 BeginItemTooltip(Disabled tip)#1	F
+f112 Sample##rgba: item#1	TFFFFFFFTF 1.8E+01 1.64E+02 3.9E+01 1.85E+02
+f112 frame#1	lists 2
+f123 frame#1	lists 3
+f123 frame list 3#1	cmd 2 vtx 292 idx 462 geo E7E872BDF02A5057 uv 0326749EFBE2E6C5 cmds 4D8445D9B729B15F
+f125 Sample##rgba: item#1	FFFFFFFFTF 1.8E+01 1.64E+02 3.9E+01 1.85E+02
+f125 Sample##rgb: item#1	TFFFFFFFTF 1.8E+01 1.89E+02 3.9E+01 2.1E+02
+f125 frame#1	lists 2
+f136 frame#1	lists 3
+f136 frame list 3#1	cmd 2 vtx 220 idx 354 geo 9DEBC2A288E917DF uv DE98F473FB998385 cmds 7C413C17BF3CFC83
+f138 Sample##rgb: item#1	FFFFFFFFTF 1.8E+01 1.89E+02 3.9E+01 2.1E+02
+f138 Sample##hsv: item#1	TFFFFFFFTF 1.8E+01 2.14E+02 3.9E+01 2.35E+02
+f138 frame#1	lists 2
+f149 frame#1	lists 3
+f149 frame list 3#1	cmd 2 vtx 176 idx 288 geo 5AD3A6B0687C6681 uv 8389618AE631EEA5 cmds A7AB86ECF2476215
+f150 Sample##hsv: item#1	FFFFFFFFTF 1.8E+01 2.14E+02 3.9E+01 2.35E+02
+f150 Link: item#1	TFFFFFFFTF 1.8E+01 2.39E+02 4.0E+01 2.54E+02
+f150 frame#1	lists 2
+f150 frame list 1#1	cmd 2 vtx 244 idx 435 geo 169B650C4499BB68 uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f161 frame#1	lists 3
+f161 frame list 3#1	cmd 2 vtx 124 idx 198 geo 4FDDA0B1B779BB79 uv C3FABAB73F6CB485 cmds F42B0359586C9B17
+f167 Edge: item#1	FFFFFFFFTF 6.08E+02 5.69E+02 6.42E+02 5.9E+02
+f167 end: any popup#1	T
+f167 frame list 2#1	cmd 2 vtx 84 idx 159 geo CEE9A085492139BE uv 00E00D1DF4EFA645 cmds BFBA130A585AFC29
+f168 Link: item#1	FFFFFFFFTF 1.8E+01 2.39E+02 4.0E+01 2.54E+02
+f168 frame list 1#1	cmd 2 vtx 244 idx 435 geo 39256038E8AC802C uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f168 frame list 3#1	cmd 2 vtx 44 idx 78 geo 31B2C5EB7EF7F0E5 uv C9EADD70A663E805 cmds 75A2486EF975E2DF
+f170 frame list 3#1	cmd 2 vtx 48 idx 84 geo ED677553C98785E7 uv 2318AC177BD75AA5 cmds 5C448219FED70E19
+f172 frame list 3#1	cmd 2 vtx 48 idx 84 geo 8F54DBB6E68DE427 uv 2318AC177BD75AA5 cmds 5C448219FED70E19
+f173 Edge: item#1	FFFFFFFFTT 6.08E+02 5.69E+02 6.42E+02 5.9E+02
+f173 end: any popup#1	F
+f173 frame list 2#1	cmd 2 vtx 48 idx 84 geo ED677553C98785E7 uv 2318AC177BD75AA5 cmds 5C448219FED70E19
+f173 frame list 3#1	cmd 2 vtx 84 idx 159 geo 5E177A65E0EC58BE uv 00E00D1DF4EFA645 cmds BFBA130A585AFC29
+f174 frame#1	lists 2
+f174 frame list 1#1	cmd 2 vtx 244 idx 435 geo D8CE9A33EA65372C uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f174 frame list 2#1	cmd 2 vtx 84 idx 159 geo 5E177A65E0EC58BE uv 00E00D1DF4EFA645 cmds BFBA130A585AFC29
+f176 Edge: item#1	TFFFFFFFTT 6.08E+02 5.69E+02 6.42E+02 5.9E+02
+f176 frame list 2#1	cmd 2 vtx 84 idx 159 geo EC8076A7A33077BA uv 00E00D1DF4EFA645 cmds BFBA130A585AFC29
+f186 BeginItemTooltip(Tip at an edge, wide enough)#1	T
+f186 Edge tooltip: window#1	T 6.5E+02 5.81E+02 1.6E+01 1.6E+01 0.0E+00
+f187 Edge tooltip: window#1	F 6.36E+02 5.4E+02 1.61E+02 3.1E+01 0.0E+00
+f187 frame#1	lists 3
+f187 frame list 3#1	cmd 2 vtx 100 idx 162 geo 48343EEF36150EC7 uv 209ECAE07743C8C5 cmds 8A9D0E60902E7843
+f197 Amber: item#1	TFFFFFFFTF 1.8E+01 3.9E+01 6.1E+01 6.0E+01
+f197 Edge: item#1	FFFFFFFFTT 6.08E+02 5.69E+02 6.42E+02 5.9E+02
+f197 BeginItemTooltip(Tip at an edge, wide enough)#1	F
+f197 frame#1	lists 2
+f197 frame list 1#1	cmd 2 vtx 244 idx 435 geo B48A16C600231738 uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+f197 frame list 2#1	cmd 2 vtx 84 idx 159 geo 5E177A65E0EC58BE uv 00E00D1DF4EFA645 cmds BFBA130A585AFC29
+f210 Amber: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 6.1E+01 6.0E+01
+f210 frame list 1#1	cmd 2 vtx 244 idx 435 geo D8CE9A33EA65372C uv 55D89CA28A9C3F45 cmds AB9342E3621B8AE5
+last frame#1	figure_test_ui_tooltip.1.png
+checks	9800

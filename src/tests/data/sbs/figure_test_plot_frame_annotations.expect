@@ -1,0 +1,14 @@
+# figure_test_plot_frame_annotations: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 frame 1 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 4.5E+001 1.8E+001 5.76E+002 3.78E+002 0.0E+000 1.0E+000
+case 1 frame 2 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 4.5E+001 1.8E+001 5.72E+002 3.78E+002 -9.9996465847134203E+001 1.0E+002
+case 1 frame 3 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 4.5E+001 1.8E+001 5.72E+002 3.78E+002 -9.9996465847134203E+001 1.0E+002
+case 1 frame 4 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 4.5E+001 1.8E+001 5.72E+002 3.78E+002 -9.9996465847134203E+001 1.0E+002
+case 1 picture 1#1	figure_test_plot_frame_annotations.1.png
+case 1 picture 2#1	figure_test_plot_frame_annotations.2.png
+case 2 frame 1 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 5.4E+001 1.8E+001 5.98E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 frame 2 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 5.4E+001 1.8E+001 5.98E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 frame 3 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 5.4E+001 1.8E+001 5.98E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 frame 4 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 5.4E+001 1.8E+001 5.98E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 picture 1#1	figure_test_plot_frame_annotations.3.png
+case 2 picture 2#1	figure_test_plot_frame_annotations.4.png
+checks	12

@@ -1,0 +1,9 @@
+# figure_test_core: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+scene: core#1	figure_test_core.1.png
+behaviour: frames pressed#1	1
+behaviour: hovered, held#1	TT
+button id#1	-974929040
+core_color#1	-862362061 -8388353
+quads: counts#1	196256 294396 5
+quads: digests#1	vtx CFC7B932A37A0D57 idx 47B965A76EFE73B5 cmd C8DE9AF2AD25C3D5
+checks	7

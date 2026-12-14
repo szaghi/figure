@@ -1,0 +1,72 @@
+# figure_test_plot_frame_bars: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 frame 1 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 1 frame 2 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 1 frame 3 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 1 picture#1	figure_test_plot_frame_bars.1.png
+case 1 frame 1 draw data#1	6 492 870 0 0 30 0 30 300 0 330 288 0 618 114 0 732 114 0 846 24
+case 1 frame 2 draw data#1	6 492 870 0 0 30 0 30 300 0 330 288 0 618 114 0 732 114 0 846 24
+case 1 frame 3 draw data#1	6 492 870 0 0 30 0 30 300 0 330 288 0 618 114 0 732 114 0 846 24
+case 2 frame 1 ranges#1	-1.0E+000 3.0E+000 0.0E+000 9.0E+000
+case 2 frame 2 ranges#1	-1.0E+000 3.0E+000 0.0E+000 9.0E+000
+case 2 frame 3 ranges#1	-1.0E+000 3.0E+000 0.0E+000 9.0E+000
+case 2 picture#1	figure_test_plot_frame_bars.2.png
+case 2 frame 1 draw data#1	6 448 804 0 0 30 0 30 300 0 330 240 0 570 114 0 684 96 0 780 24
+case 2 frame 2 draw data#1	6 448 804 0 0 30 0 30 300 0 330 240 0 570 114 0 684 96 0 780 24
+case 2 frame 3 draw data#1	6 448 804 0 0 30 0 30 300 0 330 240 0 570 114 0 684 96 0 780 24
+case 3 frame 1 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 3 frame 2 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 3 frame 3 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 3 picture#1	figure_test_plot_frame_bars.3.png
+case 3 frame 1 draw data#1	6 436 738 0 0 30 0 30 300 0 330 168 0 498 114 0 612 102 0 714 24
+case 3 frame 2 draw data#1	6 436 738 0 0 30 0 30 300 0 330 168 0 498 114 0 612 102 0 714 24
+case 3 frame 3 draw data#1	6 436 738 0 0 30 0 30 300 0 330 168 0 498 114 0 612 102 0 714 24
+case 4 frame 1 ranges#1	-5.0E-001 3.5E+000 0.0E+000 3.5E+000
+case 4 frame 2 ranges#1	-5.0E-001 3.5E+000 0.0E+000 3.5E+000
+case 4 frame 3 ranges#1	-5.0E-001 3.5E+000 0.0E+000 3.5E+000
+case 4 picture#1	figure_test_plot_frame_bars.4.png
+case 4 frame 1 draw data#1	6 520 816 0 0 30 0 30 330 0 360 144 0 504 102 0 606 186 0 792 24
+case 4 frame 2 draw data#1	6 520 816 0 0 30 0 30 330 0 360 144 0 504 102 0 606 186 0 792 24
+case 4 frame 3 draw data#1	6 520 816 0 0 30 0 30 330 0 360 144 0 504 102 0 606 186 0 792 24
+case 5 frame 1 ranges#1	-1.0E+000 4.0E+000 -4.0E+000 5.0E+000
+case 5 frame 2 ranges#1	-1.0E+000 4.0E+000 -4.0E+000 5.0E+000
+case 5 frame 3 ranges#1	-1.0E+000 4.0E+000 -4.0E+000 5.0E+000
+case 5 picture#1	figure_test_plot_frame_bars.5.png
+case 5 frame 1 draw data#1	6 556 870 0 0 30 0 30 360 0 390 144 0 534 126 0 660 186 0 846 24
+case 5 frame 2 draw data#1	6 556 870 0 0 30 0 30 360 0 390 144 0 534 126 0 660 186 0 846 24
+case 5 frame 3 draw data#1	6 556 870 0 0 30 0 30 360 0 390 144 0 534 126 0 660 186 0 846 24
+case 6 frame 1 ranges#1	-1.0E+000 4.0E+000 0.0E+000 7.0E+000
+case 6 frame 2 ranges#1	-1.0E+000 4.0E+000 0.0E+000 7.0E+000
+case 6 frame 3 ranges#1	-1.0E+000 4.0E+000 0.0E+000 7.0E+000
+case 6 picture#1	figure_test_plot_frame_bars.6.png
+case 6 frame 1 draw data#1	6 416 660 0 0 30 0 30 312 0 342 48 0 390 114 0 504 132 0 636 24
+case 6 frame 2 draw data#1	6 416 660 0 0 30 0 30 312 0 342 48 0 390 114 0 504 132 0 636 24
+case 6 frame 3 draw data#1	6 416 660 0 0 30 0 30 312 0 342 48 0 390 114 0 504 132 0 636 24
+case 7 frame 1 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.5E+000
+case 7 frame 2 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.5E+000
+case 7 frame 3 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.5E+000
+case 7 picture#1	figure_test_plot_frame_bars.7.png
+case 7 frame 1 draw data#1	6 860 1422 0 0 30 0 30 324 0 354 672 0 1026 120 0 1146 252 0 1398 24
+case 7 frame 2 draw data#1	6 860 1422 0 0 30 0 30 324 0 354 672 0 1026 120 0 1146 252 0 1398 24
+case 7 frame 3 draw data#1	6 860 1422 0 0 30 0 30 324 0 354 672 0 1026 120 0 1146 252 0 1398 24
+case 8 frame 1 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 8 frame 2 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 8 frame 3 ranges#1	0.0E+000 9.0E+000 -1.0E+000 3.0E+000
+case 8 picture#1	figure_test_plot_frame_bars.8.png
+case 8 frame 1 draw data#1	6 408 648 0 0 30 0 30 300 0 330 30 0 360 114 0 474 150 0 624 24
+case 8 frame 2 draw data#1	6 408 648 0 0 30 0 30 300 0 330 30 0 360 114 0 474 150 0 624 24
+case 8 frame 3 draw data#1	6 408 648 0 0 30 0 30 300 0 330 30 0 360 114 0 474 150 0 624 24
+case 9 frame 1 ranges#1	0.0E+000 1.0E+000 0.0E+000 1.0E+000
+case 9 frame 2 ranges#1	-2.0E+000 1.2E+001 0.0E+000 2.9893582466233819E+000
+case 9 frame 3 ranges#1	-2.0E+000 1.2E+001 0.0E+000 2.9893582466233819E+000
+case 9 picture#1	figure_test_plot_frame_bars.9.png
+case 9 frame 1 draw data#1	6 656 1020 0 0 30 0 30 492 0 522 150 0 672 132 0 804 192 0 996 24
+case 9 frame 2 draw data#1	6 480 756 0 0 30 0 30 234 0 264 192 0 456 84 0 540 192 0 732 24
+case 9 frame 3 draw data#1	6 480 756 0 0 30 0 30 234 0 264 192 0 456 84 0 540 192 0 732 24
+case 10 frame 1 ranges#1	0.0E+000 1.7E+001 -1.0E+000 3.0E+000
+case 10 frame 2 ranges#1	0.0E+000 1.7E+001 -1.0E+000 3.0E+000
+case 10 frame 3 ranges#1	0.0E+000 1.7E+001 -1.0E+000 3.0E+000
+case 10 picture#1	figure_test_plot_frame_bars.10.png
+case 10 frame 1 draw data#1	6 756 1170 0 0 30 0 30 312 0 342 378 0 720 108 0 828 318 0 1146 24
+case 10 frame 2 draw data#1	6 756 1170 0 0 30 0 30 312 0 342 378 0 720 108 0 828 318 0 1146 24
+case 10 frame 3 draw data#1	6 756 1170 0 0 30 0 30 312 0 342 378 0 720 108 0 828 318 0 1146 24
+checks	70

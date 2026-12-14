@@ -1,0 +1,439 @@
+# figure_test_scope_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+abort: log#1	set checks 0: 0 ""
+abort: log#2	open ig_begin('A') returned 1
+abort: log#3	open ig_push_id('id') returned 1
+abort: log#4	open ig_tree_node('T') returned 1
+abort: log#5	close ig_end n 1 stat 0: 2 "ig_end: the open scope is ig_tree_node('T') (close it with ig_tree_pop before ig_end)"
+abort: log#6	close ig_tree_pop n 1 stat 0: 0 ""
+abort: log#7	close ig_pop_id n 1 stat 0: 0 ""
+abort: log#8	close ig_end n 1 stat 0: 0 ""
+abort: log#9	sizes after A: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#10	open ig_begin('B') returned 1
+abort: log#11	open ig_begin_group('') returned 1
+abort: log#12	close ig_pop_id n 1 stat 1: 1 "ig_pop_id: no ig_push_id is open; the open scope is ig_begin_group() (closed by ig_end_group)"
+abort: log#13	close ig_end_table n 1 stat 0: 2 "ig_end_table: no ig_begin_table is open; the open scope is ig_begin_group() (closed by ig_end_group)"
+abort: log#14	close ig_end_group n 1 stat 0: 0 ""
+abort: log#15	close ig_end n 1 stat 0: 0 ""
+abort: log#16	open ig_begin('C') returned 1
+abort: log#17	open ig_push_style_color('Text') returned 1
+abort: log#18	open ig_push_style_color('Button') returned 1
+abort: log#19	close ig_pop_style_color n 3 stat 0: 2 "ig_pop_style_color: 3 pops for 2 open ig_push_style_color or ip_push_style_color"
+abort: log#20	close ig_pop_style_color n 2 stat 0: 0 ""
+abort: log#21	close ig_pop_style_var n 1 stat 0: 2 "ig_pop_style_var: no ig_push_style_var or ip_push_style_var is open"
+abort: log#22	close ig_pop_style_var n 2 stat 1: 1 "ig_pop_style_var: 2 pops for 0 open ig_push_style_var or ip_push_style_var"
+abort: log#23	close ig_end n 1 stat 0: 0 ""
+abort: log#24	sizes after C: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#25	open ig_begin('D') returned 1
+abort: log#26	open ig_push_font('') returned 1
+abort: log#27	open ig_begin_disabled('') returned 1
+abort: log#28	close ig_end n 1 stat 0: 2 "ig_end: ig_begin_disabled() is still open inside ig_begin('D') (close it with ig_end_disabled before ig_end)"
+abort: log#29	sizes after D: 2 1 0 0 0 1 0 0 2 0 1
+abort: log#30	open ig_begin('E') returned 1
+abort: log#31	close ig_end n 1 stat 0: 2 "ig_end: Dear ImGui holds ids 2 (1 expected) inside ig_begin('E'): a call outside FIGURE (a raw binding) did not close what it opened"
+abort: log#32	open ig_begin('E2') returned 1
+abort: log#33	open ig_tree_node('raw tree') returned 1
+abort: log#34	close ig_tree_pop n 1 stat 0: 2 "ig_tree_pop: Dear ImGui holds style variables 1 (0 expected) inside ig_tree_node('raw tree'): a call outside FIGURE (a raw binding) did not close what it opened"
+abort: log#35	close ig_end n 1 stat 0: 2 "ig_end: the open scope is ig_tree_node('raw tree') (close it with ig_tree_pop before ig_end)"
+abort: log#36	sizes after E: 4 2 1 0 1 1 0 0 2 0 1
+abort: log#37	open ig_begin_table('tb') returned 0
+abort: log#38	close ig_end_table n 1 stat 0: 2 "ig_end_table: ig_begin_table('tb') returned false (end only after a true begin)"
+abort: log#39	open ig_dock_layout_begin('') returned 0
+abort: log#40	close ig_dock_layout_end n 1 stat 0: 2 "ig_dock_layout_end: ig_dock_layout_begin(7) returned false (end only after a true begin)"
+abort: log#41	open ip_begin_plot('P0') returned 0
+abort: log#42	close ip_end_plot n 1 stat 1: 1 "ip_end_plot: ip_begin_plot('P0') returned false (end only after a true begin)"
+abort: log#43	open ig_begin_menu('File') returned 0
+abort: log#44	close ig_end_menu n 1 stat 0: 2 "ig_end_menu: ig_begin_menu('File') returned false (end only after a true begin)"
+abort: log#45	close ig_tree_pop n 1 stat 0: 2 "ig_tree_pop: Dear ImGui holds style variables 1 (0 expected) inside ig_tree_node('raw tree'): a call outside FIGURE (a raw binding) did not close what it opened"
+abort: log#46	close ig_end_tooltip n 1 stat 0: 2 "ig_end_tooltip: no ig_begin_tooltip or ig_begin_item_tooltip is open; the open scope is ig_tree_node('raw tree') (closed by ig_tree_pop)"
+abort: log#47	open ig_begin_main_menu_bar('') returned 1
+abort: log#48	close ig_end_main_menu_bar n 1 stat 0: 0 ""
+abort: log#49	usage error stat 0: 2 "ig_table_sort: no table is open"
+abort: log#50	usage error stat 1: 1 "ig_table_sort: no table is open"
+abort: log#51	draw ig_text stat 0: 0 ""
+abort: log#52	open ig_begin('F') returned 0
+abort: log#53	sizes end of frame pairs: 5 1 0 0 1 1 0 0 2 0 1
+abort: log#54	end frame: 0
+abort: log#55	draw ig_text stat 0: 2 "ig_text: no frame open"
+abort: log#56	draw ig_button stat 1: 1 "ig_button: no frame open"
+abort: log#57	close ig_end n 1 stat 0: 2 "ig_end: no frame open"
+abort: log#58	close ig_end n 1 stat 1: 1 "ig_end: no frame open"
+abort: log#59	usage error stat 0: 2 "between frames"
+abort: log#60	open ig_begin('outside') returned 1
+abort: log#61	begin frame: 0
+abort: log#62	report: 1 notify 0 "app%next_frame: ig_begin('F') (it returned false) is still open (close it with ig_end) app%next_frame: ig_tree_node('raw tree') is still open (close it with ig_tree_pop) app%next_frame: ig_begin('E2') is still open (close it with ig_end) app%next_frame: ig_begin('E') is still open (close it with ig_end) app%next_frame: ig_begin_disabled() is still open (close it with ig_end_disabled) app%next_frame: ig_push_font() is still open (close it with ig_pop_font) app%next_frame: ig_begin('D') is still open (close it with ig_end)"
+abort: log#63	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#64	open ig_begin('H') returned 1
+abort: log#65	open ig_begin_menu_bar('') returned 1
+abort: log#66	close ig_end_disabled n 1 stat 1: 1 "ig_end_disabled: no ig_begin_disabled is open"
+abort: log#67	open ig_begin('G') returned 1
+abort: log#68	open ig_begin_child('ch') returned 1
+abort: log#69	open ig_begin_tab_bar('tabs') returned 1
+abort: log#70	open ig_begin_tab('tab') returned 1
+abort: log#71	open ig_tree_node('tree') returned 1
+abort: log#72	open ig_push_id('id2') returned 1
+abort: log#73	open ig_begin_table('t2') returned 1
+abort: log#74	sizes end of frame left open, part 1: 5 6 2 0 0 0 0 1 1 0 0
+abort: log#75	end frame: 0
+abort: log#76	begin frame: 0
+abort: log#77	report: 1 notify 0 "app%next_frame: ig_begin_table('t2') is still open (close it with ig_end_table) app%next_frame: ig_push_id('id2') is still open (close it with ig_pop_id) app%next_frame: ig_tree_node('tree') is still open (close it with ig_tree_pop) app%next_frame: ig_begin_tab('tab') is still open (close it with ig_end_tab) app%next_frame: ig_begin_tab_bar('tabs') is still open (close it with ig_end_tab_bar) app%next_frame: ig_begin_child('ch') is still open (close it with ig_end_child) app%next_frame: ig_begin('G') is still open (close it with ig_end) app%next_frame: ig_begin_menu_bar() is still open (close it with ig_end_menu_bar) app%next_frame: ig_begin('H') is still open (close it with ig_end) app%next_frame: Dear ImGui holds windows 2 (1 expected) at the end of the frame: a call outside FIGURE (a raw binding) did not close what it opened"
+abort: log#78	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#79	open ig_begin('G2') returned 1
+abort: log#80	open ig_begin_group('') returned 1
+abort: log#81	open ig_push_item_width('') returned 1
+abort: log#82	open ig_align_begin('al') returned 1
+abort: log#83	open ip_push_style_color('Text') returned 1
+abort: log#84	open ip3_push_style_var('Alpha') returned 1
+abort: log#85	open ig_begin_disabled('') returned 1
+abort: log#86	open ig_push_font('') returned 1
+abort: log#87	open ig_begin('G3') returned 1
+abort: log#88	open ip_begin_plot('P') returned 1
+abort: log#89	open ig_begin('G4') returned 1
+abort: log#90	open ig_begin_popup('pp') returned 1
+abort: log#91	open ig_begin('G5') returned 1
+abort: log#92	open ig_begin_tooltip('') returned 1
+abort: log#93	open ig_begin('G6') returned 1
+abort: log#94	open ig_begin_multi_select('') returned 1
+abort: log#95	sizes end of frame left open, part 2: 8 1 0 0 0 1 1 2 3 1 2
+abort: log#96	end frame: 0
+abort: log#97	begin frame: 0
+abort: log#98	report: 1 notify 0 "app%next_frame: ig_begin_multi_select() is still open (close it with ig_end_multi_select) app%next_frame: ig_begin('G6') is still open (close it with ig_end) app%next_frame: ig_begin_tooltip() is still open (close it with ig_end_tooltip) app%next_frame: ig_begin('G5') is still open (close it with ig_end) app%next_frame: ig_begin_popup('pp') is still open (close it with ig_end_popup) app%next_frame: ig_begin('G4') is still open (close it with ig_end) app%next_frame: ip_begin_plot('P') is still open (close it with ip_end_plot) app%next_frame: ig_begin('G3') is still open (close it with ig_end) app%next_frame: ig_push_font() is still open (close it with ig_pop_font) app%next_frame: ig_begin_disabled() is still open (close it with ig_end_disabled) app%next_frame: ip3_push_style_var('Alpha') is still open (close it with ip3_pop_style_var) app%next_frame: ip_push_style_color('Text') is still open (close it with ip_pop_style_color) app%next_frame: ig_align_begin('al') is still open (close it with ig_align_end) app%next_frame: ig_push_item_width() is still open (close it with ig_pop_item_width) app%next_frame: ig_begin_group() is still open (close it with ig_end_group) app%next_frame: ig_begin('G2') is still open (close it with ig_end)"
+abort: log#99	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#100	usage error stat 0: 2 "usage error 1"
+abort: log#101	usage error stat 0: 2 "usage error 2"
+abort: log#102	usage error stat 0: 2 "usage error 3"
+abort: log#103	usage error stat 0: 2 "usage error 4"
+abort: log#104	usage error stat 0: 2 "usage error 5"
+abort: log#105	usage error stat 0: 2 "usage error 6"
+abort: log#106	usage error stat 0: 2 "usage error 7"
+abort: log#107	usage error stat 0: 2 "usage error 8"
+abort: log#108	usage error stat 0: 2 "usage error 9"
+abort: log#109	usage error stat 0: 2 "usage error 10"
+abort: log#110	usage error stat 0: 2 "usage error 11"
+abort: log#111	usage error stat 0: 2 "usage error 12"
+abort: log#112	usage error stat 0: 2 "usage error 13"
+abort: log#113	usage error stat 0: 2 "usage error 14"
+abort: log#114	usage error stat 0: 2 "usage error 15"
+abort: log#115	usage error stat 0: 2 "usage error 16"
+abort: log#116	usage error stat 0: 2 "usage error 17"
+abort: log#117	usage error stat 0: 2 "usage error 18"
+abort: log#118	usage error stat 0: 2 "usage error 19"
+abort: log#119	usage error stat 0: 2 "usage error 20"
+abort: log#120	usage error stat 0: 2 "usage error 21"
+abort: log#121	usage error stat 0: 2 "usage error 22"
+abort: log#122	usage error stat 0: 2 "usage error 23"
+abort: log#123	usage error stat 0: 2 "usage error 24"
+abort: log#124	usage error stat 0: 2 "usage error 25"
+abort: log#125	end frame: 0
+abort: log#126	begin frame: 0
+abort: log#127	report: 0 notify 0 ""
+abort: log#128	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#129	usage error stat 0: 2 "the same error"
+abort: log#130	end frame: 0
+abort: log#131	begin frame: 0
+abort: log#132	report: 0 notify 0 ""
+abort: log#133	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#134	usage error stat 0: 2 "the same error"
+abort: log#135	end frame: 0
+abort: log#136	begin frame: 0
+abort: log#137	report: 0 notify 0 ""
+abort: log#138	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#139	end frame: 0
+abort: log#140	begin frame: 0
+abort: log#141	report: 0 notify 0 ""
+abort: log#142	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+abort: log#143	set checks 1: 0 ""
+report: log#1	set checks 1: 0 ""
+report: log#2	open ig_begin('A') returned 1
+report: log#3	open ig_push_id('id') returned 1
+report: log#4	open ig_tree_node('T') returned 1
+report: log#5	close ig_end n 1 stat 0: 1 "ig_end: the open scope is ig_tree_node('T') (close it with ig_tree_pop before ig_end)"
+report: log#6	close ig_tree_pop n 1 stat 0: 0 ""
+report: log#7	close ig_pop_id n 1 stat 0: 0 ""
+report: log#8	close ig_end n 1 stat 0: 0 ""
+report: log#9	sizes after A: 1 1 0 0 0 0 0 0 1 0 0
+report: log#10	open ig_begin('B') returned 1
+report: log#11	open ig_begin_group('') returned 1
+report: log#12	close ig_pop_id n 1 stat 1: 1 "ig_pop_id: no ig_push_id is open; the open scope is ig_begin_group() (closed by ig_end_group)"
+report: log#13	close ig_end_table n 1 stat 0: 1 "ig_end_table: no ig_begin_table is open; the open scope is ig_begin_group() (closed by ig_end_group)"
+report: log#14	close ig_end_group n 1 stat 0: 0 ""
+report: log#15	close ig_end n 1 stat 0: 0 ""
+report: log#16	open ig_begin('C') returned 1
+report: log#17	open ig_push_style_color('Text') returned 1
+report: log#18	open ig_push_style_color('Button') returned 1
+report: log#19	close ig_pop_style_color n 3 stat 0: 1 "ig_pop_style_color: 3 pops for 2 open ig_push_style_color or ip_push_style_color"
+report: log#20	close ig_pop_style_color n 2 stat 0: 0 ""
+report: log#21	close ig_pop_style_var n 1 stat 0: 1 "ig_pop_style_var: no ig_push_style_var or ip_push_style_var is open"
+report: log#22	close ig_pop_style_var n 2 stat 1: 1 "ig_pop_style_var: 2 pops for 0 open ig_push_style_var or ip_push_style_var"
+report: log#23	close ig_end n 1 stat 0: 0 ""
+report: log#24	sizes after C: 1 1 0 0 0 0 0 0 1 0 0
+report: log#25	open ig_begin('D') returned 1
+report: log#26	open ig_push_font('') returned 1
+report: log#27	open ig_begin_disabled('') returned 1
+report: log#28	close ig_end n 1 stat 0: 0 "ig_end: ig_push_font() is still open inside ig_begin('D') (close it with ig_pop_font before ig_end)"
+report: log#29	sizes after D: 1 1 0 0 0 0 0 0 1 0 0
+report: log#30	open ig_begin('E') returned 1
+report: log#31	close ig_end n 1 stat 0: 0 "ig_end: Dear ImGui holds ids 2 (1 expected) inside ig_begin('E'): a call outside FIGURE (a raw binding) did not close what it opened"
+report: log#32	open ig_begin('E2') returned 1
+report: log#33	open ig_tree_node('raw tree') returned 1
+report: log#34	close ig_tree_pop n 1 stat 0: 0 "ig_tree_pop: Dear ImGui holds style variables 1 (0 expected) inside ig_tree_node('raw tree'): a call outside FIGURE (a raw binding) did not close what it opened"
+report: log#35	close ig_end n 1 stat 0: 0 ""
+report: log#36	sizes after E: 1 1 0 0 0 0 0 0 1 0 0
+report: log#37	open ig_begin_table('tb') returned 0
+report: log#38	close ig_end_table n 1 stat 0: 1 "ig_end_table: ig_begin_table('tb') returned false (end only after a true begin)"
+report: log#39	open ig_dock_layout_begin('') returned 0
+report: log#40	close ig_dock_layout_end n 1 stat 0: 1 "ig_dock_layout_end: ig_dock_layout_begin(7) returned false (end only after a true begin)"
+report: log#41	open ip_begin_plot('P0') returned 0
+report: log#42	close ip_end_plot n 1 stat 1: 1 "ip_end_plot: ip_begin_plot('P0') returned false (end only after a true begin)"
+report: log#43	open ig_begin_menu('File') returned 0
+report: log#44	close ig_end_menu n 1 stat 0: 1 "ig_end_menu: ig_begin_menu('File') returned false (end only after a true begin)"
+report: log#45	close ig_tree_pop n 1 stat 0: 1 "ig_tree_pop: no ig_tree_node is open (no scope is open)"
+report: log#46	close ig_end_tooltip n 1 stat 0: 1 "ig_end_tooltip: no ig_begin_tooltip or ig_begin_item_tooltip is open (no scope is open)"
+report: log#47	open ig_begin_main_menu_bar('') returned 1
+report: log#48	close ig_end_main_menu_bar n 1 stat 0: 0 ""
+report: log#49	usage error stat 0: 1 "ig_table_sort: no table is open"
+report: log#50	usage error stat 1: 1 "ig_table_sort: no table is open"
+report: log#51	draw ig_text stat 0: 0 ""
+report: log#52	raw igEnd: ""
+report: log#53	open ig_begin('F') returned 0
+report: log#54	sizes end of frame pairs: 2 1 0 0 0 0 0 0 1 0 0
+report: log#55	end frame: 0
+report: log#56	draw ig_text stat 0: 1 "ig_text: no frame open"
+report: log#57	draw ig_button stat 1: 1 "ig_button: no frame open"
+report: log#58	close ig_end n 1 stat 0: 1 "ig_end: no frame open"
+report: log#59	close ig_end n 1 stat 1: 1 "ig_end: no frame open"
+report: log#60	usage error stat 0: 1 "between frames"
+report: log#61	open ig_begin('outside') returned 1
+report: log#62	begin frame: 0
+report: log#63	report: 1 notify 0 "ig_end: the open scope is ig_tree_node('T') (close it with ig_tree_pop before ig_end) ig_end_table: no ig_begin_table is open; the open scope is ig_begin_group() (closed by ig_end_group) ig_pop_style_color: 3 pops for 2 open ig_push_style_color or ip_push_style_color ig_pop_style_var: no ig_push_style_var or ip_push_style_var is open ig_end: ig_begin_disabled() is still open inside ig_begin('D') (close it with ig_end_disabled before ig_end) ig_end: ig_push_font() is still open inside ig_begin('D') (close it with ig_pop_font before ig_end) ig_end: Dear ImGui holds ids 2 (1 expected) inside ig_begin('E'): a call outside FIGURE (a raw binding) did not close what it opened ig_tree_pop: Dear ImGui holds style variables 1 (0 expected) inside ig_tree_node('raw tree'): a call outside FIGURE (a raw binding) did not close what it opened ig_end_table: ig_begin_table('tb') returned false (end only after a true begin) ig_dock_layout_end: ig_dock_layout_begin(7) returned false (end only after a true begin) ig_end_menu: ig_begin_menu('File') returned false (end only after a true begin) ig_tree_pop: no ig_tree_node is open (no scope is open) ig_end_tooltip: no ig_begin_tooltip or ig_begin_item_tooltip is open (no scope is open) ig_table_sort: no table is open app%next_frame: ig_begin('F') (it returned false) is still open (close it with ig_end) ig_text: no frame open ig_end: no frame open between frames"
+report: log#64	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#65	open ig_begin('H') returned 1
+report: log#66	open ig_begin_menu_bar('') returned 1
+report: log#67	close ig_end_disabled n 1 stat 1: 1 "ig_end_disabled: no ig_begin_disabled is open"
+report: log#68	open ig_begin('G') returned 1
+report: log#69	open ig_begin_child('ch') returned 1
+report: log#70	open ig_begin_tab_bar('tabs') returned 1
+report: log#71	open ig_begin_tab('tab') returned 1
+report: log#72	open ig_tree_node('tree') returned 1
+report: log#73	open ig_push_id('id2') returned 1
+report: log#74	open ig_begin_table('t2') returned 1
+report: log#75	sizes end of frame left open, part 1: 5 6 2 0 0 0 0 1 1 0 0
+report: log#76	end frame: 0
+report: log#77	begin frame: 0
+report: log#78	report: 1 notify 0 "app%next_frame: ig_begin_table('t2') is still open (close it with ig_end_table) app%next_frame: ig_push_id('id2') is still open (close it with ig_pop_id) app%next_frame: ig_tree_node('tree') is still open (close it with ig_tree_pop) app%next_frame: ig_begin_tab('tab') is still open (close it with ig_end_tab) app%next_frame: ig_begin_tab_bar('tabs') is still open (close it with ig_end_tab_bar) app%next_frame: ig_begin_child('ch') is still open (close it with ig_end_child) app%next_frame: ig_begin('G') is still open (close it with ig_end) app%next_frame: ig_begin_menu_bar() is still open (close it with ig_end_menu_bar) app%next_frame: ig_begin('H') is still open (close it with ig_end) app%next_frame: Dear ImGui holds windows 2 (1 expected) at the end of the frame: a call outside FIGURE (a raw binding) did not close what it opened"
+report: log#79	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#80	open ig_begin('G2') returned 1
+report: log#81	open ig_begin_group('') returned 1
+report: log#82	open ig_push_item_width('') returned 1
+report: log#83	open ig_align_begin('al') returned 1
+report: log#84	open ip_push_style_color('Text') returned 1
+report: log#85	open ip3_push_style_var('Alpha') returned 1
+report: log#86	open ig_begin_disabled('') returned 1
+report: log#87	open ig_push_font('') returned 1
+report: log#88	open ig_begin('G3') returned 1
+report: log#89	open ip_begin_plot('P') returned 1
+report: log#90	open ig_begin('G4') returned 1
+report: log#91	open ig_begin_popup('pp') returned 1
+report: log#92	open ig_begin('G5') returned 1
+report: log#93	open ig_begin_tooltip('') returned 1
+report: log#94	open ig_begin('G6') returned 1
+report: log#95	open ig_begin_multi_select('') returned 1
+report: log#96	sizes end of frame left open, part 2: 8 1 0 0 0 1 1 2 3 1 2
+report: log#97	end frame: 0
+report: log#98	begin frame: 0
+report: log#99	report: 1 notify 0 "app%next_frame: ig_begin_multi_select() is still open (close it with ig_end_multi_select) app%next_frame: ig_begin('G6') is still open (close it with ig_end) app%next_frame: ig_begin_tooltip() is still open (close it with ig_end_tooltip) app%next_frame: ig_begin('G5') is still open (close it with ig_end) app%next_frame: ig_begin_popup('pp') is still open (close it with ig_end_popup) app%next_frame: ig_begin('G4') is still open (close it with ig_end) app%next_frame: ip_begin_plot('P') is still open (close it with ip_end_plot) app%next_frame: ig_begin('G3') is still open (close it with ig_end) app%next_frame: ig_push_font() is still open (close it with ig_pop_font) app%next_frame: ig_begin_disabled() is still open (close it with ig_end_disabled) app%next_frame: ip3_push_style_var('Alpha') is still open (close it with ip3_pop_style_var) app%next_frame: ip_push_style_color('Text') is still open (close it with ip_pop_style_color) app%next_frame: ig_align_begin('al') is still open (close it with ig_align_end) app%next_frame: ig_push_item_width() is still open (close it with ig_pop_item_width) app%next_frame: ig_begin_group() is still open (close it with ig_end_group) app%next_frame: ig_begin('G2') is still open (close it with ig_end)"
+report: log#100	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#101	usage error stat 0: 1 "usage error 1"
+report: log#102	usage error stat 0: 1 "usage error 2"
+report: log#103	usage error stat 0: 1 "usage error 3"
+report: log#104	usage error stat 0: 1 "usage error 4"
+report: log#105	usage error stat 0: 1 "usage error 5"
+report: log#106	usage error stat 0: 1 "usage error 6"
+report: log#107	usage error stat 0: 1 "usage error 7"
+report: log#108	usage error stat 0: 1 "usage error 8"
+report: log#109	usage error stat 0: 1 "usage error 9"
+report: log#110	usage error stat 0: 1 "usage error 10"
+report: log#111	usage error stat 0: 1 "usage error 11"
+report: log#112	usage error stat 0: 1 "usage error 12"
+report: log#113	usage error stat 0: 1 "usage error 13"
+report: log#114	usage error stat 0: 1 "usage error 14"
+report: log#115	usage error stat 0: 1 "usage error 15"
+report: log#116	usage error stat 0: 1 "usage error 16"
+report: log#117	usage error stat 0: 1 "usage error 17"
+report: log#118	usage error stat 0: 1 "usage error 18"
+report: log#119	usage error stat 0: 1 "usage error 19"
+report: log#120	usage error stat 0: 1 "usage error 20"
+report: log#121	usage error stat 0: 1 "usage error 21"
+report: log#122	usage error stat 0: 1 "usage error 22"
+report: log#123	usage error stat 0: 1 "usage error 23"
+report: log#124	usage error stat 0: 1 "usage error 24"
+report: log#125	usage error stat 0: 1 "usage error 25"
+report: log#126	end frame: 0
+report: log#127	begin frame: 0
+report: log#128	report: 1 notify 0 "usage error 1 usage error 2 usage error 3 usage error 4 usage error 5 usage error 6 usage error 7 usage error 8 usage error 9 usage error 10 usage error 11 usage error 12 usage error 13 usage error 14 usage error 15 usage error 16 usage error 17 usage error 18 usage error 19 usage error 20 (and 5 more)"
+report: log#129	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#130	usage error stat 0: 1 "the same error"
+report: log#131	end frame: 0
+report: log#132	begin frame: 0
+report: log#133	report: 1 notify 0 "the same error"
+report: log#134	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#135	usage error stat 0: 1 "the same error"
+report: log#136	end frame: 0
+report: log#137	begin frame: 0
+report: log#138	report: 1 notify 0 "the same error"
+report: log#139	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#140	end frame: 0
+report: log#141	begin frame: 0
+report: log#142	report: 0 notify 0 ""
+report: log#143	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+report: log#144	set checks 1: 0 ""
+recover: log#1	set checks 2: 0 ""
+recover: log#2	open ig_begin('A') returned 1
+recover: log#3	open ig_push_id('id') returned 1
+recover: log#4	open ig_tree_node('T') returned 1
+recover: log#5	close ig_end n 1 stat 0: 0 "ig_end: the open scope is ig_tree_node('T') (close it with ig_tree_pop before ig_end)"
+recover: log#6	close ig_tree_pop n 1 stat 0: 1 "ig_tree_pop: no ig_tree_node is open (no scope is open)"
+recover: log#7	close ig_pop_id n 1 stat 0: 1 "ig_pop_id: no ig_push_id is open (no scope is open)"
+recover: log#8	close ig_end n 1 stat 0: 1 "ig_end: no ig_begin or ig_begin_side_bar is open (no scope is open)"
+recover: log#9	sizes after A: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#10	open ig_begin('B') returned 1
+recover: log#11	open ig_begin_group('') returned 1
+recover: log#12	close ig_pop_id n 1 stat 1: 1 "ig_pop_id: no ig_push_id is open; the open scope is ig_begin_group() (closed by ig_end_group)"
+recover: log#13	close ig_end_table n 1 stat 0: 1 "ig_end_table: no ig_begin_table is open; the open scope is ig_begin_group() (closed by ig_end_group)"
+recover: log#14	close ig_end_group n 1 stat 0: 0 ""
+recover: log#15	close ig_end n 1 stat 0: 0 ""
+recover: log#16	open ig_begin('C') returned 1
+recover: log#17	open ig_push_style_color('Text') returned 1
+recover: log#18	open ig_push_style_color('Button') returned 1
+recover: log#19	close ig_pop_style_color n 3 stat 0: 1 "ig_pop_style_color: 3 pops for 2 open ig_push_style_color or ip_push_style_color"
+recover: log#20	close ig_pop_style_color n 2 stat 0: 0 ""
+recover: log#21	close ig_pop_style_var n 1 stat 0: 1 "ig_pop_style_var: no ig_push_style_var or ip_push_style_var is open"
+recover: log#22	close ig_pop_style_var n 2 stat 1: 1 "ig_pop_style_var: 2 pops for 0 open ig_push_style_var or ip_push_style_var"
+recover: log#23	close ig_end n 1 stat 0: 0 ""
+recover: log#24	sizes after C: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#25	open ig_begin('D') returned 1
+recover: log#26	open ig_push_font('') returned 1
+recover: log#27	open ig_begin_disabled('') returned 1
+recover: log#28	close ig_end n 1 stat 0: 0 "ig_end: ig_push_font() is still open inside ig_begin('D') (close it with ig_pop_font before ig_end)"
+recover: log#29	sizes after D: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#30	open ig_begin('E') returned 1
+recover: log#31	close ig_end n 1 stat 0: 0 "ig_end: Dear ImGui holds ids 2 (1 expected) inside ig_begin('E'): a call outside FIGURE (a raw binding) did not close what it opened"
+recover: log#32	open ig_begin('E2') returned 1
+recover: log#33	open ig_tree_node('raw tree') returned 1
+recover: log#34	close ig_tree_pop n 1 stat 0: 0 "ig_tree_pop: Dear ImGui holds style variables 1 (0 expected) inside ig_tree_node('raw tree'): a call outside FIGURE (a raw binding) did not close what it opened"
+recover: log#35	close ig_end n 1 stat 0: 0 ""
+recover: log#36	sizes after E: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#37	open ig_begin_table('tb') returned 0
+recover: log#38	close ig_end_table n 1 stat 0: 1 "ig_end_table: ig_begin_table('tb') returned false (end only after a true begin)"
+recover: log#39	open ig_dock_layout_begin('') returned 0
+recover: log#40	close ig_dock_layout_end n 1 stat 0: 1 "ig_dock_layout_end: ig_dock_layout_begin(7) returned false (end only after a true begin)"
+recover: log#41	open ip_begin_plot('P0') returned 0
+recover: log#42	close ip_end_plot n 1 stat 1: 1 "ip_end_plot: ip_begin_plot('P0') returned false (end only after a true begin)"
+recover: log#43	open ig_begin_menu('File') returned 0
+recover: log#44	close ig_end_menu n 1 stat 0: 1 "ig_end_menu: ig_begin_menu('File') returned false (end only after a true begin)"
+recover: log#45	close ig_tree_pop n 1 stat 0: 1 "ig_tree_pop: no ig_tree_node is open (no scope is open)"
+recover: log#46	close ig_end_tooltip n 1 stat 0: 1 "ig_end_tooltip: no ig_begin_tooltip or ig_begin_item_tooltip is open (no scope is open)"
+recover: log#47	open ig_begin_main_menu_bar('') returned 1
+recover: log#48	close ig_end_main_menu_bar n 1 stat 0: 0 ""
+recover: log#49	usage error stat 0: 1 "ig_table_sort: no table is open"
+recover: log#50	usage error stat 1: 1 "ig_table_sort: no table is open"
+recover: log#51	draw ig_text stat 0: 0 ""
+recover: log#52	raw igEnd: ""
+recover: log#53	open ig_begin('F') returned 0
+recover: log#54	sizes end of frame pairs: 2 1 0 0 0 0 0 0 1 0 0
+recover: log#55	end frame: 0
+recover: log#56	draw ig_text stat 0: 1 "ig_text: no frame open"
+recover: log#57	draw ig_button stat 1: 1 "ig_button: no frame open"
+recover: log#58	close ig_end n 1 stat 0: 1 "ig_end: no frame open"
+recover: log#59	close ig_end n 1 stat 1: 1 "ig_end: no frame open"
+recover: log#60	usage error stat 0: 1 "between frames"
+recover: log#61	open ig_begin('outside') returned 1
+recover: log#62	begin frame: 0
+recover: log#63	report: 0 notify 1 "ig_end: the open scope is ig_tree_node('T') (close it with ig_tree_pop before ig_end) ig_tree_pop: no ig_tree_node is open (no scope is open) ig_pop_id: no ig_push_id is open (no scope is open) ig_end: no ig_begin or ig_begin_side_bar is open (no scope is open) ig_end_table: no ig_begin_table is open; the open scope is ig_begin_group() (closed by ig_end_group) ig_pop_style_color: 3 pops for 2 open ig_push_style_color or ip_push_style_color ig_pop_style_var: no ig_push_style_var or ip_push_style_var is open ig_end: ig_begin_disabled() is still open inside ig_begin('D') (close it with ig_end_disabled before ig_end) ig_end: ig_push_font() is still open inside ig_begin('D') (close it with ig_pop_font before ig_end) ig_end: Dear ImGui holds ids 2 (1 expected) inside ig_begin('E'): a call outside FIGURE (a raw binding) did not close what it opened ig_tree_pop: Dear ImGui holds style variables 1 (0 expected) inside ig_tree_node('raw tree'): a call outside FIGURE (a raw binding) did not close what it opened ig_end_table: ig_begin_table('tb') returned false (end only after a true begin) ig_dock_layout_end: ig_dock_layout_begin(7) returned false (end only after a true begin) ig_end_menu: ig_begin_menu('File') returned false (end only after a true begin) ig_tree_pop: no ig_tree_node is open (no scope is open) ig_end_tooltip: no ig_begin_tooltip or ig_begin_item_tooltip is open (no scope is open) ig_table_sort: no table is open app%next_frame: ig_begin('F') (it returned false) is still open (close it with ig_end) ig_text: no frame open ig_end: no frame open (and 1 more)"
+recover: log#64	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#65	open ig_begin('H') returned 1
+recover: log#66	open ig_begin_menu_bar('') returned 1
+recover: log#67	close ig_end_disabled n 1 stat 1: 1 "ig_end_disabled: no ig_begin_disabled is open"
+recover: log#68	open ig_begin('G') returned 1
+recover: log#69	open ig_begin_child('ch') returned 1
+recover: log#70	open ig_begin_tab_bar('tabs') returned 1
+recover: log#71	open ig_begin_tab('tab') returned 1
+recover: log#72	open ig_tree_node('tree') returned 1
+recover: log#73	open ig_push_id('id2') returned 1
+recover: log#74	open ig_begin_table('t2') returned 1
+recover: log#75	sizes end of frame left open, part 1: 5 6 2 0 0 0 0 1 1 0 0
+recover: log#76	end frame: 0
+recover: log#77	begin frame: 0
+recover: log#78	report: 0 notify 1 "app%next_frame: ig_begin_table('t2') is still open (close it with ig_end_table) app%next_frame: ig_push_id('id2') is still open (close it with ig_pop_id) app%next_frame: ig_tree_node('tree') is still open (close it with ig_tree_pop) app%next_frame: ig_begin_tab('tab') is still open (close it with ig_end_tab) app%next_frame: ig_begin_tab_bar('tabs') is still open (close it with ig_end_tab_bar) app%next_frame: ig_begin_child('ch') is still open (close it with ig_end_child) app%next_frame: ig_begin('G') is still open (close it with ig_end) app%next_frame: ig_begin_menu_bar() is still open (close it with ig_end_menu_bar) app%next_frame: ig_begin('H') is still open (close it with ig_end) app%next_frame: Dear ImGui holds windows 2 (1 expected) at the end of the frame: a call outside FIGURE (a raw binding) did not close what it opened"
+recover: log#79	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#80	open ig_begin('G2') returned 1
+recover: log#81	open ig_begin_group('') returned 1
+recover: log#82	open ig_push_item_width('') returned 1
+recover: log#83	open ig_align_begin('al') returned 1
+recover: log#84	open ip_push_style_color('Text') returned 1
+recover: log#85	open ip3_push_style_var('Alpha') returned 1
+recover: log#86	open ig_begin_disabled('') returned 1
+recover: log#87	open ig_push_font('') returned 1
+recover: log#88	open ig_begin('G3') returned 1
+recover: log#89	open ip_begin_plot('P') returned 1
+recover: log#90	open ig_begin('G4') returned 1
+recover: log#91	open ig_begin_popup('pp') returned 1
+recover: log#92	open ig_begin('G5') returned 1
+recover: log#93	open ig_begin_tooltip('') returned 1
+recover: log#94	open ig_begin('G6') returned 1
+recover: log#95	open ig_begin_multi_select('') returned 1
+recover: log#96	sizes end of frame left open, part 2: 8 1 0 0 0 1 1 2 3 1 2
+recover: log#97	end frame: 0
+recover: log#98	begin frame: 0
+recover: log#99	report: 0 notify 1 "app%next_frame: ig_begin_multi_select() is still open (close it with ig_end_multi_select) app%next_frame: ig_begin('G6') is still open (close it with ig_end) app%next_frame: ig_begin_tooltip() is still open (close it with ig_end_tooltip) app%next_frame: ig_begin('G5') is still open (close it with ig_end) app%next_frame: ig_begin_popup('pp') is still open (close it with ig_end_popup) app%next_frame: ig_begin('G4') is still open (close it with ig_end) app%next_frame: ip_begin_plot('P') is still open (close it with ip_end_plot) app%next_frame: ig_begin('G3') is still open (close it with ig_end) app%next_frame: ig_push_font() is still open (close it with ig_pop_font) app%next_frame: ig_begin_disabled() is still open (close it with ig_end_disabled) app%next_frame: ip3_push_style_var('Alpha') is still open (close it with ip3_pop_style_var) app%next_frame: ip_push_style_color('Text') is still open (close it with ip_pop_style_color) app%next_frame: ig_align_begin('al') is still open (close it with ig_align_end) app%next_frame: ig_push_item_width() is still open (close it with ig_pop_item_width) app%next_frame: ig_begin_group() is still open (close it with ig_end_group) app%next_frame: ig_begin('G2') is still open (close it with ig_end)"
+recover: log#100	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#101	usage error stat 0: 1 "usage error 1"
+recover: log#102	usage error stat 0: 1 "usage error 2"
+recover: log#103	usage error stat 0: 1 "usage error 3"
+recover: log#104	usage error stat 0: 1 "usage error 4"
+recover: log#105	usage error stat 0: 1 "usage error 5"
+recover: log#106	usage error stat 0: 1 "usage error 6"
+recover: log#107	usage error stat 0: 1 "usage error 7"
+recover: log#108	usage error stat 0: 1 "usage error 8"
+recover: log#109	usage error stat 0: 1 "usage error 9"
+recover: log#110	usage error stat 0: 1 "usage error 10"
+recover: log#111	usage error stat 0: 1 "usage error 11"
+recover: log#112	usage error stat 0: 1 "usage error 12"
+recover: log#113	usage error stat 0: 1 "usage error 13"
+recover: log#114	usage error stat 0: 1 "usage error 14"
+recover: log#115	usage error stat 0: 1 "usage error 15"
+recover: log#116	usage error stat 0: 1 "usage error 16"
+recover: log#117	usage error stat 0: 1 "usage error 17"
+recover: log#118	usage error stat 0: 1 "usage error 18"
+recover: log#119	usage error stat 0: 1 "usage error 19"
+recover: log#120	usage error stat 0: 1 "usage error 20"
+recover: log#121	usage error stat 0: 1 "usage error 21"
+recover: log#122	usage error stat 0: 1 "usage error 22"
+recover: log#123	usage error stat 0: 1 "usage error 23"
+recover: log#124	usage error stat 0: 1 "usage error 24"
+recover: log#125	usage error stat 0: 1 "usage error 25"
+recover: log#126	end frame: 0
+recover: log#127	begin frame: 0
+recover: log#128	report: 0 notify 1 "usage error 1 usage error 2 usage error 3 usage error 4 usage error 5 usage error 6 usage error 7 usage error 8 usage error 9 usage error 10 usage error 11 usage error 12 usage error 13 usage error 14 usage error 15 usage error 16 usage error 17 usage error 18 usage error 19 usage error 20 (and 5 more)"
+recover: log#129	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#130	usage error stat 0: 1 "the same error"
+recover: log#131	end frame: 0
+recover: log#132	begin frame: 0
+recover: log#133	report: 0 notify 1 "the same error"
+recover: log#134	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#135	usage error stat 0: 1 "the same error"
+recover: log#136	end frame: 0
+recover: log#137	begin frame: 0
+recover: log#138	report: 0 notify 0 "the same error"
+recover: log#139	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#140	end frame: 0
+recover: log#141	begin frame: 0
+recover: log#142	report: 0 notify 0 ""
+recover: log#143	sizes frame begun: 1 1 0 0 0 0 0 0 1 0 0
+recover: log#144	set checks 1: 0 ""
+task: answers#1	1 1 1
+task: status#1	1
+task: message#1	ig_text: a drawing procedure called from a task (only the main thread draws); the task is asked to stop
+unknown mode: statuses#1	2 2
+unknown mode: message 3#1	app%set_checks: mode must be 'abort', 'report' or 'recover'
+unknown mode: message -1#1	app%set_checks: mode must be 'abort', 'report' or 'recover'
+checks	437

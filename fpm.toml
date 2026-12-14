@@ -1,5 +1,5 @@
 # fpm manifest, kept in sync with fobos (the primary build): scripts/check_sync.py verifies the link libraries and that
-# every program under src/examples/ and src/tests/ is declared here.
+# every program under src/examples/, src/tests/ and src/tests/recorded/ is declared here.
 # Build the native layer first (scripts/build_native.sh), then use scripts/fpm.sh, which adds -L lib/ to fpm and
 # writes the library's tree (build/fpm-lib): src/lib and the Fortran path's seams (src/paths/fortran/, szaghi/figure#15
 # §2, P26) in one directory, since fpm takes one source directory and the paths' seams share their module names; with
@@ -347,3 +347,597 @@ main = "figure_test_plot_cache.F90"
 name = "figure_test_device"
 source-dir = "src/tests"
 main = "figure_test_device.F90"
+
+# the tests of the Fortran path's own modules with no oracle, once side-by-side tests (szaghi/figure#15 P27.0)
+[[test]]
+name = "figure_test_ui_idx16"
+source-dir = "src/tests"
+main = "figure_test_ui_idx16.F90"
+
+[[test]]
+name = "figure_test_gizmo_alloc"
+source-dir = "src/tests"
+main = "figure_test_gizmo_alloc.F90"
+
+[[test]]
+name = "figure_test_style_editor"
+source-dir = "src/tests"
+main = "figure_test_style_editor.F90"
+
+[[test]]
+name = "figure_test_plot_style_editor"
+source-dir = "src/tests"
+main = "figure_test_plot_style_editor.F90"
+
+[[test]]
+name = "figure_test_remote_sha1"
+source-dir = "src/tests"
+main = "figure_test_remote_sha1.F90"
+
+[[test]]
+name = "figure_test_hub_format"
+source-dir = "src/tests"
+main = "figure_test_hub_format.F90"
+
+[[test]]
+name = "figure_test_hub_fp"
+source-dir = "src/tests"
+main = "figure_test_hub_fp.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_canary"
+source-dir = "src/tests"
+main = "figure_test_plot_frame_3d_canary.F90"
+
+# the tests recorded from the Fortran path (szaghi/figure#15 P27, K12), with figure_test_expect and their harnesses
+[[test]]
+name = "figure_test_ui_dnd"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_dnd.F90"
+
+[[test]]
+name = "figure_test_ui_dragdrop"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_dragdrop.F90"
+
+[[test]]
+name = "figure_test_ui_glue"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_glue.F90"
+
+[[test]]
+name = "figure_test_ui_hub"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_hub.F90"
+
+[[test]]
+name = "figure_test_ui_items"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_items.F90"
+
+[[test]]
+name = "figure_test_ui_macos"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_macos.F90"
+
+[[test]]
+name = "figure_test_ui_menu"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_menu.F90"
+
+[[test]]
+name = "figure_test_ui_modal"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_modal.F90"
+
+[[test]]
+name = "figure_test_ui_multiselect"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_multiselect.F90"
+
+[[test]]
+name = "figure_test_ui_nav"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_nav.F90"
+
+[[test]]
+name = "figure_test_ui_nav_menu"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_nav_menu.F90"
+
+[[test]]
+name = "figure_test_ui_nav_select"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_nav_select.F90"
+
+[[test]]
+name = "figure_test_ui_tabbar"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_tabbar.F90"
+
+[[test]]
+name = "figure_test_ui_tooltip"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_tooltip.F90"
+
+[[test]]
+name = "figure_test_plot_frame"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame.F90"
+
+[[test]]
+name = "figure_test_plot_frame_alloc"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_alloc.F90"
+
+[[test]]
+name = "figure_test_plot_frame_annotations"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_annotations.F90"
+
+[[test]]
+name = "figure_test_plot_frame_bars"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_bars.F90"
+
+[[test]]
+name = "figure_test_plot_frame_collapsed"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_collapsed.F90"
+
+[[test]]
+name = "figure_test_plot_frame_colorbar"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_colorbar.F90"
+
+[[test]]
+name = "figure_test_plot_frame_colormaps"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_colormaps.F90"
+
+[[test]]
+name = "figure_test_plot_frame_colors"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_colors.F90"
+
+[[test]]
+name = "figure_test_plot_frame_constraints"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_constraints.F90"
+
+[[test]]
+name = "figure_test_plot_frame_device"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_device.F90"
+
+[[test]]
+name = "figure_test_plot_frame_dnd"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_dnd.F90"
+
+[[test]]
+name = "figure_test_plot_frame_drags"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_drags.F90"
+
+[[test]]
+name = "figure_test_plot_frame_draw"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_draw.F90"
+
+[[test]]
+name = "figure_test_plot_frame_fields"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_fields.F90"
+
+[[test]]
+name = "figure_test_plot_frame_gradients"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_gradients.F90"
+
+[[test]]
+name = "figure_test_plot_frame_images"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_images.F90"
+
+[[test]]
+name = "figure_test_plot_frame_input"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_input.F90"
+
+[[test]]
+name = "figure_test_plot_frame_items"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_items.F90"
+
+[[test]]
+name = "figure_test_plot_frame_labels"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_labels.F90"
+
+[[test]]
+name = "figure_test_plot_frame_legend"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_legend.F90"
+
+[[test]]
+name = "figure_test_plot_frame_links"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_links.F90"
+
+[[test]]
+name = "figure_test_plot_frame_misc"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_misc.F90"
+
+[[test]]
+name = "figure_test_plot_frame_queries"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_queries.F90"
+
+[[test]]
+name = "figure_test_plot_frame_rest"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_rest.F90"
+
+[[test]]
+name = "figure_test_plot_frame_scales"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_scales.F90"
+
+[[test]]
+name = "figure_test_plot_frame_share"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_share.F90"
+
+[[test]]
+name = "figure_test_plot_frame_state"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_state.F90"
+
+[[test]]
+name = "figure_test_plot_frame_style"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_style.F90"
+
+[[test]]
+name = "figure_test_plot_frame_subplots"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_subplots.F90"
+
+[[test]]
+name = "figure_test_plot_frame_tags"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_tags.F90"
+
+[[test]]
+name = "figure_test_plot_frame_ticks"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_ticks.F90"
+
+[[test]]
+name = "figure_test_plot_frame_time_picker"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_time_picker.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_surfaces"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_surfaces.F90"
+
+[[test]]
+name = "figure_test_gizmo_gradient"
+source-dir = "src/tests/recorded"
+main = "figure_test_gizmo_gradient.F90"
+
+[[test]]
+name = "figure_test_gizmo_gradient_field"
+source-dir = "src/tests/recorded"
+main = "figure_test_gizmo_gradient_field.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_alloc"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_alloc.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_axes"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_axes.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_big"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_big.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_box"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_box.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_input"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_input.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_lines"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_lines.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_menus"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_menus.F90"
+
+[[test]]
+name = "figure_test_plot_frame_3d_style"
+source-dir = "src/tests/recorded"
+main = "figure_test_plot_frame_3d_style.F90"
+
+[[test]]
+name = "figure_test_gizmo_cube"
+source-dir = "src/tests/recorded"
+main = "figure_test_gizmo_cube.F90"
+
+[[test]]
+name = "figure_test_gizmo_manipulate"
+source-dir = "src/tests/recorded"
+main = "figure_test_gizmo_manipulate.F90"
+
+[[test]]
+name = "figure_test_code_editor_diff"
+source-dir = "src/tests/recorded"
+main = "figure_test_code_editor_diff.F90"
+
+[[test]]
+name = "figure_test_code_editor_draw"
+source-dir = "src/tests/recorded"
+main = "figure_test_code_editor_draw.F90"
+
+[[test]]
+name = "figure_test_code_editor_input"
+source-dir = "src/tests/recorded"
+main = "figure_test_code_editor_input.F90"
+
+[[test]]
+name = "figure_test_code_editor_languages"
+source-dir = "src/tests/recorded"
+main = "figure_test_code_editor_languages.F90"
+
+[[test]]
+name = "figure_test_code_editor_popups"
+source-dir = "src/tests/recorded"
+main = "figure_test_code_editor_popups.F90"
+
+[[test]]
+name = "figure_test_code_editor_text"
+source-dir = "src/tests/recorded"
+main = "figure_test_code_editor_text.F90"
+
+[[test]]
+name = "figure_test_markdown_frame"
+source-dir = "src/tests/recorded"
+main = "figure_test_markdown_frame.F90"
+
+[[test]]
+name = "figure_test_markdown_frame_docs"
+source-dir = "src/tests/recorded"
+main = "figure_test_markdown_frame_docs.F90"
+
+[[test]]
+name = "figure_test_font_registry_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_font_registry_paths.F90"
+
+[[test]]
+name = "figure_test_core"
+source-dir = "src/tests/recorded"
+main = "figure_test_core.F90"
+
+[[test]]
+name = "figure_test_font_bytes"
+source-dir = "src/tests/recorded"
+main = "figure_test_font_bytes.F90"
+
+[[test]]
+name = "figure_test_ui_atlas_grow"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_atlas_grow.F90"
+
+[[test]]
+name = "figure_test_ui_color"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_color.F90"
+
+[[test]]
+name = "figure_test_ui_dock"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_dock.F90"
+
+[[test]]
+name = "figure_test_ui_dock_tabs"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_dock_tabs.F90"
+
+[[test]]
+name = "figure_test_ui_drawlist"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_drawlist.F90"
+
+[[test]]
+name = "figure_test_ui_figure"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_figure.F90"
+
+[[test]]
+name = "figure_test_ui_font"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_font.F90"
+
+[[test]]
+name = "figure_test_ui_frame"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_frame.F90"
+
+[[test]]
+name = "figure_test_ui_ids"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_ids.F90"
+
+[[test]]
+name = "figure_test_ui_io"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_io.F90"
+
+[[test]]
+name = "figure_test_ui_numeric"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_numeric.F90"
+
+[[test]]
+name = "figure_test_ui_popup"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_popup.F90"
+
+[[test]]
+name = "figure_test_ui_scalar"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_scalar.F90"
+
+[[test]]
+name = "figure_test_ui_sdl3"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_sdl3.F90"
+
+[[test]]
+name = "figure_test_ui_settings"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_settings.F90"
+
+[[test]]
+name = "figure_test_ui_sidebar"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_sidebar.F90"
+
+[[test]]
+name = "figure_test_ui_stacks"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_stacks.F90"
+
+[[test]]
+name = "figure_test_ui_style"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_style.F90"
+
+[[test]]
+name = "figure_test_ui_table"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_table.F90"
+
+[[test]]
+name = "figure_test_ui_text"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_text.F90"
+
+[[test]]
+name = "figure_test_ui_value"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_value.F90"
+
+[[test]]
+name = "figure_test_ui_widgets"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_widgets.F90"
+
+[[test]]
+name = "figure_test_ui_window"
+source-dir = "src/tests/recorded"
+main = "figure_test_ui_window.F90"
+# the recorded tests of the Fortran path's hub, application layer, canvas, OS, image, style engine, view and renderer seams,
+# once side by side with the C++ hub and Dear ImGui (szaghi/figure#15 P27, K12)
+
+[[test]]
+name = "figure_test_app_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_app_paths.F90"
+
+[[test]]
+name = "figure_test_canvas_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_canvas_paths.F90"
+
+[[test]]
+name = "figure_test_hub_frame_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_frame_paths.F90"
+
+[[test]]
+name = "figure_test_hub_leaves_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_leaves_paths.F90"
+
+[[test]]
+name = "figure_test_hub_loop_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_loop_paths.F90"
+
+[[test]]
+name = "figure_test_hub_remote_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_remote_paths.F90"
+
+[[test]]
+name = "figure_test_hub_state_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_state_paths.F90"
+
+[[test]]
+name = "figure_test_hub_text_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_text_paths.F90"
+
+[[test]]
+name = "figure_test_hub_window_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_hub_window_paths.F90"
+
+[[test]]
+name = "figure_test_image_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_image_paths.F90"
+
+[[test]]
+name = "figure_test_os_browser"
+source-dir = "src/tests/recorded"
+main = "figure_test_os_browser.F90"
+
+[[test]]
+name = "figure_test_os_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_os_paths.F90"
+
+[[test]]
+name = "figure_test_remote_wire"
+source-dir = "src/tests/recorded"
+main = "figure_test_remote_wire.F90"
+
+[[test]]
+name = "figure_test_render"
+source-dir = "src/tests/recorded"
+main = "figure_test_render.F90"
+
+[[test]]
+name = "figure_test_scope_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_scope_paths.F90"
+
+[[test]]
+name = "figure_test_style_engine_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_style_engine_paths.F90"
+
+[[test]]
+name = "figure_test_view3d_paths"
+source-dir = "src/tests/recorded"
+main = "figure_test_view3d_paths.F90"

@@ -1,0 +1,1515 @@
+# figure_test_ui_multiselect: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 Table Begin#1	T
+f1 BeginTable#1	T
+f1 table Begin: io#1	-1 -1 F 24 requests 0
+f1 table Begin: selection#1	FFFFFFFFFFFFFFFFFFFFFFFF
+f1 table: clipper step#1	0 1
+f1 TableNextColumn#1	T
+f1 file 1: pressed#1	F
+f1 file 1: item#1	FFFFFFFFTF 1.9E+01 5.8E+01 2.33E+02 7.7E+01
+f1 file 1 IsItemToggledSelection#1	F
+f1 TableNextColumn#2	T
+f1 TableNextColumn#3	T
+f1 table: clipper step#2	1 12
+f1 TableNextColumn#4	T
+f1 file 2: pressed#1	F
+f1 file 2: item#1	FFFFFFFFTF 1.9E+01 7.7E+01 2.33E+02 9.6E+01
+f1 file 2 IsItemToggledSelection#1	F
+f1 TableNextColumn#5	T
+f1 TableNextColumn#6	T
+f1 TableNextColumn#7	T
+f1 file 3: pressed#1	F
+f1 file 3: item#1	FFFFFFFFTF 1.9E+01 9.6E+01 2.33E+02 1.15E+02
+f1 file 3 IsItemToggledSelection#1	F
+f1 TableNextColumn#8	T
+f1 TableNextColumn#9	T
+f1 TableNextColumn#10	T
+f1 file 4: pressed#1	F
+f1 file 4: item#1	FFFFFFFFTF 1.9E+01 1.15E+02 2.33E+02 1.34E+02
+f1 file 4 IsItemToggledSelection#1	F
+f1 TableNextColumn#11	T
+f1 TableNextColumn#12	T
+f1 TableNextColumn#13	T
+f1 file 5: pressed#1	F
+f1 file 5: item#1	FFFFFFFFTF 1.9E+01 1.34E+02 2.33E+02 1.53E+02
+f1 file 5 IsItemToggledSelection#1	F
+f1 TableNextColumn#14	T
+f1 TableNextColumn#15	T
+f1 TableNextColumn#16	T
+f1 TreeNodeEx(folder 6)#1	F
+f1 folder 6: item#1	FFFFFFFFTF 1.9E+01 1.55E+02 3.81E+02 1.7E+02
+f1 folder 6 IsItemToggledSelection#1	F
+f1 TableNextColumn#17	T
+f1 TableNextColumn#18	T
+f1 TableNextColumn#19	T
+f1 file 7: pressed#1	F
+f1 file 7: item#1	FFFFFFFFTF 1.9E+01 1.72E+02 2.33E+02 1.91E+02
+f1 file 7 IsItemToggledSelection#1	F
+f1 TableNextColumn#20	T
+f1 TableNextColumn#21	T
+f1 TableNextColumn#22	T
+f1 file 8: pressed#1	F
+f1 file 8: item#1	FFFFFFFFTF 1.9E+01 1.91E+02 2.33E+02 2.1E+02
+f1 file 8 IsItemToggledSelection#1	F
+f1 TableNextColumn#23	T
+f1 TableNextColumn#24	T
+f1 TableNextColumn#25	T
+f1 file 9: pressed#1	F
+f1 file 9: item#1	FFFFFFFFTF 1.9E+01 2.1E+02 2.33E+02 2.29E+02
+f1 file 9 IsItemToggledSelection#1	F
+f1 TableNextColumn#26	T
+f1 TableNextColumn#27	T
+f1 TableNextColumn#28	T
+f1 file 10: pressed#1	F
+f1 file 10: item#1	FFFFFFFFTF 1.9E+01 2.29E+02 2.33E+02 2.48E+02
+f1 file 10 IsItemToggledSelection#1	F
+f1 TableNextColumn#29	T
+f1 TableNextColumn#30	T
+f1 TableNextColumn#31	T
+f1 file 11: pressed#1	F
+f1 file 11: item#1	FFFFFFFFTF 1.9E+01 2.48E+02 2.33E+02 2.67E+02
+f1 file 11 IsItemToggledSelection#1	F
+f1 TableNextColumn#32	T
+f1 TableNextColumn#33	T
+f1 TableNextColumn#34	T
+f1 TreeNodeEx(folder 12)#1	T
+f1 folder 12: item#1	FFFFFFFFFF 1.9E+01 2.69E+02 3.81E+02 2.84E+02
+f1 folder 12 IsItemToggledSelection#1	F
+f1 TableNextColumn#35	T
+f1 TableNextColumn#36	T
+f1 table: clipper step#3	-1
+f1 table End: io#1	-1 -1 F 24 requests 0
+f1 table End: selection#1	FFFFFFFFFFFFFFFFFFFFFFFF
+f1 table: state#1	-1 -1 -1 -1 0
+f1 Lists Begin#1	T
+f1 BeginChild(long)#1	T
+f1 long: window#1	T 4.08E+02 3.9E+01 3.74E+02 1.5E+02 0.0E+00
+f1 long fig_multi_select_begin status#1	0
+f1 long range source#1	-1
+f1 long Begin: io#1	-1 -1 F 40 requests 0
+f1 long Begin: selection#1	FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f1 long: clipper step#1	0 1
+f1 long fig_multi_select_item status#1	0
+f1 long fig_multi_select_item count#1	40
+f1 line 1: pressed#1	F
+f1 line 1: item#1	FFFFFFFFTF 4.12E+02 4.5E+01 7.78E+02 6.4E+01
+f1 line 1 IsItemToggledSelection#1	F
+f1 long: clipper step#2	1 8
+f1 long fig_multi_select_item status#2	0
+f1 long fig_multi_select_item count#2	40
+f1 line 2: pressed#1	F
+f1 line 2: item#1	FFFFFFFFTF 4.12E+02 6.4E+01 7.78E+02 8.3E+01
+f1 line 2 IsItemToggledSelection#1	F
+f1 long fig_multi_select_item status#3	0
+f1 long fig_multi_select_item count#3	40
+f1 line 3: pressed#1	F
+f1 line 3: item#1	FFFFFFFFTF 4.12E+02 8.3E+01 7.78E+02 1.02E+02
+f1 line 3 IsItemToggledSelection#1	F
+f1 long fig_multi_select_item status#4	0
+f1 long fig_multi_select_item count#4	40
+f1 line 4: pressed#1	F
+f1 line 4: item#1	FFFFFFFFTF 4.12E+02 1.02E+02 7.78E+02 1.21E+02
+f1 line 4 IsItemToggledSelection#1	F
+f1 long fig_multi_select_item status#5	0
+f1 long fig_multi_select_item count#5	40
+f1 line 5: pressed#1	F
+f1 line 5: item#1	FFFFFFFFTF 4.12E+02 1.21E+02 7.78E+02 1.4E+02
+f1 line 5 IsItemToggledSelection#1	F
+f1 long fig_multi_select_item status#6	0
+f1 long fig_multi_select_item count#6	40
+f1 line 6: pressed#1	F
+f1 line 6: item#1	FFFFFFFFTF 4.12E+02 1.4E+02 7.78E+02 1.59E+02
+f1 line 6 IsItemToggledSelection#1	F
+f1 long fig_multi_select_item status#7	0
+f1 long fig_multi_select_item count#7	40
+f1 line 7: pressed#1	F
+f1 line 7: item#1	FFFFFFFFTF 4.12E+02 1.59E+02 7.78E+02 1.78E+02
+f1 line 7 IsItemToggledSelection#1	F
+f1 long fig_multi_select_item status#8	0
+f1 long fig_multi_select_item count#8	40
+f1 line 8: pressed#1	F
+f1 line 8: item#1	FFFFFFFFTF 4.12E+02 1.78E+02 7.78E+02 1.97E+02
+f1 line 8 IsItemToggledSelection#1	F
+f1 long: clipper step#3	-1
+f1 long End: io#1	-1 -1 F 40 requests 0
+f1 long End: selection#1	FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f1 long: state#1	-1 -1 -1 -1 0
+f1 long box-selection active#1	F
+f1 BeginChild(short)#1	T
+f1 short: window#1	T 4.08E+02 1.93E+02 3.74E+02 1.2E+02 0.0E+00
+f1 short fig_multi_select_begin status#1	0
+f1 short range source#1	-1
+f1 short Begin: io#1	-1 -1 F 5 requests 0
+f1 short Begin: selection#1	FFFFF
+f1 short fig_multi_select_item status#1	0
+f1 short fig_multi_select_item count#1	5
+f1 item 1: pressed#1	F
+f1 item 1: item#1	FFFFFFFFTF 4.12E+02 1.99E+02 7.78E+02 2.18E+02
+f1 item 1 IsItemToggledSelection#1	F
+f1 short fig_multi_select_item status#2	0
+f1 short fig_multi_select_item count#2	5
+f1 item 2: pressed#1	F
+f1 item 2: item#1	FFFFFFFFTF 4.12E+02 2.18E+02 7.78E+02 2.37E+02
+f1 item 2 IsItemToggledSelection#1	F
+f1 short fig_multi_select_item status#3	0
+f1 short fig_multi_select_item count#3	5
+f1 item 3: pressed#1	F
+f1 item 3: item#1	FFFFFFFFTF 4.12E+02 2.37E+02 7.78E+02 2.56E+02
+f1 item 3 IsItemToggledSelection#1	F
+f1 short fig_multi_select_item status#4	0
+f1 short fig_multi_select_item count#4	5
+f1 item 4: pressed#1	F
+f1 item 4: item#1	FFFFFFFFTF 4.12E+02 2.56E+02 7.78E+02 2.75E+02
+f1 item 4 IsItemToggledSelection#1	F
+f1 short fig_multi_select_item status#5	0
+f1 short fig_multi_select_item count#5	5
+f1 item 5: pressed#1	F
+f1 item 5: item#1	FFFFFFFFTF 4.12E+02 2.75E+02 7.78E+02 2.94E+02
+f1 item 5 IsItemToggledSelection#1	F
+f1 short End: io#1	-1 -1 F 5 requests 0
+f1 short End: selection#1	FFFFF
+f1 short: state#1	-1 -1 -1 -1 0
+f1 short box-selection active#1	F
+f1 tree fig_multi_select_begin status#1	0
+f1 tree range source#1	-1
+f1 tree Begin: io#1	-1 -1 F 5 requests 0
+f1 tree Begin: selection#1	FFFFF
+f1 tree fig_multi_select_item status#1	0
+f1 tree fig_multi_select_item count#1	5
+f1 TreeNodeEx(node 1)#1	F
+f1 node 1: item#1	FFFFFFFFTF 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f1 node 1 IsItemToggledSelection#1	F
+f1 tree fig_multi_select_item status#2	0
+f1 tree fig_multi_select_item count#2	5
+f1 TreeNodeEx(node 2)#1	T
+f1 node 2: item#1	FFFFFFFFTF 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f1 node 2 IsItemToggledSelection#1	F
+f1 tree fig_multi_select_item status#3	0
+f1 tree fig_multi_select_item count#3	5
+f1 TreeNodeEx(node 3)#1	F
+f1 node 3: item#1	FFFFFFFFTF 4.08E+02 3.55E+02 4.83E+02 3.7E+02
+f1 node 3 IsItemToggledSelection#1	F
+f1 tree fig_multi_select_item status#4	0
+f1 tree fig_multi_select_item count#4	5
+f1 TreeNodeEx(node 4)#1	T
+f1 node 4: item#1	FFFFFFFFTF 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f1 node 4 IsItemToggledSelection#1	F
+f1 tree End: io#1	-1 -1 F 5 requests 0
+f1 tree End: selection#1	FFFFF
+f1 tree: state#1	-1 -1 -1 -1 0
+f1 single fig_multi_select_begin status#1	0
+f1 single range source#1	-1
+f1 single Begin: io#1	-1 -1 F 3 requests 0
+f1 single Begin: selection#1	FFF
+f1 single fig_multi_select_item status#1	0
+f1 single fig_multi_select_item count#1	3
+f1 one 1: pressed#1	F
+f1 one 1: item#1	FFFFFFFFTF 4.04E+02 3.91E+02 7.86E+02 4.1E+02
+f1 one 1 IsItemToggledSelection#1	F
+f1 single fig_multi_select_item status#2	0
+f1 single fig_multi_select_item count#2	3
+f1 one 2: pressed#1	F
+f1 one 2: item#1	FFFFFFFFTF 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f1 one 2 IsItemToggledSelection#1	F
+f1 single fig_multi_select_item status#3	0
+f1 single fig_multi_select_item count#3	3
+f1 one 3: pressed#1	F
+f1 one 3: item#1	FFFFFFFFTF 4.04E+02 4.29E+02 7.86E+02 4.48E+02
+f1 one 3 IsItemToggledSelection#1	F
+f1 single a second fig_multi_select_begin status#1	1
+f1 single a second fig_multi_select_begin range source#1	-1
+f1 single fig_multi_select_item past the last status#1	2
+f1 single fig_multi_select_item past the last count#1	3
+f1 single End: io#1	-1 -1 F 3 requests 0
+f1 single End: selection#1	FFF
+f1 single: state#1	-1 -1 -1 -1 0
+f1 single fig_multi_select_item with none open status#1	1
+f1 single fig_multi_select_item with none open count#1	-1
+f1 frame#1	lists 5
+f1 frame list 1#1	cmd 1 vtx 46 idx 90 geo 680E32530FE9073C uv D073FC95096BD6D5 cmds 3F619CAAA98A822A
+f1 frame list 2#1	cmd 2 vtx 682 idx 1044 geo 35442FE6663DA871 uv 1179F701C4DAE235 cmds A75E4A15826B5769
+f1 frame list 3#1	cmd 2 vtx 282 idx 486 geo EAABC48250FD1B09 uv 4A4A92CA11904BB5 cmds 24E7A3BDAFEC45CB
+f1 frame list 4#1	cmd 1 vtx 160 idx 240 geo D98FAF38D3DA4D25 uv B28F2AD87B459C25 cmds 0B5B19FDA744A59C
+f1 frame list 5#1	cmd 1 vtx 100 idx 150 geo F49500D0E0E5B9D3 uv 9593600D99B2C8C5 cmds 3F02E049B8FA8476
+f2 file 1: item#1	FFFFFFFFTF 1.9E+01 5.8E+01 2.19E+02 7.7E+01
+f2 file 2: item#1	FFFFFFFFTF 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f2 file 3: item#1	FFFFFFFFTF 1.9E+01 9.6E+01 2.19E+02 1.15E+02
+f2 file 4: item#1	FFFFFFFFTF 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f2 file 5: item#1	FFFFFFFFTF 1.9E+01 1.34E+02 2.19E+02 1.53E+02
+f2 folder 6: item#1	FFFFFFFFTF 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f2 file 7: item#1	FFFFFFFFTF 1.9E+01 1.72E+02 2.19E+02 1.91E+02
+f2 file 8: item#1	FFFFFFFFTF 1.9E+01 1.91E+02 2.19E+02 2.1E+02
+f2 file 9: item#1	FFFFFFFFTF 1.9E+01 2.1E+02 2.19E+02 2.29E+02
+f2 file 10: item#1	FFFFFFFFTF 1.9E+01 2.29E+02 2.19E+02 2.48E+02
+f2 file 11: item#1	FFFFFFFFTF 1.9E+01 2.48E+02 2.19E+02 2.67E+02
+f2 folder 12: item#1	FFFFFFFFFF 1.9E+01 2.69E+02 3.68E+02 2.84E+02
+f2 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 0.0E+00
+f2 line 1: item#1	FFFFFFFFTF 4.12E+02 4.5E+01 7.64E+02 6.4E+01
+f2 line 2: item#1	FFFFFFFFTF 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f2 line 3: item#1	FFFFFFFFTF 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f2 line 4: item#1	FFFFFFFFTF 4.12E+02 1.02E+02 7.64E+02 1.21E+02
+f2 line 5: item#1	FFFFFFFFTF 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f2 line 6: item#1	FFFFFFFFTF 4.12E+02 1.4E+02 7.64E+02 1.59E+02
+f2 line 7: item#1	FFFFFFFFTF 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f2 line 8: item#1	FFFFFFFFTF 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f2 short: window#1	F 4.08E+02 1.93E+02 3.74E+02 1.2E+02 0.0E+00
+f2 tree Begin: io#1	-1 -1 F 5 requests 1
+f2 tree Begin: requests#1	1 F 0 -1..-1
+f2 single Begin: io#1	-1 -1 F 3 requests 1
+f2 single Begin: requests#1	1 F 0 -1..-1
+f2 frame list 1#1	cmd 2 vtx 60 idx 123 geo 700E43C6C93CAB78 uv D50877C7C8EEEA85 cmds 5BD06ABBC7A172C3
+f2 frame list 2#1	cmd 2 vtx 682 idx 1044 geo EEA575CFC6A03DEF uv 1179F701C4DAE235 cmds 1C4040256546D769
+f2 frame list 3#1	cmd 2 vtx 296 idx 519 geo 9585BD6F2EE041BF uv E20C86D610DAF165 cmds 7E45D5EB6B9D90FF
+f2 frame list 4#1	cmd 1 vtx 160 idx 240 geo D98FAF38D3DA4D25 uv B28F2AD87B459C25 cmds 17BF56E684E7259C
+f3 tree Begin: io#1	-1 -1 F 5 requests 0
+f3 single Begin: io#1	-1 -1 F 3 requests 0
+f4 line 3: item#1	TFFFFFFFTF 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f4 frame list 4#1	cmd 1 vtx 164 idx 246 geo 580607EB4C47C4D7 uv 055F98252F15D2C5 cmds FE6190918A4850D6
+f5 line 3: pressed#1	T
+f5 line 3: item#1	TTTFFTFTTT 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f5 line 3 IsItemToggledSelection#1	T
+f5 long End: io#1	-1 -1 F 40 requests 2
+f5 long End: requests#1	1 F 0 -1..-1; 2 T 1 2..2
+f5 long End: selection#1	FFTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f5 long: state#1	2 1 2 1 0
+f5 frame list 4#1	cmd 1 vtx 172 idx 270 geo 9DE0F04CB12AB877 uv 335DEED46035FC05 cmds C7A784D9D3B6C30E
+f6 long range source#1	2
+f6 long Begin: io#1	2 2 T 40 requests 0
+f6 long Begin: selection#1	FFTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f6 line 3: pressed#1	F
+f6 line 3: item#1	TFFTTFFFTT 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f6 line 3 IsItemToggledSelection#1	F
+f6 long End: io#1	2 2 T 40 requests 0
+f6 long: state#1	2 1 2 1 1
+f6 frame list 4#1	cmd 1 vtx 172 idx 270 geo 496F27B66346B2B7 uv 335DEED46035FC05 cmds C7A784D9D3B6C30E
+f7 line 3: item#1	TFFFFFFFTT 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f10 line 3: item#1	FFFFFFFFTT 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f10 line 7: item#1	TFFFFFFFTF 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f10 frame list 4#1	cmd 1 vtx 176 idx 276 geo 09C9E1E8272BA5E5 uv 632FEF437449EEA5 cmds 48D2A530EE9C9B30
+f11 line 7: pressed#1	T
+f11 line 7: item#1	TTTFFTFTTT 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f11 long End: io#1	2 2 T 40 requests 2
+f11 long End: requests#1	1 F 0 -1..-1; 2 T 1 2..6
+f11 long End: selection#1	FFTTTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f11 long: state#1	2 1 6 0 1
+f11 frame list 4#1	cmd 1 vtx 184 idx 300 geo 49B3C7499962816D uv F2053BADAE6E0FE5 cmds 186D59352F2AA1E8
+f12 long Begin: io#1	2 6 F 40 requests 0
+f12 long Begin: selection#1	FFTTTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f12 line 3: item#1	FFFFFFFFTF 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f12 line 7: pressed#1	F
+f12 line 7: item#1	TFFTTFFFTT 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f12 long End: io#1	2 6 F 40 requests 0
+f12 long: state#1	2 1 6 1 5
+f12 frame list 4#1	cmd 1 vtx 188 idx 294 geo 8370BB7654C62837 uv 293A8985505B3E85 cmds 974238DE1444C9C6
+f13 long Begin: io#1	2 6 T 40 requests 0
+f13 line 7: item#1	TFFFFFFFTT 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f13 long End: io#1	2 6 T 40 requests 0
+f16 line 7: item#1	FFFFFFFFTT 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f16 line 8: item#1	TFFFFFFFTF 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f16 frame list 4#1	cmd 1 vtx 192 idx 300 geo EBBB5847F27EC7A5 uv 59E209CB7B558125 cmds 186D59352F2AA1E8
+f17 line 8: pressed#1	T
+f17 line 8: item#1	TTTFFTFTTT 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f17 line 8 IsItemToggledSelection#1	T
+f17 long End: io#1	2 6 T 40 requests 1
+f17 long End: requests#1	2 T 1 7..7
+f17 long End: selection#1	FFTTTTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f17 long: state#1	7 1 7 1 5
+f17 frame list 4#1	cmd 1 vtx 200 idx 324 geo 530D088AF7D11D05 uv AABE6A5C430A4265 cmds 3F79A278176DDA20
+f18 long range source#1	7
+f18 long Begin: io#1	7 7 T 40 requests 0
+f18 long Begin: selection#1	FFTTTTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f18 line 7: item#1	FFFFFFFFTF 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f18 line 8: pressed#1	F
+f18 line 8: item#1	TFFTTFFFTT 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f18 line 8 IsItemToggledSelection#1	F
+f18 long End: io#1	7 7 T 40 requests 0
+f18 long: state#1	7 1 7 1 6
+f18 frame list 4#1	cmd 1 vtx 192 idx 300 geo 528016226EFAF125 uv CC21E8E7877F8125 cmds 186D59352F2AA1E8
+f19 line 8: item#1	TFFFFFFFTT 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f22 line 5: item#1	TFFFFFFFTF 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f22 line 8: item#1	FFFFFFFFTT 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f23 line 5: item#1	TTTFFFFTTT 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f23 line 8: item#1	FFFFFFFFTF 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f23 long: state#1	7 1 4 1 6
+f23 frame list 4#1	cmd 1 vtx 192 idx 300 geo 5407F6275B3D4D05 uv 611DED993D6C8125 cmds 186D59352F2AA1E8
+f24 long Begin: io#1	7 4 T 40 requests 0
+f24 line 5: pressed#1	T
+f24 line 5: item#1	TFFTTTFFTT 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f24 line 5 IsItemToggledSelection#1	T
+f24 long End: io#1	7 4 T 40 requests 1
+f24 long End: requests#1	2 F 1 4..4
+f24 long End: selection#1	FFTTFTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f24 long: state#1	4 0 4 0 6
+f24 frame list 4#1	cmd 1 vtx 192 idx 300 geo 1D93DEA37C5CBAC5 uv 611DED993D6C8125 cmds 186D59352F2AA1E8
+f25 long range source#1	4
+f25 long Begin: io#1	4 4 F 40 requests 0
+f25 long Begin: selection#1	FFTTFTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f25 line 5: pressed#1	F
+f25 line 5: item#1	TFFFFFFFTT 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f25 line 5 IsItemToggledSelection#1	F
+f25 long End: io#1	4 4 F 40 requests 0
+f25 long: state#1	4 0 4 0 5
+f28 line 2: item#1	TFFFFFFFTF 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f28 line 5: item#1	FFFFFFFFTT 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f28 frame list 4#1	cmd 1 vtx 192 idx 300 geo 7FFF77C2D03278C5 uv 39E25420146C8125 cmds 186D59352F2AA1E8
+f29 line 2: pressed#1	T
+f29 line 2: item#1	TTTFFTFTTT 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f29 line 5: item#1	FFFFFFFFTF 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f29 long End: io#1	4 4 F 40 requests 1
+f29 long End: requests#1	2 F -1 1..4
+f29 long End: selection#1	FFFFFTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f29 long: state#1	4 0 1 0 5
+f29 frame list 4#1	cmd 1 vtx 192 idx 300 geo 67E7EAAD5D7A70ED uv 564F8DF3F7B28125 cmds 186D59352F2AA1E8
+f30 long Begin: io#1	4 1 F 40 requests 0
+f30 long Begin: selection#1	FFFFFTTTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f30 line 2: pressed#1	F
+f30 line 2: item#1	TFFTTFFFTT 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f30 long End: io#1	4 1 F 40 requests 0
+f30 long: state#1	4 0 1 0 3
+f30 frame list 4#1	cmd 1 vtx 184 idx 288 geo DFEA5F7FE4FF9FCD uv 1BADD086B5170FE5 cmds B09FFF330EE39E8C
+f31 line 2: item#1	TFFFFFFFTT 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f36 long Begin: io#1	4 1 F 40 requests 1
+f36 long Begin: requests#1	1 T 0 -1..-1
+f36 long Begin: selection#1	TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+f36 long End: selection#1	TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+f36 long: state#1	4 1 1 1 3
+f36 frame list 4#1	cmd 1 vtx 200 idx 312 geo B9465B7F9611D865 uv 4D1DE87E43094265 cmds 803AB3374F71A544
+f37 long Begin: io#1	4 1 T 40 requests 0
+f37 long End: io#1	4 1 T 40 requests 0
+f37 long: state#1	4 1 1 1 40
+f41 long Begin: io#1	4 1 T 40 requests 1
+f41 long Begin: requests#1	1 F 0 -1..-1
+f41 long Begin: selection#1	FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f41 long End: selection#1	FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f41 long: state#1	4 0 1 0 0
+f41 frame list 4#1	cmd 1 vtx 172 idx 270 geo A623B389EF83273F uv E42582ED147DFC05 cmds C7A784D9D3B6C30E
+f42 long Begin: io#1	4 1 F 40 requests 0
+f42 long End: io#1	4 1 F 40 requests 0
+f46 line 2: pressed#1	T
+f46 line 2: item#1	TTTFFTFTTT 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f46 line 2 IsItemToggledSelection#1	T
+f46 long End: io#1	4 1 F 40 requests 2
+f46 long End: requests#1	1 F 0 -1..-1; 2 T 1 1..1
+f46 long End: selection#1	FTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f46 long: state#1	1 1 1 1 0
+f46 frame list 4#1	cmd 1 vtx 172 idx 270 geo 34236FA6A98A727F uv E42582ED147DFC05 cmds C7A784D9D3B6C30E
+f47 long range source#1	1
+f47 long Begin: io#1	1 1 T 40 requests 0
+f47 long Begin: selection#1	FTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f47 line 2: pressed#1	F
+f47 line 2: item#1	TFFTTFFFTT 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f47 line 2 IsItemToggledSelection#1	F
+f47 long End: io#1	1 1 T 40 requests 0
+f47 long: state#1	1 1 1 1 1
+f47 frame list 4#1	cmd 1 vtx 172 idx 270 geo A623B389EF83273F uv E42582ED147DFC05 cmds C7A784D9D3B6C30E
+f48 line 2: item#1	TFFFFFFFTT 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f53 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 1.5E+02
+f53 line 1: item#1	FFFFFFFFFF 4.12E+02 -1.05E+02 7.64E+02 -8.6E+01
+f53 long: clipper step#2	1 2
+f53 line 2: item#1	FFFFFFFFFT 4.12E+02 -8.6E+01 7.64E+02 -6.7E+01
+f53 long: clipper step#3	7 16
+f53 line 8: item#1	FFFFFFFFTF 4.12E+02 2.8E+01 7.64E+02 4.7E+01
+f53 line 9: pressed#1	F
+f53 line 9: item#1	FFFFFFFFTF 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f53 line 9 IsItemToggledSelection#1	F
+f53 line 10: pressed#1	F
+f53 line 10: item#1	TFFFFFFFTF 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f53 line 10 IsItemToggledSelection#1	F
+f53 line 11: pressed#1	F
+f53 line 11: item#1	FFFFFFFFTF 4.12E+02 8.5E+01 7.64E+02 1.04E+02
+f53 line 11 IsItemToggledSelection#1	F
+f53 line 12: pressed#1	F
+f53 line 12: item#1	FFFFFFFFTF 4.12E+02 1.04E+02 7.64E+02 1.23E+02
+f53 line 12 IsItemToggledSelection#1	F
+f53 line 13: pressed#1	F
+f53 line 13: item#1	FFFFFFFFTF 4.12E+02 1.23E+02 7.64E+02 1.42E+02
+f53 line 13 IsItemToggledSelection#1	F
+f53 long fig_multi_select_item status#9	0
+f53 long fig_multi_select_item count#9	40
+f53 line 14: pressed#1	F
+f53 line 14: item#1	FFFFFFFFTF 4.12E+02 1.42E+02 7.64E+02 1.61E+02
+f53 line 14 IsItemToggledSelection#1	F
+f53 long fig_multi_select_item status#10	0
+f53 long fig_multi_select_item count#10	40
+f53 line 15: pressed#1	F
+f53 line 15: item#1	FFFFFFFFTF 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f53 line 15 IsItemToggledSelection#1	F
+f53 long fig_multi_select_item status#11	0
+f53 long fig_multi_select_item count#11	40
+f53 line 16: pressed#1	F
+f53 line 16: item#1	FFFFFFFFTF 4.12E+02 1.8E+02 7.64E+02 1.99E+02
+f53 line 16 IsItemToggledSelection#1	F
+f53 long: clipper step#4	-1
+f53 frame list 3#1	cmd 2 vtx 300 idx 543 geo C83B0BF4588C726F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f53 frame list 4#1	cmd 1 vtx 216 idx 324 geo 21578CEE491D697D uv 389E6104F843B4E5 cmds 3F79A278176DDA20
+f58 line 10: item#1	FFFFFFFFTF 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f58 line 15: item#1	TFFFFFFFTF 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f58 frame list 4#1	cmd 1 vtx 216 idx 324 geo BB587AECC0FDD47D uv 328499EE2088B4E5 cmds 3F79A278176DDA20
+f59 line 15: pressed#1	T
+f59 line 15: item#1	TTTFFTFTTT 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f59 long End: io#1	1 1 T 40 requests 2
+f59 long End: requests#1	1 F 0 -1..-1; 2 T 1 1..14
+f59 long End: selection#1	FTTTTTTTTTTTTTTFFFFFFFFFFFFFFFFFFFFFFFFF
+f59 long: state#1	1 1 14 0 1
+f59 frame list 4#1	cmd 1 vtx 224 idx 348 geo E284673505868B25 uv F1CA605BE57F6625 cmds 0F14567C57FBE0D8
+f60 long Begin: io#1	1 14 F 40 requests 0
+f60 long Begin: selection#1	FTTTTTTTTTTTTTTFFFFFFFFFFFFFFFFFFFFFFFFF
+f60 line 2: item#1	FFFFFFFFFF 4.12E+02 -8.6E+01 7.64E+02 -6.7E+01
+f60 line 15: pressed#1	F
+f60 line 15: item#1	TFFTTFFFTT 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f60 long End: io#1	1 14 F 40 requests 0
+f60 long: state#1	1 1 14 1 14
+f60 frame list 4#1	cmd 1 vtx 248 idx 384 geo A50A517D293EC6F5 uv 0E4A5DDD8A7659E5 cmds 9DEDF9C160861C6C
+f61 long Begin: io#1	1 14 T 40 requests 0
+f61 line 15: item#1	TFFFFFFFTT 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f61 long End: io#1	1 14 T 40 requests 0
+f65 line 15: item#1	FFFFFFFFTT 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f67 line 15: item#1	FFFFFFFFTF 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f67 short Begin: io#1	-1 -1 F 5 requests 1
+f67 short Begin: requests#1	1 F 0 -1..-1
+f67 item 5: pressed#1	T
+f67 item 5: item#1	FFFFFTFFTT 4.12E+02 2.75E+02 7.78E+02 2.94E+02
+f67 item 5 IsItemToggledSelection#1	T
+f67 short End: io#1	-1 -1 F 5 requests 2
+f67 short End: requests#1	1 F 0 -1..-1; 2 T 1 4..4
+f67 short End: selection#1	FFFFT
+f67 short: state#1	4 1 -1 -1 1
+f67 short box-selection active#1	T
+f67 short: box#1	T 1.79E+02 1.03E+02 1.66E+02 9.0E+01 0.0E+00 0.0E+00 5.95E+02 3.04E+02 5.95E+02 3.04E+02 5.82E+02 2.91E+02 5.95E+02 3.04E+02 5.82E+02 2.91E+02 5.95E+02 3.04E+02
+f67 frame list 4#1	cmd 1 vtx 240 idx 360 geo B3D4DF74D760DC1D uv 12CFDEA72C91B8A5 cmds 76E1B07E7842E434
+f67 frame list 5#1	cmd 1 vtx 124 idx 210 geo FDBB953F8E06E037 uv 3ABF903595A2B485 cmds 9D7737930212C6C2
+f68 short range source#1	4
+f68 short Begin: io#1	4 -1 F 5 requests 0
+f68 short Begin: selection#1	FFFFT
+f68 item 5: pressed#1	F
+f68 item 5: item#1	FFFFFFFFTT 4.12E+02 2.75E+02 7.78E+02 2.94E+02
+f68 item 5 IsItemToggledSelection#1	F
+f68 short End: io#1	4 -1 F 5 requests 0
+f68 short: state#1	4 1 4 1 1
+f68 short: box#1	T 1.79E+02 1.03E+02 1.54E+02 7.7E+01 0.0E+00 0.0E+00 5.82E+02 2.91E+02 5.95E+02 3.04E+02 5.7E+02 2.78E+02 5.95E+02 3.04E+02 5.7E+02 2.78E+02 5.95E+02 2.91E+02
+f68 frame list 5#1	cmd 1 vtx 124 idx 210 geo 9537A9F924D6E037 uv 3ABF903595A2B485 cmds 9D7737930212C6C2
+f69 short Begin: io#1	4 4 T 5 requests 0
+f69 item 4 IsItemToggledSelection#1	T
+f69 short End: io#1	4 4 T 5 requests 1
+f69 short End: requests#1	2 T 1 3..3
+f69 short End: selection#1	FFFTT
+f69 short: state#1	4 1 4 1 2
+f69 short: box#1	T 1.79E+02 1.03E+02 1.42E+02 6.4E+01 0.0E+00 0.0E+00 5.7E+02 2.78E+02 5.95E+02 3.04E+02 5.58E+02 2.65E+02 5.95E+02 3.04E+02 5.58E+02 2.65E+02 5.95E+02 2.78E+02
+f69 frame list 5#1	cmd 1 vtx 128 idx 216 geo 271DD7AA0B2F9ED5 uv BCED52966853B725 cmds 1EA257EA1CF89EE4
+f70 short Begin: selection#1	FFFTT
+f70 item 3 IsItemToggledSelection#1	T
+f70 item 4 IsItemToggledSelection#1	F
+f70 short End: requests#1	2 T 1 2..2
+f70 short End: selection#1	FFTTT
+f70 short: state#1	4 1 4 1 3
+f70 short: box#1	T 1.79E+02 1.03E+02 1.3E+02 5.2E+01 0.0E+00 0.0E+00 5.58E+02 2.65E+02 5.95E+02 3.04E+02 5.46E+02 2.53E+02 5.95E+02 3.04E+02 5.46E+02 2.53E+02 5.95E+02 2.65E+02
+f70 frame list 5#1	cmd 1 vtx 132 idx 222 geo 0F5923976AE05777 uv 05E420C0C1314DC5 cmds 054491952259CA1E
+f71 short Begin: selection#1	FFTTT
+f71 item 3 IsItemToggledSelection#1	F
+f71 short End: io#1	4 4 T 5 requests 0
+f71 short: box#1	T 1.79E+02 1.03E+02 1.18E+02 3.9E+01 0.0E+00 0.0E+00 5.46E+02 2.53E+02 5.95E+02 3.04E+02 5.34E+02 2.4E+02 5.95E+02 3.04E+02 5.34E+02 2.4E+02 5.95E+02 2.53E+02
+f71 frame list 5#1	cmd 1 vtx 132 idx 222 geo E48CCE443C2C5777 uv 05E420C0C1314DC5 cmds 054491952259CA1E
+f72 item 2 IsItemToggledSelection#1	T
+f72 short End: io#1	4 4 T 5 requests 1
+f72 short End: requests#1	2 T 1 1..1
+f72 short End: selection#1	FTTTT
+f72 short: state#1	4 1 4 1 4
+f72 short: box#1	T 1.79E+02 1.03E+02 1.05E+02 2.6E+01 0.0E+00 0.0E+00 5.34E+02 2.4E+02 5.95E+02 3.04E+02 5.21E+02 2.27E+02 5.95E+02 3.04E+02 5.21E+02 2.27E+02 5.95E+02 2.4E+02
+f72 frame list 5#1	cmd 1 vtx 136 idx 228 geo 7C2A12363C0BE535 uv 385AB3129EE2F865 cmds 866FB1EC3D3FA240
+f73 short Begin: selection#1	FTTTT
+f73 item 2 IsItemToggledSelection#1	F
+f73 short End: io#1	4 4 T 5 requests 0
+f73 short: box#1	T 1.79E+02 1.03E+02 1.05E+02 2.6E+01 0.0E+00 0.0E+00 5.21E+02 2.27E+02 5.95E+02 3.04E+02 5.21E+02 2.27E+02 5.95E+02 3.04E+02 3.40282347E+38 3.40282347E+38 -3.40282347E+38 -3.40282347E+38
+f76 item 2: item#1	TFFFFFFFTF 4.12E+02 2.18E+02 7.78E+02 2.37E+02
+f76 short box-selection active#1	F
+f76 frame list 5#1	cmd 1 vtx 124 idx 198 geo 2D6E9E995E0064AB uv 0E4FC3CFE110B485 cmds 35A9DD90E1CBC366
+f77 line 9: item#1	TFFFFFFFTF 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f77 item 2: item#1	FFFFFFFFTF 4.12E+02 2.18E+02 7.78E+02 2.37E+02
+f78 line 9: item#1	TTTFFFFTTT 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f78 long: state#1	1 1 8 1 14
+f78 item 5: item#1	FFFFFFFFTF 4.12E+02 2.75E+02 7.78E+02 2.94E+02
+f78 frame list 4#1	cmd 1 vtx 248 idx 384 geo 76E5FC027F21F49D uv C8AE70CC037759E5 cmds 9DEDF9C160861C6C
+f78 frame list 5#1	cmd 1 vtx 116 idx 174 geo FC20B807B3EECD73 uv 31C9193A95EE6B45 cmds 0E9D944DF9888B2E
+f79 long Begin: io#1	1 8 T 40 requests 0
+f79 line 9: pressed#1	T
+f79 line 9: item#1	TFFTTTFFTT 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f79 long End: io#1	1 8 T 40 requests 2
+f79 long End: requests#1	1 F 0 -1..-1; 2 T 1 8..8
+f79 long End: selection#1	FFFFFFFFTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f79 long: state#1	8 1 8 1 14
+f79 frame list 4#1	cmd 1 vtx 248 idx 384 geo 080FB814BD3F325D uv C8AE70CC037759E5 cmds 9DEDF9C160861C6C
+f80 long range source#1	8
+f80 long Begin: io#1	8 8 T 40 requests 0
+f80 long Begin: selection#1	FFFFFFFFTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f80 long: clipper step#2	7 16
+f80 line 9: pressed#1	F
+f80 line 9: item#1	TFFFFFFFTT 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f80 long: clipper step#3	-1
+f80 long End: io#1	8 8 T 40 requests 0
+f80 long: state#1	8 1 8 1 1
+f80 frame list 4#1	cmd 1 vtx 220 idx 342 geo B17F820AB14E5EB7 uv 8695B29956B78385 cmds 8DE936253D1608B6
+f83 line 9: item#1	FFFFFFFFTT 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f83 line 10: item#1	TFFFFFFFTF 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f83 frame list 4#1	cmd 1 vtx 224 idx 348 geo C0E85929210B96E5 uv 4A3068D201776625 cmds 0F14567C57FBE0D8
+f84 line 10: pressed#1	T
+f84 line 10: item#1	TTTFFTFTTT 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f84 line 10 IsItemToggledSelection#1	T
+f84 long End: io#1	8 8 T 40 requests 2
+f84 long End: requests#1	1 F 0 -1..-1; 2 T 1 9..9
+f84 long End: selection#1	FFFFFFFFFTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f84 long: state#1	9 1 9 1 1
+f84 frame list 4#1	cmd 1 vtx 232 idx 372 geo 465CDC6178189ACD uv F4FF549153506765 cmds DEAF0A809889E790
+f85 long range source#1	9
+f85 long Begin: io#1	9 9 T 40 requests 0
+f85 long Begin: selection#1	FFFFFFFFFTFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+f85 line 9: item#1	FFFFFFFFTF 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f85 line 10: pressed#1	F
+f85 line 10: item#1	FFFTTFFFTT 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f85 line 10 IsItemToggledSelection#1	F
+f85 line 11 IsItemToggledSelection#1	T
+f85 line 12 IsItemToggledSelection#1	T
+f85 line 13 IsItemToggledSelection#1	T
+f85 line 14 IsItemToggledSelection#1	T
+f85 long End: io#1	9 9 T 40 requests 4
+f85 long End: requests#1	2 T 1 10..10; 2 T 1 11..11; 2 T 1 12..12; 2 T 1 13..13
+f85 long End: selection#1	FFFFFFFFFTTTTTFFFFFFFFFFFFFFFFFFFFFFFFFF
+f85 long: state#1	9 1 9 1 5
+f85 long box-selection active#1	T
+f85 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 2.64E+02 0.0E+00 0.0E+00 5.88E+02 7.5E+01 5.88E+02 7.5E+01 4.88E+02 7.5E+01 5.88E+02 1.61E+02 4.88E+02 7.5E+01 5.88E+02 1.61E+02
+f85 frame list 4#1	cmd 1 vtx 248 idx 396 geo 2270B604BC6E8FA9 uv B1D9C82EE04559E5 cmds 05BB53C380CD1FC8
+f86 long Begin: selection#1	FFFFFFFFFTTTTTFFFFFFFFFFFFFFFFFFFFFFFFFF
+f86 line 10: item#1	FFFFFFFFTT 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f86 line 11 IsItemToggledSelection#1	F
+f86 line 12 IsItemToggledSelection#1	F
+f86 line 13 IsItemToggledSelection#1	F
+f86 line 14 IsItemToggledSelection#1	F
+f86 line 15 IsItemToggledSelection#1	T
+f86 long End: io#1	9 9 T 40 requests 1
+f86 long End: requests#1	2 T 1 14..14
+f86 long End: selection#1	FFFFFFFFFTTTTTTFFFFFFFFFFFFFFFFFFFFFFFFF
+f86 long: state#1	9 1 9 1 6
+f86 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 2.76E+02 0.0E+00 0.0E+00 4.88E+02 7.5E+01 5.88E+02 1.61E+02 4.88E+02 7.5E+01 5.88E+02 1.73E+02 4.88E+02 1.61E+02 5.88E+02 1.73E+02
+f86 frame list 4#1	cmd 1 vtx 252 idx 402 geo 37451CDE3ACB3923 uv 6F64AF78C396C885 cmds EC5D8D6E862E4B02
+f87 long Begin: selection#1	FFFFFFFFFTTTTTTFFFFFFFFFFFFFFFFFFFFFFFFF
+f87 line 15 IsItemToggledSelection#1	F
+f87 line 16 IsItemToggledSelection#1	T
+f87 long End: requests#1	2 T 1 15..15
+f87 long End: selection#1	FFFFFFFFFTTTTTTTFFFFFFFFFFFFFFFFFFFFFFFF
+f87 long: state#1	9 1 9 1 7
+f87 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 2.88E+02 0.0E+00 7.5E-01 4.88E+02 7.5E+01 5.88E+02 1.73E+02 4.88E+02 7.5E+01 5.88E+02 1.85E+02 4.88E+02 1.73E+02 5.88E+02 1.85E+02
+f87 frame list 4#1	cmd 1 vtx 256 idx 408 geo EAD8EA0CA0DAA079 uv 939F849700AE4B25 cmds 6D88ADC5A1142324
+f88 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 1.58E+02
+f88 long Begin: selection#1	FFFFFFFFFTTTTTTTFFFFFFFFFFFFFFFFFFFFFFFF
+f88 line 1: item#1	FFFFFFFFFF 4.12E+02 -1.13E+02 7.64E+02 -9.4E+01
+f88 line 8: item#1	FFFFFFFFFF 4.12E+02 2.0E+01 7.64E+02 3.9E+01
+f88 line 9: item#1	FFFFFFFFTF 4.12E+02 3.9E+01 7.64E+02 5.8E+01
+f88 line 10: item#1	FFFFFFFFTT 4.12E+02 5.8E+01 7.64E+02 7.7E+01
+f88 line 11: item#1	FFFFFFFFTF 4.12E+02 7.7E+01 7.64E+02 9.6E+01
+f88 line 12: item#1	FFFFFFFFTF 4.12E+02 9.6E+01 7.64E+02 1.15E+02
+f88 line 13: item#1	FFFFFFFFTF 4.12E+02 1.15E+02 7.64E+02 1.34E+02
+f88 line 14: item#1	FFFFFFFFTF 4.12E+02 1.34E+02 7.64E+02 1.53E+02
+f88 line 15: item#1	FFFFFFFFTF 4.12E+02 1.53E+02 7.64E+02 1.72E+02
+f88 line 16: item#1	FFFFFFFFTF 4.12E+02 1.72E+02 7.64E+02 1.91E+02
+f88 line 16 IsItemToggledSelection#1	F
+f88 long End: io#1	9 9 T 40 requests 0
+f88 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 2.99E+02 0.0E+00 4.37500954E-01 4.88E+02 6.7E+01 5.88E+02 1.77E+02 4.88E+02 6.7E+01 5.88E+02 1.88E+02 4.88E+02 1.77E+02 5.88E+02 1.88E+02
+f88 frame list 3#1	cmd 2 vtx 300 idx 543 geo F2EBB836CA42E3EF uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f88 frame list 4#1	cmd 1 vtx 236 idx 378 geo 923C3DBBB32CACF3 uv D5ED5BA34DAA8605 cmds C551442B9DEB12CA
+f89 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 1.71E+02
+f89 line 1: item#1	FFFFFFFFFF 4.12E+02 -1.26E+02 7.64E+02 -1.07E+02
+f89 long: clipper step#2	8 17
+f89 line 9: item#1	FFFFFFFFTF 4.12E+02 2.6E+01 7.64E+02 4.5E+01
+f89 line 10: item#1	FFFFFFFFTT 4.12E+02 4.5E+01 7.64E+02 6.4E+01
+f89 line 11: item#1	FFFFFFFFTF 4.12E+02 6.4E+01 7.64E+02 8.3E+01
+f89 line 12: item#1	FFFFFFFFTF 4.12E+02 8.3E+01 7.64E+02 1.02E+02
+f89 line 13: item#1	FFFFFFFFTF 4.12E+02 1.02E+02 7.64E+02 1.21E+02
+f89 line 14: item#1	FFFFFFFFTF 4.12E+02 1.21E+02 7.64E+02 1.4E+02
+f89 line 15: item#1	FFFFFFFFTF 4.12E+02 1.4E+02 7.64E+02 1.59E+02
+f89 line 16: item#1	FFFFFFFFTF 4.12E+02 1.59E+02 7.64E+02 1.78E+02
+f89 line 17: pressed#1	F
+f89 line 17: item#1	FFFFFFFFTF 4.12E+02 1.78E+02 7.64E+02 1.97E+02
+f89 line 17 IsItemToggledSelection#1	T
+f89 long End: io#1	9 9 T 40 requests 1
+f89 long End: requests#1	2 T 1 16..16
+f89 long End: selection#1	FFFFFFFFFTTTTTTTTFFFFFFFFFFFFFFFFFFFFFFF
+f89 long: state#1	9 1 9 1 8
+f89 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 3.12E+02 0.0E+00 3.75E-01 4.88E+02 5.4E+01 5.88E+02 1.75E+02 4.88E+02 5.4E+01 5.88E+02 1.88E+02 4.88E+02 1.75E+02 5.88E+02 1.88E+02
+f89 frame list 3#1	cmd 2 vtx 300 idx 543 geo 899026D96A72076F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f89 frame list 4#1	cmd 1 vtx 264 idx 420 geo D14FCA8270681A31 uv 4BE8688DC2338C65 cmds D55607C7C15B2680
+f90 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 1.89E+02
+f90 long Begin: selection#1	FFFFFFFFFTTTTTTTTFFFFFFFFFFFFFFFFFFFFFFF
+f90 line 1: item#1	FFFFFFFFFF 4.12E+02 -1.44E+02 7.64E+02 -1.25E+02
+f90 long: clipper step#2	8 18
+f90 line 9: item#1	FFFFFFFFFF 4.12E+02 8.0E+00 7.64E+02 2.7E+01
+f90 line 10: item#1	FFFFFFFFTT 4.12E+02 2.7E+01 7.64E+02 4.6E+01
+f90 line 11: item#1	FFFFFFFFTF 4.12E+02 4.6E+01 7.64E+02 6.5E+01
+f90 line 12: item#1	FFFFFFFFTF 4.12E+02 6.5E+01 7.64E+02 8.4E+01
+f90 line 13: item#1	FFFFFFFFTF 4.12E+02 8.4E+01 7.64E+02 1.03E+02
+f90 line 14: item#1	FFFFFFFFTF 4.12E+02 1.03E+02 7.64E+02 1.22E+02
+f90 line 15: item#1	FFFFFFFFTF 4.12E+02 1.22E+02 7.64E+02 1.41E+02
+f90 line 16: item#1	FFFFFFFFTF 4.12E+02 1.41E+02 7.64E+02 1.6E+02
+f90 line 17: item#1	FFFFFFFFTF 4.12E+02 1.6E+02 7.64E+02 1.79E+02
+f90 line 17 IsItemToggledSelection#1	F
+f90 line 18: pressed#1	F
+f90 line 18: item#1	FFFFFFFFTF 4.12E+02 1.79E+02 7.64E+02 1.98E+02
+f90 line 18 IsItemToggledSelection#1	T
+f90 long End: requests#1	2 T 1 17..17
+f90 long End: selection#1	FFFFFFFFFTTTTTTTTTFFFFFFFFFFFFFFFFFFFFFF
+f90 long: state#1	9 1 9 1 9
+f90 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 3.3E+02 0.0E+00 5.62501907E-01 4.88E+02 3.6E+01 5.88E+02 1.7E+02 4.88E+02 3.6E+01 5.88E+02 1.88E+02 4.88E+02 1.7E+02 5.88E+02 1.88E+02
+f90 frame list 3#1	cmd 2 vtx 300 idx 543 geo 78336EE212BF2C87 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f90 frame list 4#1	cmd 1 vtx 272 idx 432 geo 6BEA6F36A15D19F9 uv 5ABDC76F50AA1DA5 cmds 3D2361C9E1A229DC
+f91 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 2.12E+02
+f91 long Begin: selection#1	FFFFFFFFFTTTTTTTTTFFFFFFFFFFFFFFFFFFFFFF
+f91 line 1: item#1	FFFFFFFFFF 4.12E+02 -1.67E+02 7.64E+02 -1.48E+02
+f91 long: clipper step#2	8 19
+f91 line 9: item#1	FFFFFFFFFF 4.12E+02 -1.5E+01 7.64E+02 4.0E+00
+f91 line 10: item#1	FFFFFFFFFT 4.12E+02 4.0E+00 7.64E+02 2.3E+01
+f91 line 11: item#1	FFFFFFFFTF 4.12E+02 2.3E+01 7.64E+02 4.2E+01
+f91 line 12: item#1	FFFFFFFFTF 4.12E+02 4.2E+01 7.64E+02 6.1E+01
+f91 line 13: item#1	FFFFFFFFTF 4.12E+02 6.1E+01 7.64E+02 8.0E+01
+f91 line 14: item#1	FFFFFFFFTF 4.12E+02 8.0E+01 7.64E+02 9.9E+01
+f91 line 15: item#1	FFFFFFFFTF 4.12E+02 9.9E+01 7.64E+02 1.18E+02
+f91 line 16: item#1	FFFFFFFFTF 4.12E+02 1.18E+02 7.64E+02 1.37E+02
+f91 line 17: item#1	FFFFFFFFTF 4.12E+02 1.37E+02 7.64E+02 1.56E+02
+f91 line 18: item#1	FFFFFFFFTF 4.12E+02 1.56E+02 7.64E+02 1.75E+02
+f91 line 18 IsItemToggledSelection#1	F
+f91 long fig_multi_select_item status#12	0
+f91 long fig_multi_select_item count#12	40
+f91 line 19: pressed#1	F
+f91 line 19: item#1	FFFFFFFFTF 4.12E+02 1.75E+02 7.64E+02 1.94E+02
+f91 line 19 IsItemToggledSelection#1	T
+f91 long End: requests#1	2 T 1 18..18
+f91 long End: selection#1	FFFFFFFFFTTTTTTTTTTFFFFFFFFFFFFFFFFFFFFF
+f91 long: state#1	9 1 9 1 10
+f91 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 3.53E+02 0.0E+00 7.50003815E-01 4.88E+02 1.3E+01 5.88E+02 1.65E+02 4.88E+02 1.3E+01 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f91 frame list 3#1	cmd 2 vtx 300 idx 543 geo EA6E59C164355747 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f91 frame list 4#1	cmd 1 vtx 268 idx 414 geo 6167C03292F3EE83 uv 2D45F3F5D0794B05 cmds 542AE770A6754E5E
+f92 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 2.35E+02
+f92 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTFFFFFFFFFFFFFFFFFFFFF
+f92 line 1: item#1	FFFFFFFFFF 4.12E+02 -1.9E+02 7.64E+02 -1.71E+02
+f92 long: clipper step#2	8 10
+f92 line 9: item#1	FFFFFFFFFF 4.12E+02 -3.8E+01 7.64E+02 -1.9E+01
+f92 line 10: item#1	FFFFFFFFFT 4.12E+02 -1.9E+01 7.64E+02 0.0E+00
+f92 long: clipper step#3	11 20
+f92 line 12: item#1	FFFFFFFFFF 4.12E+02 1.9E+01 7.64E+02 3.8E+01
+f92 line 13: item#1	FFFFFFFFTF 4.12E+02 3.8E+01 7.64E+02 5.7E+01
+f92 line 14: item#1	FFFFFFFFTF 4.12E+02 5.7E+01 7.64E+02 7.6E+01
+f92 line 15: item#1	FFFFFFFFTF 4.12E+02 7.6E+01 7.64E+02 9.5E+01
+f92 line 16: item#1	FFFFFFFFTF 4.12E+02 9.5E+01 7.64E+02 1.14E+02
+f92 line 17: item#1	FFFFFFFFTF 4.12E+02 1.14E+02 7.64E+02 1.33E+02
+f92 line 18: item#1	FFFFFFFFTF 4.12E+02 1.33E+02 7.64E+02 1.52E+02
+f92 line 19: item#1	FFFFFFFFTF 4.12E+02 1.52E+02 7.64E+02 1.71E+02
+f92 line 19 IsItemToggledSelection#1	F
+f92 line 20: pressed#1	F
+f92 line 20: item#1	FFFFFFFFTF 4.12E+02 1.71E+02 7.64E+02 1.9E+02
+f92 line 20 IsItemToggledSelection#1	T
+f92 long End: requests#1	2 T 1 19..19
+f92 long End: selection#1	FFFFFFFFFTTTTTTTTTTTFFFFFFFFFFFFFFFFFFFF
+f92 long: state#1	9 1 9 1 11
+f92 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 3.76E+02 0.0E+00 9.37505722E-01 4.88E+02 -1.0E+01 5.88E+02 1.65E+02 4.88E+02 -1.0E+01 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f92 frame list 3#1	cmd 2 vtx 300 idx 543 geo 5C6F68335E465ECF uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f92 frame list 4#1	cmd 1 vtx 240 idx 372 geo 7A91F68F39192881 uv B2C8F21A5554B8A5 cmds DEAF0A809889E790
+f93 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 2.58E+02
+f93 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTFFFFFFFFFFFFFFFFFFFF
+f93 line 1: item#1	FFFFFFFFFF 4.12E+02 -2.13E+02 7.64E+02 -1.94E+02
+f93 line 9: item#1	FFFFFFFFFF 4.12E+02 -6.1E+01 7.64E+02 -4.2E+01
+f93 line 10: item#1	FFFFFFFFFT 4.12E+02 -4.2E+01 7.64E+02 -2.3E+01
+f93 long: clipper step#3	13 22
+f93 line 14: item#1	FFFFFFFFTF 4.12E+02 3.4E+01 7.64E+02 5.3E+01
+f93 line 15: item#1	FFFFFFFFTF 4.12E+02 5.3E+01 7.64E+02 7.2E+01
+f93 line 16: item#1	FFFFFFFFTF 4.12E+02 7.2E+01 7.64E+02 9.1E+01
+f93 line 17: item#1	FFFFFFFFTF 4.12E+02 9.1E+01 7.64E+02 1.1E+02
+f93 line 18: item#1	FFFFFFFFTF 4.12E+02 1.1E+02 7.64E+02 1.29E+02
+f93 line 19: item#1	FFFFFFFFTF 4.12E+02 1.29E+02 7.64E+02 1.48E+02
+f93 line 20: item#1	FFFFFFFFTF 4.12E+02 1.48E+02 7.64E+02 1.67E+02
+f93 line 20 IsItemToggledSelection#1	F
+f93 line 21: pressed#1	F
+f93 line 21: item#1	FFFFFFFFTF 4.12E+02 1.67E+02 7.64E+02 1.86E+02
+f93 line 21 IsItemToggledSelection#1	T
+f93 line 22: pressed#1	F
+f93 line 22: item#1	FFFFFFFFTF 4.12E+02 1.86E+02 7.64E+02 2.05E+02
+f93 line 22 IsItemToggledSelection#1	T
+f93 long End: io#1	9 9 T 40 requests 2
+f93 long End: requests#1	2 T 1 20..20; 2 T 1 21..21
+f93 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTFFFFFFFFFFFFFFFFFF
+f93 long: state#1	9 1 9 1 13
+f93 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 3.99E+02 0.0E+00 1.25007629E-01 4.88E+02 -3.3E+01 5.88E+02 1.65E+02 4.88E+02 -3.3E+01 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f93 frame list 3#1	cmd 2 vtx 300 idx 543 geo 46663B385242B5C7 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f93 frame list 4#1	cmd 1 vtx 268 idx 414 geo B7473D61E9A5EE83 uv C76577E023264B05 cmds 542AE770A6754E5E
+f94 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 2.82E+02
+f94 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTFFFFFFFFFFFFFFFFFF
+f94 line 1: item#1	FFFFFFFFFF 4.12E+02 -2.37E+02 7.64E+02 -2.18E+02
+f94 line 9: item#1	FFFFFFFFFF 4.12E+02 -8.5E+01 7.64E+02 -6.6E+01
+f94 line 10: item#1	FFFFFFFFFT 4.12E+02 -6.6E+01 7.64E+02 -4.7E+01
+f94 long: clipper step#3	14 23
+f94 line 15: item#1	FFFFFFFFTF 4.12E+02 2.9E+01 7.64E+02 4.8E+01
+f94 line 16: item#1	FFFFFFFFTF 4.12E+02 4.8E+01 7.64E+02 6.7E+01
+f94 line 17: item#1	FFFFFFFFTF 4.12E+02 6.7E+01 7.64E+02 8.6E+01
+f94 line 18: item#1	FFFFFFFFTF 4.12E+02 8.6E+01 7.64E+02 1.05E+02
+f94 line 19: item#1	FFFFFFFFTF 4.12E+02 1.05E+02 7.64E+02 1.24E+02
+f94 line 20: item#1	FFFFFFFFTF 4.12E+02 1.24E+02 7.64E+02 1.43E+02
+f94 line 21: item#1	FFFFFFFFTF 4.12E+02 1.43E+02 7.64E+02 1.62E+02
+f94 line 21 IsItemToggledSelection#1	F
+f94 line 22: item#1	FFFFFFFFTF 4.12E+02 1.62E+02 7.64E+02 1.81E+02
+f94 line 22 IsItemToggledSelection#1	F
+f94 line 23: pressed#1	F
+f94 line 23: item#1	FFFFFFFFTF 4.12E+02 1.81E+02 7.64E+02 2.0E+02
+f94 line 23 IsItemToggledSelection#1	T
+f94 long End: io#1	9 9 T 40 requests 1
+f94 long End: requests#1	2 T 1 22..22
+f94 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTFFFFFFFFFFFFFFFFF
+f94 long: state#1	9 1 9 1 14
+f94 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 4.23E+02 0.0E+00 3.12509537E-01 4.88E+02 -5.7E+01 5.88E+02 1.64E+02 4.88E+02 -5.7E+01 5.88E+02 1.88E+02 4.88E+02 1.64E+02 5.88E+02 1.88E+02
+f94 frame list 3#1	cmd 2 vtx 300 idx 543 geo 5CCA9035E09D228F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f94 frame list 4#1	cmd 1 vtx 268 idx 414 geo 4A27FD3F13C9EE83 uv DE3E53676B134B05 cmds 542AE770A6754E5E
+f95 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 3.05E+02
+f95 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTFFFFFFFFFFFFFFFFF
+f95 line 1: item#1	FFFFFFFFFF 4.12E+02 -2.6E+02 7.64E+02 -2.41E+02
+f95 line 9: item#1	FFFFFFFFFF 4.12E+02 -1.08E+02 7.64E+02 -8.9E+01
+f95 line 10: item#1	FFFFFFFFFT 4.12E+02 -8.9E+01 7.64E+02 -7.0E+01
+f95 long: clipper step#3	15 24
+f95 line 16: item#1	FFFFFFFFTF 4.12E+02 2.5E+01 7.64E+02 4.4E+01
+f95 line 17: item#1	FFFFFFFFTF 4.12E+02 4.4E+01 7.64E+02 6.3E+01
+f95 line 18: item#1	FFFFFFFFTF 4.12E+02 6.3E+01 7.64E+02 8.2E+01
+f95 line 19: item#1	FFFFFFFFTF 4.12E+02 8.2E+01 7.64E+02 1.01E+02
+f95 line 20: item#1	FFFFFFFFTF 4.12E+02 1.01E+02 7.64E+02 1.2E+02
+f95 line 21: item#1	FFFFFFFFTF 4.12E+02 1.2E+02 7.64E+02 1.39E+02
+f95 line 22: item#1	FFFFFFFFTF 4.12E+02 1.39E+02 7.64E+02 1.58E+02
+f95 line 23: item#1	FFFFFFFFTF 4.12E+02 1.58E+02 7.64E+02 1.77E+02
+f95 line 23 IsItemToggledSelection#1	F
+f95 line 24: pressed#1	F
+f95 line 24: item#1	FFFFFFFFTF 4.12E+02 1.77E+02 7.64E+02 1.96E+02
+f95 line 24 IsItemToggledSelection#1	T
+f95 long End: requests#1	2 T 1 23..23
+f95 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTFFFFFFFFFFFFFFFF
+f95 long: state#1	9 1 9 1 15
+f95 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 4.46E+02 0.0E+00 5.00011444E-01 4.88E+02 -8.0E+01 5.88E+02 1.65E+02 4.88E+02 -8.0E+01 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f95 frame list 3#1	cmd 2 vtx 300 idx 543 geo 3BC79FB9ED4B54EF uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f95 frame list 4#1	cmd 1 vtx 268 idx 414 geo 4A455B1CD95A6E83 uv D19621EE22B34B05 cmds 542AE770A6754E5E
+f96 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 3.28E+02
+f96 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTFFFFFFFFFFFFFFFF
+f96 line 1: item#1	FFFFFFFFFF 4.12E+02 -2.83E+02 7.64E+02 -2.64E+02
+f96 line 9: item#1	FFFFFFFFFF 4.12E+02 -1.31E+02 7.64E+02 -1.12E+02
+f96 line 10: item#1	FFFFFFFFFT 4.12E+02 -1.12E+02 7.64E+02 -9.3E+01
+f96 long: clipper step#3	16 25
+f96 line 17: item#1	FFFFFFFFFF 4.12E+02 2.1E+01 7.64E+02 4.0E+01
+f96 line 18: item#1	FFFFFFFFTF 4.12E+02 4.0E+01 7.64E+02 5.9E+01
+f96 line 19: item#1	FFFFFFFFTF 4.12E+02 5.9E+01 7.64E+02 7.8E+01
+f96 line 20: item#1	FFFFFFFFTF 4.12E+02 7.8E+01 7.64E+02 9.7E+01
+f96 line 21: item#1	FFFFFFFFTF 4.12E+02 9.7E+01 7.64E+02 1.16E+02
+f96 line 22: item#1	FFFFFFFFTF 4.12E+02 1.16E+02 7.64E+02 1.35E+02
+f96 line 23: item#1	FFFFFFFFTF 4.12E+02 1.35E+02 7.64E+02 1.54E+02
+f96 line 24: item#1	FFFFFFFFTF 4.12E+02 1.54E+02 7.64E+02 1.73E+02
+f96 line 24 IsItemToggledSelection#1	F
+f96 line 25: pressed#1	F
+f96 line 25: item#1	FFFFFFFFTF 4.12E+02 1.73E+02 7.64E+02 1.92E+02
+f96 line 25 IsItemToggledSelection#1	T
+f96 long End: requests#1	2 T 1 24..24
+f96 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTFFFFFFFFFFFFFFF
+f96 long: state#1	9 1 9 1 16
+f96 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 4.69E+02 0.0E+00 6.87513351E-01 4.88E+02 -1.03E+02 5.88E+02 1.65E+02 4.88E+02 -1.03E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f96 frame list 3#1	cmd 2 vtx 300 idx 543 geo C2B4DBB9169A38BB uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f96 frame list 4#1	cmd 1 vtx 240 idx 372 geo AFDEB25F77B72881 uv 98DB66D1DCA0B8A5 cmds DEAF0A809889E790
+f97 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 3.51E+02
+f97 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTFFFFFFFFFFFFFFF
+f97 line 1: item#1	FFFFFFFFFF 4.12E+02 -3.06E+02 7.64E+02 -2.87E+02
+f97 line 9: item#1	FFFFFFFFFF 4.12E+02 -1.54E+02 7.64E+02 -1.35E+02
+f97 line 10: item#1	FFFFFFFFFT 4.12E+02 -1.35E+02 7.64E+02 -1.16E+02
+f97 long: clipper step#3	17 27
+f97 line 18: item#1	FFFFFFFFFF 4.12E+02 1.7E+01 7.64E+02 3.6E+01
+f97 line 19: item#1	FFFFFFFFTF 4.12E+02 3.6E+01 7.64E+02 5.5E+01
+f97 line 20: item#1	FFFFFFFFTF 4.12E+02 5.5E+01 7.64E+02 7.4E+01
+f97 line 21: item#1	FFFFFFFFTF 4.12E+02 7.4E+01 7.64E+02 9.3E+01
+f97 line 22: item#1	FFFFFFFFTF 4.12E+02 9.3E+01 7.64E+02 1.12E+02
+f97 line 23: item#1	FFFFFFFFTF 4.12E+02 1.12E+02 7.64E+02 1.31E+02
+f97 line 24: item#1	FFFFFFFFTF 4.12E+02 1.31E+02 7.64E+02 1.5E+02
+f97 line 25: item#1	FFFFFFFFTF 4.12E+02 1.5E+02 7.64E+02 1.69E+02
+f97 line 25 IsItemToggledSelection#1	F
+f97 line 26: pressed#1	F
+f97 line 26: item#1	FFFFFFFFTF 4.12E+02 1.69E+02 7.64E+02 1.88E+02
+f97 line 26 IsItemToggledSelection#1	T
+f97 long fig_multi_select_item status#13	0
+f97 long fig_multi_select_item count#13	40
+f97 line 27: pressed#1	F
+f97 line 27: item#1	FFFFFFFFFF 4.12E+02 1.88E+02 7.64E+02 2.07E+02
+f97 line 27 IsItemToggledSelection#1	F
+f97 long End: requests#1	2 T 1 25..25
+f97 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTFFFFFFFFFFFFFF
+f97 long: state#1	9 1 9 1 17
+f97 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 4.92E+02 0.0E+00 8.75015259E-01 4.88E+02 -1.26E+02 5.88E+02 1.65E+02 4.88E+02 -1.26E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f97 frame list 3#1	cmd 2 vtx 300 idx 543 geo 6257BC6549BEE0B3 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f97 frame list 4#1	cmd 1 vtx 240 idx 372 geo 008339FCA247A881 uv 04CA2C5EDD08B8A5 cmds DEAF0A809889E790
+f98 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 3.74E+02
+f98 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTFFFFFFFFFFFFFF
+f98 line 1: item#1	FFFFFFFFFF 4.12E+02 -3.29E+02 7.64E+02 -3.1E+02
+f98 line 9: item#1	FFFFFFFFFF 4.12E+02 -1.77E+02 7.64E+02 -1.58E+02
+f98 line 10: item#1	FFFFFFFFFT 4.12E+02 -1.58E+02 7.64E+02 -1.39E+02
+f98 long: clipper step#3	19 28
+f98 line 20: item#1	FFFFFFFFTF 4.12E+02 3.2E+01 7.64E+02 5.1E+01
+f98 line 21: item#1	FFFFFFFFTF 4.12E+02 5.1E+01 7.64E+02 7.0E+01
+f98 line 22: item#1	FFFFFFFFTF 4.12E+02 7.0E+01 7.64E+02 8.9E+01
+f98 line 23: item#1	FFFFFFFFTF 4.12E+02 8.9E+01 7.64E+02 1.08E+02
+f98 line 24: item#1	FFFFFFFFTF 4.12E+02 1.08E+02 7.64E+02 1.27E+02
+f98 line 25: item#1	FFFFFFFFTF 4.12E+02 1.27E+02 7.64E+02 1.46E+02
+f98 line 26: item#1	FFFFFFFFTF 4.12E+02 1.46E+02 7.64E+02 1.65E+02
+f98 line 26 IsItemToggledSelection#1	F
+f98 line 27: item#1	FFFFFFFFTF 4.12E+02 1.65E+02 7.64E+02 1.84E+02
+f98 line 27 IsItemToggledSelection#1	T
+f98 line 28: pressed#1	F
+f98 line 28: item#1	FFFFFFFFTF 4.12E+02 1.84E+02 7.64E+02 2.03E+02
+f98 line 28 IsItemToggledSelection#1	T
+f98 long End: io#1	9 9 T 40 requests 2
+f98 long End: requests#1	2 T 1 26..26; 2 T 1 27..27
+f98 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTFFFFFFFFFFFF
+f98 long: state#1	9 1 9 1 19
+f98 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 5.15E+02 0.0E+00 6.25171661E-02 4.88E+02 -1.49E+02 5.88E+02 1.65E+02 4.88E+02 -1.49E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f98 frame list 3#1	cmd 2 vtx 300 idx 543 geo 247B56FAB96AE703 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f98 frame list 4#1	cmd 1 vtx 268 idx 414 geo 274D102672996E83 uv 17D8C66BCBE44B05 cmds 542AE770A6754E5E
+f99 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 3.98E+02
+f99 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTFFFFFFFFFFFF
+f99 line 1: item#1	FFFFFFFFFF 4.12E+02 -3.53E+02 7.64E+02 -3.34E+02
+f99 line 9: item#1	FFFFFFFFFF 4.12E+02 -2.01E+02 7.64E+02 -1.82E+02
+f99 line 10: item#1	FFFFFFFFFT 4.12E+02 -1.82E+02 7.64E+02 -1.63E+02
+f99 long: clipper step#3	20 29
+f99 line 21: item#1	FFFFFFFFTF 4.12E+02 2.7E+01 7.64E+02 4.6E+01
+f99 line 22: item#1	FFFFFFFFTF 4.12E+02 4.6E+01 7.64E+02 6.5E+01
+f99 line 23: item#1	FFFFFFFFTF 4.12E+02 6.5E+01 7.64E+02 8.4E+01
+f99 line 24: item#1	FFFFFFFFTF 4.12E+02 8.4E+01 7.64E+02 1.03E+02
+f99 line 25: item#1	FFFFFFFFTF 4.12E+02 1.03E+02 7.64E+02 1.22E+02
+f99 line 26: item#1	FFFFFFFFTF 4.12E+02 1.22E+02 7.64E+02 1.41E+02
+f99 line 27: item#1	FFFFFFFFTF 4.12E+02 1.41E+02 7.64E+02 1.6E+02
+f99 line 27 IsItemToggledSelection#1	F
+f99 line 28: item#1	FFFFFFFFTF 4.12E+02 1.6E+02 7.64E+02 1.79E+02
+f99 line 28 IsItemToggledSelection#1	F
+f99 line 29: pressed#1	F
+f99 line 29: item#1	FFFFFFFFTF 4.12E+02 1.79E+02 7.64E+02 1.98E+02
+f99 line 29 IsItemToggledSelection#1	T
+f99 long End: io#1	9 9 T 40 requests 1
+f99 long End: requests#1	2 T 1 28..28
+f99 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTFFFFFFFFFFF
+f99 long: state#1	9 1 9 1 20
+f99 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 5.39E+02 0.0E+00 2.50019073E-01 4.88E+02 -1.73E+02 5.88E+02 1.64E+02 4.88E+02 -1.73E+02 5.88E+02 1.88E+02 4.88E+02 1.64E+02 5.88E+02 1.88E+02
+f99 frame list 3#1	cmd 2 vtx 300 idx 543 geo 812896D10225ED63 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f99 frame list 4#1	cmd 1 vtx 268 idx 414 geo F75EC87A726FEE83 uv E456B017F1304B05 cmds 542AE770A6754E5E
+f100 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 4.21E+02
+f100 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTFFFFFFFFFFF
+f100 line 1: item#1	FFFFFFFFFF 4.12E+02 -3.76E+02 7.64E+02 -3.57E+02
+f100 line 9: item#1	FFFFFFFFFF 4.12E+02 -2.24E+02 7.64E+02 -2.05E+02
+f100 line 10: item#1	FFFFFFFFFT 4.12E+02 -2.05E+02 7.64E+02 -1.86E+02
+f100 long: clipper step#3	21 30
+f100 line 22: item#1	FFFFFFFFTF 4.12E+02 2.3E+01 7.64E+02 4.2E+01
+f100 line 23: item#1	FFFFFFFFTF 4.12E+02 4.2E+01 7.64E+02 6.1E+01
+f100 line 24: item#1	FFFFFFFFTF 4.12E+02 6.1E+01 7.64E+02 8.0E+01
+f100 line 25: item#1	FFFFFFFFTF 4.12E+02 8.0E+01 7.64E+02 9.9E+01
+f100 line 26: item#1	FFFFFFFFTF 4.12E+02 9.9E+01 7.64E+02 1.18E+02
+f100 line 27: item#1	FFFFFFFFTF 4.12E+02 1.18E+02 7.64E+02 1.37E+02
+f100 line 28: item#1	FFFFFFFFTF 4.12E+02 1.37E+02 7.64E+02 1.56E+02
+f100 line 29: item#1	FFFFFFFFTF 4.12E+02 1.56E+02 7.64E+02 1.75E+02
+f100 line 29 IsItemToggledSelection#1	F
+f100 line 30: pressed#1	F
+f100 line 30: item#1	FFFFFFFFTF 4.12E+02 1.75E+02 7.64E+02 1.94E+02
+f100 line 30 IsItemToggledSelection#1	T
+f100 long End: requests#1	2 T 1 29..29
+f100 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTFFFFFFFFFF
+f100 long: state#1	9 1 9 1 21
+f100 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 5.62E+02 0.0E+00 4.37520981E-01 4.88E+02 -1.96E+02 5.88E+02 1.65E+02 4.88E+02 -1.96E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f100 frame list 3#1	cmd 2 vtx 300 idx 543 geo 868B855C24DB8FFB uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f100 frame list 4#1	cmd 1 vtx 268 idx 414 geo 1704266C00D7EE83 uv F3C7798707F94B05 cmds 542AE770A6754E5E
+f101 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 4.44E+02
+f101 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTFFFFFFFFFF
+f101 line 1: item#1	FFFFFFFFFF 4.12E+02 -3.99E+02 7.64E+02 -3.8E+02
+f101 line 9: item#1	FFFFFFFFFF 4.12E+02 -2.47E+02 7.64E+02 -2.28E+02
+f101 line 10: item#1	FFFFFFFFFT 4.12E+02 -2.28E+02 7.64E+02 -2.09E+02
+f101 long: clipper step#3	22 31
+f101 line 23: item#1	FFFFFFFFFF 4.12E+02 1.9E+01 7.64E+02 3.8E+01
+f101 line 24: item#1	FFFFFFFFTF 4.12E+02 3.8E+01 7.64E+02 5.7E+01
+f101 line 25: item#1	FFFFFFFFTF 4.12E+02 5.7E+01 7.64E+02 7.6E+01
+f101 line 26: item#1	FFFFFFFFTF 4.12E+02 7.6E+01 7.64E+02 9.5E+01
+f101 line 27: item#1	FFFFFFFFTF 4.12E+02 9.5E+01 7.64E+02 1.14E+02
+f101 line 28: item#1	FFFFFFFFTF 4.12E+02 1.14E+02 7.64E+02 1.33E+02
+f101 line 29: item#1	FFFFFFFFTF 4.12E+02 1.33E+02 7.64E+02 1.52E+02
+f101 line 30: item#1	FFFFFFFFTF 4.12E+02 1.52E+02 7.64E+02 1.71E+02
+f101 line 30 IsItemToggledSelection#1	F
+f101 line 31: pressed#1	F
+f101 line 31: item#1	FFFFFFFFTF 4.12E+02 1.71E+02 7.64E+02 1.9E+02
+f101 line 31 IsItemToggledSelection#1	T
+f101 long End: requests#1	2 T 1 30..30
+f101 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTFFFFFFFFF
+f101 long: state#1	9 1 9 1 22
+f101 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 5.85E+02 0.0E+00 6.25022888E-01 4.88E+02 -2.19E+02 5.88E+02 1.65E+02 4.88E+02 -2.19E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f101 frame list 3#1	cmd 2 vtx 300 idx 543 geo 701C0025F88DDAEB uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f101 frame list 4#1	cmd 1 vtx 240 idx 372 geo 8F803228A5B3A881 uv 5239A9EB8001B8A5 cmds DEAF0A809889E790
+f102 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 4.67E+02
+f102 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTFFFFFFFFF
+f102 line 1: item#1	FFFFFFFFFF 4.12E+02 -4.22E+02 7.64E+02 -4.03E+02
+f102 line 9: item#1	FFFFFFFFFF 4.12E+02 -2.7E+02 7.64E+02 -2.51E+02
+f102 line 10: item#1	FFFFFFFFFT 4.12E+02 -2.51E+02 7.64E+02 -2.32E+02
+f102 long: clipper step#3	24 33
+f102 line 25: item#1	FFFFFFFFTF 4.12E+02 3.4E+01 7.64E+02 5.3E+01
+f102 line 26: item#1	FFFFFFFFTF 4.12E+02 5.3E+01 7.64E+02 7.2E+01
+f102 line 27: item#1	FFFFFFFFTF 4.12E+02 7.2E+01 7.64E+02 9.1E+01
+f102 line 28: item#1	FFFFFFFFTF 4.12E+02 9.1E+01 7.64E+02 1.1E+02
+f102 line 29: item#1	FFFFFFFFTF 4.12E+02 1.1E+02 7.64E+02 1.29E+02
+f102 line 30: item#1	FFFFFFFFTF 4.12E+02 1.29E+02 7.64E+02 1.48E+02
+f102 line 31: item#1	FFFFFFFFTF 4.12E+02 1.48E+02 7.64E+02 1.67E+02
+f102 line 31 IsItemToggledSelection#1	F
+f102 line 32: pressed#1	F
+f102 line 32: item#1	FFFFFFFFTF 4.12E+02 1.67E+02 7.64E+02 1.86E+02
+f102 line 32 IsItemToggledSelection#1	T
+f102 line 33: pressed#1	F
+f102 line 33: item#1	FFFFFFFFTF 4.12E+02 1.86E+02 7.64E+02 2.05E+02
+f102 line 33 IsItemToggledSelection#1	T
+f102 long End: io#1	9 9 T 40 requests 2
+f102 long End: requests#1	2 T 1 31..31; 2 T 1 32..32
+f102 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTFFFFFFF
+f102 long: state#1	9 1 9 1 24
+f102 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 6.08E+02 0.0E+00 8.12524796E-01 4.88E+02 -2.42E+02 5.88E+02 1.65E+02 4.88E+02 -2.42E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f102 frame list 3#1	cmd 2 vtx 300 idx 543 geo FDD7C57B6B79F40F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f102 frame list 4#1	cmd 1 vtx 268 idx 414 geo 6DA8B381AA496E83 uv EB4ED72B69894B05 cmds 542AE770A6754E5E
+f103 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 4.9E+02
+f103 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTFFFFFFF
+f103 line 1: item#1	FFFFFFFFFF 4.12E+02 -4.45E+02 7.64E+02 -4.26E+02
+f103 line 9: item#1	FFFFFFFFFF 4.12E+02 -2.93E+02 7.64E+02 -2.74E+02
+f103 line 10: item#1	FFFFFFFFFT 4.12E+02 -2.74E+02 7.64E+02 -2.55E+02
+f103 long: clipper step#3	25 34
+f103 line 26: item#1	FFFFFFFFTF 4.12E+02 3.0E+01 7.64E+02 4.9E+01
+f103 line 27: item#1	FFFFFFFFTF 4.12E+02 4.9E+01 7.64E+02 6.8E+01
+f103 line 28: item#1	FFFFFFFFTF 4.12E+02 6.8E+01 7.64E+02 8.7E+01
+f103 line 29: item#1	FFFFFFFFTF 4.12E+02 8.7E+01 7.64E+02 1.06E+02
+f103 line 30: item#1	FFFFFFFFTF 4.12E+02 1.06E+02 7.64E+02 1.25E+02
+f103 line 31: item#1	FFFFFFFFTF 4.12E+02 1.25E+02 7.64E+02 1.44E+02
+f103 line 32: item#1	FFFFFFFFTF 4.12E+02 1.44E+02 7.64E+02 1.63E+02
+f103 line 32 IsItemToggledSelection#1	F
+f103 line 33: item#1	FFFFFFFFTF 4.12E+02 1.63E+02 7.64E+02 1.82E+02
+f103 line 33 IsItemToggledSelection#1	F
+f103 line 34: pressed#1	F
+f103 line 34: item#1	FFFFFFFFTF 4.12E+02 1.82E+02 7.64E+02 2.01E+02
+f103 line 34 IsItemToggledSelection#1	T
+f103 long End: io#1	9 9 T 40 requests 1
+f103 long End: requests#1	2 T 1 33..33
+f103 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTFFFFFF
+f103 long: state#1	9 1 9 1 25
+f103 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 6.31E+02 0.0E+00 2.67028809E-05 4.88E+02 -2.65E+02 5.88E+02 1.65E+02 4.88E+02 -2.65E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f103 frame list 3#1	cmd 2 vtx 300 idx 543 geo CAA3F0DD43C1D0EF uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f103 frame list 4#1	cmd 1 vtx 268 idx 414 geo C27DE7E48B6EEE83 uv 0777EC4BD97A4B05 cmds 542AE770A6754E5E
+f104 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 5.14E+02
+f104 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTFFFFFF
+f104 line 1: item#1	FFFFFFFFFF 4.12E+02 -4.69E+02 7.64E+02 -4.5E+02
+f104 line 9: item#1	FFFFFFFFFF 4.12E+02 -3.17E+02 7.64E+02 -2.98E+02
+f104 line 10: item#1	FFFFFFFFFT 4.12E+02 -2.98E+02 7.64E+02 -2.79E+02
+f104 long: clipper step#3	26 35
+f104 line 27: item#1	FFFFFFFFTF 4.12E+02 2.5E+01 7.64E+02 4.4E+01
+f104 line 28: item#1	FFFFFFFFTF 4.12E+02 4.4E+01 7.64E+02 6.3E+01
+f104 line 29: item#1	FFFFFFFFTF 4.12E+02 6.3E+01 7.64E+02 8.2E+01
+f104 line 30: item#1	FFFFFFFFTF 4.12E+02 8.2E+01 7.64E+02 1.01E+02
+f104 line 31: item#1	FFFFFFFFTF 4.12E+02 1.01E+02 7.64E+02 1.2E+02
+f104 line 32: item#1	FFFFFFFFTF 4.12E+02 1.2E+02 7.64E+02 1.39E+02
+f104 line 33: item#1	FFFFFFFFTF 4.12E+02 1.39E+02 7.64E+02 1.58E+02
+f104 line 34: item#1	FFFFFFFFTF 4.12E+02 1.58E+02 7.64E+02 1.77E+02
+f104 line 34 IsItemToggledSelection#1	F
+f104 line 35: pressed#1	F
+f104 line 35: item#1	FFFFFFFFTF 4.12E+02 1.77E+02 7.64E+02 1.96E+02
+f104 line 35 IsItemToggledSelection#1	T
+f104 long End: requests#1	2 T 1 34..34
+f104 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTFFFFF
+f104 long: state#1	9 1 9 1 26
+f104 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 6.55E+02 0.0E+00 1.8752861E-01 4.88E+02 -2.89E+02 5.88E+02 1.64E+02 4.88E+02 -2.89E+02 5.88E+02 1.88E+02 4.88E+02 1.64E+02 5.88E+02 1.88E+02
+f104 frame list 3#1	cmd 2 vtx 300 idx 543 geo 5C60C0A92FC32F0F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f104 frame list 4#1	cmd 1 vtx 268 idx 414 geo D47C7963CE406E83 uv 07978383E24D4B05 cmds 542AE770A6754E5E
+f105 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 5.37E+02
+f105 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTFFFFF
+f105 line 1: item#1	FFFFFFFFFF 4.12E+02 -4.92E+02 7.64E+02 -4.73E+02
+f105 line 9: item#1	FFFFFFFFFF 4.12E+02 -3.4E+02 7.64E+02 -3.21E+02
+f105 line 10: item#1	FFFFFFFFFT 4.12E+02 -3.21E+02 7.64E+02 -3.02E+02
+f105 long: clipper step#3	27 36
+f105 line 28: item#1	FFFFFFFFFF 4.12E+02 2.1E+01 7.64E+02 4.0E+01
+f105 line 29: item#1	FFFFFFFFTF 4.12E+02 4.0E+01 7.64E+02 5.9E+01
+f105 line 30: item#1	FFFFFFFFTF 4.12E+02 5.9E+01 7.64E+02 7.8E+01
+f105 line 31: item#1	FFFFFFFFTF 4.12E+02 7.8E+01 7.64E+02 9.7E+01
+f105 line 32: item#1	FFFFFFFFTF 4.12E+02 9.7E+01 7.64E+02 1.16E+02
+f105 line 33: item#1	FFFFFFFFTF 4.12E+02 1.16E+02 7.64E+02 1.35E+02
+f105 line 34: item#1	FFFFFFFFTF 4.12E+02 1.35E+02 7.64E+02 1.54E+02
+f105 line 35: item#1	FFFFFFFFTF 4.12E+02 1.54E+02 7.64E+02 1.73E+02
+f105 line 35 IsItemToggledSelection#1	F
+f105 line 36: pressed#1	F
+f105 line 36: item#1	FFFFFFFFTF 4.12E+02 1.73E+02 7.64E+02 1.92E+02
+f105 line 36 IsItemToggledSelection#1	T
+f105 long End: requests#1	2 T 1 35..35
+f105 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTFFFF
+f105 long: state#1	9 1 9 1 27
+f105 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 6.78E+02 0.0E+00 3.75030518E-01 4.88E+02 -3.12E+02 5.88E+02 1.65E+02 4.88E+02 -3.12E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f105 frame list 3#1	cmd 2 vtx 300 idx 543 geo 56C1D90D0614E90F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f105 frame list 4#1	cmd 1 vtx 240 idx 372 geo 4230EA198B8A2881 uv 3ACB0DE9465EB8A5 cmds DEAF0A809889E790
+f106 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 5.6E+02
+f106 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTFFFF
+f106 line 1: item#1	FFFFFFFFFF 4.12E+02 -5.15E+02 7.64E+02 -4.96E+02
+f106 line 9: item#1	FFFFFFFFFF 4.12E+02 -3.63E+02 7.64E+02 -3.44E+02
+f106 line 10: item#1	FFFFFFFFFT 4.12E+02 -3.44E+02 7.64E+02 -3.25E+02
+f106 long: clipper step#3	28 38
+f106 line 29: item#1	FFFFFFFFFF 4.12E+02 1.7E+01 7.64E+02 3.6E+01
+f106 line 30: item#1	FFFFFFFFTF 4.12E+02 3.6E+01 7.64E+02 5.5E+01
+f106 line 31: item#1	FFFFFFFFTF 4.12E+02 5.5E+01 7.64E+02 7.4E+01
+f106 line 32: item#1	FFFFFFFFTF 4.12E+02 7.4E+01 7.64E+02 9.3E+01
+f106 line 33: item#1	FFFFFFFFTF 4.12E+02 9.3E+01 7.64E+02 1.12E+02
+f106 line 34: item#1	FFFFFFFFTF 4.12E+02 1.12E+02 7.64E+02 1.31E+02
+f106 line 35: item#1	FFFFFFFFTF 4.12E+02 1.31E+02 7.64E+02 1.5E+02
+f106 line 36: item#1	FFFFFFFFTF 4.12E+02 1.5E+02 7.64E+02 1.69E+02
+f106 line 36 IsItemToggledSelection#1	F
+f106 line 37: pressed#1	F
+f106 line 37: item#1	FFFFFFFFTF 4.12E+02 1.69E+02 7.64E+02 1.88E+02
+f106 line 37 IsItemToggledSelection#1	T
+f106 line 38: pressed#1	F
+f106 line 38: item#1	FFFFFFFFFF 4.12E+02 1.88E+02 7.64E+02 2.07E+02
+f106 line 38 IsItemToggledSelection#1	F
+f106 long End: requests#1	2 T 1 36..36
+f106 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTFFF
+f106 long: state#1	9 1 9 1 28
+f106 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.01E+02 0.0E+00 5.62532425E-01 4.88E+02 -3.35E+02 5.88E+02 1.65E+02 4.88E+02 -3.35E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f106 frame list 3#1	cmd 2 vtx 300 idx 543 geo D42767324AC1006F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f106 frame list 4#1	cmd 1 vtx 240 idx 372 geo C3207A6880EDA881 uv A2F6F73822F4B8A5 cmds DEAF0A809889E790
+f107 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 5.83E+02
+f107 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTFFF
+f107 line 1: item#1	FFFFFFFFFF 4.12E+02 -5.38E+02 7.64E+02 -5.19E+02
+f107 line 9: item#1	FFFFFFFFFF 4.12E+02 -3.86E+02 7.64E+02 -3.67E+02
+f107 line 10: item#1	FFFFFFFFFT 4.12E+02 -3.67E+02 7.64E+02 -3.48E+02
+f107 long: clipper step#3	30 39
+f107 line 31: item#1	FFFFFFFFTF 4.12E+02 3.2E+01 7.64E+02 5.1E+01
+f107 line 32: item#1	FFFFFFFFTF 4.12E+02 5.1E+01 7.64E+02 7.0E+01
+f107 line 33: item#1	FFFFFFFFTF 4.12E+02 7.0E+01 7.64E+02 8.9E+01
+f107 line 34: item#1	FFFFFFFFTF 4.12E+02 8.9E+01 7.64E+02 1.08E+02
+f107 line 35: item#1	FFFFFFFFTF 4.12E+02 1.08E+02 7.64E+02 1.27E+02
+f107 line 36: item#1	FFFFFFFFTF 4.12E+02 1.27E+02 7.64E+02 1.46E+02
+f107 line 37: item#1	FFFFFFFFTF 4.12E+02 1.46E+02 7.64E+02 1.65E+02
+f107 line 37 IsItemToggledSelection#1	F
+f107 line 38: item#1	FFFFFFFFTF 4.12E+02 1.65E+02 7.64E+02 1.84E+02
+f107 line 38 IsItemToggledSelection#1	T
+f107 line 39: pressed#1	F
+f107 line 39: item#1	FFFFFFFFTF 4.12E+02 1.84E+02 7.64E+02 2.03E+02
+f107 line 39 IsItemToggledSelection#1	T
+f107 long End: io#1	9 9 T 40 requests 2
+f107 long End: requests#1	2 T 1 37..37; 2 T 1 38..38
+f107 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTF
+f107 long: state#1	9 1 9 1 30
+f107 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.24E+02 0.0E+00 7.50034332E-01 4.88E+02 -3.58E+02 5.88E+02 1.65E+02 4.88E+02 -3.58E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f107 frame list 3#1	cmd 2 vtx 300 idx 543 geo C03B7DDECB0DC617 uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f107 frame list 4#1	cmd 1 vtx 268 idx 414 geo 26C2C540DB2EEE83 uv E7E37219C8664B05 cmds 542AE770A6754E5E
+f108 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 6.06E+02
+f108 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTF
+f108 line 1: item#1	FFFFFFFFFF 4.12E+02 -5.61E+02 7.64E+02 -5.42E+02
+f108 line 9: item#1	FFFFFFFFFF 4.12E+02 -4.09E+02 7.64E+02 -3.9E+02
+f108 line 10: item#1	FFFFFFFFFT 4.12E+02 -3.9E+02 7.64E+02 -3.71E+02
+f108 long: clipper step#3	31 40
+f108 line 32: item#1	FFFFFFFFTF 4.12E+02 2.8E+01 7.64E+02 4.7E+01
+f108 line 33: item#1	FFFFFFFFTF 4.12E+02 4.7E+01 7.64E+02 6.6E+01
+f108 line 34: item#1	FFFFFFFFTF 4.12E+02 6.6E+01 7.64E+02 8.5E+01
+f108 line 35: item#1	FFFFFFFFTF 4.12E+02 8.5E+01 7.64E+02 1.04E+02
+f108 line 36: item#1	FFFFFFFFTF 4.12E+02 1.04E+02 7.64E+02 1.23E+02
+f108 line 37: item#1	FFFFFFFFTF 4.12E+02 1.23E+02 7.64E+02 1.42E+02
+f108 line 38: item#1	FFFFFFFFTF 4.12E+02 1.42E+02 7.64E+02 1.61E+02
+f108 line 38 IsItemToggledSelection#1	F
+f108 line 39: item#1	FFFFFFFFTF 4.12E+02 1.61E+02 7.64E+02 1.8E+02
+f108 line 39 IsItemToggledSelection#1	F
+f108 line 40: pressed#1	F
+f108 line 40: item#1	FFFFFFFFTF 4.12E+02 1.8E+02 7.64E+02 1.99E+02
+f108 line 40 IsItemToggledSelection#1	T
+f108 long End: io#1	9 9 T 40 requests 1
+f108 long End: requests#1	2 T 1 39..39
+f108 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+f108 long: state#1	9 1 9 1 31
+f108 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.47E+02 0.0E+00 9.3753624E-01 4.88E+02 -3.81E+02 5.88E+02 1.65E+02 4.88E+02 -3.81E+02 5.88E+02 1.88E+02 4.88E+02 1.65E+02 5.88E+02 1.88E+02
+f108 frame list 3#1	cmd 2 vtx 300 idx 543 geo 168A13A62532CD6F uv 2C67CBF2EFD15005 cmds AEAB21E72B0F8A47
+f108 frame list 4#1	cmd 1 vtx 268 idx 414 geo 706A9DE4A7106E83 uv 1591E8D7403B4B05 cmds 542AE770A6754E5E
+f109 long: window#1	F 4.08E+02 3.9E+01 3.74E+02 1.5E+02 6.22E+02
+f109 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+f109 line 1: item#1	FFFFFFFFFF 4.12E+02 -5.77E+02 7.64E+02 -5.58E+02
+f109 line 9: item#1	FFFFFFFFFF 4.12E+02 -4.25E+02 7.64E+02 -4.06E+02
+f109 line 10: item#1	FFFFFFFFFT 4.12E+02 -4.06E+02 7.64E+02 -3.87E+02
+f109 long: clipper step#3	32 40
+f109 line 33: item#1	FFFFFFFFTF 4.12E+02 3.1E+01 7.64E+02 5.0E+01
+f109 line 34: item#1	FFFFFFFFTF 4.12E+02 5.0E+01 7.64E+02 6.9E+01
+f109 line 35: item#1	FFFFFFFFTF 4.12E+02 6.9E+01 7.64E+02 8.8E+01
+f109 line 36: item#1	FFFFFFFFTF 4.12E+02 8.8E+01 7.64E+02 1.07E+02
+f109 line 37: item#1	FFFFFFFFTF 4.12E+02 1.07E+02 7.64E+02 1.26E+02
+f109 line 38: item#1	FFFFFFFFTF 4.12E+02 1.26E+02 7.64E+02 1.45E+02
+f109 line 39: item#1	FFFFFFFFTF 4.12E+02 1.45E+02 7.64E+02 1.64E+02
+f109 line 40: item#1	FFFFFFFFTF 4.12E+02 1.64E+02 7.64E+02 1.83E+02
+f109 line 40 IsItemToggledSelection#1	F
+f109 long End: io#1	9 9 T 40 requests 0
+f109 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.63E+02 0.0E+00 9.3753624E-01 4.88E+02 -3.97E+02 5.88E+02 1.72E+02 4.88E+02 -3.97E+02 5.88E+02 1.88E+02 4.88E+02 1.72E+02 5.88E+02 1.88E+02
+f109 frame list 3#1	cmd 2 vtx 296 idx 519 geo 89651027625C41BF uv E20C86D610DAF165 cmds 7E45D5EB6B9D90FF
+f109 frame list 4#1	cmd 1 vtx 240 idx 372 geo B55A74052DF02881 uv 8C31960B20FCB8A5 cmds DEAF0A809889E790
+f110 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.63E+02 0.0E+00 9.3753624E-01 4.88E+02 -3.97E+02 5.88E+02 1.88E+02 4.88E+02 -3.97E+02 5.88E+02 1.88E+02 3.40282347E+38 3.40282347E+38 -3.40282347E+38 -3.40282347E+38
+f115 line 40 IsItemToggledSelection#1	T
+f115 long End: io#1	9 9 T 40 requests 1
+f115 long End: requests#1	2 F 1 39..39
+f115 long End: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTF
+f115 long: state#1	9 1 9 1 32
+f115 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.34E+02 0.0E+00 9.3753624E-01 4.88E+02 -3.97E+02 5.88E+02 1.88E+02 4.88E+02 -3.97E+02 5.88E+02 1.59E+02 4.88E+02 1.59E+02 5.88E+02 1.88E+02
+f115 frame list 4#1	cmd 1 vtx 236 idx 366 geo 584739647574514B uv 3A4971F2B47F8605 cmds 5D83EA297DA40F6E
+f116 long Begin: selection#1	FFFFFFFFFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTF
+f116 line 40 IsItemToggledSelection#1	F
+f116 long End: io#1	9 9 T 40 requests 0
+f116 long: state#1	9 1 9 1 30
+f116 long: box#1	F 1.72E+02 1.78E+02 7.2E+01 7.34E+02 0.0E+00 9.3753624E-01 4.88E+02 -3.97E+02 5.88E+02 1.59E+02 4.88E+02 -3.97E+02 5.88E+02 1.59E+02 3.40282347E+38 3.40282347E+38 -3.40282347E+38 -3.40282347E+38
+f118 line 39: item#1	TFFFFFFFTF 4.12E+02 1.45E+02 7.64E+02 1.64E+02
+f118 long box-selection active#1	F
+f118 frame list 4#1	cmd 1 vtx 224 idx 336 geo FF9663E6380E9725 uv EB679F7DB28E6625 cmds A746FC7A37B4DD7C
+f123 line 39: item#1	FFFFFFFFTF 4.12E+02 1.45E+02 7.64E+02 1.64E+02
+f123 line 40: item#1	TFFFFFFFTF 4.12E+02 1.64E+02 7.64E+02 1.83E+02
+f123 frame list 4#1	cmd 1 vtx 228 idx 342 geo 2F6A79E9AA182557 uv F6F6ED7C9B10DCC5 cmds 8DE936253D1608B6
+f124 line 40: pressed#1	T
+f124 line 40: item#1	TFFFFTFFTT 4.12E+02 1.64E+02 7.64E+02 1.83E+02
+f124 line 40 IsItemToggledSelection#1	T
+f124 long End: io#1	9 9 T 40 requests 2
+f124 long End: requests#1	1 F 0 -1..-1; 2 T 1 39..39
+f124 long End: selection#1	FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFT
+f124 long: state#1	39 1 39 1 30
+f124 frame list 4#1	cmd 1 vtx 236 idx 366 geo 55CA38E5B98A6477 uv 8EF002FA720F8605 cmds 5D83EA297DA40F6E
+f125 long range source#1	39
+f125 long Begin: io#1	39 39 T 40 requests 0
+f125 long Begin: selection#1	FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFT
+f125 long: clipper step#2	32 40
+f125 line 40: pressed#1	F
+f125 line 40: item#1	TFFFFFFFTT 4.12E+02 1.64E+02 7.64E+02 1.83E+02
+f125 line 40 IsItemToggledSelection#1	F
+f125 long: clipper step#3	-1
+f125 long End: io#1	39 39 T 40 requests 0
+f125 long: state#1	39 1 39 1 1
+f125 frame list 4#1	cmd 1 vtx 204 idx 318 geo 1B010774B874ED77 uv E6DC4D3711A2C105 cmds 66DCECE254D2D07E
+f129 file 2: item#1	TFFFFFFFTF 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f129 line 40: item#1	FFFFFFFFTT 4.12E+02 1.64E+02 7.64E+02 1.83E+02
+f129 frame list 2#1	cmd 2 vtx 686 idx 1050 geo 49463E25A51CA7FD uv 6EB5BC6BD38E7AD5 cmds 9D6B607C802CAF8B
+f130 file 2: pressed#1	T
+f130 file 2: item#1	TTTFFTFTTT 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f130 file 2 IsItemToggledSelection#1	T
+f130 table End: io#1	-1 -1 F 24 requests 2
+f130 table End: requests#1	1 F 0 -1..-1; 2 T 1 1..1
+f130 table End: selection#1	FTFFFFFFFFFFFFFFFFFFFFFF
+f130 table: state#1	1 1 1 1 0
+f130 line 40: item#1	FFFFFFFFTF 4.12E+02 1.64E+02 7.64E+02 1.83E+02
+f130 frame list 1#1	cmd 2 vtx 296 idx 519 geo 60465853DFD540BF uv E20C86D610DAF165 cmds 7E45D5EB6B9D90FF
+f130 frame list 2#1	cmd 1 vtx 196 idx 294 geo 36D295546CE736D7 uv 3D9F3B977CD957C5 cmds 974238DE1444C9C6
+f130 frame list 3#1	cmd 1 vtx 116 idx 174 geo FC20B807B3EECD73 uv 31C9193A95EE6B45 cmds 0E9D944DF9888B2E
+f130 frame list 4#1	cmd 2 vtx 60 idx 123 geo 700E43C6C93CAB78 uv D50877C7C8EEEA85 cmds 5BD06ABBC7A172C3
+f130 frame list 5#1	cmd 2 vtx 694 idx 1074 geo F89322A170FBE475 uv 78CE3B8362AF2815 cmds 6D061480C0BAB643
+f131 table Begin: io#1	1 1 T 24 requests 0
+f131 table Begin: selection#1	FTFFFFFFFFFFFFFFFFFFFFFF
+f131 file 2: pressed#1	F
+f131 file 2: item#1	TFFTTFFFTT 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f131 file 2 IsItemToggledSelection#1	F
+f131 table End: io#1	1 1 T 24 requests 0
+f131 table: state#1	1 1 1 1 1
+f131 frame list 4#1	cmd 2 vtx 60 idx 123 geo 44430A1A68C48078 uv D50877C7C8EEEA85 cmds 5BD06ABBC7A172C3
+f131 frame list 5#1	cmd 2 vtx 694 idx 1074 geo 0AB7A72E8D4D5B35 uv 78CE3B8362AF2815 cmds 6D061480C0BAB643
+f132 file 2: item#1	TFFFFFFFTT 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f135 file 2: item#1	FFFFFFFFTT 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f135 file 4: item#1	TFFFFFFFTF 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f135 frame list 5#1	cmd 2 vtx 698 idx 1080 geo 2021242946F0A5C7 uv 8CD284FFA381BCB5 cmds 53A84E2BC61BE17D
+f136 file 4: pressed#1	T
+f136 file 4: item#1	TTTFFTFTTT 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f136 table End: io#1	1 1 T 24 requests 2
+f136 table End: requests#1	1 F 0 -1..-1; 2 T 1 1..3
+f136 table End: selection#1	FTTTFFFFFFFFFFFFFFFFFFFF
+f136 table: state#1	1 1 3 0 1
+f136 frame list 5#1	cmd 2 vtx 706 idx 1104 geo 350CF278E67E06F7 uv 409C918063B461F5 cmds 8DB2D6A293BDD735
+f137 table Begin: io#1	1 3 F 24 requests 0
+f137 table Begin: selection#1	FTTTFFFFFFFFFFFFFFFFFFFF
+f137 file 2: item#1	FFFFFFFFTF 1.9E+01 7.7E+01 2.19E+02 9.6E+01
+f137 file 4: pressed#1	F
+f137 file 4: item#1	TFFTTFFFTT 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f137 table End: io#1	1 3 F 24 requests 0
+f137 table: state#1	1 1 3 1 3
+f137 frame list 5#1	cmd 2 vtx 702 idx 1086 geo A255BDA3C32222F5 uv C2C9FED183E62555 cmds 6AAFD3D28AEF05FF
+f138 table Begin: io#1	1 3 T 24 requests 0
+f138 file 4: item#1	TFFFFFFFTT 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f138 table End: io#1	1 3 T 24 requests 0
+f141 file 4: item#1	FFFFFFFFTT 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f141 folder 6: item#1	TFFFFFFFTF 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f141 frame list 5#1	cmd 2 vtx 706 idx 1092 geo D302E9A5101E4A4F uv 735CE133DD9161F5 cmds 51520D7D90503139
+f142 folder 6: item#1	TTTFFFFTTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f142 folder 6 IsItemToggledSelection#1	T
+f142 table End: io#1	1 3 T 24 requests 1
+f142 table End: requests#1	2 T 1 5..5
+f142 table End: selection#1	FTTTFTFFFFFFFFFFFFFFFFFF
+f142 table: state#1	5 1 5 1 3
+f142 frame list 5#1	cmd 2 vtx 714 idx 1116 geo 10D53F1C9D291BDF uv 6C16BA38FAA5D735 cmds F58030A4B404DA91
+f143 table Begin: io#1	5 5 T 24 requests 0
+f143 table Begin: selection#1	FTTTFTFFFFFFFFFFFFFFFFFF
+f143 file 4: item#1	FFFFFFFFTF 1.9E+01 1.15E+02 2.19E+02 1.34E+02
+f143 folder 6: item#1	TFFTFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f143 folder 6 IsItemToggledSelection#1	F
+f143 table End: io#1	5 5 T 24 requests 0
+f143 table: state#1	5 1 5 1 4
+f143 frame list 5#1	cmd 2 vtx 706 idx 1092 geo A27D6724D5168EAF uv E99606BE31CA61F5 cmds 51520D7D90503139
+f144 folder 6: item#1	TFFFFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f148 TreeNodeEx(folder 6)#1	T
+f148 folder 6: item#1	TTTFFFTTTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f148 frame list 5#1	cmd 2 vtx 706 idx 1092 geo 0B2BC0248838991D uv E99606BE31CA61F5 cmds 51520D7D90503139
+f149 folder 6: item#1	TFFTFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f149 frame list 5#1	cmd 2 vtx 706 idx 1092 geo FE6F0AE1D4F18DDD uv E99606BE31CA61F5 cmds 51520D7D90503139
+f150 folder 6: item#1	TFFFFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f154 folder 6: item#1	TTTFFFFTTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f154 frame list 5#1	cmd 2 vtx 706 idx 1092 geo 0B2BC0248838991D uv E99606BE31CA61F5 cmds 51520D7D90503139
+f155 folder 6: item#1	TFFTFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f155 table End: io#1	5 5 T 24 requests 2
+f155 table End: requests#1	1 F 0 -1..-1; 2 T 1 5..5
+f155 table End: selection#1	FFFFFTFFFFFFFFFFFFFFFFFF
+f155 frame list 5#1	cmd 2 vtx 706 idx 1092 geo FE6F0AE1D4F18DDD uv E99606BE31CA61F5 cmds 51520D7D90503139
+f156 table Begin: selection#1	FFFFFTFFFFFFFFFFFFFFFFFF
+f156 TreeNodeEx(folder 6)#1	F
+f156 folder 6: item#1	TTTTFFTTTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f156 table End: io#1	5 5 T 24 requests 0
+f156 table: state#1	5 1 5 1 1
+f156 frame list 5#1	cmd 2 vtx 694 idx 1074 geo 422D79FB8D84B58D uv 4256CB2112D82815 cmds 6D061480C0BAB643
+f157 folder 6: item#1	TFFTFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f157 frame list 5#1	cmd 2 vtx 694 idx 1074 geo C6DA983C4CA2B04D uv 4256CB2112D82815 cmds 6D061480C0BAB643
+f158 folder 6: item#1	TFFFFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f160 file 3: item#1	TFFFFFFFTF 1.9E+01 9.6E+01 2.19E+02 1.15E+02
+f160 folder 6: item#1	FFFFFFFFTT 1.9E+01 1.55E+02 3.68E+02 1.7E+02
+f160 frame list 5#1	cmd 2 vtx 698 idx 1080 geo D08135D74FED6CEF uv 3517621930F1BCB5 cmds 53A84E2BC61BE17D
+f161 file 1: item#1	FFFFFFFFFF 1.9E+01 -9.2E+01 2.19E+02 -7.3E+01
+f161 table: clipper step#2	5 6
+f161 folder 6: item#1	FFFFFFFFFT 1.9E+01 5.0E+00 3.68E+02 2.0E+01
+f161 table: clipper step#3	7 19
+f161 file 8: item#1	FFFFFFFFTF 1.9E+01 4.1E+01 2.19E+02 6.0E+01
+f161 file 9: item#1	FFFFFFFFTF 1.9E+01 6.0E+01 2.19E+02 7.9E+01
+f161 file 10: item#1	FFFFFFFFTF 1.9E+01 7.9E+01 2.19E+02 9.8E+01
+f161 file 11: item#1	TFFFFFFFTF 1.9E+01 9.8E+01 2.19E+02 1.17E+02
+f161 folder 12: item#1	FFFFFFFFTF 1.9E+01 1.19E+02 3.68E+02 1.34E+02
+f161 file 13: pressed#1	F
+f161 file 13: item#1	FFFFFFFFTF 1.9E+01 1.36E+02 2.19E+02 1.55E+02
+f161 file 13 IsItemToggledSelection#1	F
+f161 file 14: pressed#1	F
+f161 file 14: item#1	FFFFFFFFTF 1.9E+01 1.55E+02 2.19E+02 1.74E+02
+f161 file 14 IsItemToggledSelection#1	F
+f161 file 15: pressed#1	F
+f161 file 15: item#1	FFFFFFFFTF 1.9E+01 1.74E+02 2.19E+02 1.93E+02
+f161 file 15 IsItemToggledSelection#1	F
+f161 file 16: pressed#1	F
+f161 file 16: item#1	FFFFFFFFTF 1.9E+01 1.93E+02 2.19E+02 2.12E+02
+f161 file 16 IsItemToggledSelection#1	F
+f161 file 17: pressed#1	F
+f161 file 17: item#1	FFFFFFFFTF 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f161 file 17 IsItemToggledSelection#1	F
+f161 TableNextColumn#37	T
+f161 TreeNodeEx(folder 18)#1	F
+f161 folder 18: item#1	FFFFFFFFTF 1.9E+01 2.33E+02 3.68E+02 2.48E+02
+f161 folder 18 IsItemToggledSelection#1	F
+f161 TableNextColumn#38	T
+f161 TableNextColumn#39	T
+f161 TableNextColumn#40	T
+f161 file 19: pressed#1	F
+f161 file 19: item#1	FFFFFFFFTF 1.9E+01 2.5E+02 2.19E+02 2.69E+02
+f161 file 19 IsItemToggledSelection#1	F
+f161 TableNextColumn#41	T
+f161 TableNextColumn#42	T
+f161 table: clipper step#4	-1
+f161 frame list 4#1	cmd 2 vtx 64 idx 147 geo 29CF98327D9DB904 uv 07BACBF336C1AD25 cmds 8C35B6B787136C0B
+f161 frame list 5#1	cmd 3 vtx 764 idx 1176 geo FEE4928BB8A0E79D uv 3520873B98059885 cmds ECA83CEF41309ECA
+f165 file 11: item#1	FFFFFFFFTF 1.9E+01 9.8E+01 2.19E+02 1.17E+02
+f165 file 17: item#1	TFFFFFFFTF 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f165 frame list 5#1	cmd 3 vtx 764 idx 1176 geo 4D0976773EC79F7D uv E84D97C26D4E9885 cmds ECA83CEF41309ECA
+f166 file 17: pressed#1	T
+f166 file 17: item#1	TTTFFTFTTT 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f166 table End: io#1	5 5 T 24 requests 2
+f166 table End: requests#1	1 F 0 -1..-1; 2 T 1 5..16
+f166 table End: selection#1	FFFFFTTTTTTTTTTTTFFFFFFF
+f166 table: state#1	5 1 16 0 1
+f166 frame list 5#1	cmd 3 vtx 772 idx 1200 geo D58DF797D7798AD5 uv 0FFC4CA9C1B431C5 cmds 64D15BB4DA097402
+f167 table Begin: io#1	5 16 F 24 requests 0
+f167 table Begin: selection#1	FFFFFTTTTTTTTTTTTFFFFFFF
+f167 folder 6: item#1	FFFFFFFFFF 1.9E+01 5.0E+00 3.68E+02 2.0E+01
+f167 file 17: pressed#1	F
+f167 file 17: item#1	TFFTTFFFTT 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f167 table End: io#1	5 16 F 24 requests 0
+f167 table: state#1	5 1 16 1 12
+f167 frame list 5#1	cmd 3 vtx 794 idx 1224 geo 45371BA1714338B3 uv 48CA1D2B49281BB5 cmds 346C0FB91A977ABA
+f168 table Begin: io#1	5 16 T 24 requests 0
+f168 file 17: item#1	TFFFFFFFTT 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f168 table End: io#1	5 16 T 24 requests 0
+f171 file 17: item#1	FFFFFFFFTT 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f171 node 2: item#1	TFFFFFFFTF 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f171 frame list 1#1	cmd 2 vtx 300 idx 525 geo 8D9F78A9C5256BC1 uv DBD44E30DE4B5005 cmds 64E80F9670FEBC39
+f172 node 2: item#1	TTTFFFFTTT 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f172 node 2 IsItemToggledSelection#1	T
+f172 tree End: io#1	-1 -1 F 5 requests 2
+f172 tree End: requests#1	1 F 0 -1..-1; 2 T 1 1..1
+f172 tree End: selection#1	FTFFF
+f172 tree: state#1	1 1 1 1 0
+f172 single range source#1	1
+f172 single Begin: io#1	1 1 T 3 requests 0
+f172 single End: io#1	1 1 T 3 requests 0
+f172 single: state#1	1 0 1 1 0
+f172 frame list 1#1	cmd 2 vtx 64 idx 147 geo 29CF98327D9DB904 uv 07BACBF336C1AD25 cmds 8C35B6B787136C0B
+f172 frame list 2#1	cmd 3 vtx 794 idx 1224 geo 45371BA1714338B3 uv 48CA1D2B49281BB5 cmds 346C0FB91A977ABA
+f172 frame list 3#1	cmd 2 vtx 308 idx 549 geo 2F05D5657124CD79 uv D7392C932DBDC945 cmds 954D5B923070B581
+f172 frame list 4#1	cmd 1 vtx 196 idx 294 geo 36D295546CE736D7 uv 3D9F3B977CD957C5 cmds 974238DE1444C9C6
+f172 frame list 5#1	cmd 1 vtx 116 idx 174 geo FC20B807B3EECD73 uv 31C9193A95EE6B45 cmds 0E9D944DF9888B2E
+f173 file 17: item#1	FFFFFFFFTF 1.9E+01 2.12E+02 2.19E+02 2.31E+02
+f173 tree range source#1	1
+f173 tree Begin: io#1	1 1 T 5 requests 0
+f173 tree Begin: selection#1	FTFFF
+f173 node 2: item#1	TFFTFFFFTT 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f173 node 2 IsItemToggledSelection#1	F
+f173 tree End: io#1	1 1 T 5 requests 0
+f173 tree: state#1	1 1 1 1 1
+f173 frame list 1#1	cmd 2 vtx 64 idx 147 geo C2D0ABC094C16804 uv 07BACBF336C1AD25 cmds 8C35B6B787136C0B
+f173 frame list 2#1	cmd 3 vtx 786 idx 1200 geo F1A6339BE6D0FE6B uv 5A4B0A104EBD8675 cmds 64D15BB4DA097402
+f173 frame list 3#1	cmd 2 vtx 308 idx 549 geo 934BE00396332D39 uv D7392C932DBDC945 cmds 954D5B923070B581
+f174 node 2: item#1	TFFFFFFFTT 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f177 node 2: item#1	FFFFFFFFTT 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f177 node 4: item#1	TFFFFFFFTF 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f177 frame list 3#1	cmd 2 vtx 312 idx 555 geo 433D4D53DE57A6DB uv D2022CE0E86AE3E5 cmds E166AE91204D33D3
+f178 node 4: item#1	TTTFFFFTTT 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f178 tree End: io#1	1 1 T 5 requests 2
+f178 tree End: requests#1	1 F 0 -1..-1; 2 T 1 1..3
+f178 tree End: selection#1	FTTTF
+f178 tree: state#1	1 1 3 0 1
+f178 single Begin: io#1	1 3 F 3 requests 0
+f178 single End: io#1	1 3 F 3 requests 0
+f178 single: state#1	1 0 -1 -1 0
+f178 frame list 3#1	cmd 2 vtx 320 idx 579 geo 51CD6753101E6273 uv BED59112DF4C5525 cmds 11CBFA8CDFBF2D1B
+f179 tree Begin: io#1	1 -1 F 5 requests 0
+f179 tree Begin: selection#1	FTTTF
+f179 node 2: item#1	FFFFFFFFTF 4.08E+02 3.36E+02 4.83E+02 3.51E+02
+f179 node 4: item#1	TFFTFFFFTT 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f179 tree End: io#1	1 -1 F 5 requests 0
+f179 tree: state#1	1 1 3 1 3
+f179 single Begin: io#1	1 3 T 3 requests 0
+f179 single End: io#1	1 3 T 3 requests 0
+f179 frame list 3#1	cmd 2 vtx 316 idx 561 geo 7A7BE49B02A06715 uv 4B3FC38A34BD1285 cmds 92F71AE3FAA5053D
+f180 node 4: item#1	TFFFFFFFTT 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f183 node 1: item#1	TFFFFFFFTF 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f183 node 4: item#1	FFFFFFFFTT 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f183 frame list 3#1	cmd 2 vtx 320 idx 567 geo E378FDB35C2D1B7F uv D853A38514345525 cmds DF106DE2EA81838F
+f184 TreeNodeEx(node 1)#1	T
+f184 node 1: item#1	TTTFFFTTTT 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f184 TreeNodeEx(node 1a)#1	T
+f184 node 1a: item#1	FFFFFFFFTF 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f184 node 1a IsItemToggledSelection#1	F
+f184 node 2: item#1	FFFFFFFFTF 4.08E+02 3.55E+02 4.83E+02 3.7E+02
+f184 node 3: item#1	FFFFFFFFTF 4.08E+02 3.74E+02 4.83E+02 3.89E+02
+f184 tree fig_multi_select_item status#5	0
+f184 tree fig_multi_select_item count#5	5
+f184 node 4: item#1	FFFFFFFFTF 4.08E+02 3.93E+02 4.83E+02 4.08E+02
+f184 tree: state#1	1 1 0 0 3
+f184 single Begin: io#1	1 0 F 3 requests 0
+f184 one 1: item#1	FFFFFFFFTF 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f184 one 2: item#1	FFFFFFFFTF 4.04E+02 4.29E+02 7.86E+02 4.48E+02
+f184 one 3: item#1	FFFFFFFFTF 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f184 single End: io#1	1 0 F 3 requests 0
+f184 single: state#1	1 0 0 0 0
+f184 frame list 3#1	cmd 2 vtx 344 idx 603 geo 7A7CB4A27B9F7F23 uv 68D670D54EAA88E5 cmds 423146889F312663
+f185 tree Begin: io#1	1 0 F 5 requests 0
+f185 node 1: item#1	TFFTFFFFTT 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f185 tree End: io#1	1 0 F 5 requests 0
+f185 frame list 3#1	cmd 2 vtx 344 idx 603 geo F805FD82EBEE62E3 uv 68D670D54EAA88E5 cmds 423146889F312663
+f186 node 1: item#1	TFFFFFFFTT 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f189 node 1: item#1	FFFFFFFFTT 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f189 node 1a: item#1	TFFFFFFFTF 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f189 frame list 3#1	cmd 2 vtx 344 idx 603 geo F954D490833F3ED7 uv DBEFCDDEEDAA08E5 cmds 423146889F312663
+f190 node 1a: item#1	TTTFFFFTTT 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f190 node 1a IsItemToggledSelection#1	T
+f190 tree End: io#1	1 0 F 5 requests 1
+f190 tree End: requests#1	2 T 1 4..4
+f190 tree End: selection#1	FTTTT
+f190 tree: state#1	4 1 4 1 3
+f190 single range source#1	4
+f190 single Begin: io#1	4 4 T 3 requests 0
+f190 single End: io#1	4 4 T 3 requests 0
+f190 single: state#1	-1 1 -1 -1 0
+f190 frame list 3#1	cmd 2 vtx 352 idx 627 geo C733F5F339BD8ACF uv 727C50513577BA25 cmds 14D03D89BFCE59AB
+f191 tree range source#1	-1
+f191 tree Begin: io#1	-1 -1 F 5 requests 0
+f191 tree Begin: selection#1	FTTTT
+f191 node 1: item#1	FFFFFFFFTF 4.08E+02 3.17E+02 4.83E+02 3.32E+02
+f191 node 1a: item#1	TFFTFFFFTT 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f191 node 1a IsItemToggledSelection#1	F
+f191 tree End: io#1	-1 -1 F 5 requests 0
+f191 tree: state#1	4 1 4 1 4
+f191 frame list 3#1	cmd 2 vtx 344 idx 603 geo 7A45600B489F502F uv B5DB4FFBA76F88E5 cmds 423146889F312663
+f192 node 1a: item#1	TFFFFFFFTT 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f195 node 1a: item#1	FFFFFFFFTT 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f195 one 1: item#1	TFFFFFFFTF 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f195 frame list 3#1	cmd 2 vtx 348 idx 609 geo D2A9670A240CA4DD uv 6D07CC6D0100D785 cmds F3C1B2DB7988F7CD
+f196 one 1: pressed#1	T
+f196 one 1: item#1	TTTFFTFTTT 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f196 one 1 IsItemToggledSelection#1	T
+f196 single End: io#1	4 4 T 3 requests 2
+f196 single End: requests#1	1 F 0 -1..-1; 2 T 1 0..0
+f196 single End: selection#1	TFF
+f196 single: state#1	-1 1 0 1 0
+f196 frame list 3#1	cmd 2 vtx 356 idx 633 geo CAE18102BBFA4025 uv 9063B218E4D330C5 cmds C660A9DC9A262B15
+f197 tree Begin: io#1	-1 0 T 5 requests 0
+f197 node 1a: item#1	FFFFFFFFTF 4.29E+02 3.36E+02 5.1E+02 3.51E+02
+f197 tree End: io#1	-1 0 T 5 requests 0
+f197 tree: state#1	-1 1 0 1 4
+f197 single range source#1	-1
+f197 single Begin: io#1	-1 0 T 3 requests 0
+f197 single Begin: selection#1	TFF
+f197 one 1: pressed#1	F
+f197 one 1: item#1	TFFTTFFFTT 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f197 one 1 IsItemToggledSelection#1	F
+f197 single End: io#1	-1 0 T 3 requests 0
+f197 single: state#1	0 1 0 1 1
+f197 frame list 3#1	cmd 2 vtx 348 idx 609 geo ECDBA05E72CD0F3D uv 472BD556E7BB5785 cmds F3C1B2DB7988F7CD
+f198 tree range source#1	0
+f198 tree Begin: io#1	0 0 T 5 requests 0
+f198 tree End: io#1	0 0 T 5 requests 0
+f198 tree: state#1	0 0 0 1 4
+f198 single range source#1	0
+f198 single Begin: io#1	0 0 T 3 requests 0
+f198 one 1: item#1	TFFFFFFFTT 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f198 single End: io#1	0 0 T 3 requests 0
+f201 one 1: item#1	FFFFFFFFTT 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f201 one 3: item#1	TFFFFFFFTF 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f201 frame list 3#1	cmd 2 vtx 352 idx 615 geo B59E7ACA743B9A5F uv B5C395D70233BA25 cmds 3FDB05DA6965761F
+f202 one 3: pressed#1	T
+f202 one 3: item#1	TTTFFTFTTT 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f202 one 3 IsItemToggledSelection#1	T
+f202 single End: io#1	0 0 T 3 requests 2
+f202 single End: requests#1	1 F 0 -1..-1; 2 T 1 2..2
+f202 single End: selection#1	FFT
+f202 single: state#1	2 1 2 1 1
+f202 frame list 3#1	cmd 2 vtx 360 idx 639 geo EDA5A084C895DD0F uv 9A6C0BBA69E0BB65 cmds 1279FCDB8A02A967
+f203 tree range source#1	2
+f203 tree Begin: io#1	2 2 T 5 requests 0
+f203 tree End: io#1	2 2 T 5 requests 0
+f203 tree: state#1	2 1 2 1 4
+f203 single range source#1	2
+f203 single Begin: io#1	2 2 T 3 requests 0
+f203 single Begin: selection#1	FFT
+f203 one 1: item#1	FFFFFFFFTF 4.04E+02 4.1E+02 7.86E+02 4.29E+02
+f203 one 3: pressed#1	F
+f203 one 3: item#1	TFFTTFFFTT 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f203 one 3 IsItemToggledSelection#1	F
+f203 single End: io#1	2 2 T 3 requests 0
+f203 frame list 3#1	cmd 2 vtx 348 idx 609 geo C6D7C3B8F10FF09D uv 754B010392065785 cmds F3C1B2DB7988F7CD
+f204 one 3: item#1	TFFFFFFFTT 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f207 item 4: item#1	TFFFFFFFTF 4.12E+02 2.56E+02 7.78E+02 2.75E+02
+f207 one 3: item#1	FFFFFFFFTT 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f208 item 4: item#1	TTTFFFFTTT 4.12E+02 2.56E+02 7.78E+02 2.75E+02
+f208 short: state#1	4 1 3 1 4
+f208 one 3: item#1	FFFFFFFFTF 4.04E+02 4.48E+02 7.86E+02 4.67E+02
+f208 frame list 3#1	cmd 2 vtx 340 idx 585 geo 8082A406DCE4BF85 uv 00A3770E55864E45 cmds C35C66DFBA16FE85
+f208 frame list 5#1	cmd 1 vtx 124 idx 198 geo 4E114DF7D1D3D81B uv 2197326ECB58B485 cmds 35A9DD90E1CBC366
+f209 short Begin: io#1	4 3 T 5 requests 0
+f209 item 4: pressed#1	T
+f209 item 4: item#1	TFFTTTFFTT 4.12E+02 2.56E+02 7.78E+02 2.75E+02
+f209 short End: io#1	4 3 T 5 requests 2
+f209 short End: requests#1	1 F 0 -1..-1; 2 T 1 3..3
+f209 short End: selection#1	FFFTF
+f209 short: state#1	3 1 3 1 4
+f209 frame list 5#1	cmd 1 vtx 124 idx 198 geo 008F6EB075D0451B uv 2197326ECB58B485 cmds 35A9DD90E1CBC366
+f210 short range source#1	3
+f210 short Begin: io#1	3 3 T 5 requests 0
+f210 short Begin: selection#1	FFFTF
+f210 item 4: pressed#1	F
+f210 item 4: item#1	TFFFFFFFTT 4.12E+02 2.56E+02 7.78E+02 2.75E+02
+f210 short End: io#1	3 3 T 5 requests 0
+f210 short: state#1	3 1 3 1 1
+f210 frame list 5#1	cmd 1 vtx 112 idx 180 geo 472DDE2201F9A2D9 uv 09CDFFBD700A24A5 cmds 8FC8B4A5146E6350
+last frame#1	figure_test_ui_multiselect.1.png
+checks	52498

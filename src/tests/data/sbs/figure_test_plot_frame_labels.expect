@@ -1,0 +1,124 @@
+# figure_test_plot_frame_labels: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 1 frame 1 legend hovered#1	F
+case 1 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 1 frame 2 legend hovered#1	F
+case 1 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 1 frame 3 legend hovered#1	F
+case 1 picture#1	figure_test_plot_frame_labels.1.png
+case 2 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 2 frame 1 legend hovered#1	F
+case 2 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 2 frame 2 legend hovered#1	F
+case 2 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 2 frame 3 legend hovered#1	F
+case 2 picture#1	figure_test_plot_frame_labels.2.png
+case 3 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 3 frame 1 legend hovered#1	F
+case 3 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 3 frame 2 legend hovered#1	F
+case 3 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 3 frame 3 legend hovered#1	F
+case 3 picture#1	figure_test_plot_frame_labels.3.png
+case 4 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 4 frame 1 legend hovered#1	F
+case 4 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 4 frame 2 legend hovered#1	F
+case 4 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 4 frame 3 legend hovered#1	F
+case 4 picture#1	figure_test_plot_frame_labels.4.png
+case 5 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+000
+case 5 frame 1 legend hovered#1	F
+case 5 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 2.0002302273076971E+001 7.9993512925680704E+001
+case 5 frame 2 legend hovered#1	F
+case 5 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 2.0002302273076971E+001 7.9993512925680704E+001
+case 5 frame 3 legend hovered#1	F
+case 5 picture#1	figure_test_plot_frame_labels.5.png
+case 6 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 5.0E+000 -2.0E+000 2.0E+000
+case 6 frame 1 legend hovered#1	F
+case 6 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 5.0E+000 -2.0E+000 2.0E+000
+case 6 frame 2 legend hovered#1	F
+case 6 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 5.0E+000 -2.0E+000 2.0E+000
+case 6 frame 3 legend hovered#1	F
+case 6 picture#1	figure_test_plot_frame_labels.6.png
+case 7 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 7 frame 1 legend hovered#1	F
+case 7 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 7 frame 2 legend hovered#1	F
+case 7 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 7 frame 3 legend hovered#1	F
+case 7 picture#1	figure_test_plot_frame_labels.7.png
+case 8 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 8 frame 1 legend hovered#1	F
+case 8 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 8 frame 2 legend hovered#1	F
+case 8 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 8 frame 3 legend hovered#1	F
+case 8 picture#1	figure_test_plot_frame_labels.8.png
+case 9 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 9 frame 1 legend hovered#1	F
+case 9 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 9 frame 2 legend hovered#1	F
+case 9 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 9 frame 3 legend hovered#1	F
+case 9 picture#1	figure_test_plot_frame_labels.9.png
+case 10 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 10 frame 1 legend hovered#1	F
+case 10 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 10 frame 2 legend hovered#1	F
+case 10 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 10 frame 3 legend hovered#1	F
+case 10 picture#1	figure_test_plot_frame_labels.10.png
+case 11 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 1 legend hovered#1	F
+case 11 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 2 legend hovered#1	F
+case 11 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 3 legend hovered#1	F
+case 11 frame 4 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 4 legend hovered#1	F
+case 11 frame 5 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 5 legend hovered#1	F
+case 11 frame 6 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 6 legend hovered#1	F
+case 11 frame 7 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 7 legend hovered#1	F
+case 11 frame 8 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 8 legend hovered#1	F
+case 11 frame 9 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 9 legend hovered#1	F
+case 11 frame 10 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 10 legend hovered#1	F
+case 11 frame 11 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 11 legend hovered#1	F
+case 11 frame 12 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 12 legend hovered#1	F
+case 11 frame 13 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 13 legend hovered#1	F
+case 11 frame 14 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 14 legend hovered#1	F
+case 11 frame 15 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 15 legend hovered#1	F
+case 11 frame 16 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 -1.2E+000 1.2E+000
+case 11 frame 16 legend hovered#1	F
+case 11 picture#1	figure_test_plot_frame_labels.11.png
+case 12 frame 1 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 1 legend hovered#1	F
+case 12 frame 2 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 2 legend hovered#1	F
+case 12 frame 3 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 3 legend hovered#1	F
+case 12 frame 4 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 4 legend hovered#1	F
+case 12 frame 5 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 5 legend hovered#1	T
+case 12 frame 6 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 6 legend hovered#1	T
+case 12 frame 7 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 7 legend hovered#1	T
+case 12 frame 8 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 8 legend hovered#1	T
+case 12 frame 9 ranges#1	0.0E+000 1.0E+001 -1.2E+000 1.2E+000 0.0E+000 1.0E+001 0.0E+000 1.0E+002
+case 12 frame 9 legend hovered#1	T
+case 12 picture#1	figure_test_plot_frame_labels.12.png
+checks	122

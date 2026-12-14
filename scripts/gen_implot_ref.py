@@ -1,20 +1,18 @@
-"""Write the reference modules of the Fortran path's side-by-side plot tests from the current path's plot modules.
+"""Write the reference modules of the Fortran path's side-by-side tests from the current path's modules.
 
-The tests of src/tests/fortran/figure_test_plot_frame*.F90 draw each plot with ImPlot (ImPlot3D) and with the Fortran
-plot frame (3-D frame) in one program and compare the two (szaghi/figure#15 P10-P13). Since the seams' switch the
-Fortran path's ``figure_implot`` and ``figure_implot3d`` are the frames themselves, so their ImPlot side calls
-``figure_implot_ref`` and ``figure_implot3d_ref``: the current path's modules (src/paths/imgui/plot/figure_implot.F90,
-src/paths/imgui/plot3d/figure_implot3d.F90) under other names, built by the -fortran modes only (src/tests/fortran/),
-over ImPlot and ImPlot3D as on the current path.
+The side-by-side 3-D plot tests (src/tests/fortran/figure_test_plot_frame_3d_*.F90) draw each plot with ImPlot3D and
+with the Fortran 3-D frame in one program and compare the two (szaghi/figure#15 P13). Since the seams' switch the
+Fortran path's ``figure_implot3d`` is the frame itself, so their ImPlot3D side calls ``figure_implot3d_ref``: the
+current path's module (src/paths/imgui/plot3d/figure_implot3d.F90) under another name, built by the -fortran modes
+only (src/tests/fortran/), over ImPlot3D as on the current path. The 2-D plot tests' ``figure_implot_ref`` went when
+they became recorded tests (#15 P27, K12: src/tests/recorded).
 
-The gizmos' seam (szaghi/figure#15 P14) the same way: ``figure_view3d_gizmos_ref`` is the current path's
-src/paths/imgui/gizmo/figure_view3d_gizmos.F90 (the native layer's ImGuizmo gizmos), for the Fortran gizmos' tests.
-The Markdown seam (#15 P15) likewise: ``figure_markdown_ref`` is src/paths/imgui/markdown/figure_markdown.F90 (over
-imgui_rich_md), for the Markdown tests.
+The plot, gizmos', Markdown and code editor's tests had their reference modules here too (``figure_implot_ref``,
+``figure_view3d_gizmos_ref``, ``figure_markdown_ref``, ``figure_editor_ref``) until they became recorded tests
+(src/tests/recorded, #15 P27, K12); ``figure_implot3d_ref`` is left, used by no test any more, until P27.4 deletes the
+current path.
 
-Usage: python3 scripts/gen_implot_ref.py           write src/tests/fortran/figure_implot_ref.F90, figure_implot3d_ref.F90,
-                                                   figure_view3d_gizmos_ref.F90,
-                                                   figure_markdown_ref.F90
+Usage: python3 scripts/gen_implot_ref.py           write src/tests/fortran/figure_implot3d_ref.F90
        python3 scripts/gen_implot_ref.py --check   exit status 1 when one is not the current path's module renamed
 """
 
@@ -24,11 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MODULES = {"figure_implot": ("plot", "ImPlot"), "figure_implot3d": ("plot3d", "ImPlot3D"),
-           "figure_view3d_gizmos": ("gizmo", "ImGuizmo"), "figure_markdown": ("markdown", "imgui_rich_md"),
-           "figure_editor": ("editor", "ImGuiColorTextEdit")}
+MODULES = {"figure_implot3d": ("plot3d", "ImPlot3D")}
 TARGETS = {m: ROOT / "src" / "tests" / "fortran" / f"{m}_ref.F90" for m in MODULES}
-TARGET = TARGETS["figure_implot"]  # (check_sync's first)
 
 
 def source(module: str) -> Path:
@@ -36,13 +31,13 @@ def source(module: str) -> Path:
     return ROOT / "src" / "paths" / "imgui" / MODULES[module][0] / f"{module}.F90"
 
 
-def generate(module: str = "figure_implot") -> str:
+def generate(module: str = "figure_implot3d") -> str:
     """A reference module's text.
 
     Parameters
     ----------
     module : str
-        figure_implot or figure_implot3d.
+        A key of ``MODULES``.
 
     Returns
     -------

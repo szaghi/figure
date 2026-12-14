@@ -1,0 +1,26 @@
+# figure_test_plot_frame_ticks: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 frame 1 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 9.5E+001 3.8E+001 5.38E+002 3.58E+002 -5.0E+001 1.5E+002
+case 1 frame 2 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 9.6E+001 3.8E+001 5.38E+002 3.54E+002 -5.0E+001 1.5E+002
+case 1 frame 3 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 9.6E+001 3.8E+001 5.38E+002 3.54E+002 -5.0E+001 1.5E+002
+case 1 frame 4 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 9.6E+001 3.8E+001 5.38E+002 3.54E+002 -5.0E+001 1.5E+002
+case 1 picture 1#1	figure_test_plot_frame_ticks.1.png
+case 1 picture 2#1	figure_test_plot_frame_ticks.2.png
+case 2 frame 1 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 5.8E+001 1.8E+001 3.82E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 frame 2 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 6.2E+001 1.8E+001 3.82E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 frame 3 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 6.2E+001 1.8E+001 3.82E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 frame 4 ranges#1	-1.0E+002 1.0E+002 1.0E-003 1.0E+003 6.2E+001 1.8E+001 3.82E+002 3.78E+002 0.0E+000 0.0E+000
+case 2 picture 1#1	figure_test_plot_frame_ticks.3.png
+case 2 picture 2#1	figure_test_plot_frame_ticks.4.png
+case 3 frame 1 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 1.25E+002 1.8E+001 5.81E+002 3.78E+002 -1.5E+000 1.5E+000
+case 3 frame 2 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 1.25E+002 1.8E+001 5.4E+002 3.74E+002 -1.5E+000 1.5E+000
+case 3 frame 3 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 1.25E+002 1.8E+001 5.4E+002 3.74E+002 -1.5E+000 1.5E+000
+case 3 frame 4 ranges#1	0.0E+000 1.0E+001 -1.5E+000 1.5E+000 1.25E+002 1.8E+001 5.4E+002 3.74E+002 -1.5E+000 1.5E+000
+case 3 picture 1#1	figure_test_plot_frame_ticks.5.png
+case 3 picture 2#1	figure_test_plot_frame_ticks.6.png
+case 4 frame 1 ranges#1	1.6E+009 1.60036E+009 -1.5E+000 1.5E+000 5.2E+001 1.8E+001 5.98E+002 3.58E+002 0.0E+000 0.0E+000
+case 4 frame 2 ranges#1	1.6E+009 1.60036E+009 -1.5E+000 1.5E+000 5.2E+001 1.8E+001 5.98E+002 3.54E+002 0.0E+000 0.0E+000
+case 4 frame 3 ranges#1	1.6E+009 1.60036E+009 -1.5E+000 1.5E+000 5.2E+001 1.8E+001 5.98E+002 3.54E+002 0.0E+000 0.0E+000
+case 4 frame 4 ranges#1	1.6E+009 1.60036E+009 -1.5E+000 1.5E+000 5.2E+001 1.8E+001 5.98E+002 3.54E+002 0.0E+000 0.0E+000
+case 4 picture 1#1	figure_test_plot_frame_ticks.7.png
+case 4 picture 2#1	figure_test_plot_frame_ticks.8.png
+checks	24

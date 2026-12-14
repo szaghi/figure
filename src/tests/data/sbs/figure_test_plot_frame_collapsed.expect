@@ -1,0 +1,12 @@
+# figure_test_plot_frame_collapsed: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+frame 1 begins#1	FFFFF
+frame 2 begins#1	FFFFF
+frame 3 begins#1	FFFFF
+frame 4 begins#1	FFFFF
+frame 5 begins#1	TTTFF
+frame 6 begins#1	TTTFF
+frame 7 begins#1	TTTFF
+frame 8 begins#1	TTTFF
+picture collapsed#1	figure_test_plot_frame_collapsed.1.png
+picture opened#1	figure_test_plot_frame_collapsed.2.png
+checks	10

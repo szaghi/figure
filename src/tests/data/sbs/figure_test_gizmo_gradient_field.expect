@@ -1,0 +1,55 @@
+# figure_test_gizmo_gradient_field: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+layout#1	1.8E+001 6.4E+001 4.06E+002 2.1E+001 6.0392159223556519E-001 4.1568627953529358E-001
+frame 1 edited#1	F
+frame 1 colours#1	1320850605
+frame 2 edited#1	F
+frame 2 colours#1	1320850605
+frame 3 edited#1	F
+frame 3 colours#1	1320850605
+frame 4 edited#1	F
+frame 4 colours#1	1320850605
+frame 5 edited#1	F
+frame 5 colours#1	1320850605
+frame 6 edited#1	T
+frame 6 colours#1	1475063709
+frame 7 edited#1	T
+frame 7 colours#1	410457077
+frame 8 edited#1	T
+frame 8 colours#1	208280692
+frame 9 edited#1	T
+frame 9 colours#1	56650535
+frame 10 edited#1	F
+frame 10 colours#1	56650535
+frame 11 edited#1	F
+frame 11 colours#1	56650535
+frame 12 edited#1	F
+frame 12 colours#1	56650535
+frame 13 edited#1	F
+frame 13 colours#1	56650535
+frame 14 edited#1	F
+frame 14 colours#1	56650535
+frame 15 edited#1	F
+frame 15 colours#1	56650535
+frame 16 edited#1	F
+frame 16 colours#1	56650535
+frame 17 edited#1	F
+frame 17 colours#1	56650535
+frame 18 edited#1	F
+frame 18 colours#1	56650535
+frame 19 edited#1	F
+frame 19 colours#1	56650535
+frame 20 edited#1	F
+frame 20 colours#1	56650535
+frame 21 edited#1	F
+frame 21 colours#1	56650535
+frame 22 edited#1	F
+frame 22 colours#1	56650535
+frame 23 edited#1	F
+frame 23 colours#1	56650535
+frame 24 edited#1	F
+frame 24 colours#1	56650535
+picture of frame 1#1	figure_test_gizmo_gradient_field.1.png
+picture of frame 12#1	figure_test_gizmo_gradient_field.2.png
+picture of frame 17#1	figure_test_gizmo_gradient_field.3.png
+picture of frame 24#1	figure_test_gizmo_gradient_field.4.png
+checks	53

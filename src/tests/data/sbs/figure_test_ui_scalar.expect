@@ -1,0 +1,824 @@
+# figure_test_ui_scalar: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+parse "%d"#1	start 1 end 3 trim "%d" print "%d" scan "%d" precision 3 precision 0 precision -7
+parse "%5d"#1	start 1 end 4 trim "%5d" print "%5d" scan "%d" precision 3 precision 0 precision -7
+parse "%-5d"#1	start 1 end 5 trim "%-5d" print "%-5d" scan "%-d" precision 3 precision 0 precision -7
+parse "%05d"#1	start 1 end 5 trim "%05d" print "%05d" scan "%d" precision 3 precision 0 precision -7
+parse "%+d"#1	start 1 end 4 trim "%+d" print "%+d" scan "%d" precision 3 precision 0 precision -7
+parse "% d"#1	start 1 end 4 trim "% d" print "% d" scan "% d" precision 3 precision 0 precision -7
+parse "%.3d"#1	start 1 end 5 trim "%.3d" print "%.3d" scan "%d" precision 3 precision 3 precision 3
+parse "%i"#1	start 1 end 3 trim "%i" print "%i" scan "%i" precision 3 precision 0 precision -7
+parse "%u"#1	start 1 end 3 trim "%u" print "%u" scan "%u" precision 3 precision 0 precision -7
+parse "x=%d px"#1	start 3 end 5 trim "%d" print "%d" scan "" precision 3 precision 0 precision -7
+parse "%d%%"#1	start 1 end 3 trim "%d" print "%d" scan "%d" precision 3 precision 0 precision -7
+parse "%%%d"#1	start 3 end 5 trim "%d" print "%d" scan "%%%d" precision 3 precision 0 precision -7
+parse "%lld"#1	start 1 end 5 trim "%lld" print "%lld" scan "%lld" precision 3 precision 0 precision -7
+parse "%llu"#1	start 1 end 5 trim "%llu" print "%llu" scan "%llu" precision 3 precision 0 precision -7
+parse "%.3f"#1	start 1 end 5 trim "%.3f" print "%.3f" scan "%f" precision 3 precision 3 precision 3
+parse "%f"#1	start 1 end 3 trim "%f" print "%f" scan "%f" precision 3 precision 0 precision -7
+parse "%.6g"#1	start 1 end 5 trim "%.6g" print "%.6g" scan "%g" precision 6 precision 6 precision 6
+parse "%g"#1	start 1 end 3 trim "%g" print "%g" scan "%g" precision -1 precision -1 precision -1
+parse "%e"#1	start 1 end 3 trim "%e" print "%e" scan "%e" precision -1 precision -1 precision -1
+parse "%E"#1	start 1 end 3 trim "%E" print "%E" scan "%E" precision -1 precision -1 precision -1
+parse "%G"#1	start 1 end 3 trim "%G" print "%G" scan "%G" precision -1 precision -1 precision -1
+parse "%.0f deg"#1	start 1 end 5 trim "%.0f" print "%.0f" scan "%f" precision 0 precision 0 precision 0
+parse "%10.4f"#1	start 1 end 7 trim "%10.4f" print "%10.4f" scan "%f" precision 4 precision 4 precision 4
+parse "%-10.2e"#1	start 1 end 8 trim "%-10.2e" print "%-10.2e" scan "%-e" precision 3 precision 0 precision -7
+parse "%+.3g"#1	start 1 end 6 trim "%+.3g" print "%+.3g" scan "%g" precision 3 precision 0 precision -7
+parse "%#.0f"#1	start 1 end 6 trim "%#.0f" print "%#.0f" scan "%f" precision 3 precision 0 precision -7
+parse "%a"#1	start 1 end 3 trim "%a" print "%a" scan "%a" precision 3 precision 0 precision -7
+parse "%.3a"#1	start 1 end 5 trim "%.3a" print "%.3a" scan "%a" precision 3 precision 3 precision 3
+parse "%A"#1	start 1 end 3 trim "%A" print "%A" scan "%A" precision 3 precision 0 precision -7
+parse "%F"#1	start 1 end 3 trim "%F" print "%F" scan "%F" precision 3 precision 0 precision -7
+parse "%#g"#1	start 1 end 4 trim "%#g" print "%#g" scan "%g" precision 3 precision 0 precision -7
+parse "%010.3f"#1	start 1 end 8 trim "%010.3f" print "%010.3f" scan "%f" precision 3 precision 3 precision 3
+parse "%.15g"#1	start 1 end 6 trim "%.15g" print "%.15g" scan "%g" precision 15 precision 15 precision 15
+parse "%.17g"#1	start 1 end 6 trim "%.17g" print "%.17g" scan "%g" precision 17 precision 17 precision 17
+parse "%.20f"#1	start 1 end 6 trim "%.20f" print "%.20f" scan "%f" precision 20 precision 20 precision 20
+parse "%.0e"#1	start 1 end 5 trim "%.0e" print "%.0e" scan "%e" precision -1 precision -1 precision -1
+parse "% .2f"#1	start 1 end 6 trim "% .2f" print "% .2f" scan "% f" precision 3 precision 0 precision -7
+parse "%%%.1f%%"#1	start 3 end 7 trim "%.1f" print "%.1f" scan "%%%f" precision 1 precision 1 precision 1
+parse "v=%.2f%%"#1	start 3 end 7 trim "%.2f" print "%.2f" scan "" precision 2 precision 2 precision 2
+parse "none"#1	start 5 trim "" scan "" precision 3 precision 0 precision -7
+parse ""#1	start 1 trim "" scan "" precision 3 precision 0 precision -7
+parse "%"#1	start 1 end 2 trim "%" print "%" scan "%" precision 3 precision 0 precision -7
+parse "%%"#1	start 3 trim "" scan "%%" precision 3 precision 0 precision -7
+parse "abc%"#1	start 4 end 5 trim "%" print "%" scan "" precision 3 precision 0 precision -7
+parse "%.f"#1	start 1 end 4 trim "%.f" print "%.f" scan "%f" precision 0 precision 0 precision 0
+parse "%.-3f"#1	start 1 end 6 trim "%.-3f" print "%.-3f" scan "%-f" precision 3 precision 0 precision -7
+parse "%.+3f"#1	start 1 end 6 trim "%.+3f" print "%.+3f" scan "%f" precision 3 precision 3 precision 3
+parse "%.100f"#1	start 1 end 7 trim "%.100f" print "%.100f" scan "%f" precision 3 precision 0 precision -7
+parse "%.99f"#1	start 1 end 6 trim "%.99f" print "%.99f" scan "%f" precision 99 precision 99 precision 99
+parse "%3.f"#1	start 1 end 5 trim "%3.f" print "%3.f" scan "%f" precision 0 precision 0 precision 0
+parse "%+.2f"#1	start 1 end 6 trim "%+.2f" print "%+.2f" scan "%f" precision 3 precision 0 precision -7
+parse "%I64d"#1	start 1 end 6 trim "%I64d" print "%I64d" scan "%I64d" precision 3 precision 0 precision -7
+parse "%'d"#1	start 1 end 4 trim "%'d" print "%d" scan "%d" precision 3 precision 0 precision -7
+parse "%$d"#1	start 1 end 4 trim "%$d" print "%d" scan "%d" precision 3 precision 0 precision -7
+parse "%_5.2f"#1	start 1 end 7 trim "%_5.2f" print "%5.2f" scan "%f" precision 3 precision 0 precision -7
+parse "%07I64d"#1	start 1 end 8 trim "%07I64d" print "%07I64d" scan "%I64d" precision 3 precision 0 precision -7
+parse "%hd"#1	start 1 end 4 trim "%hd" print "%hd" scan "%hd" precision 3 precision 0 precision -7
+parse "%Lf"#1	start 1 end 4 trim "%Lf" print "%Lf" scan "%Lf" precision 3 precision 0 precision -7
+parse "%.3f%d"#1	start 1 end 5 trim "%.3f" print "%.3f" scan "%f" precision 3 precision 3 precision 3
+parse "%5"#1	start 1 end 3 trim "%5" print "%5" scan "%" precision 3 precision 0 precision -7
+parse "%.3"#1	start 1 end 4 trim "%.3" print "%.3" scan "%" precision 3 precision 3 precision 3
+parse "hello %.3f"#1	start 7 end 11 trim "%.3f" print "%.3f" scan "" precision 3 precision 3 precision 3
+parse "%.3f hello"#1	start 1 end 5 trim "%.3f" print "%.3f" scan "%f" precision 3 precision 3 precision 3
+parse "%-+ #012.4f"#1	start 1 end 12 trim "%-+ #012.4f" print "%-+ #012.4f" scan "%- f" precision 3 precision 0 precision -7
+parse "%.9999999999f"#1	start 1 end 14 trim "%.9999999999f" print "%.9999999999f" scan "%f" precision 3 precision 0 precision -7
+parse "%.4294967298f"#1	start 1 end 14 trim "%.4294967298f" print "%.4294967298f" scan "%f" precision 2 precision 2 precision 2
+parse "%.g"#1	start 1 end 4 trim "%.g" print "%.g" scan "%g" precision 0 precision 0 precision 0
+parse "%.2g"#1	start 1 end 5 trim "%.2g" print "%.2g" scan "%g" precision 2 precision 2 precision 2
+parse "%5g"#1	start 1 end 4 trim "%5g" print "%5g" scan "%g" precision -1 precision -1 precision -1
+parse "%.2e"#1	start 1 end 5 trim "%.2e" print "%.2e" scan "%e" precision -1 precision -1 precision -1
+parse "%w32d"#1	start 1 end 6 trim "%w32d" print "%w32d" scan "%w32d" precision 3 precision 0 precision -7
+parse "%zd"#1	start 1 end 4 trim "%zd" print "%zd" scan "%zd" precision 3 precision 0 precision -7
+parse "%jd"#1	start 1 end 4 trim "%jd" print "%jd" scan "%jd" precision 3 precision 0 precision -7
+parse "%hhd"#1	start 1 end 5 trim "%hhd" print "%hhd" scan "%hhd" precision 3 precision 0 precision -7
+parse "%lf"#1	start 1 end 4 trim "%lf" print "%lf" scan "%lf" precision 3 precision 0 precision -7
+parse "%10.3G"#1	start 1 end 7 trim "%10.3G" print "%10.3G" scan "%G" precision 3 precision 3 precision 3
+parse "%.x"#1	start 1 end 4 trim "%.x" print "%.x" scan "%x" precision 0 precision 0 precision 0
+parse "%.3E%%"#1	start 1 end 5 trim "%.3E" print "%.3E" scan "%E" precision -1 precision -1 precision -1
+format S32 "%d"#1	n 20000 C48563F0924DDB5D
+format S32 "%5d"#1	n 2500 98C16DDDECFA2FB4
+format S32 "%-5d|"#1	n 2500 77E5E40380C0A28A
+format S32 "%05d"#1	n 2500 59F925A29CCB6CC7
+format S32 "%+d"#1	n 2500 504FDF2FC8997AF5
+format S32 "% d"#1	n 2500 54C2CF98667475D8
+format S32 "%.3d"#1	n 2500 81A969DDB17FE01C
+format S32 "%i"#1	n 2500 96369F90EC938463
+format S32 "%u"#1	n 2500 6C9F6442FBE88295
+format S32 "x=%d px"#1	n 2500 364C3F4FDBC41540
+format S32 "%d%%"#1	n 2500 065BB0E525937DE8
+format S32 "%08.3d"#1	n 2500 FA935EFC30A03344
+format S32 "%-+8d|"#1	n 2500 75CB47C257BF9D19
+format S32 "%#d"#1	n 2500 AAA866A2DC25924A
+format S32 "%.0d"#1	n 2500 F47DCC04B0814C0D
+format S32 "%x"#1	n 2500 6D93455CAF5082A7
+format S32 "%#X"#1	n 2500 1F8F349128A0AF0F
+format S32 "%o"#1	n 2500 ED3F8C251111A832
+format S32 "%#o"#1	n 2500 F61ADDEC2BEB8CCA
+format S32 "%hd"#1	n 2500 40F711A123590C0E
+format S32 "%hhu"#1	n 2500 474CAC56A26DD5AD
+format S32 "%lld"#1	n 2500 4E9AD88D62901F5E
+format S64 "%lld"#1	n 20000 4C57C55BA2BDAF09
+format S64 "%lli"#1	n 2500 1F2E18AF6FDE838F
+format S64 "%llu"#1	n 2500 11416CD9B6BBBED9
+format S64 "%+20lld"#1	n 2500 DAEF60E36B3435C6
+format S64 "%-22lld|"#1	n 2500 9C634D14D560A463
+format S64 "%020lld"#1	n 2500 3C7AD0F4200CB216
+format S64 "%d"#1	n 2500 490EB15327BCD305
+format S64 "%u"#1	n 2500 2B282A0CFDD4F630
+format S64 "%.25lld"#1	n 2500 1A25C3CDC9E4EBF3
+format S64 "%llx"#1	n 2500 70000B1C4BC8EBDE
+format S64 "%#llo"#1	n 2500 B02A56593BBF4670
+format S64 "% lld"#1	n 2500 6CC8EA9B0D172A49
+format Float "%.3f"#1	n 20000 9CEF3A0620214864
+format Double "%.3f"#1	n 20000 ACF9613F4FCD03FD
+format Float "%f"#1	n 20000 D42AC8938EFCC31F
+format Double "%f"#1	n 20000 B41F8C6E5AA66C80
+format Float "%.6g"#1	n 20000 6D411DDDEC603564
+format Double "%.6g"#1	n 20000 AD1D62FB8BD51633
+format Float "%g"#1	n 20000 27B6F1D5CC5A0454
+format Double "%g"#1	n 20000 F08C3CD877619099
+format Float "%e"#1	n 20000 A061468B2D41AE44
+format Double "%e"#1	n 20000 598A654E62D98ED9
+format Float "%.0f deg"#1	n 20000 8D1955C9B69D8D16
+format Double "%.0f deg"#1	n 20000 20FC8CE9B7DA64CF
+format Float "%10.4f"#1	n 2500 D0EA1C552CB7E0E0
+format Double "%10.4f"#1	n 2500 465E0F615C314849
+format Float "%-10.2e|"#1	n 2500 9E2BA46451F40BAA
+format Double "%-10.2e|"#1	n 2500 99318549A2A91827
+format Float "%+.3g"#1	n 2500 35F674694767075D
+format Double "%+.3g"#1	n 2500 A3A9D8D21AABF579
+format Float "%#.0f"#1	n 2500 E7E8E27BB67E4381
+format Double "%#.0f"#1	n 2500 34349DD798EE17C2
+format Float "%a"#1	n 2500 8477F29493451437
+format Double "%a"#1	n 2500 0A8A3ABB44CA0456
+format Float "%.3a"#1	n 2500 33C176704D61047F
+format Double "%.3a"#1	n 2500 5B22D6B7A51445DD
+format Float "%A"#1	n 2500 C8F1595DEC65E889
+format Double "%A"#1	n 2500 FC36B0054F4F7061
+format Float "%G"#1	n 2500 BFFBAFD6C6BAB6AE
+format Double "%G"#1	n 2500 B33C2518331C0DAF
+format Float "%E"#1	n 2500 936B8D9042C9342B
+format Double "%E"#1	n 2500 619957F3513490A2
+format Float "%F"#1	n 2500 6A406DFBCD0F6F57
+format Double "%F"#1	n 2500 5593E6106E645DF1
+format Float "%#g"#1	n 2500 038A92C05E74F94F
+format Double "%#g"#1	n 2500 3C203B120A878076
+format Float "%010.3f"#1	n 2500 D846C3C56E506A2D
+format Double "%010.3f"#1	n 2500 FC18397E8CB95BB9
+format Float "%.15g"#1	n 2500 2DA8AA4E7B1F729E
+format Double "%.15g"#1	n 2500 4DF0169C3002F09C
+format Float "%.17g"#1	n 2500 D116047EACD8900A
+format Double "%.17g"#1	n 2500 8F4C7139CBED81D1
+format Float "%.20f"#1	n 2500 B7ED74B51165667E
+format Double "%.20f"#1	n 2500 6F8631020743ECFE
+format Float "%.0e"#1	n 2500 346AFFCF850DCAE8
+format Double "%.0e"#1	n 2500 32E2D217DED05BD3
+format Float "% .2f"#1	n 2500 8413E863ADE32412
+format Double "% .2f"#1	n 2500 BF78C8045744C761
+format Float "%%%.1f%%"#1	n 2500 C6EABBE44E5636FF
+format Double "%%%.1f%%"#1	n 2500 3520BF389C58F945
+format Float "v=%.2f%%"#1	n 2500 37B2E97519E67FAB
+format Double "v=%.2f%%"#1	n 2500 B8DE6BF5C91652BD
+format Float "%.40f"#1	n 2500 3CFB7234523AB175
+format Double "%.40f"#1	n 2500 A23A1DBD6E3A614F
+format Float "%.2f"#1	n 2500 96710F671720A26C
+format Double "%.2f"#1	n 2500 7C9099C12B31776E
+format Float "%.1e"#1	n 2500 B4EB9B9A235A0B6A
+format Double "%.1e"#1	n 2500 C558638B7601D2E5
+format Float "none"#1	n 2500 FD96375345250825
+format Double "none"#1	n 2500 FD96375345250825
+format Float "%#.3e"#1	n 2500 10EFD0DBFEF2C209
+format Double "%#.3e"#1	n 2500 2E65251246C9C263
+format Float "%-+12.5g|"#1	n 2500 F48642B3E8426946
+format Double "%-+12.5g|"#1	n 2500 65F40246666933A8
+format Float "%.0f"#1	n 2500 739F661641523374
+format Double "%.0f"#1	n 2500 158D6D75BC69D95C
+format Float "%.1f"#1	n 2500 1A97838ACF99B2CD
+format Double "%.1f"#1	n 2500 D03D0A9EEE947CAB
+format Float "%.9g"#1	n 2500 0E1B31793F8FEB8F
+format Double "%.9g"#1	n 2500 CD9F7A350173F60F
+format Float "%.30e"#1	n 2500 BCF5EBDEBA509DC5
+format Double "%.30e"#1	n 2500 8EE7CAD742DFA035
+format Float "%#a"#1	n 2500 7A2833D3B9D1377D
+format Double "%#a"#1	n 2500 4B2764D3313B48F5
+format Float "%.0a"#1	n 2500 EFC70B7B6ADB624B
+format Double "%.0a"#1	n 2500 84C9C5F6ABD8965B
+format Float "%5.1A"#1	n 2500 EDE8C6A6CCF60D50
+format Double "%5.1A"#1	n 2500 5154E6817F595B63
+round "%.3f"#1	n 40000 4282E354F993D68A
+round "%f"#1	n 40000 EEAFB9EA9E427F8D
+round "%.6g"#1	n 40000 22C377B21121F8B4
+round "%g"#1	n 40000 513BFD19DA6BC342
+round "%e"#1	n 40000 F0C7DAA0CDEF9B25
+round "%.0f deg"#1	n 40000 7B51271D6640119C
+round "%10.4f"#1	n 5000 FA8CF12B5964871C
+round "%-10.2e|"#1	n 5000 20259457197E0D62
+round "%+.3g"#1	n 5000 7F9B57570033862F
+round "%#.0f"#1	n 5000 50D7E0FF03C1501F
+round "%a"#1	n 5000 66CEB000C81D0CDA
+round "%.3a"#1	n 5000 27AB522BFB2C6D62
+round "%A"#1	n 5000 0B5F286373A2EE10
+round "%G"#1	n 5000 09877F8133B7AAF4
+round "%E"#1	n 5000 8EB5F52428F1CE9F
+round "%F"#1	n 5000 C5DF02500B706C1F
+round "%#g"#1	n 5000 2CBD2CE5B785B84B
+round "%010.3f"#1	n 5000 3E634FEEC8405179
+round "%.15g"#1	n 5000 A4D2B71213EAC199
+round "%.17g"#1	n 5000 F59B73764327CB8A
+round "%.20f"#1	n 5000 BFFC7B1D0644BDC2
+round "%.0e"#1	n 5000 3574B9A850588D10
+round "% .2f"#1	n 5000 A5FB90A2B8CA7870
+round "%%%.1f%%"#1	n 5000 3EBB8B03FC05621F
+round "v=%.2f%%"#1	n 5000 35E62D080BBE2C75
+round "%.40f"#1	n 5000 D8E9CA1ACE55FC6D
+round "%.2f"#1	n 5000 8745540EEB5E0551
+round "%.1e"#1	n 5000 809ED3CD80D97704
+round "none"#1	n 5000 05EDAD53B0E0A9C4
+round "%#.3e"#1	n 5000 A8D20B3214B5B7AF
+round "%-+12.5g|"#1	n 5000 8E35980F7C084854
+round "%.0f"#1	n 5000 9B76DF806F51B6F5
+round "%.1f"#1	n 5000 690B24362943547C
+round "%.9g"#1	n 5000 053061D8ABE6A46F
+round "%.30e"#1	n 5000 8432B03AE9C48A5E
+round "%#a"#1	n 5000 501A0118346D4586
+round "%.0a"#1	n 5000 092C7A36F75432BE
+round "%5.1A"#1	n 5000 D1FCD3520BA25C62
+text strings 1-1000#1	n 12000 BE9619AF8FBBC19D
+text strings 1001-2000#1	n 12000 9786BEFCB13295BF
+text strings 2001-3000#1	n 12000 C969D7684C45646F
+text strings 3001-4000#1	n 12000 D9CBAC3F5BC3F318
+text strings 4001-5000#1	n 12000 067562DA6CBCDB94
+text strings 5001-6000#1	n 12000 F797C543D63EA088
+text strings 6001-7000#1	n 12000 18F21119532DC0E1
+text strings 7001-8000#1	n 12000 C53CA6247835A873
+text strings 8001-9000#1	n 12000 81FF95745BAAB649
+text strings 9001-10000#1	n 12000 D287DC0D37858A81
+text strings 10001-11000#1	n 12000 B5357F2263C5DD23
+text strings 11001-12000#1	n 12000 CED9C6DB4A166E46
+text strings 12001-13000#1	n 12000 7E0CA768A2C06104
+text strings 13001-14000#1	n 12000 6FF6C08C98EBD60D
+text strings 14001-15000#1	n 12000 225A99B67B335D03
+text strings 15001-16000#1	n 12000 74722C56E9D38E77
+text strings 16001-17000#1	n 12000 32E33CE3B735AF19
+text strings 17001-18000#1	n 12000 219724495796E134
+text strings 18001-19000#1	n 12000 5C658D4C6D6C13BB
+text strings 19001-20000#1	n 12000 AB73EA3C628AF43C
+text strings 20001-21000#1	n 12000 8B704C8303AC7742
+text strings 21001-22000#1	n 12000 5A8DBE281F8AACA2
+text strings 22001-23000#1	n 12000 CB63801C54D5243A
+text strings 23001-24000#1	n 12000 99001FC428FD801E
+text strings 24001-25000#1	n 11576 EE66B816B37D6868
+text strings 25001-26000#1	n 11512 B49AE2FAFDB3685F
+text strings 26001-27000#1	n 11504 8DBE7634264D71A9
+text strings 27001-28000#1	n 11928 D1015CB18530B848
+text strings 28001-29000#1	n 12000 CE1C858B4EBF2F98
+text strings 29001-30000#1	n 12000 12335A1C1E92BCCF
+text strings 30001-31000#1	n 12000 47A92DD992E34864
+text strings 31001-32000#1	n 12000 B47FC1088C7DF3DD
+text strings 32001-33000#1	n 12000 45B11697E20D2F71
+text strings 33001-34000#1	n 12000 6C5C32FFA716682C
+text strings 34001-35000#1	n 12000 1A1D98A5685B8BE0
+text strings 35001-35110#1	n 1320 B347E30D21E753E4
+ops 1-1000#1	n 16000 8F08E3FB9372CC09
+ops 1001-2000#1	n 16000 2085B6834159B1A8
+ops 2001-3000#1	n 16000 2BA8D39E7D6CCE0B
+ops 3001-4000#1	n 16000 B4E8D82E0AF1380E
+ops 4001-5000#1	n 16000 ED4A26A4EBAA266E
+ops 5001-6000#1	n 16000 FFD30424A308D89A
+ops 6001-7000#1	n 16000 F527C7923718D530
+ops 7001-8000#1	n 16000 9E462E504AEDB563
+ops 8001-9000#1	n 16000 FECC0C6C875478D3
+ops 9001-10000#1	n 16000 851451F25841E38A
+ops 10001-11000#1	n 16000 8524EADD9AA96B19
+ops 11001-12000#1	n 16000 B1B2BEC45226D820
+ops 12001-13000#1	n 16000 E2986157D9D7016A
+ops 13001-14000#1	n 16000 D86546A35B5AA64B
+ops 14001-15000#1	n 16000 3BE054426CBF64A9
+ops 15001-16000#1	n 16000 376876DAA7E1098F
+ops 16001-17000#1	n 16000 4BC4ADE9ADE62408
+ops 17001-18000#1	n 16000 AEF856052C2D601D
+ops 18001-19000#1	n 16000 F701AE569F90D3C9
+ops 19001-20000#1	n 16000 29FB5ED8624E6B81
+ops 20001-21000#1	n 16000 BA714639D56325B4
+ops 21001-22000#1	n 16000 D1DA81B60F6B532C
+ops 22001-23000#1	n 16000 C8C529CE27FA8A2E
+ops 23001-24000#1	n 16000 5188BFA52B5626CB
+ops 24001-25000#1	n 16000 B22DBD819E1612A4
+ops 25001-26000#1	n 16000 EF4A9D089B62CF7A
+ops 26001-27000#1	n 16000 5FF3C4B1FFBF5224
+ops 27001-28000#1	n 16000 0AA25E7DF7123CC5
+ops 28001-29000#1	n 16000 CD58AD945C6A1F41
+ops 29001-30000#1	n 16000 62DEF2E90C811CCE
+ops 30001-31000#1	n 16000 D79C54B2F4692D21
+ops 31001-32000#1	n 16000 A619EE6BB6BAA529
+ops 32001-33000#1	n 16000 92CB86347DBD1841
+ops 33001-34000#1	n 16000 40504AAB0B495EC4
+ops 34001-35000#1	n 16000 77546E8E3083A726
+ops 35001-36000#1	n 16000 235358BD3233AC0B
+ops 36001-37000#1	n 16000 C39C7371F5A070F7
+ops 37001-38000#1	n 16000 2939A65335CD8470
+ops 38001-39000#1	n 16000 0F59F9B3FB4DCD54
+ops 39001-40000#1	n 16000 C18F34EE8022199B
+scale 1-1000#1	n 4000 464A30F360CDEDC1
+scale 1001-2000#1	n 4000 7A2D0DF7D56DA305
+scale 2001-3000#1	n 4000 D9A7E6BDC6AE9063
+scale 3001-4000#1	n 4000 FBEC483483EE6CA1
+scale 4001-5000#1	n 4000 6A19EA2887F10EBF
+scale 5001-6000#1	n 4000 CDEE9D517F99A6DE
+scale 6001-7000#1	n 4000 D95A499AD489E67F
+scale 7001-8000#1	n 4000 E197764DCF5EB591
+scale 8001-9000#1	n 4000 E3F2303D06E0119A
+scale 9001-10000#1	n 4000 6F0E2416FB327A82
+scale 10001-11000#1	n 4000 245E62BF6B536612
+scale 11001-12000#1	n 4000 C1A3196920C3ACFB
+scale 12001-13000#1	n 4000 15F7B92A80AB5340
+scale 13001-14000#1	n 4000 A0E6C63A26EC5FFB
+scale 14001-15000#1	n 4000 20418BE313EC82F7
+scale 15001-16000#1	n 4000 659F725C341716AF
+scale 16001-17000#1	n 4000 1A39950A4E23BA54
+scale 17001-18000#1	n 4000 8838D61364FFFA08
+scale 18001-19000#1	n 4000 51BA0E23EBCAE81E
+scale 19001-20000#1	n 4000 B4191B53C7C76090
+grab 1-1000#1	n 5000 08260197B95616B8
+grab 1001-2000#1	n 5000 4765E20EA1D81DC2
+grab 2001-3000#1	n 5000 7CFBABF9BB41A104
+grab 3001-4000#1	n 5000 FCE57024B54CC5D1
+grab 4001-5000#1	n 5000 FD9C4C295D04AEAB
+grab 5001-6000#1	n 5000 7A44FC8B04B4E4E3
+grab 6001-7000#1	n 5000 55050B54192F324E
+grab 7001-8000#1	n 5000 9202F29294349422
+grab 8001-9000#1	n 5000 1A10CC427FDDA4D9
+grab 9001-10000#1	n 5000 E339FA7055592EAF
+grab 10001-11000#1	n 5000 2255A254E45A691F
+grab 11001-12000#1	n 5000 C13C575B6D57B361
+grab 12001-13000#1	n 5000 ABFE6D926D3D7913
+grab 13001-14000#1	n 5000 D74F9DE3F151E16B
+grab 14001-15000#1	n 5000 21FFD972151C9A8B
+grab 15001-16000#1	n 5000 53E1D76D08BB4299
+grab 16001-17000#1	n 5000 847FB810A6E7A158
+grab 17001-18000#1	n 5000 9E6667F3ED0D4BBC
+grab 18001-19000#1	n 5000 D4B1197536C05A27
+grab 19001-20000#1	n 5000 249160C63D7FDCB2
+widget 1: frame#1	8.0E+00 8.0E+00 1.35E+02 2.9E+01
+widget 1#1	n 32 4036DA9257AA5424
+widget 2: frame#1	8.0E+00 8.0E+00 5.2E+02 2.9E+01
+widget 2#1	n 33 7FAC37A013271E3F
+widget 3: frame#1	8.0E+00 8.0E+00 2.41E+02 2.9E+01
+widget 3#1	n 29 21A6E988CE827BD3
+widget 4: frame#1	8.0E+00 8.0E+00 4.67E+02 2.9E+01
+widget 4#1	n 21 369A07A68DE41FA7
+widget 5: frame#1	8.0E+00 8.0E+00 5.53E+02 2.9E+01
+widget 5#1	n 18 9944F3608D6A878D
+widget 6: frame#1	8.0E+00 8.0E+00 9.9E+01 2.9E+01
+widget 6#1	n 16 AC7B6581E4A2FEB1
+widget 7: frame#1	8.0E+00 8.0E+00 3.56E+02 2.9E+01
+widget 7#1	n 13 A6769BDD2D699B0B
+widget 8: frame#1	8.0E+00 8.0E+00 7.8E+02 2.9E+01
+widget 8#1	n 32 DCF19354B261368B
+widget 9: frame#1	8.0E+00 8.0E+00 7.18E+02 2.9E+01
+widget 9#1	n 15 193A8EFED9A90E77
+widget 10: frame#1	8.0E+00 8.0E+00 4.75E+02 2.9E+01
+widget 10#1	n 27 44CE736DC4007AB9
+widget 11: frame#1	8.0E+00 8.0E+00 7.2E+01 2.9E+01
+widget 11#1	n 20 67E455A7A8D5852E
+widget 12: frame#1	8.0E+00 8.0E+00 2.98E+02 2.9E+01
+widget 12#1	n 30 7FECFFF58A5B256F
+widget 13: frame#1	8.0E+00 8.0E+00 6.23E+02 2.9E+01
+widget 13#1	n 25 17EAC77184F53A61
+widget 14: frame#1	8.0E+00 8.0E+00 1.25E+02 2.9E+01
+widget 14#1	n 25 9414E7230849EDDA
+widget 15: frame#1	8.0E+00 8.0E+00 6.85E+02 2.9E+01
+widget 15#1	n 28 60637F207DE7AD6C
+widget 16: frame#1	8.0E+00 8.0E+00 4.33E+02 2.9E+01
+widget 16#1	n 14 A17E9A14D4D36787
+widget 17: frame#1	8.0E+00 8.0E+00 5.08E+02 2.9E+01
+widget 17#1	n 22 48537906BFAE57E4
+widget 18: frame#1	8.0E+00 8.0E+00 6.16E+02 2.9E+01
+widget 18#1	n 24 2F6113DF003C2305
+widget 19: frame#1	8.0E+00 8.0E+00 5.51E+02 2.9E+01
+widget 19#1	n 33 EE53D38950304A60
+widget 20: frame#1	8.0E+00 8.0E+00 3.33E+02 2.9E+01
+widget 20#1	n 17 A245C40AE905E9FE
+widget 21: frame#1	8.0E+00 8.0E+00 2.25E+02 2.9E+01
+widget 21#1	n 12 1C9463B71B8F6D15
+widget 22: frame#1	8.0E+00 8.0E+00 2.05E+02 2.9E+01
+widget 22#1	n 16 A8A19005F5F4DCA5
+widget 23: frame#1	8.0E+00 8.0E+00 2.76E+02 2.9E+01
+widget 23#1	n 12 1FF3361A6002FA45
+widget 24: frame#1	8.0E+00 8.0E+00 4.37E+02 2.9E+01
+widget 24#1	n 32 0C8210784D8AF5A5
+widget 25: frame#1	8.0E+00 8.0E+00 1.24E+02 2.9E+01
+widget 25#1	n 17 C613FA946CFCC3AE
+widget 26: frame#1	8.0E+00 8.0E+00 1.44E+02 2.9E+01
+widget 26#1	n 31 1AB7907B879936D5
+widget 27: frame#1	8.0E+00 8.0E+00 2.41E+02 2.9E+01
+widget 27#1	n 13 A7ACF313AF34DED8
+widget 28: frame#1	8.0E+00 8.0E+00 4.85E+02 2.9E+01
+widget 28#1	n 25 248A5F56510DB6F6
+widget 29: frame#1	8.0E+00 8.0E+00 1.21E+02 2.9E+01
+widget 29#1	n 27 C53DBA408596E952
+widget 30: frame#1	8.0E+00 8.0E+00 5.67E+02 2.9E+01
+widget 30#1	n 8 ECC5523FB3ADBA12
+widget 31: frame#1	8.0E+00 8.0E+00 1.55E+02 2.9E+01
+widget 31#1	n 19 7C9591C0ACC6BBB4
+widget 32: frame#1	8.0E+00 8.0E+00 6.7E+02 2.9E+01
+widget 32#1	n 26 D173B01055ED1020
+widget 33: frame#1	8.0E+00 8.0E+00 5.54E+02 2.9E+01
+widget 33#1	n 8 7E7DF5A73DA778BA
+widget 34: frame#1	8.0E+00 8.0E+00 6.91E+02 2.9E+01
+widget 34#1	n 24 97BE473B9469ECE8
+widget 35: frame#1	8.0E+00 8.0E+00 5.14E+02 2.9E+01
+widget 35#1	n 31 7090C91E97EE180E
+widget 36: frame#1	8.0E+00 8.0E+00 4.99E+02 2.9E+01
+widget 36#1	n 13 7C96179F62DAE92F
+widget 37: frame#1	8.0E+00 8.0E+00 6.99E+02 2.9E+01
+widget 37#1	n 27 7B4FE8ECDC890071
+widget 38: frame#1	8.0E+00 8.0E+00 5.68E+02 2.9E+01
+widget 38#1	n 23 664139F031B5D4CB
+widget 39: frame#1	8.0E+00 8.0E+00 2.03E+02 2.9E+01
+widget 39#1	n 19 D99B533C49E5F5CD
+widget 40: frame#1	8.0E+00 8.0E+00 6.47E+02 2.9E+01
+widget 40#1	n 13 6CC934D69FB20944
+widget 41: frame#1	8.0E+00 8.0E+00 4.89E+02 2.9E+01
+widget 41#1	n 26 E5888A57F266E531
+widget 42: frame#1	8.0E+00 8.0E+00 7.7E+02 2.9E+01
+widget 42#1	n 26 98AAA264AD101217
+widget 43: frame#1	8.0E+00 8.0E+00 4.47E+02 2.9E+01
+widget 43#1	n 28 794AEDF90DBC0A9A
+widget 44: frame#1	8.0E+00 8.0E+00 1.85E+02 2.9E+01
+widget 44#1	n 25 AABEC900265186F7
+widget 45: frame#1	8.0E+00 8.0E+00 3.08E+02 2.9E+01
+widget 45#1	n 20 655B8860736A1004
+widget 46: frame#1	8.0E+00 8.0E+00 6.49E+02 2.9E+01
+widget 46#1	n 34 2861ABA7F33EF9E1
+widget 47: frame#1	8.0E+00 8.0E+00 3.88E+02 2.9E+01
+widget 47#1	n 25 CEA025D188C4023F
+widget 48: frame#1	8.0E+00 8.0E+00 1.82E+02 2.9E+01
+widget 48#1	n 32 362CCC26607201EF
+widget 49: frame#1	8.0E+00 8.0E+00 6.81E+02 2.9E+01
+widget 49#1	n 22 6B54EA71AF95EF15
+widget 50: frame#1	8.0E+00 8.0E+00 3.43E+02 2.9E+01
+widget 50#1	n 12 DB2766F828906495
+widget 51: frame#1	8.0E+00 8.0E+00 1.96E+02 2.9E+01
+widget 51#1	n 22 4DFC2E3459228DAB
+widget 52: frame#1	8.0E+00 8.0E+00 4.1E+02 2.9E+01
+widget 52#1	n 11 B33BE50415854F3D
+widget 53: frame#1	8.0E+00 8.0E+00 2.36E+02 2.9E+01
+widget 53#1	n 33 33BF1941CD091CED
+widget 54: frame#1	8.0E+00 8.0E+00 1.67E+02 2.9E+01
+widget 54#1	n 8 8C275E869183DF3D
+widget 55: frame#1	8.0E+00 8.0E+00 2.76E+02 2.9E+01
+widget 55#1	n 14 707E4F0C7CEAED45
+widget 56: frame#1	8.0E+00 8.0E+00 7.8E+01 2.9E+01
+widget 56#1	n 22 F84841652498787D
+widget 57: frame#1	8.0E+00 8.0E+00 2.58E+02 2.9E+01
+widget 57#1	n 28 7CF2A14FC3599D10
+widget 58: frame#1	8.0E+00 8.0E+00 4.47E+02 2.9E+01
+widget 58#1	n 25 F655708359F7E754
+widget 59: frame#1	8.0E+00 8.0E+00 5.22E+02 2.9E+01
+widget 59#1	n 14 4E5FFADDA57B7AD3
+widget 60: frame#1	8.0E+00 8.0E+00 5.3E+02 2.9E+01
+widget 60#1	n 29 578553B83D4C9CEF
+widget 61: frame#1	8.0E+00 8.0E+00 7.26E+02 2.9E+01
+widget 61#1	n 16 04F3EB85E8E43D17
+widget 62: frame#1	8.0E+00 8.0E+00 5.24E+02 2.9E+01
+widget 62#1	n 28 E01DC7212641FAC5
+widget 63: frame#1	8.0E+00 8.0E+00 7.76E+02 2.9E+01
+widget 63#1	n 34 C6F4909314D893A5
+widget 64: frame#1	8.0E+00 8.0E+00 5.41E+02 2.9E+01
+widget 64#1	n 29 578553B83D4C9CEF
+widget 65: frame#1	8.0E+00 8.0E+00 6.08E+02 2.9E+01
+widget 65#1	n 27 C5D70E2E7111F6FD
+widget 66: frame#1	8.0E+00 8.0E+00 6.3E+02 2.9E+01
+widget 66#1	n 25 9DA20CC058BE3690
+widget 67: frame#1	8.0E+00 8.0E+00 5.9E+02 2.9E+01
+widget 67#1	n 28 72688C4A191F2C72
+widget 68: frame#1	8.0E+00 8.0E+00 1.9E+02 2.9E+01
+widget 68#1	n 13 0777D3D0FD26ABEA
+widget 69: frame#1	8.0E+00 8.0E+00 7.4E+02 2.9E+01
+widget 69#1	n 18 943CF28841434E75
+widget 70: frame#1	8.0E+00 8.0E+00 7.34E+02 2.9E+01
+widget 70#1	n 17 950FC4B11EE00732
+widget 71: frame#1	8.0E+00 8.0E+00 4.29E+02 2.9E+01
+widget 71#1	n 24 1141A81A59597D25
+widget 72: frame#1	8.0E+00 8.0E+00 2.87E+02 2.9E+01
+widget 72#1	n 18 77E875B1C7B6A32D
+widget 73: frame#1	8.0E+00 8.0E+00 5.52E+02 2.9E+01
+widget 73#1	n 32 A7549A4560DD4725
+widget 74: frame#1	8.0E+00 8.0E+00 6.04E+02 2.9E+01
+widget 74#1	n 9 00BDDFDB7F3F7A56
+widget 75: frame#1	8.0E+00 8.0E+00 3.96E+02 2.9E+01
+widget 75#1	n 30 921A11CA21F7A566
+widget 76: frame#1	8.0E+00 8.0E+00 1.64E+02 2.9E+01
+widget 76#1	n 21 FE564EC5027D4B15
+widget 77: frame#1	8.0E+00 8.0E+00 2.79E+02 2.9E+01
+widget 77#1	n 15 002E9B89B5BBB733
+widget 78: frame#1	8.0E+00 8.0E+00 5.69E+02 2.9E+01
+widget 78#1	n 30 409390725CB7C67C
+widget 79: frame#1	8.0E+00 8.0E+00 6.81E+02 2.9E+01
+widget 79#1	n 23 27F71F0616C902D4
+widget 80: frame#1	8.0E+00 8.0E+00 2.51E+02 2.9E+01
+widget 80#1	n 11 B2D6E3EED127FCCE
+widget 81: frame#1	8.0E+00 8.0E+00 3.99E+02 2.9E+01
+widget 81#1	n 33 59B2DD4708E5F018
+widget 82: frame#1	8.0E+00 8.0E+00 5.55E+02 2.9E+01
+widget 82#1	n 26 CE82BD33B49AD116
+widget 83: frame#1	8.0E+00 8.0E+00 5.94E+02 2.9E+01
+widget 83#1	n 23 427756413485627D
+widget 84: frame#1	8.0E+00 8.0E+00 1.58E+02 2.9E+01
+widget 84#1	n 16 774219A9B8A7D364
+widget 85: frame#1	8.0E+00 8.0E+00 2.37E+02 2.9E+01
+widget 85#1	n 33 EE88EC4B5A053675
+widget 86: frame#1	8.0E+00 8.0E+00 5.29E+02 2.9E+01
+widget 86#1	n 24 FE780AA4FCF5BB3B
+widget 87: frame#1	8.0E+00 8.0E+00 5.11E+02 2.9E+01
+widget 87#1	n 33 4006DCAB71D0D63F
+widget 88: frame#1	8.0E+00 8.0E+00 7.47E+02 2.9E+01
+widget 88#1	n 33 CBF7A16BC31F675F
+widget 89: frame#1	8.0E+00 8.0E+00 2.79E+02 2.9E+01
+widget 89#1	n 11 F84841652498787D
+widget 90: frame#1	8.0E+00 8.0E+00 1.49E+02 2.9E+01
+widget 90#1	n 10 4AC1348914FB35B8
+widget 91: frame#1	8.0E+00 8.0E+00 6.88E+02 2.9E+01
+widget 91#1	n 27 6DE7726DC8F4CDBC
+widget 92: frame#1	8.0E+00 8.0E+00 6.47E+02 2.9E+01
+widget 92#1	n 10 F99FDEDD92E4412F
+widget 93: frame#1	8.0E+00 8.0E+00 7.99E+02 2.9E+01
+widget 93#1	n 29 B4BE956B26E83F6E
+widget 94: frame#1	8.0E+00 8.0E+00 3.13E+02 2.9E+01
+widget 94#1	n 28 AF47368726632F91
+widget 95: frame#1	8.0E+00 8.0E+00 2.08E+02 2.9E+01
+widget 95#1	n 30 109D549BA2B9AE85
+widget 96: frame#1	8.0E+00 8.0E+00 2.05E+02 2.9E+01
+widget 96#1	n 17 65DD24B0D1B50A98
+widget 97: frame#1	8.0E+00 8.0E+00 6.81E+02 2.9E+01
+widget 97#1	n 29 CE7AEBADA656A20E
+widget 98: frame#1	8.0E+00 8.0E+00 2.56E+02 2.9E+01
+widget 98#1	n 28 C59FEB766C2720A5
+widget 99: frame#1	8.0E+00 8.0E+00 7.62E+02 2.9E+01
+widget 99#1	n 29 BF71E6DBD6A3A3C1
+widget 100: frame#1	8.0E+00 8.0E+00 1.85E+02 2.9E+01
+widget 100#1	n 10 CD393C4509833515
+widget 101: frame#1	8.0E+00 8.0E+00 2.72E+02 2.9E+01
+widget 101#1	n 28 CCC2530F3664CFBD
+widget 102: frame#1	8.0E+00 8.0E+00 7.58E+02 2.9E+01
+widget 102#1	n 14 6129366BC87ABA13
+widget 103: frame#1	8.0E+00 8.0E+00 1.63E+02 2.9E+01
+widget 103#1	n 20 704AD335BC93153E
+widget 104: frame#1	8.0E+00 8.0E+00 7.03E+02 2.9E+01
+widget 104#1	n 21 0A7941BE895A801F
+widget 105: frame#1	8.0E+00 8.0E+00 5.19E+02 2.9E+01
+widget 105#1	n 22 0CF09E0160FDBC9D
+widget 106: frame#1	8.0E+00 8.0E+00 3.52E+02 2.9E+01
+widget 106#1	n 17 A166FC0D63866A4C
+widget 107: frame#1	8.0E+00 8.0E+00 6.9E+02 2.9E+01
+widget 107#1	n 17 D9008322BF561C69
+widget 108: frame#1	8.0E+00 8.0E+00 5.18E+02 2.9E+01
+widget 108#1	n 28 17D9C15239D081D5
+widget 109: frame#1	8.0E+00 8.0E+00 3.1E+02 2.9E+01
+widget 109#1	n 26 CF7EACD6531E64D7
+widget 110: frame#1	8.0E+00 8.0E+00 7.65E+02 2.9E+01
+widget 110#1	n 14 F424BD71141BFADF
+widget 111: frame#1	8.0E+00 8.0E+00 8.3E+01 2.9E+01
+widget 111#1	n 26 60A67CA309249311
+widget 112: frame#1	8.0E+00 8.0E+00 6.1E+02 2.9E+01
+widget 112#1	n 13 7C96179F62DAE92F
+widget 113: frame#1	8.0E+00 8.0E+00 2.7E+02 2.9E+01
+widget 113#1	n 13 17F8DD1CA2B90ACD
+widget 114: frame#1	8.0E+00 8.0E+00 3.77E+02 2.9E+01
+widget 114#1	n 18 F847612B7CD2A91F
+widget 115: frame#1	8.0E+00 8.0E+00 6.45E+02 2.9E+01
+widget 115#1	n 11 885CB8956C781E56
+widget 116: frame#1	8.0E+00 8.0E+00 7.78E+02 2.9E+01
+widget 116#1	n 30 68A13D1CEC4E4873
+widget 117: frame#1	8.0E+00 8.0E+00 5.75E+02 2.9E+01
+widget 117#1	n 12 6FD8E63646BF8F45
+widget 118: frame#1	8.0E+00 8.0E+00 4.6E+02 2.9E+01
+widget 118#1	n 18 F615C6FAF5625741
+widget 119: frame#1	8.0E+00 8.0E+00 5.61E+02 2.9E+01
+widget 119#1	n 15 BF26D8CF3356AA1D
+widget 120: frame#1	8.0E+00 8.0E+00 7.29E+02 2.9E+01
+widget 120#1	n 31 425B7B75FA4B0F47
+widget 121: frame#1	8.0E+00 8.0E+00 2.15E+02 2.9E+01
+widget 121#1	n 30 87508DB9FA879AD3
+widget 122: frame#1	8.0E+00 8.0E+00 3.64E+02 2.9E+01
+widget 122#1	n 21 528D5E5683B35191
+widget 123: frame#1	8.0E+00 8.0E+00 2.43E+02 2.9E+01
+widget 123#1	n 14 AFBC65B0EE47BDFA
+widget 124: frame#1	8.0E+00 8.0E+00 3.71E+02 2.9E+01
+widget 124#1	n 24 49D186C18C65ED8A
+widget 125: frame#1	8.0E+00 8.0E+00 3.72E+02 2.9E+01
+widget 125#1	n 14 F978D9DAB739179D
+widget 126: frame#1	8.0E+00 8.0E+00 6.23E+02 2.9E+01
+widget 126#1	n 32 EE03F5DC0F0AF5A5
+widget 127: frame#1	8.0E+00 8.0E+00 3.91E+02 2.9E+01
+widget 127#1	n 21 30290EDBAA1FF60D
+widget 128: frame#1	8.0E+00 8.0E+00 2.23E+02 2.9E+01
+widget 128#1	n 28 B8DE6CF8402AE9AC
+widget 129: frame#1	8.0E+00 8.0E+00 2.41E+02 2.9E+01
+widget 129#1	n 17 C49C8F1C5253B581
+widget 130: frame#1	8.0E+00 8.0E+00 7.26E+02 2.9E+01
+widget 130#1	n 30 97066A6E2116203D
+widget 131: frame#1	8.0E+00 8.0E+00 1.72E+02 2.9E+01
+widget 131#1	n 33 3F15DC9616B97614
+widget 132: frame#1	8.0E+00 8.0E+00 6.19E+02 2.9E+01
+widget 132#1	n 26 099D007C93F7A222
+widget 133: frame#1	8.0E+00 8.0E+00 2.65E+02 2.9E+01
+widget 133#1	n 24 0773B6BD03F32685
+widget 134: frame#1	8.0E+00 8.0E+00 2.44E+02 2.9E+01
+widget 134#1	n 29 A5D2F10E5F55A9B6
+widget 135: frame#1	8.0E+00 8.0E+00 3.8E+02 2.9E+01
+widget 135#1	n 11 25A337EB1FB19BBA
+widget 136: frame#1	8.0E+00 8.0E+00 9.8E+01 2.9E+01
+widget 136#1	n 8 1E471500DF37EEB3
+widget 137: frame#1	8.0E+00 8.0E+00 3.28E+02 2.9E+01
+widget 137#1	n 29 46B529C9BB228B47
+widget 138: frame#1	8.0E+00 8.0E+00 3.67E+02 2.9E+01
+widget 138#1	n 26 5231910103D895BF
+widget 139: frame#1	8.0E+00 8.0E+00 7.77E+02 2.9E+01
+widget 139#1	n 28 A26820B69AF7492E
+widget 140: frame#1	8.0E+00 8.0E+00 2.23E+02 2.9E+01
+widget 140#1	n 24 81D23FD7003C2305
+widget 141: frame#1	8.0E+00 8.0E+00 4.6E+02 2.9E+01
+widget 141#1	n 26 66C7BF0B60D1AD45
+widget 142: frame#1	8.0E+00 8.0E+00 5.5E+02 2.9E+01
+widget 142#1	n 11 D4234B9ACB2F54DE
+widget 143: frame#1	8.0E+00 8.0E+00 7.19E+02 2.9E+01
+widget 143#1	n 22 5296F2134D96B331
+widget 144: frame#1	8.0E+00 8.0E+00 6.31E+02 2.9E+01
+widget 144#1	n 10 69D307CC20F6EF8D
+widget 145: frame#1	8.0E+00 8.0E+00 7.19E+02 2.9E+01
+widget 145#1	n 30 F87B38C6CF34AC55
+widget 146: frame#1	8.0E+00 8.0E+00 6.06E+02 2.9E+01
+widget 146#1	n 31 3CDAE82C70383A87
+widget 147: frame#1	8.0E+00 8.0E+00 4.44E+02 2.9E+01
+widget 147#1	n 34 627031CA744C69B2
+widget 148: frame#1	8.0E+00 8.0E+00 7.1E+02 2.9E+01
+widget 148#1	n 10 69D307CC20F6EF8D
+widget 149: frame#1	8.0E+00 8.0E+00 2.71E+02 2.9E+01
+widget 149#1	n 14 17D9C15239D081D5
+widget 150: frame#1	8.0E+00 8.0E+00 2.11E+02 2.9E+01
+widget 150#1	n 9 4561AC220223303C
+widget 151: frame#1	8.0E+00 8.0E+00 7.56E+02 2.9E+01
+widget 151#1	n 34 425F13AAE6B2C4E8
+widget 152: frame#1	8.0E+00 8.0E+00 7.02E+02 2.9E+01
+widget 152#1	n 30 114DF5D50C732911
+widget 153: frame#1	8.0E+00 8.0E+00 1.03E+02 2.9E+01
+widget 153#1	n 11 F84841652498787D
+widget 154: frame#1	8.0E+00 8.0E+00 4.28E+02 2.9E+01
+widget 154#1	n 24 93290D5227C741AD
+widget 155: frame#1	8.0E+00 8.0E+00 3.94E+02 2.9E+01
+widget 155#1	n 13 9ED0D45BB4D7B640
+widget 156: frame#1	8.0E+00 8.0E+00 5.25E+02 2.9E+01
+widget 156#1	n 22 F03D5C73B1E6CBF2
+widget 157: frame#1	8.0E+00 8.0E+00 3.21E+02 2.9E+01
+widget 157#1	n 10 4F1F2F16DA045045
+widget 158: frame#1	8.0E+00 8.0E+00 4.83E+02 2.9E+01
+widget 158#1	n 18 0ABA2BDCAB508040
+widget 159: frame#1	8.0E+00 8.0E+00 7.61E+02 2.9E+01
+widget 159#1	n 13 4143B194EB00EACD
+widget 160: frame#1	8.0E+00 8.0E+00 4.44E+02 2.9E+01
+widget 160#1	n 27 55EC13742043BA7A
+widget 161: frame#1	8.0E+00 8.0E+00 6.67E+02 2.9E+01
+widget 161#1	n 16 1B1EC37B692EACEF
+widget 162: frame#1	8.0E+00 8.0E+00 1.0E+02 2.9E+01
+widget 162#1	n 10 C43F457F6B0D4E31
+widget 163: frame#1	8.0E+00 8.0E+00 6.35E+02 2.9E+01
+widget 163#1	n 26 36F925F5D00A3F73
+widget 164: frame#1	8.0E+00 8.0E+00 5.46E+02 2.9E+01
+widget 164#1	n 14 8DF352D4F9FA3ADD
+widget 165: frame#1	8.0E+00 8.0E+00 3.46E+02 2.9E+01
+widget 165#1	n 33 D4EB70FB2C99E359
+widget 166: frame#1	8.0E+00 8.0E+00 2.77E+02 2.9E+01
+widget 166#1	n 30 5FC81FEA874277A0
+widget 167: frame#1	8.0E+00 8.0E+00 2.03E+02 2.9E+01
+widget 167#1	n 22 BE0CDEFE35C9D6A5
+widget 168: frame#1	8.0E+00 8.0E+00 2.43E+02 2.9E+01
+widget 168#1	n 23 93624185A4F2DD09
+widget 169: frame#1	8.0E+00 8.0E+00 3.98E+02 2.9E+01
+widget 169#1	n 16 C8153A0BA2289C52
+widget 170: frame#1	8.0E+00 8.0E+00 1.35E+02 2.9E+01
+widget 170#1	n 22 ED97C77546C01B03
+widget 171: frame#1	8.0E+00 8.0E+00 5.74E+02 2.9E+01
+widget 171#1	n 15 AA0A7843F42466AC
+widget 172: frame#1	8.0E+00 8.0E+00 6.41E+02 2.9E+01
+widget 172#1	n 28 4199EB97E1034C43
+widget 173: frame#1	8.0E+00 8.0E+00 3.18E+02 2.9E+01
+widget 173#1	n 23 FB95ABFA0C795C3E
+widget 174: frame#1	8.0E+00 8.0E+00 6.93E+02 2.9E+01
+widget 174#1	n 14 CA77C4B55ED7D8D5
+widget 175: frame#1	8.0E+00 8.0E+00 7.8E+01 2.9E+01
+widget 175#1	n 28 6E8F975F41F89B25
+widget 176: frame#1	8.0E+00 8.0E+00 1.58E+02 2.9E+01
+widget 176#1	n 26 9742662D2B56996C
+widget 177: frame#1	8.0E+00 8.0E+00 6.73E+02 2.9E+01
+widget 177#1	n 32 4691C17E5FAA47A1
+widget 178: frame#1	8.0E+00 8.0E+00 6.29E+02 2.9E+01
+widget 178#1	n 29 4502C032AD440CF5
+widget 179: frame#1	8.0E+00 8.0E+00 6.33E+02 2.9E+01
+widget 179#1	n 14 CA03B06FF2DBECD8
+widget 180: frame#1	8.0E+00 8.0E+00 5.85E+02 2.9E+01
+widget 180#1	n 9 E9A3D54184CD769E
+widget 181: frame#1	8.0E+00 8.0E+00 4.69E+02 2.9E+01
+widget 181#1	n 32 F638672B100D7FE5
+widget 182: frame#1	8.0E+00 8.0E+00 1.43E+02 2.9E+01
+widget 182#1	n 27 A7AE15488B688B9F
+widget 183: frame#1	8.0E+00 8.0E+00 6.82E+02 2.9E+01
+widget 183#1	n 24 C6EB3D90C3F4679F
+widget 184: frame#1	8.0E+00 8.0E+00 3.21E+02 2.9E+01
+widget 184#1	n 25 9C4171CBE26D140C
+widget 185: frame#1	8.0E+00 8.0E+00 1.99E+02 2.9E+01
+widget 185#1	n 27 4D7DB0181F70DAD2
+widget 186: frame#1	8.0E+00 8.0E+00 5.93E+02 2.9E+01
+widget 186#1	n 8 B8607B058A70EF81
+widget 187: frame#1	8.0E+00 8.0E+00 4.31E+02 2.9E+01
+widget 187#1	n 28 33686A26CB2E331E
+widget 188: frame#1	8.0E+00 8.0E+00 5.85E+02 2.9E+01
+widget 188#1	n 15 2EB09CE4C4320587
+widget 189: frame#1	8.0E+00 8.0E+00 1.84E+02 2.9E+01
+widget 189#1	n 13 405CB6240D1B666F
+widget 190: frame#1	8.0E+00 8.0E+00 2.33E+02 2.9E+01
+widget 190#1	n 9 18CB7520CCCD2F1D
+widget 191: frame#1	8.0E+00 8.0E+00 6.38E+02 2.9E+01
+widget 191#1	n 11 205FC8660DF0787D
+widget 192: frame#1	8.0E+00 8.0E+00 2.57E+02 2.9E+01
+widget 192#1	n 22 149313B965C10CAF
+widget 193: frame#1	8.0E+00 8.0E+00 2.77E+02 2.9E+01
+widget 193#1	n 19 51A452E6046266F4
+widget 194: frame#1	8.0E+00 8.0E+00 6.39E+02 2.9E+01
+widget 194#1	n 17 B898392511891045
+widget 195: frame#1	8.0E+00 8.0E+00 2.16E+02 2.9E+01
+widget 195#1	n 27 6557576C300C11D5
+widget 196: frame#1	8.0E+00 8.0E+00 7.04E+02 2.9E+01
+widget 196#1	n 32 7A3042D08CC98803
+widget 197: frame#1	8.0E+00 8.0E+00 4.59E+02 2.9E+01
+widget 197#1	n 32 B9B23F3A46FD0825
+widget 198: frame#1	8.0E+00 8.0E+00 3.4E+02 2.9E+01
+widget 198#1	n 9 7040A65EF16BDDB4
+widget 199: frame#1	8.0E+00 8.0E+00 5.32E+02 2.9E+01
+widget 199#1	n 16 BF50895DCA3F7567
+widget 200: frame#1	8.0E+00 8.0E+00 3.96E+02 2.9E+01
+widget 200#1	n 28 51877DA3C77173BD
+widget 201: frame#1	8.0E+00 8.0E+00 1.83E+02 2.9E+01
+widget 201#1	n 21 9B31FB14E112A36B
+widget 202: frame#1	8.0E+00 8.0E+00 7.4E+02 2.9E+01
+widget 202#1	n 26 6C501B5697ACF230
+widget 203: frame#1	8.0E+00 8.0E+00 4.29E+02 2.9E+01
+widget 203#1	n 23 CEDA5A7FE4CF6AAB
+widget 204: frame#1	8.0E+00 8.0E+00 4.55E+02 2.9E+01
+widget 204#1	n 18 5101BEB814034F11
+widget 205: frame#1	8.0E+00 8.0E+00 6.52E+02 2.9E+01
+widget 205#1	n 33 EF119954655D3387
+widget 206: frame#1	8.0E+00 8.0E+00 7.28E+02 2.9E+01
+widget 206#1	n 18 2114376735BAD202
+widget 207: frame#1	8.0E+00 8.0E+00 2.45E+02 2.9E+01
+widget 207#1	n 24 AE2231E26941A647
+widget 208: frame#1	8.0E+00 8.0E+00 1.06E+02 2.9E+01
+widget 208#1	n 31 906EF57DCF78E75E
+widget 209: frame#1	8.0E+00 8.0E+00 3.51E+02 2.9E+01
+widget 209#1	n 20 106982695519180D
+widget 210: frame#1	8.0E+00 8.0E+00 4.2E+02 2.9E+01
+widget 210#1	n 15 BD98BF06843E4C5F
+widget 211: frame#1	8.0E+00 8.0E+00 6.43E+02 2.9E+01
+widget 211#1	n 25 FEA27A3C8F918982
+widget 212: frame#1	8.0E+00 8.0E+00 3.65E+02 2.9E+01
+widget 212#1	n 19 9E8E2F50EA63EDCD
+widget 213: frame#1	8.0E+00 8.0E+00 1.87E+02 2.9E+01
+widget 213#1	n 34 993B02C96F3888FC
+widget 214: frame#1	8.0E+00 8.0E+00 3.5E+02 2.9E+01
+widget 214#1	n 25 0714277A03866C6D
+widget 215: frame#1	8.0E+00 8.0E+00 5.88E+02 2.9E+01
+widget 215#1	n 18 56716C22F397DAFD
+widget 216: frame#1	8.0E+00 8.0E+00 3.9E+02 2.9E+01
+widget 216#1	n 34 FCDFE54A7A3644AD
+widget 217: frame#1	8.0E+00 8.0E+00 5.45E+02 2.9E+01
+widget 217#1	n 9 28DB32D42458E936
+widget 218: frame#1	8.0E+00 8.0E+00 5.47E+02 2.9E+01
+widget 218#1	n 9 575EB369F21029BF
+widget 219: frame#1	8.0E+00 8.0E+00 1.39E+02 2.9E+01
+widget 219#1	n 16 90453C7804647E7A
+widget 220: frame#1	8.0E+00 8.0E+00 5.8E+02 2.9E+01
+widget 220#1	n 13 7342C1BB8D814808
+widget 221: frame#1	8.0E+00 8.0E+00 6.37E+02 2.9E+01
+widget 221#1	n 34 5C0F340D349677ED
+widget 222: frame#1	8.0E+00 8.0E+00 7.06E+02 2.9E+01
+widget 222#1	n 9 E691900599677305
+widget 223: frame#1	8.0E+00 8.0E+00 6.9E+02 2.9E+01
+widget 223#1	n 12 49914B8EA83A2C40
+widget 224: frame#1	8.0E+00 8.0E+00 4.63E+02 2.9E+01
+widget 224#1	n 32 F7CF6549A1B115B3
+widget 225: frame#1	8.0E+00 8.0E+00 5.65E+02 2.9E+01
+widget 225#1	n 23 2E2CA7E1E2C95A3D
+widget 226: frame#1	8.0E+00 8.0E+00 6.26E+02 2.9E+01
+widget 226#1	n 28 70D76BA208681AFE
+widget 227: frame#1	8.0E+00 8.0E+00 6.83E+02 2.9E+01
+widget 227#1	n 21 7837B72A97A49547
+widget 228: frame#1	8.0E+00 8.0E+00 3.6E+02 2.9E+01
+widget 228#1	n 13 8989211482EFE54E
+widget 229: frame#1	8.0E+00 8.0E+00 3.32E+02 2.9E+01
+widget 229#1	n 32 E0D08223556077B8
+widget 230: frame#1	8.0E+00 8.0E+00 4.51E+02 2.9E+01
+widget 230#1	n 16 6545F79592D6E4A5
+widget 231: frame#1	8.0E+00 8.0E+00 1.45E+02 2.9E+01
+widget 231#1	n 28 C2CC10180323B26D
+widget 232: frame#1	8.0E+00 8.0E+00 7.11E+02 2.9E+01
+widget 232#1	n 16 5578CD23407BA9D1
+widget 233: frame#1	8.0E+00 8.0E+00 1.5E+02 2.9E+01
+widget 233#1	n 24 3D36C55E728F057E
+widget 234: frame#1	8.0E+00 8.0E+00 1.74E+02 2.9E+01
+widget 234#1	n 26 B38C0E0E26C245FF
+widget 235: frame#1	8.0E+00 8.0E+00 7.58E+02 2.9E+01
+widget 235#1	n 14 FDE2A55A52A54C1A
+widget 236: frame#1	8.0E+00 8.0E+00 4.65E+02 2.9E+01
+widget 236#1	n 17 B2EC61AFA15CCD0C
+widget 237: frame#1	8.0E+00 8.0E+00 3.07E+02 2.9E+01
+widget 237#1	n 13 17F8DD1CA2B90ACD
+widget 238: frame#1	8.0E+00 8.0E+00 6.9E+02 2.9E+01
+widget 238#1	n 26 E99390A04B62F87F
+widget 239: frame#1	8.0E+00 8.0E+00 3.13E+02 2.9E+01
+widget 239#1	n 16 DF6DB9189B304D85
+widget 240: frame#1	8.0E+00 8.0E+00 3.77E+02 2.9E+01
+widget 240#1	n 9 AAE0FE4FB1416562
+checks	822

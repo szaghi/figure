@@ -17,8 +17,6 @@ The only programs allowed to link some are the side-by-side tests of ``src/tests
 library itself, through a reference module (the -imgui path's module under another name). A program is exempt by
 the reference modules its source uses, and only for the libraries each one needs:
 
-  - ``figure_implot_ref``: ImPlot, ImPlot3D (the plot side makes both contexts) and ImGradient (its ``ip_colormap``
-    and ``ig_gradient_edit`` live in figure_colormap.cpp, beside the C++ gradient editor);
   - ``figure_implot3d_ref``: ImPlot3D, and ImPlot (the plot side, which makes ImPlot3D's context);
   - ``figure_view3d_gizmos_ref``: ImGuizmo;
   - ``figure_editor_ref``: TextEditor;
@@ -83,7 +81,6 @@ LIBRARIES: dict[str, tuple[str, ...]] = {
 }
 # reference module -> the libraries a side-by-side test using it may link (the module docstring gives the reasons)
 REFERENCES: dict[str, frozenset[str]] = {
-    "figure_implot_ref": frozenset({"ImPlot", "ImPlot3D", "ImGradient"}),
     "figure_implot3d_ref": frozenset({"ImPlot", "ImPlot3D"}),
     "figure_view3d_gizmos_ref": frozenset({"ImGuizmo"}),
     "figure_editor_ref": frozenset({"TextEditor"}),

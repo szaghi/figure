@@ -1,0 +1,156 @@
+# figure_test_os_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+public API: processes busy#1	1
+public API: tasks busy#1	1
+public API: killed#1	T
+public API: processes busy at the end#1	0
+public API: tasks busy at the end#1	0
+process lines: status#1	0
+process lines: state#1	0 1 0 0 0 1 0
+process lines: bytes#1	2591
+process lines: digest#1	5C9DEF6E3B27513C
+process bulk: status#1	0
+process bulk: state#1	0 1 0 0 0 1 0
+process bulk: bytes#1	2107488
+process bulk: digest#1	377F783D259888C7
+process exit merged: status#1	0
+process exit merged: state#1	0 1 7 0 0 1 0
+process exit merged: bytes#1	8
+process exit merged: digest#1	D07C0558DE5DC0A6
+process exit stderr apart: status#1	0
+process exit stderr apart: state#1	0 1 3 0 0 1 0
+process exit stderr apart: bytes#1	4
+process exit stderr apart: digest#1	AF4387CF9B483191
+process env: status#1	0
+process env: state#1	0 1 0 0 0 1 0
+process env: bytes#1	8
+process env: digest#1	073C5DC4C900897E
+process kill: status#1	0
+process kill: state#1	0 1 0 1 0 1 0
+process kill: bytes#1	10
+process kill: digest#1	C6F4EDDFF924F021
+process not found: status#1	3
+process not found: state#1	0 0 0 0 0 0 0
+process not found: bytes#1	0
+process not found: digest#1	811C9DC5DEADBEEF
+process detached: status#1	0
+process detached: state#1	0 1 0 0 1 1 0
+process detached: bytes#1	390
+process detached: digest#1	FDC253270D5D1CF5
+process detached env: status#1	0
+process detached env: state#1	0 1 0 0 1 1 0
+process detached env: bytes#1	11
+process detached env: digest#1	EC1201F357B1A35D
+process empty name: status#1	2
+process empty name: message#1	process: the program's name is empty
+process empty name: state#1	0 0 0 0 0 0 0
+process empty name: bytes#1	0
+process empty name: digest#1	811C9DC5DEADBEEF
+process env without =: status#1	2
+process env without =: message#1	process: environment entry 'NOEQUAL' is not NAME=value
+process env without =: state#1	0 0 0 0 0 0 0
+process env without =: bytes#1	0
+process env without =: digest#1	811C9DC5DEADBEEF
+process env =value: status#1	2
+process env =value: message#1	process: environment entry '=x' is not NAME=value
+process env =value: state#1	0 0 0 0 0 0 0
+process env =value: bytes#1	0
+process env =value: digest#1	811C9DC5DEADBEEF
+process refused: a log, not detached: status#1	2
+process refused: a log, not detached: message#1	process: log_file is for detached processes (captured output is polled)
+process refused: detached, no log: status#1	2
+process refused: detached, no log: message#1	process: a detached process needs log_file
+process refused: no arguments: status#1	2
+process refused: no arguments: message#1	process: no program given (args is empty)
+process refused: pending, an unknown handle: status#1	1
+process refused: pending, an unknown handle: message#1	process: not started
+process refused: take, an unknown handle: status#1	1
+process refused: info, an unknown handle: status#1	1
+process refused: kill, an unknown handle: status#1	1
+task mode 1: start#1	0
+task mode 1: message#1	negative
+task mode 1: progress#1	7.5E-001
+task mode 1: failure status#1	3
+task mode 1: finish#1	3
+task mode 1: finish message#1	first failure
+task mode 1: on worker#1	1
+task mode 1: busy#1	1
+task mode 1: nested#1	1
+task mode 1: refused#1	-1 -1
+task mode 1: cancel seen#1	F
+task mode 1: reports#1	5
+task mode 1: progress read back#1	2.5E-001 1.0E+000 1.0E+000 0.0E+000 7.5E-001 0.0E+000 0.0E+000 0.0E+000
+task mode 1: messages read back#1	[quarter][nan][nan][negative][negative][][][]
+task mode 2: start#1	0
+task mode 2: message#1	stopping
+task mode 2: progress#1	5.0E-001
+task mode 2: failure status#1	0
+task mode 2: finish#1	0
+task mode 2: finish message#1	
+task mode 2: on worker#1	1
+task mode 2: busy#1	1
+task mode 2: nested#1	-1
+task mode 2: refused#1	-1 -1
+task mode 2: cancel seen#1	T
+task mode 2: reports#1	1
+task mode 2: progress read back#1	5.0E-001 0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000
+task mode 2: messages read back#1	[stopping][][][][][][][]
+task mode 3: start#1	0
+task mode 3: message#1	
+task mode 3: progress#1	-1.0E+000
+task mode 3: failure status#1	1
+task mode 3: finish#1	1
+task mode 3: finish message#1	ig_begin: a drawing procedure called from a task (only the main thread draws); the task is asked to stop
+task mode 3: on worker#1	1
+task mode 3: busy#1	1
+task mode 3: nested#1	-1
+task mode 3: refused#1	1 1
+task mode 3: cancel seen#1	T
+task mode 3: reports#1	0
+task mode 3: progress read back#1	0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000 0.0E+000
+task mode 3: messages read back#1	[][][][][][][][]
+task 777: message#1	task: not started
+task 777: finish#1	1
+file remove empty: status#1	2
+file remove empty: message#1	figure_remove: the path is empty
+file make empty: status#1	2
+file make empty: message#1	figure_make_folder: the path is empty
+file make parents: status#1	0
+file make there: status#1	0
+file make no parent: status#1	3
+file make trailing slash: status#1	0
+file make UTF-8: status#1	0
+file make over a file: status#1	3
+file make over a file: message#1	figure_make_folder: 'figure_test_os_paths.x/a/file.txt' exists and is not a folder
+file remove not empty: status#1	3
+file remove file: status#1	0
+file remove missing: status#1	0
+file remove tree: status#1	0
+file exists: root#1	1
+file exists: root/a#1	1
+file exists: root/a/b#1	0
+file exists: root/a/b/d#1	0
+file exists: root/x#1	0
+file exists: root/données ∇#1	1
+file exists: the empty path#1	0
+time 2026-10-15 09:10: status#1	0
+time 2026-01-02 23:59:42: status#1	0
+time 2026-03-29 02:30: status#1	0
+time 2026-03-29 03:30:00: status#1	0
+time 2026-10-25 02:30:00: status#1	0
+time 2026-03-08 02:30: status#1	0
+time 2026-11-01 01:30: status#1	0
+time 2024-02-29 12:00:01: status#1	0
+time 2038-01-19 03:14:08: status#1	0
+time 1999-12-31 23:59:59: status#1	0
+time 2026-02-30 10:00: status#1	2
+time 2026-02-30 10:00: message#1	figure_set_file_time: '2026-02-30 10:00' is not a local time 'YYYY-MM-DD hh:mm[:ss]'
+time 15/10/2026 09:10: status#1	2
+time 15/10/2026 09:10: message#1	figure_set_file_time: '15/10/2026 09:10' is not a local time 'YYYY-MM-DD hh:mm[:ss]'
+time 2026-13-01 00:00: status#1	2
+time 2026-13-01 00:00: message#1	figure_set_file_time: '2026-13-01 00:00' is not a local time 'YYYY-MM-DD hh:mm[:ss]'
+time 2026-10-15 24:00: status#1	2
+time 2026-10-15 24:00: message#1	figure_set_file_time: '2026-10-15 24:00' is not a local time 'YYYY-MM-DD hh:mm[:ss]'
+time of a missing file: status#1	3
+tasks stress: the last progress#1	1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000 1.0E+000
+tasks stress: the last messages#1	[even][even][even][even][even][even][even][even][even][even][even][even][even][even][even][even]
+checks	154

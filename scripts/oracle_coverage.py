@@ -190,8 +190,6 @@ CLASS_KEYS = {c.key for c in CLASSES}
 NO_PICTURE: tuple[tuple[str, str], ...] = (
     ("task_work", "the abstract interface of a task's procedure: a program writes one, it never calls the interface"),
     ("figure_time|figure_file_time", "a clock, a file's time: nothing drawn"),
-    ("ig_get_style_color|ip_get_style_color|ip_get_style_var", "a query of the style: nothing drawn (what it reads is "
-     "checked by behaviour, the style's effect by the pictures of the setters)"),
     (r"tex%(?:width|height)|md%is_initialized|v%is_initialized|v%render_info|v%pick|app%prefs_file"
      r"|log%(?:count|following|in_view|line|copy)", "a query: nothing drawn"),
     ("log%set_cap", "how many lines a log keeps: data, checked by behaviour (log%count); the drawing is log%draw's"),

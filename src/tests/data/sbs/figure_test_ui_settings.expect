@@ -1,0 +1,39 @@
+# figure_test_ui_settings: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	3.35E+02 1.5E+01
+start: time#1	5.0000002607703209E-001
+start: frame count#1	30
+font size#1	1.5E+01
+f1 want save ini#1	F
+f1 Alpha: window#1	TF 3.0E+01 3.0E+01 2.2E+02 1.6E+02
+f1 kid: window#1	TF 3.8E+01 5.9E+01 2.04E+02 6.0E+01
+f1 Beta: window#1	TF 3.0E+02 4.0E+01 2.4E+02 1.8E+02
+f1 Gamma: window#1	TF 4.0E+01 2.5E+02 2.0E+02 1.2E+02
+f1 Delta###stable: window#1	TF 3.3E+02 2.6E+02 2.0E+02 1.5E+02
+f1 Semi;colon 50%: window#1	TF 3.0E+01 4.0E+02 1.5E+02 6.0E+01
+f1 Volatile: window#1	TF 5.6E+02 4.2E+02 7.0E+01 5.0E+01
+f5 Alpha: window#1	TF 5.5E+01 4.5E+01 2.2E+02 1.6E+02
+f5 kid: window#1	TF 6.3E+01 7.4E+01 2.04E+02 6.0E+01
+f6 Alpha: window#1	TF 7.0E+01 5.6E+01 2.2E+02 1.6E+02
+f6 kid: window#1	TF 7.8E+01 8.5E+01 2.04E+02 6.0E+01
+f11 Beta: window#1	TF 3.0E+02 4.0E+01 2.7E+02 2.0E+02
+f17 want save ini#1	T
+f17 Gamma: window#1	FT 4.0E+01 2.5E+02 2.0E+02 2.1E+01
+f20 Delta###stable: window#1	TF 3.51E+02 2.69E+02 2.0E+02 1.5E+02
+f25 Volatile: window#1	TF 5.4E+02 2.7E+02 7.0E+01 5.0E+01
+ini section: Alpha#1	Pos=70,56 Size=220,160 Collapsed=0 
+ini section: Beta#1	Pos=300,40 Size=270,200 Collapsed=0 
+ini section: Gamma#1	Pos=40,250 Size=200,120 Collapsed=1 
+ini section: stable#1	Pos=351,269 Size=200,150 Collapsed=0 
+ini section: Semi;colon 50%#1	Pos=30,400 Size=150,60 Collapsed=0 
+ini section: Alpha/kid_2CB90FF1#1	IsChild=1 Size=204,60 
+f43 want save ini#1	F
+f46 Alpha: window#1	TF 8.3E+01 6.3E+01 2.2E+02 1.6E+02
+f46 kid: window#1	TF 9.1E+01 9.2E+01 2.04E+02 6.0E+01
+ini section: Alpha#2	Pos=83,63 Size=220,160 Collapsed=0 
+ini section: Beta#2	Pos=300,40 Size=270,200 Collapsed=0 
+ini section: Gamma#2	Pos=40,250 Size=200,120 Collapsed=0 
+ini section: stable#2	Pos=351,269 Size=200,150 Collapsed=0 
+ini section: Semi;colon 50%#2	Pos=30,400 Size=150,60 Collapsed=0 
+ini section: Alpha/kid_2CB90FF1#2	IsChild=1 Size=204,60 
+hook: saved at frame#1	62
+checks	657

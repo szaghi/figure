@@ -6,7 +6,8 @@ writes it into a C++ raw string), and the Fortran path's server (szaghi/figure#1
 each written into its place with its line feed (a function, not one constant: ifx refuses a character constant over
 7198 characters). Quotes are doubled; a backslash is written ``achar(92)`` (nvfortran may read one as an escape); the
 page is ASCII (the generator refuses anything else). Run after every change of the page; the
-side-by-side test (src/tests/fortran/figure_test_remote_wire.F90) compares the two servers' answers to the byte.
+recorded test (src/tests/recorded/figure_test_remote_wire.F90) checks the server's answers against those recorded where
+they equalled the C++ server's to the byte.
 
 Usage::
 

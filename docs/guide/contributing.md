@@ -73,7 +73,10 @@ the repository. The same rule run locally writes them into `docs/guide`.
   `examples-{gnu,nvf,ifx}-fortran-a`) builds the Fortran path on A, B's core compiled alongside and B's seam left out,
   into `exe-a/` (`bash scripts/run_tests.sh exe-a`; `bash docs/examples/build.sh --path fortran_a`, then
   `FIGURE_MEDIA_EXE=exe-a python3 scripts/docs_media.py --check`); the default and `-imgui` modes leave the
-  side-by-side tests out. The plot seam is `figure_implot`
+  side-by-side tests out. The side-by-side tests converted to recorded expectations (#15 P27, K12: B checked against
+  values recorded from it where it equalled the oracle; [Recorded tests](testing#recorded-tests)) are in
+  `src/tests/recorded` (fobos' `$RECORDED`), built by the default modes only; the tests of the Fortran path's own
+  modules that never had an oracle are in `src/tests` (fobos' `$FORTRAN_PATH_ONLY`). The plot seam is `figure_implot`
   as a whole (`src/paths/imgui/plot/`; its path-independent part, where an item's arrays are read, is
   `src/lib/figure_plot_series.F90`): the Fortran plot frame grows in `src/paths/fortran/plot/` under its own module
   names until it replaces it. The 3-D seam likewise: `figure_implot3d` (`src/paths/imgui/plot3d/`; its
@@ -86,8 +89,8 @@ the repository. The same rule run locally writes them into `docs/guide`.
   examples are built; `--self-test` checks its decisions) reads the symbols every program defines and fails on one of
   theirs (never run it on an `-imgui` build: those programs link them by design). Only the side-by-side tests of
   `src/tests/fortran` may link them, and only what their reference modules
-  need (`figure_implot_ref`: ImPlot, ImPlot3D, ImGradient; `figure_implot3d_ref`: ImPlot3D, ImPlot;
-  `figure_view3d_gizmos_ref`: ImGuizmo; `figure_editor_ref`: TextEditor): the C++ library is their oracle.
+  need (`figure_implot_ref`: ImPlot, ImPlot3D, ImGradient; `figure_implot3d_ref`: ImPlot3D, ImPlot): the C++ library
+  is their oracle.
 - **Nothing from `native/*.cpp` on the Fortran path** ([#15](https://github.com/szaghi/figure/issues/15) G3, in
   progress). `python3 scripts/check_fortran_path_symbols.py --native` lists, by unit of FIGURE's own C++
   (`native/figure_*.cpp`), how many of the path's programs link it and the entry points its Fortran sources bind there;

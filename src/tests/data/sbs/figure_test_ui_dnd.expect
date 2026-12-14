@@ -1,0 +1,137 @@
+# figure_test_ui_dnd: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+glyphs: text size#1	5.76E+02 1.5E+01
+f1 Sources Begin#1	T
+f1 Drag me: pressed#1	F
+f1 Drag me: item#1	FFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f1 fig_dnd_source(Drag me) status#1	0
+f1 fig_dnd_source(Drag me) dragging#1	F
+f1 fig_dnd_source(Plain words) status#1	0
+f1 fig_dnd_source(Plain words) dragging#1	F
+f1 Targets Begin#1	T
+f1 Drop numbers: pressed#1	F
+f1 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f1 fig_dnd_target(Drop numbers) status#1	0
+f1 fig_dnd_target(Drop numbers) length#1	-1
+f1 Drop words: pressed#1	F
+f1 Drop words: item#1	FFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f1 fig_dnd_target(Drop words) status#1	0
+f1 fig_dnd_target(Drop words) length#1	-1
+f1 fig_dnd_target(Any) status#1	0
+f1 fig_dnd_target(Any) length#1	-1
+f1 fig_dnd_dragging(NUMS)#1	F
+f1 fig_dnd_dragging(TEXT)#1	F
+f1 frame#1	lists 2
+f1 frame list 1#1	cmd 2 vtx 122 idx 204 geo 0766EE998524DE5A uv 49CDD38A3B2B02B5 cmds D3599034FB62AB99
+f1 frame list 2#1	cmd 2 vtx 150 idx 246 geo 8E4899FA357E5E7D uv 05CCA503720C0315 cmds 977F5E33E49AB50F
+f2 Drop numbers: item#1	FFFFFFFFTT 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f2 frame list 1#1	cmd 2 vtx 128 idx 225 geo 5C5756B61DF46C82 uv CF680B5C93527725 cmds F31D705987A5FA11
+f2 frame list 2#1	cmd 2 vtx 156 idx 267 geo 923A160D8E452C8B uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+f4 Drag me: item#1	TFFFFFFFTF 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f4 frame list 1#1	cmd 2 vtx 128 idx 225 geo 027680DBF2F987AE uv CF680B5C93527725 cmds F31D705987A5FA11
+f5 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f5 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f5 frame list 1#1	cmd 2 vtx 156 idx 267 geo FF0A024CFDD10B8B uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+f5 frame list 2#1	cmd 2 vtx 128 idx 225 geo AB216DDA63B8DBDA uv CF680B5C93527725 cmds F31D705987A5FA11
+f6 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f6 fig_dnd_source(Drag me) dragging#1	T
+f6 fig_dnd_dragging(NUMS)#1	T
+f6 frame list 2#1	cmd 2 vtx 128 idx 225 geo 57295594E9EE8582 uv CF680B5C93527725 cmds F31D705987A5FA11
+f7 frame#1	lists 3
+f7 frame list 3#1	cmd 2 vtx 56 idx 96 geo F8A7251BE8344617 uv BEF74D92B9037BE5 cmds 07F66FB9732CDDD5
+f8 frame list 3#1	cmd 2 vtx 56 idx 96 geo 0C0E907BC1D78F9D uv BEF74D92B9037BE5 cmds 89ABD825DDDDDDD5
+f9 frame list 3#1	cmd 2 vtx 56 idx 96 geo 21E4634324A78F9D uv BEF74D92B9037BE5 cmds 793B1827761DDDD5
+f10 frame list 3#1	cmd 2 vtx 56 idx 96 geo 6028C9FB13978F9D uv BEF74D92B9037BE5 cmds FC9960FD57E8DDD5
+f11 frame list 3#1	cmd 2 vtx 56 idx 96 geo 74F52373742C0D91 uv BEF74D92B9037BE5 cmds 4B47C47BC1CE1DD5
+f12 frame list 1#1	cmd 2 vtx 168 idx 297 geo C8E16EDD9553055D uv ED0F8DFA5511DD65 cmds 49808521DC0742E9
+f15 Drag me: item#1	FFFTFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f15 fig_dnd_source(Drag me) dragging#1	F
+f15 Drop numbers: item#1	TFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f15 fig_dnd_target(Drop numbers) length#1	18
+f15 Drop numbers: payload read#1	three one four one
+f15 fig_dnd_dragging(NUMS)#1	F
+f15 frame#1	lists 2
+f15 frame list 1#1	cmd 2 vtx 168 idx 297 geo 1ADDA521C94EC1D1 uv ED0F8DFA5511DD65 cmds 49808521DC0742E9
+f16 Drag me: item#1	FFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f16 fig_dnd_target(Drop numbers) length#1	-1
+f16 frame list 1#1	cmd 2 vtx 156 idx 267 geo 61D48DE80F09E8AF uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+f19 Drop numbers: item#1	FFFFFFFFTF 4.08E+02 3.9E+01 4.9E+02 6.0E+01
+f19 frame list 1#1	cmd 2 vtx 156 idx 267 geo FF0A024CFDD10B8B uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+f21 fig_dnd_source(Plain words) dragging#1	T
+f21 fig_dnd_dragging(TEXT)#1	T
+f22 frame#1	lists 3
+f22 frame list 3#1	cmd 2 vtx 52 idx 90 geo 2DFBED8C8496E913 uv DFBB142215FE6145 cmds 5C9B11B724A1663B
+f23 frame list 3#1	cmd 2 vtx 52 idx 90 geo D68568972ABA6913 uv DFBB142215FE6145 cmds 6DFD8B2BF9E2663B
+f24 frame list 3#1	cmd 2 vtx 52 idx 90 geo 7AA39129540C6913 uv DFBB142215FE6145 cmds 2D83E8BF7C60663B
+f25 frame list 1#1	cmd 2 vtx 168 idx 297 geo 202A6A5D4B9B6FB5 uv 4ECD66E6CAE2DD65 cmds 49808521DC0742E9
+f25 frame list 3#1	cmd 2 vtx 52 idx 90 geo 2A0A8B4D7D4E49E3 uv DFBB142215FE6145 cmds 4A15985EFFBA263B
+f26 frame list 3#1	cmd 2 vtx 52 idx 90 geo 3D9E85A984DFC9E3 uv DFBB142215FE6145 cmds 81E2ADB98C4FA63B
+f30 fig_dnd_source(Plain words) dragging#1	F
+f30 fig_dnd_target(Drop words) length#1	11
+f30 Drop words: payload read#1	Plain words
+f30 fig_dnd_dragging(TEXT)#1	F
+f30 frame#1	lists 2
+f31 Drop words: item#1	TFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f31 fig_dnd_target(Drop words) length#1	-1
+f31 frame list 1#1	cmd 2 vtx 160 idx 273 geo 1DDC0ECFC529D4F9 uv 572BD5112B895C25 cmds 191B39261C9549A1
+f34 Drag me: item#1	TFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f34 Drop words: item#1	FFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f34 frame list 1#1	cmd 2 vtx 156 idx 267 geo FF0A024CFDD10B8B uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+f34 frame list 2#1	cmd 2 vtx 128 idx 225 geo D3A632D6ADEA84AE uv CF680B5C93527725 cmds F31D705987A5FA11
+f35 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f35 frame list 2#1	cmd 2 vtx 128 idx 225 geo 28F14C9DCBCC34DA uv CF680B5C93527725 cmds F31D705987A5FA11
+f36 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f36 fig_dnd_source(Drag me) dragging#1	T
+f36 fig_dnd_dragging(NUMS)#1	T
+f36 frame list 2#1	cmd 2 vtx 128 idx 225 geo 57295594E9EE8582 uv CF680B5C93527725 cmds F31D705987A5FA11
+f37 frame#1	lists 3
+f37 frame list 3#1	cmd 2 vtx 56 idx 96 geo 268826C685E40F9D uv BEF74D92B9037BE5 cmds 55A520CC49165DD5
+f38 frame list 3#1	cmd 2 vtx 56 idx 96 geo 93AE1DA52AB38F9D uv BEF74D92B9037BE5 cmds 26A775FF1D9CDDD5
+f39 frame list 3#1	cmd 2 vtx 56 idx 96 geo D02D57E408FE8F9D uv BEF74D92B9037BE5 cmds 8A5B35C3ED7DDDD5
+f40 frame list 3#1	cmd 2 vtx 56 idx 96 geo DB31E22E881F932D uv BEF74D92B9037BE5 cmds 7EF30AE6175F9DD5
+f41 frame list 3#1	cmd 2 vtx 56 idx 96 geo 3842B0001A70132D uv BEF74D92B9037BE5 cmds 904A84A6EC191DD5
+f45 Drag me: item#1	FFFTFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f45 fig_dnd_source(Drag me) dragging#1	F
+f45 Drop words: item#1	TFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f45 frame#1	lists 2
+f45 frame list 1#1	cmd 2 vtx 160 idx 273 geo 1DDC0ECFC529D4F9 uv 572BD5112B895C25 cmds 191B39261C9549A1
+f46 Drag me: item#1	FFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f47 fig_dnd_dragging(NUMS)#1	F
+f49 Drag me: item#1	TFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f49 Drop words: item#1	FFFFFFFFTF 4.04E+02 6.2E+01 7.76E+02 8.1E+01
+f49 frame list 1#1	cmd 2 vtx 156 idx 267 geo FF0A024CFDD10B8B uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+f49 frame list 2#1	cmd 2 vtx 128 idx 225 geo D3A632D6ADEA84AE uv CF680B5C93527725 cmds F31D705987A5FA11
+f50 Drag me: item#1	TTTFFFFTTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f50 frame list 2#1	cmd 2 vtx 128 idx 225 geo 28F14C9DCBCC34DA uv CF680B5C93527725 cmds F31D705987A5FA11
+f51 Drag me: item#1	FTFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f51 fig_dnd_source(Drag me) dragging#1	T
+f51 fig_dnd_dragging(NUMS)#1	T
+f51 frame list 2#1	cmd 2 vtx 128 idx 225 geo 57295594E9EE8582 uv CF680B5C93527725 cmds F31D705987A5FA11
+f52 frame#1	lists 3
+f52 frame list 3#1	cmd 2 vtx 56 idx 96 geo 324925C41B7E0F9D uv BEF74D92B9037BE5 cmds BB1DECDE25AB5DD5
+f53 frame list 3#1	cmd 2 vtx 56 idx 96 geo 934920F6AF378F9D uv BEF74D92B9037BE5 cmds 1310BE9F5C515DD5
+f54 frame list 3#1	cmd 2 vtx 56 idx 96 geo 5CAAA0EC58248F9D uv BEF74D92B9037BE5 cmds AF5CCCDBD209DDD5
+f55 frame list 3#1	cmd 2 vtx 56 idx 96 geo E7E52E9FCF59132D uv BEF74D92B9037BE5 cmds B68E7D148C279DD5
+f56 frame list 3#1	cmd 2 vtx 56 idx 96 geo 56E6CBCFBC28932D uv BEF74D92B9037BE5 cmds 375743C7F9E95DD5
+f60 Drag me: item#1	FFFTFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f60 fig_dnd_source(Drag me) dragging#1	F
+f60 frame#1	lists 2
+f61 Drag me: item#1	FFFFFFFFTT 1.8E+01 3.9E+01 7.0E+01 6.0E+01
+f62 fig_dnd_dragging(NUMS)#1	F
+f63 fig_dnd_source(Plain words) dragging#1	T
+f63 fig_dnd_dragging(TEXT)#1	T
+f64 frame#1	lists 3
+f64 frame list 3#1	cmd 2 vtx 52 idx 90 geo EAA3E7E564C9634F uv DFBB142215FE6145 cmds 9EF660BF8BA8663B
+f65 frame list 3#1	cmd 2 vtx 52 idx 90 geo 0D68134B1C0C6913 uv DFBB142215FE6145 cmds 897C27F4B33F663B
+f66 frame list 3#1	cmd 2 vtx 52 idx 90 geo 2A03245337CE6913 uv DFBB142215FE6145 cmds 52568C8D935D663B
+f67 frame list 3#1	cmd 2 vtx 52 idx 90 geo ABA9B21D4FE86913 uv DFBB142215FE6145 cmds CB1392E10901663B
+f68 frame list 3#1	cmd 2 vtx 52 idx 90 geo 6C88B0760E726913 uv DFBB142215FE6145 cmds C3A80AFB7D2B663B
+f69 frame list 1#1	cmd 2 vtx 168 idx 297 geo 3B1D4544FB6A882D uv 4C8AFD213252DD65 cmds 49808521DC0742E9
+f72 fig_dnd_source(Plain words) dragging#1	F
+f72 fig_dnd_target(Any) length#1	11
+f72 Any: payload read#1	Plain words
+f72 fig_dnd_dragging(TEXT)#1	F
+f72 frame#1	lists 2
+f73 fig_dnd_target(Any) length#1	-1
+f73 frame list 1#1	cmd 2 vtx 156 idx 267 geo FF0A024CFDD10B8B uv C3BB324FCE6CB985 cmds 3278FF7B17341E67
+last frame#1	figure_test_ui_dnd.1.png
+checks	1885

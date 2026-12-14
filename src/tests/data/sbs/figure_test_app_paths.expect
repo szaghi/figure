@@ -1,0 +1,1154 @@
+# figure_test_app_paths: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+f1 frame#1	lists 0
+f2 frame#1	lists 1
+f2 frame list 1#1	cmd 2 vtx 32 idx 60 geo 26AF83502E60FEF1 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f3 frame#1	lists 5
+f3 frame list 1#1	cmd 1 vtx 194 idx 381 geo B7F50075289FF0D4 uv 586230A34E8951F5 cmds B1541F9925EBE76B
+f3 frame list 2#1	cmd 1 vtx 40 idx 60 geo 2A9BC37CC03F52F1 uv F902FD7B7C9B8965 cmds 6494258C2F6BDEB8
+f3 frame list 3#1	cmd 1 vtx 28 idx 42 geo B8E4C79CCA9B42F3 uv ED23B9EF4B98E585 cmds D98FFCE3FC3C833A
+f3 frame list 4#1	cmd 1 vtx 20 idx 30 geo AA5B08F52A566777 uv 928842D697815C45 cmds DDF706455B84BFDE
+f3 frame list 5#1	cmd 2 vtx 32 idx 60 geo 26AF83502E60FEF1 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f4 frame list 1#1	cmd 1 vtx 218 idx 417 geo C35954DB8F288274 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f42 frame list 5#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f44 frame list 1#1	cmd 1 vtx 218 idx 417 geo 08B4408B832E5768 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f44 frame list 5#1	cmd 2 vtx 36 idx 66 geo 1E8BE32DF96D7203 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f45 frame#1	lists 6
+f45 frame list 5#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f45 frame list 6#1	cmd 2 vtx 270 idx 462 geo C89FE49F268CBFE1 uv 7C7417C1E88BE9D5 cmds B9C8443442AEB15F
+f46 frame list 6#1	cmd 2 vtx 274 idx 468 geo 8F6B54808055FABB uv 482AB431A9A3B675 cmds A06A7DDF480FDC99
+f48 frame list 6#1	cmd 2 vtx 274 idx 468 geo C0BACAAFD12748FB uv 482AB431A9A3B675 cmds A06A7DDF480FDC99
+f49 frame#1	lists 5
+f49 frame list 4#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f49 frame list 5#1	cmd 2 vtx 274 idx 468 geo 8F6B54808055FABB uv 482AB431A9A3B675 cmds A06A7DDF480FDC99
+f50 frame#1	lists 4
+f50 frame list 1#1	cmd 1 vtx 148 idx 282 geo 05062C37F590B33D uv 4CEAF90EFEC17045 cmds 62ECFA72DF5A866A
+f50 frame list 3#1	cmd 1 vtx 28 idx 42 geo B8E4C79CCA9B42F3 uv ED23B9EF4B98E585 cmds 9DD872D595F9433A
+f50 frame list 4#1	cmd 2 vtx 32 idx 60 geo 26AF83502E60FEF1 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f51 frame list 1#1	cmd 1 vtx 148 idx 282 geo 84C8DDD26BA98A89 uv 4CEAF90EFEC17045 cmds 62ECFA72DF5A866A
+f72 frame list 4#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f74 frame list 1#1	cmd 1 vtx 148 idx 282 geo 05062C37F590B33D uv 4CEAF90EFEC17045 cmds 62ECFA72DF5A866A
+f74 frame list 4#1	cmd 2 vtx 36 idx 66 geo 1E8BE32DF96D7203 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f75 frame#1	lists 5
+f75 frame list 4#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f75 frame list 5#1	cmd 2 vtx 260 idx 438 geo FFA50FBFAADB5BED uv F5C252A42E1CE1C5 cmds BE74C590AE4611E7
+f94 frame#1	lists 4
+f94 frame list 4#1	cmd 2 vtx 36 idx 66 geo 1E8BE32DF96D7203 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f95 frame list 4#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f114 frame list 4#1	cmd 2 vtx 36 idx 66 geo 1E8BE32DF96D7203 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f115 frame#1	lists 5
+f115 frame list 4#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f116 frame list 5#1	cmd 2 vtx 264 idx 444 geo 47DCF7CCE97FC96F uv 868C049327EF0C65 cmds A516FF3BB3A73D21
+f118 frame list 5#1	cmd 2 vtx 264 idx 444 geo 10728F21E012ED6F uv 868C049327EF0C65 cmds A516FF3BB3A73D21
+f119 frame#1	lists 4
+f119 frame list 1#1	cmd 1 vtx 58 idx 117 geo FB7D28F112A8EC8E uv 803DA56BF2CE58B5 cmds C5AE636A5FD19D83
+f119 frame list 2#1	cmd 1 vtx 28 idx 42 geo 2DA02919172A8AF7 uv ED23B9EF4B98E585 cmds ED5022A1072E433A
+f119 frame list 3#1	cmd 2 vtx 36 idx 66 geo FAD43137C2C39DC3 uv EFCCB7BD2908BEC5 cmds 9C2CAC8B5F812501
+f119 frame list 4#1	cmd 2 vtx 264 idx 444 geo 47DCF7CCE97FC96F uv 868C049327EF0C65 cmds A516FF3BB3A73D21
+f120 frame#1	lists 3
+f120 frame list 3#1	cmd 2 vtx 32 idx 60 geo 26AF83502E60FEF1 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f121 frame list 1#1	cmd 1 vtx 58 idx 117 geo 8C4B51924A22DDA2 uv 803DA56BF2CE58B5 cmds C5AE636A5FD19D83
+f153 frame#1	lists 5
+f153 frame list 1#1	cmd 1 vtx 218 idx 417 geo C35954DB8F288274 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f153 frame list 2#1	cmd 1 vtx 40 idx 60 geo 2A9BC37CC03F52F1 uv F902FD7B7C9B8965 cmds 6494258C2F6BDEB8
+f153 frame list 3#1	cmd 1 vtx 28 idx 42 geo B8E4C79CCA9B42F3 uv ED23B9EF4B98E585 cmds D98FFCE3FC3C833A
+f153 frame list 4#1	cmd 1 vtx 20 idx 30 geo AA5B08F52A566777 uv 928842D697815C45 cmds DDF706455B84BFDE
+f153 frame list 5#1	cmd 2 vtx 32 idx 60 geo 26AF83502E60FEF1 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f182 frame list 1#1	cmd 1 vtx 218 idx 417 geo 2719B0F77192D7D2 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f182 frame list 3#1	cmd 1 vtx 28 idx 42 geo B8E4C79CCA9B42F3 uv ED23B9EF4B98E585 cmds 8474DC161DD9833A
+f182 frame list 4#1	cmd 1 vtx 20 idx 30 geo 490396FC89FD6777 uv 928842D697815C45 cmds 8140B76FBC137FDE
+f253 frame#1	lists 8
+f253 frame list 1#1	cmd 1 vtx 218 idx 417 geo F217DF9C9C558256 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f253 frame list 6#1	cmd 2 vtx 128 idx 204 geo C37249CD85366F6D uv 8F9A0D5A3D20B725 cmds DD2498F868850FA1
+f253 frame list 7#1	cmd 2 vtx 64 idx 108 geo 2A4A46644E65F07B uv 74DD120C57FFED25 cmds 9344C4960179D18F
+f253 frame list 8#1	cmd 3 vtx 156 idx 246 geo 02D30656183B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f254 frame list 8#1	cmd 3 vtx 156 idx 246 geo 391A2FC8D83B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f255 frame list 8#1	cmd 3 vtx 156 idx 246 geo DD91EF86203B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f256 frame list 8#1	cmd 3 vtx 156 idx 246 geo B3874DD0203B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f257 frame list 8#1	cmd 3 vtx 156 idx 246 geo F76A18D2FC3B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f258 frame list 8#1	cmd 3 vtx 156 idx 246 geo 2956B4EDD43B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f259 frame list 8#1	cmd 3 vtx 156 idx 246 geo 4B86A47D3C3B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f260 frame list 8#1	cmd 3 vtx 156 idx 246 geo 4D287EF4043B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f261 frame list 8#1	cmd 3 vtx 156 idx 246 geo 707A882E583B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f262 frame list 8#1	cmd 3 vtx 156 idx 246 geo E92CE83D583B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f272 frame list 6#1	cmd 2 vtx 120 idx 192 geo 4CD806A1F7FD0C25 uv 72E7BD61ED22C5E5 cmds 75573EF6483E0C45
+f282 frame list 7#1	cmd 3 vtx 156 idx 246 geo E92CE83D583B6113 uv AAAA8E77566CF985 cmds F8E60909D0E5E8E4
+f282 frame list 8#1	cmd 2 vtx 64 idx 108 geo 2A4A46644E65F07B uv 74DD120C57FFED25 cmds 9344C4960179D18F
+f283 frame#1	lists 7
+f283 frame list 7#1	cmd 3 vtx 68 idx 114 geo 6024ECEC51A11179 uv F9FD36E5131543C5 cmds 18D09228C3A9E3E0
+f302 frame list 6#1	cmd 3 vtx 68 idx 114 geo 6024ECEC51A11179 uv F9FD36E5131543C5 cmds 18D09228C3A9E3E0
+f302 frame list 7#1	cmd 2 vtx 120 idx 192 geo 4CD806A1F7FD0C25 uv 72E7BD61ED22C5E5 cmds 75573EF6483E0C45
+f303 frame#1	lists 6
+f303 frame list 6#1	cmd 3 vtx 124 idx 198 geo DA7AADE182AEFB47 uv 4E2B84727B7AB485 cmds 23BAD4058E6A09AA
+f322 frame list 6#1	cmd 2 vtx 120 idx 192 geo 35A8C805AF521725 uv 72E7BD61ED22C5E5 cmds 75573EF6483E0C45
+f323 frame#1	lists 5
+f323 frame list 1#1	cmd 1 vtx 218 idx 417 geo 2719B0F77192D7D2 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f342 frame#1	lists 8
+f342 frame list 6#1	cmd 2 vtx 70 idx 150 geo D47DC32B861F59E5 uv 93695682B903CE95 cmds 560AE5405FE8741B
+f342 frame list 7#1	cmd 1 vtx 16 idx 24 geo 867A687493E03461 uv 21AEDC88EA45F5A5 cmds C4B2D7BDB8A394A4
+f342 frame list 8#1	cmd 1 vtx 20 idx 30 geo A4A905ADF3453307 uv FD553C63323D5C45 cmds 8736A5825E01BFDE
+f343 frame list 1#1	cmd 1 vtx 218 idx 417 geo F217DF9C9C558256 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f343 frame list 6#1	cmd 2 vtx 84 idx 183 geo A2B50EE605735C63 uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f364 frame list 6#1	cmd 2 vtx 84 idx 183 geo 9DB4170D192FD74F uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f365 frame list 6#1	cmd 2 vtx 84 idx 183 geo 3E2784BC6FB5D74F uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f365 frame list 8#1	cmd 1 vtx 20 idx 30 geo A4A905ADF3453307 uv FD553C63323D5C45 cmds 97DCFC6E8D56BFDE
+f366 frame list 6#1	cmd 2 vtx 84 idx 183 geo 524CA0E66B22DC63 uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f366 frame list 7#1	cmd 1 vtx 16 idx 24 geo 867A687493E03461 uv 21AEDC88EA45F5A5 cmds 9469E8C636C8D4A4
+f366 frame list 8#1	cmd 1 vtx 20 idx 30 geo 4673B2AE10ED3307 uv FD553C63323D5C45 cmds 1D5058C90E82BFDE
+f369 frame list 6#1	cmd 2 vtx 84 idx 183 geo 2CD5677ACB45574F uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f384 frame list 6#1	cmd 2 vtx 84 idx 183 geo EDA8A2176B45574F uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f385 frame list 6#1	cmd 2 vtx 84 idx 183 geo 51B51DB26B33974F uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f385 frame list 8#1	cmd 1 vtx 20 idx 30 geo 4673B2AE10ED3307 uv FD553C63323D5C45 cmds 18A7903542033FDE
+f386 frame list 6#1	cmd 2 vtx 84 idx 183 geo 9D9C1CF292E55C63 uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f386 frame list 7#1	cmd 1 vtx 12 idx 18 geo 6E148EDF60C7CC53 uv FFBB39D92F9F2305 cmds 095D47C225613C82
+f386 frame list 8#1	cmd 1 vtx 20 idx 30 geo 09E1785267D59F03 uv FD553C63323D5C45 cmds 6B57BA0DF3437FDE
+f404 frame list 6#1	cmd 2 vtx 88 idx 189 geo ADFC1E5830189322 uv 664817773C2860E5 cmds D05292DEE9E89B03
+f405 frame list 6#1	cmd 2 vtx 88 idx 189 geo BC42DC4850FC9322 uv 664817773C2860E5 cmds E9BC48427F109B03
+f405 frame list 7#1	cmd 1 vtx 12 idx 18 geo 6E148EDF60C7CC53 uv FFBB39D92F9F2305 cmds 9357AC1A5C993C82
+f405 frame list 8#1	cmd 1 vtx 20 idx 30 geo 09E1785267D59F03 uv FD553C63323D5C45 cmds E15D55B5BC0B7FDE
+f406 frame list 6#1	cmd 2 vtx 84 idx 183 geo 8BA626FB98AD5C63 uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f406 frame list 7#1	cmd 1 vtx 12 idx 18 geo 6E148EDF60C7CC53 uv FFBB39D92F9F2305 cmds 095D47C225613C82
+f406 frame list 8#1	cmd 1 vtx 20 idx 30 geo 09E1785267D59F03 uv FD553C63323D5C45 cmds 6B57BA0DF3437FDE
+f407 frame list 6#1	cmd 2 vtx 84 idx 183 geo 9D9C1CF292E55C63 uv A5A5E9E58B2BA645 cmds A0B5A7C34AE885D3
+f422 frame#1	lists 5
+f423 frame list 1#1	cmd 1 vtx 218 idx 417 geo 2719B0F77192D7D2 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f432 frame list 1#1	cmd 1 vtx 218 idx 417 geo 49E923256D2CBFD6 uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+f432 frame list 2#1	cmd 1 vtx 40 idx 60 geo 08EB78A7FB332021 uv F902FD7B7C9B8965 cmds 6494258C2F6BDEB8
+f432 frame list 3#1	cmd 1 vtx 28 idx 42 geo 4B6D1DA808ED6323 uv ED23B9EF4B98E585 cmds 8474DC161DD9833A
+f432 frame list 4#1	cmd 1 vtx 20 idx 30 geo A8FFDB9C6B86AC27 uv 928842D697815C45 cmds 8140B76FBC137FDE
+f432 frame list 5#1	cmd 2 vtx 32 idx 60 geo A462BB29D3F44BB5 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f433 frame list 1#1	cmd 1 vtx 218 idx 417 geo 0ADF12A468E95BFE uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+script lines#1	513
+script#1	add_window W: 1 "app%add_window: figure is not initialized"
+script#2	add_layout L: 1 "app%add_layout: figure is not initialized"
+script#3	open_prefs figure test figure_test_app_paths.ini: 1 "app%open_prefs: figure is not initialized"
+script#4	save_pref "k": 1 "app%save_pref: figure is not initialized"
+script#5	load_pref "k": F "" 1 "app%load_pref: figure is not initialized"
+script#6	message_box m: 0 1 "app%message_box: figure is not initialized"
+script#7	set_size_limits: 1 "app%set_size_limits: figure is not initialized"
+script#8	window_visible W: F 2 "app%window_visible: no window 'W' was added"
+script#9	open_prefs .hidden figure_test_app_paths.ini: 2 "app%open_prefs: the name '.hidden' is a folder's name: letters, digits, blanks and . _ - (not first a .)"
+script#10	open_prefs a/b figure_test_app_paths.ini: 2 "app%open_prefs: the name 'a/b' is a folder's name: letters, digits, blanks and . _ - (not first a .)"
+script#11	open_prefs  figure_test_app_paths.ini: 2 "app%open_prefs: the name '' is a folder's name: letters, digits, blanks and . _ - (not first a .)"
+script#12	open_prefs figure test app paths figure_test_app_paths.ini: 0
+script#13	open_prefs figure test app paths figure_test_app_paths.ini: 1 "app%open_prefs: the preferences are open already (figure_test_app_paths.ini)"
+script#14	prefs_file: "figure_test_app_paths.ini"
+script#15	add_window Controls: 0
+script#16	add_window Plots: 0
+script#17	add_window Log: 0
+script#18	add_window Hidden##x: 0
+script#19	add_window Tmp###t: 0
+script#20	add_window Log: 2 "app%add_window: 'Log' is added already"
+script#21	add_window : 2 "app%add_window: the name is empty"
+script#22	window_visible Log: F 0
+script#23	window_visible Nowhere: F 2 "app%window_visible: no window 'Nowhere' was added"
+script#24	set_window_visible Nowhere: 2 "app%set_window_visible: no window 'Nowhere' was added"
+script#25	set_window_visible Log: 0
+script#26	open_flag Controls: T
+script#27	open_flag Plots: F
+script#28	open_flag Nowhere: F
+script#29	add_layout Default: 0
+script#30	add_layout Plots only: 0
+script#31	add_layout Free: 0
+script#32	add_layout Default: 2 "app%add_layout: 'Default' is added already"
+script#33	add_layout : 2 "app%add_layout: the name is empty"
+script#34	layout: "Default"
+script#35	frame status 0
+script#36	layout built: Default
+script#37	frame status 0
+script#38	frame status 0
+script#39	frame status 0
+script#40	frame status 0
+script#41	frame status 0
+script#42	frame status 0
+script#43	frame status 0
+script#44	frame status 0
+script#45	frame status 0
+script#46	frame status 0
+script#47	frame status 0
+script#48	frame status 0
+script#49	frame status 0
+script#50	frame status 0
+script#51	frame status 0
+script#52	frame status 0
+script#53	frame status 0
+script#54	frame status 0
+script#55	frame status 0
+script#56	frame status 0
+script#57	frame status 0
+script#58	frame status 0
+script#59	frame status 0
+script#60	frame status 0
+script#61	frame status 0
+script#62	frame status 0
+script#63	frame status 0
+script#64	frame status 0
+script#65	frame status 0
+script#66	frame status 0
+script#67	frame status 0
+script#68	frame status 0
+script#69	frame status 0
+script#70	frame status 0
+script#71	frame status 0
+script#72	frame status 0
+script#73	frame status 0
+script#74	frame status 0
+script#75	frame status 0
+script#76	frame status 0
+script#77	frame status 0
+script#78	frame status 0
+script#79	frame status 0
+script#80	frame status 0
+script#81	frame status 0
+script#82	frame status 0
+script#83	frame status 0
+script#84	frame status 0
+script#85	frame status 0
+script#86	frame status 0
+script#87	frame status 0
+script#88	frame status 0
+script#89	frame status 0
+script#90	frame status 0
+script#91	frame status 0
+script#92	frame status 0
+script#93	frame status 0
+script#94	frame status 0
+script#95	frame status 0
+script#96	frame status 0
+script#97	frame status 0
+script#98	frame status 0
+script#99	frame status 0
+script#100	frame status 0
+script#101	frame status 0
+script#102	frame status 0
+script#103	frame status 0
+script#104	frame status 0
+script#105	frame status 0
+script#106	window_visible Log: F 0
+script#107	frame status 0
+script#108	frame status 0
+script#109	frame status 0
+script#110	frame status 0
+script#111	frame status 0
+script#112	frame status 0
+script#113	frame status 0
+script#114	frame status 0
+script#115	frame status 0
+script#116	frame status 0
+script#117	frame status 0
+script#118	frame status 0
+script#119	frame status 0
+script#120	frame status 0
+script#121	frame status 0
+script#122	frame status 0
+script#123	frame status 0
+script#124	frame status 0
+script#125	frame status 0
+script#126	frame status 0
+script#127	frame status 0
+script#128	frame status 0
+script#129	frame status 0
+script#130	frame status 0
+script#131	frame status 0
+script#132	frame status 0
+script#133	frame status 0
+script#134	frame status 0
+script#135	frame status 0
+script#136	frame status 0
+script#137	frame status 0
+script#138	frame status 0
+script#139	frame status 0
+script#140	frame status 0
+script#141	frame status 0
+script#142	frame status 0
+script#143	frame status 0
+script#144	frame status 0
+script#145	frame status 0
+script#146	frame status 0
+script#147	frame status 0
+script#148	frame status 0
+script#149	frame status 0
+script#150	frame status 0
+script#151	frame status 0
+script#152	frame status 0
+script#153	frame status 0
+script#154	frame status 0
+script#155	layout built: Plots only
+script#156	frame status 0
+script#157	frame status 0
+script#158	frame status 0
+script#159	frame status 0
+script#160	frame status 0
+script#161	frame status 0
+script#162	frame status 0
+script#163	frame status 0
+script#164	frame status 0
+script#165	frame status 0
+script#166	frame status 0
+script#167	frame status 0
+script#168	frame status 0
+script#169	frame status 0
+script#170	frame status 0
+script#171	frame status 0
+script#172	frame status 0
+script#173	frame status 0
+script#174	frame status 0
+script#175	frame status 0
+script#176	frame status 0
+script#177	frame status 0
+script#178	frame status 0
+script#179	frame status 0
+script#180	frame status 0
+script#181	frame status 0
+script#182	frame status 0
+script#183	frame status 0
+script#184	frame status 0
+script#185	frame status 0
+script#186	frame status 0
+script#187	frame status 0
+script#188	layout: "Plots only"
+script#189	switch_layout Default: 0
+script#190	frame status 0
+script#191	frame status 0
+script#192	frame status 0
+script#193	frame status 0
+script#194	frame status 0
+script#195	frame status 0
+script#196	frame status 0
+script#197	frame status 0
+script#198	frame status 0
+script#199	frame status 0
+script#200	frame status 0
+script#201	frame status 0
+script#202	frame status 0
+script#203	frame status 0
+script#204	frame status 0
+script#205	frame status 0
+script#206	frame status 0
+script#207	frame status 0
+script#208	frame status 0
+script#209	frame status 0
+script#210	frame status 0
+script#211	frame status 0
+script#212	frame status 0
+script#213	frame status 0
+script#214	frame status 0
+script#215	frame status 0
+script#216	frame status 0
+script#217	frame status 0
+script#218	frame status 0
+script#219	frame status 0
+script#220	switch_layout Nowhere: 2 "app%switch_layout: no layout 'Nowhere' was added"
+script#221	reset_layout: 0
+script#222	frame status 0
+script#223	layout built: Default
+script#224	frame status 0
+script#225	frame status 0
+script#226	frame status 0
+script#227	frame status 0
+script#228	frame status 0
+script#229	frame status 0
+script#230	frame status 0
+script#231	frame status 0
+script#232	frame status 0
+script#233	frame status 0
+script#234	frame status 0
+script#235	frame status 0
+script#236	frame status 0
+script#237	frame status 0
+script#238	frame status 0
+script#239	frame status 0
+script#240	frame status 0
+script#241	frame status 0
+script#242	frame status 0
+script#243	frame status 0
+script#244	frame status 0
+script#245	frame status 0
+script#246	frame status 0
+script#247	frame status 0
+script#248	frame status 0
+script#249	frame status 0
+script#250	frame status 0
+script#251	frame status 0
+script#252	frame status 0
+script#253	switch_layout Free: 0
+script#254	frame status 0
+script#255	layout built: Free
+script#256	frame status 0
+script#257	frame status 0
+script#258	frame status 0
+script#259	frame status 0
+script#260	frame status 0
+script#261	frame status 0
+script#262	frame status 0
+script#263	frame status 0
+script#264	frame status 0
+script#265	frame status 0
+script#266	frame status 0
+script#267	frame status 0
+script#268	frame status 0
+script#269	frame status 0
+script#270	frame status 0
+script#271	frame status 0
+script#272	frame status 0
+script#273	frame status 0
+script#274	frame status 0
+script#275	switch_layout Default: 0
+script#276	frame status 0
+script#277	frame status 0
+script#278	frame status 0
+script#279	frame status 0
+script#280	frame status 0
+script#281	frame status 0
+script#282	frame status 0
+script#283	frame status 0
+script#284	frame status 0
+script#285	frame status 0
+script#286	frame status 0
+script#287	frame status 0
+script#288	frame status 0
+script#289	frame status 0
+script#290	frame status 0
+script#291	frame status 0
+script#292	frame status 0
+script#293	frame status 0
+script#294	frame status 0
+script#295	frame status 0
+script#296	save_pref "case": 0
+script#297	save_pref "multi": 0
+script#298	save_pref "key=with=eq": 0
+script#299	save_pref "Zeta": 0
+script#300	save_pref "alpha": 0
+script#301	save_pref "café": 0
+script#302	save_pref "empty": 0
+script#303	save_pref "case": 0
+script#304	save_pref "": 2 "app%save_pref: the key '' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#305	save_pref " lead": 2 "app%save_pref: the key ' lead' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#306	save_pref "trail ": 2 "app%save_pref: the key 'trail ' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#307	save_pref "[s": 2 "app%save_pref: the key '[s' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#308	save_pref "#c": 2 "app%save_pref: the key '#c' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#309	save_pref ";c": 2 "app%save_pref: the key ';c' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#310	save_pref "a b": 2 "app%save_pref: the key 'a b' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#311	load_pref "case": T "naca 0015" 0
+script#312	load_pref "multi": T "a = b c\d  e" 0
+script#313	load_pref "key=with=eq": T "\n" 0
+script#314	load_pref "nothing": F "" 0
+script#315	load_pref " lead": F "" 2 "app%load_pref: the key ' lead' is empty, has a newline, a blank at an end, or starts with [ # ;"
+script#316	load_pref "empty": T "" 0
+script#317	set_size_limits: 0
+script#318	set_size_limits: 2 "app%set_size_limits: a negative size"
+script#319	set_size_limits: 2 "app%set_size_limits: a maximum below its minimum"
+script#320	set_size_limits: 2 "app%set_size_limits: a maximum below its minimum"
+script#321	message_box : 0 2 "app%message_box: the id is empty"
+script#322	message_box e: 0 2 "app%message_box: every button label is empty"
+script#323	frame status 0
+script#324	frame status 0
+script#325	frame status 0
+script#326	frame status 0
+script#327	frame status 0
+script#328	frame status 0
+script#329	frame status 0
+script#330	frame status 0
+script#331	frame status 0
+script#332	frame status 0
+script#333	frame status 0
+script#334	frame status 0
+script#335	frame status 0
+script#336	frame status 0
+script#337	frame status 0
+script#338	frame status 0
+script#339	frame status 0
+script#340	frame status 0
+script#341	frame status 0
+script#342	frame status 0
+script#343	frame status 0
+script#344	frame status 0
+script#345	frame status 0
+script#346	frame status 0
+script#347	frame status 0
+script#348	frame status 0
+script#349	frame status 0
+script#350	frame status 0
+script#351	frame status 0
+script#352	frame status 0
+script#353	frame status 0
+script#354	frame status 0
+script#355	message_box c: 1 0
+script#356	frame status 0
+script#357	frame status 0
+script#358	frame status 0
+script#359	frame status 0
+script#360	frame status 0
+script#361	frame status 0
+script#362	frame status 0
+script#363	frame status 0
+script#364	frame status 0
+script#365	frame status 0
+script#366	frame status 0
+script#367	frame status 0
+script#368	frame status 0
+script#369	frame status 0
+script#370	frame status 0
+script#371	frame status 0
+script#372	frame status 0
+script#373	frame status 0
+script#374	frame status 0
+script#375	frame status 0
+script#376	message_box b: 1 0
+script#377	frame status 0
+script#378	frame status 0
+script#379	frame status 0
+script#380	frame status 0
+script#381	frame status 0
+script#382	frame status 0
+script#383	frame status 0
+script#384	frame status 0
+script#385	frame status 0
+script#386	frame status 0
+script#387	frame status 0
+script#388	frame status 0
+script#389	frame status 0
+script#390	frame status 0
+script#391	frame status 0
+script#392	frame status 0
+script#393	frame status 0
+script#394	frame status 0
+script#395	frame status 0
+script#396	frame status 0
+script#397	message_box a: 1 0
+script#398	frame status 0
+script#399	frame status 0
+script#400	frame status 0
+script#401	frame status 0
+script#402	frame status 0
+script#403	frame status 0
+script#404	frame status 0
+script#405	frame status 0
+script#406	frame status 0
+script#407	frame status 0
+script#408	frame status 0
+script#409	frame status 0
+script#410	frame status 0
+script#411	frame status 0
+script#412	frame status 0
+script#413	frame status 0
+script#414	frame status 0
+script#415	frame status 0
+script#416	answers 111
+script#417	frame status 0
+script#418	frame status 0
+script#419	frame status 0
+script#420	frame status 0
+script#421	frame status 0
+script#422	frame status 0
+script#423	frame status 0
+script#424	frame status 0
+script#425	frame status 0
+script#426	frame status 0
+script#427	frame status 0
+script#428	frame status 0
+script#429	frame status 0
+script#430	frame status 0
+script#431	frame status 0
+script#432	frame status 0
+script#433	frame status 0
+script#434	frame status 0
+script#435	frame status 0
+script#436	frame status 0
+script#437	frame status 0
+script#438	frame status 0
+script#439	frame status 0
+script#440	frame status 0
+script#441	splitter bar: 4070400000000000 406E000000000000 0
+script#442	frame status 0
+script#443	frame status 0
+script#444	frame status 0
+script#445	frame status 0
+script#446	frame status 0
+script#447	frame status 0
+script#448	frame status 0
+script#449	frame status 0
+script#450	frame status 0
+script#451	frame status 0
+script#452	frame status 0
+script#453	frame status 0
+script#454	frame status 0
+script#455	frame status 0
+script#456	frame status 0
+script#457	frame status 0
+script#458	frame status 0
+script#459	frame status 0
+script#460	frame status 0
+script#461	frame status 0
+script#462	splitter bar: 4035000000000000 407DF00000000000 0
+script#463	frame status 0
+script#464	frame status 0
+script#465	frame status 0
+script#466	frame status 0
+script#467	frame status 0
+script#468	frame status 0
+script#469	frame status 0
+script#470	frame status 0
+script#471	frame status 0
+script#472	frame status 0
+script#473	frame status 0
+script#474	frame status 0
+script#475	frame status 0
+script#476	frame status 0
+script#477	frame status 0
+script#478	frame status 0
+script#479	frame status 0
+script#480	frame status 0
+script#481	frame status 0
+script#482	frame status 0
+script#483	frame status 0
+script#484	frame status 0
+script#485	frame status 0
+script#486	frame status 0
+script#487	frame status 0
+script#488	frame status 0
+script#489	frame status 0
+script#490	frame status 0
+script#491	frame status 0
+script#492	frame status 0
+script#493	frame status 0
+script#494	frame status 0
+script#495	frame status 0
+script#496	frame status 0
+script#497	frame status 0
+script#498	frame status 0
+script#499	frame status 0
+script#500	frame status 0
+script#501	frame status 0
+script#502	frame status 0
+script#503	frame status 0
+script#504	frame status 0
+script#505	frame status 0
+script#506	frame status 0
+script#507	frame status 0
+script#508	frame status 0
+script#509	frame status 0
+script#510	frame status 0
+script#511	frame status 0
+script#512	frame status 0
+script#513	frame status 0
+script file#1	# Preferences of figure test app paths, kept by FIGURE: written while the program runs and when it ends; edit them with the program
+script file#2	# closed. Lines: key = value, with the escapes \n \t \\ (and \= in a key). The [arrangement ...] lines
+script file#3	# are Dear ImGui's settings, after '|'.
+script file#4	[figure]
+script file#5	palette = nord
+script file#6	layout = Default
+script file#7	
+script file#8	[windows]
+script file#9	Controls = shown
+script file#10	Hidden##x = hidden
+script file#11	Log = shown
+script file#12	Plots = shown
+script file#13	
+script file#14	[preferences]
+script file#15	Zeta = last of the capitals
+script file#16	alpha = first of the small
+script file#17	café = UTF-8 key
+script file#18	case = naca 0015
+script file#19	empty =
+script file#20	key\=with\=eq = \\n
+script file#21	multi = a = b\nc\\d\r\te
+script file#22	
+script file#23	[arrangement Default]
+script file arrangement#1	|[figure]
+script file arrangement#2	|format = 1
+script file arrangement#3	|[window.E9932DB1]
+script file arrangement#4	|name = Controls
+script file arrangement#5	|pos = 0.0 21.0
+script file arrangement#6	|size = 299.0 679.0
+script file arrangement#7	|collapsed = F
+script file arrangement#8	|dock_id = 00000001
+script file arrangement#9	|dock_order = 0
+script file arrangement#10	|[window.F57F57F2]
+script file arrangement#11	|name = Plots
+script file arrangement#12	|pos = 301.0 21.0
+script file arrangement#13	|size = 699.0 473.0
+script file arrangement#14	|collapsed = F
+script file arrangement#15	|dock_id = 00000003
+script file arrangement#16	|dock_order = 0
+script file arrangement#17	|[window.D367610E]
+script file arrangement#18	|name = Log
+script file arrangement#19	|pos = 301.0 496.0
+script file arrangement#20	|size = 699.0 204.0
+script file arrangement#21	|collapsed = F
+script file arrangement#22	|dock_id = 00000004
+script file arrangement#23	|dock_order = 0
+script file arrangement#24	|[window.1BBC0F80]
+script file arrangement#25	|name = WindowOverViewport_11111111
+script file arrangement#26	|pos = 0.0 21.0
+script file arrangement#27	|size = 1000.0 679.0
+script file arrangement#28	|collapsed = F
+script file arrangement#29	|[window.16723995]
+script file arrangement#30	|name = Debug##Default
+script file arrangement#31	|pos = 60.0 60.0
+script file arrangement#32	|size = 400.0 400.0
+script file arrangement#33	|collapsed = F
+script file arrangement#34	|[window.038659B8]
+script file arrangement#35	|name = ##MainMenuBar
+script file arrangement#36	|pos = 0.0 0.0
+script file arrangement#37	|size = 1000.0 21.0
+script file arrangement#38	|collapsed = F
+script file arrangement#39	|[window.18536B24]
+script file arrangement#40	|name = Split
+script file arrangement#41	|pos = 300.0 100.0
+script file arrangement#42	|size = 600.0 300.0
+script file arrangement#43	|collapsed = F
+script file arrangement#44	|[dock.24334339]
+script file arrangement#45	|parent = 00000000
+script file arrangement#46	|axis = 0
+script file arrangement#47	|flags = 1024
+script file arrangement#48	|selected = 00000000
+script file arrangement#49	|pos = 0.0 21.0
+script file arrangement#50	|size = 1000.0 679.0
+script file arrangement#51	|size_ref = 1000.0 679.0
+script file arrangement#52	|[dock.00000001]
+script file arrangement#53	|parent = 24334339
+script file arrangement#54	|axis = -1
+script file arrangement#55	|flags = 0
+script file arrangement#56	|selected = A0C159B7
+script file arrangement#57	|pos = 0.0 21.0
+script file arrangement#58	|size = 299.0 679.0
+script file arrangement#59	|size_ref = 299.0 679.0
+script file arrangement#60	|[dock.00000002]
+script file arrangement#61	|parent = 24334339
+script file arrangement#62	|axis = 1
+script file arrangement#63	|flags = 0
+script file arrangement#64	|selected = 00000000
+script file arrangement#65	|pos = 301.0 21.0
+script file arrangement#66	|size = 699.0 679.0
+script file arrangement#67	|size_ref = 699.0 679.0
+script file arrangement#68	|[dock.00000003]
+script file arrangement#69	|parent = 00000002
+script file arrangement#70	|axis = -1
+script file arrangement#71	|flags = 2048
+script file arrangement#72	|selected = BD2490C2
+script file arrangement#73	|pos = 301.0 21.0
+script file arrangement#74	|size = 699.0 473.0
+script file arrangement#75	|size_ref = 699.0 473.0
+script file arrangement#76	|[dock.00000004]
+script file arrangement#77	|parent = 00000002
+script file arrangement#78	|axis = -1
+script file arrangement#79	|flags = 0
+script file arrangement#80	|selected = 139FDA3F
+script file arrangement#81	|pos = 301.0 496.0
+script file arrangement#82	|size = 699.0 204.0
+script file arrangement#83	|size_ref = 699.0 204.0
+script file#24	
+script file#25	[arrangement Free]
+script file arrangement#84	|[figure]
+script file arrangement#85	|format = 1
+script file arrangement#86	|[window.E9932DB1]
+script file arrangement#87	|name = Controls
+script file arrangement#88	|pos = 0.0 21.0
+script file arrangement#89	|size = 299.0 679.0
+script file arrangement#90	|collapsed = F
+script file arrangement#91	|dock_id = 00000001
+script file arrangement#92	|dock_order = 0
+script file arrangement#93	|[window.F57F57F2]
+script file arrangement#94	|name = Plots
+script file arrangement#95	|pos = 301.0 21.0
+script file arrangement#96	|size = 699.0 473.0
+script file arrangement#97	|collapsed = F
+script file arrangement#98	|dock_id = 00000003
+script file arrangement#99	|dock_order = 0
+script file arrangement#100	|[window.D367610E]
+script file arrangement#101	|name = Log
+script file arrangement#102	|pos = 301.0 496.0
+script file arrangement#103	|size = 699.0 204.0
+script file arrangement#104	|collapsed = F
+script file arrangement#105	|dock_id = 00000004
+script file arrangement#106	|dock_order = 0
+script file arrangement#107	|[window.1BBC0F80]
+script file arrangement#108	|name = WindowOverViewport_11111111
+script file arrangement#109	|pos = 0.0 21.0
+script file arrangement#110	|size = 1000.0 679.0
+script file arrangement#111	|collapsed = F
+script file arrangement#112	|[window.16723995]
+script file arrangement#113	|name = Debug##Default
+script file arrangement#114	|pos = 60.0 60.0
+script file arrangement#115	|size = 400.0 400.0
+script file arrangement#116	|collapsed = F
+script file arrangement#117	|[window.038659B8]
+script file arrangement#118	|name = ##MainMenuBar
+script file arrangement#119	|pos = 0.0 0.0
+script file arrangement#120	|size = 1000.0 21.0
+script file arrangement#121	|collapsed = F
+script file arrangement#122	|[dock.24334339]
+script file arrangement#123	|parent = 00000000
+script file arrangement#124	|axis = 0
+script file arrangement#125	|flags = 1024
+script file arrangement#126	|selected = 00000000
+script file arrangement#127	|pos = 0.0 21.0
+script file arrangement#128	|size = 1000.0 679.0
+script file arrangement#129	|size_ref = 1000.0 679.0
+script file arrangement#130	|[dock.00000001]
+script file arrangement#131	|parent = 24334339
+script file arrangement#132	|axis = -1
+script file arrangement#133	|flags = 0
+script file arrangement#134	|selected = A0C159B7
+script file arrangement#135	|pos = 0.0 21.0
+script file arrangement#136	|size = 299.0 679.0
+script file arrangement#137	|size_ref = 299.0 679.0
+script file arrangement#138	|[dock.00000002]
+script file arrangement#139	|parent = 24334339
+script file arrangement#140	|axis = 1
+script file arrangement#141	|flags = 0
+script file arrangement#142	|selected = 00000000
+script file arrangement#143	|pos = 301.0 21.0
+script file arrangement#144	|size = 699.0 679.0
+script file arrangement#145	|size_ref = 699.0 679.0
+script file arrangement#146	|[dock.00000003]
+script file arrangement#147	|parent = 00000002
+script file arrangement#148	|axis = -1
+script file arrangement#149	|flags = 2048
+script file arrangement#150	|selected = BD2490C2
+script file arrangement#151	|pos = 301.0 21.0
+script file arrangement#152	|size = 699.0 473.0
+script file arrangement#153	|size_ref = 699.0 473.0
+script file arrangement#154	|[dock.00000004]
+script file arrangement#155	|parent = 00000002
+script file arrangement#156	|axis = -1
+script file arrangement#157	|flags = 0
+script file arrangement#158	|selected = 139FDA3F
+script file arrangement#159	|pos = 301.0 496.0
+script file arrangement#160	|size = 699.0 204.0
+script file arrangement#161	|size_ref = 699.0 204.0
+script file#26	
+script file#27	[arrangement Plots only]
+script file arrangement#162	|[figure]
+script file arrangement#163	|format = 1
+script file arrangement#164	|[window.E9932DB1]
+script file arrangement#165	|name = Controls
+script file arrangement#166	|pos = 0.0 21.0
+script file arrangement#167	|size = 299.0 611.0
+script file arrangement#168	|collapsed = F
+script file arrangement#169	|[window.F57F57F2]
+script file arrangement#170	|name = Plots
+script file arrangement#171	|pos = 0.0 21.0
+script file arrangement#172	|size = 1000.0 679.0
+script file arrangement#173	|collapsed = F
+script file arrangement#174	|dock_id = 24334339
+script file arrangement#175	|dock_order = 0
+script file arrangement#176	|[window.D367610E]
+script file arrangement#177	|name = Log
+script file arrangement#178	|pos = 301.0 490.0
+script file arrangement#179	|size = 699.0 210.0
+script file arrangement#180	|collapsed = F
+script file arrangement#181	|dock_id = 24334339
+script file arrangement#182	|dock_order = 0
+script file arrangement#183	|[window.1BBC0F80]
+script file arrangement#184	|name = WindowOverViewport_11111111
+script file arrangement#185	|pos = 0.0 21.0
+script file arrangement#186	|size = 1000.0 679.0
+script file arrangement#187	|collapsed = F
+script file arrangement#188	|[window.16723995]
+script file arrangement#189	|name = Debug##Default
+script file arrangement#190	|pos = 60.0 60.0
+script file arrangement#191	|size = 400.0 400.0
+script file arrangement#192	|collapsed = F
+script file arrangement#193	|[window.038659B8]
+script file arrangement#194	|name = ##MainMenuBar
+script file arrangement#195	|pos = 0.0 0.0
+script file arrangement#196	|size = 1000.0 21.0
+script file arrangement#197	|collapsed = F
+script file arrangement#198	|[dock.24334339]
+script file arrangement#199	|parent = 00000000
+script file arrangement#200	|axis = -1
+script file arrangement#201	|flags = 3072
+script file arrangement#202	|selected = BD2490C2
+script file arrangement#203	|pos = 0.0 21.0
+script file arrangement#204	|size = 1000.0 679.0
+script file arrangement#205	|size_ref = 1000.0 679.0
+script file bytes#1	617
+f436 frame#1	lists 0
+f437 frame#1	lists 1
+f437 frame list 1#1	cmd 2 vtx 32 idx 60 geo A462BB29D3F44BB5 uv 6673E22A8AE10825 cmds B58A72E05A1FF9C7
+f438 frame#1	lists 5
+f438 frame list 1#1	cmd 1 vtx 194 idx 381 geo 76A2EF04E4B27F86 uv 586230A34E8951F5 cmds B1541F9925EBE76B
+f439 frame list 1#1	cmd 1 vtx 218 idx 417 geo 0ADF12A468E95BFE uv DA98E93D9D96A1B5 cmds 402DC2DE2E7622FF
+read back lines#1	46
+read back#1	save_pref "early": 0
+read back#2	save_pref "case": 0
+read back#3	open_prefs figure test app paths figure_test_app_paths.ini: 0
+read back#4	add_window Controls: 0
+read back#5	add_window Plots: 0
+read back#6	add_window Log: 0
+read back#7	add_window Tmp###t: 0
+read back#8	window_visible Log: T 0
+read back#9	window_visible Tmp###t: F 0
+read back#10	add_layout Plots only: 0
+read back#11	add_layout Default: 0
+read back#12	layout: "Default"
+read back#13	load_pref "case": T "set before the file" 0
+read back#14	load_pref "multi": T "a = b c\d  e" 0
+read back#15	load_pref "café": T "UTF-8 key" 0
+read back#16	load_pref "early": T "set before the file" 0
+read back#17	frame status 0
+read back#18	frame status 0
+read back#19	frame status 0
+read back#20	frame status 0
+read back#21	frame status 0
+read back#22	frame status 0
+read back#23	frame status 0
+read back#24	frame status 0
+read back#25	frame status 0
+read back#26	frame status 0
+read back#27	frame status 0
+read back#28	frame status 0
+read back#29	frame status 0
+read back#30	frame status 0
+read back#31	frame status 0
+read back#32	frame status 0
+read back#33	frame status 0
+read back#34	frame status 0
+read back#35	frame status 0
+read back#36	frame status 0
+read back#37	frame status 0
+read back#38	frame status 0
+read back#39	frame status 0
+read back#40	frame status 0
+read back#41	frame status 0
+read back#42	frame status 0
+read back#43	frame status 0
+read back#44	frame status 0
+read back#45	frame status 0
+read back#46	frame status 0
+read back file#1	# Preferences of figure test app paths, kept by FIGURE: written while the program runs and when it ends; edit them with the program
+read back file#2	# closed. Lines: key = value, with the escapes \n \t \\ (and \= in a key). The [arrangement ...] lines
+read back file#3	# are Dear ImGui's settings, after '|'.
+read back file#4	[figure]
+read back file#5	palette = nord
+read back file#6	layout = Default
+read back file#7	
+read back file#8	[windows]
+read back file#9	Controls = shown
+read back file#10	Hidden##x = hidden
+read back file#11	Log = shown
+read back file#12	Plots = shown
+read back file#13	
+read back file#14	[preferences]
+read back file#15	Zeta = last of the capitals
+read back file#16	alpha = first of the small
+read back file#17	café = UTF-8 key
+read back file#18	case = set before the file
+read back file#19	early = set before the file
+read back file#20	empty =
+read back file#21	key\=with\=eq = \\n
+read back file#22	multi = a = b\nc\\d\r\te
+read back file#23	
+read back file#24	[arrangement Default]
+read back file arrangement#1	|[figure]
+read back file arrangement#2	|format = 1
+read back file arrangement#3	|[window.E9932DB1]
+read back file arrangement#4	|name = Controls
+read back file arrangement#5	|pos = 0.0 21.0
+read back file arrangement#6	|size = 299.0 679.0
+read back file arrangement#7	|collapsed = F
+read back file arrangement#8	|dock_id = 00000001
+read back file arrangement#9	|dock_order = 0
+read back file arrangement#10	|[window.F57F57F2]
+read back file arrangement#11	|name = Plots
+read back file arrangement#12	|pos = 301.0 21.0
+read back file arrangement#13	|size = 699.0 473.0
+read back file arrangement#14	|collapsed = F
+read back file arrangement#15	|dock_id = 00000003
+read back file arrangement#16	|dock_order = 0
+read back file arrangement#17	|[window.D367610E]
+read back file arrangement#18	|name = Log
+read back file arrangement#19	|pos = 301.0 496.0
+read back file arrangement#20	|size = 699.0 204.0
+read back file arrangement#21	|collapsed = F
+read back file arrangement#22	|dock_id = 00000004
+read back file arrangement#23	|dock_order = 0
+read back file arrangement#24	|[window.1BBC0F80]
+read back file arrangement#25	|name = WindowOverViewport_11111111
+read back file arrangement#26	|pos = 0.0 21.0
+read back file arrangement#27	|size = 1000.0 679.0
+read back file arrangement#28	|collapsed = F
+read back file arrangement#29	|[window.16723995]
+read back file arrangement#30	|name = Debug##Default
+read back file arrangement#31	|pos = 60.0 60.0
+read back file arrangement#32	|size = 400.0 400.0
+read back file arrangement#33	|collapsed = F
+read back file arrangement#34	|[window.038659B8]
+read back file arrangement#35	|name = ##MainMenuBar
+read back file arrangement#36	|pos = 0.0 0.0
+read back file arrangement#37	|size = 1000.0 21.0
+read back file arrangement#38	|collapsed = F
+read back file arrangement#39	|[window.18536B24]
+read back file arrangement#40	|name = Split
+read back file arrangement#41	|pos = 300.0 100.0
+read back file arrangement#42	|size = 600.0 300.0
+read back file arrangement#43	|collapsed = F
+read back file arrangement#44	|[dock.24334339]
+read back file arrangement#45	|parent = 00000000
+read back file arrangement#46	|axis = 0
+read back file arrangement#47	|flags = 1024
+read back file arrangement#48	|selected = 00000000
+read back file arrangement#49	|pos = 0.0 21.0
+read back file arrangement#50	|size = 1000.0 679.0
+read back file arrangement#51	|size_ref = 1000.0 679.0
+read back file arrangement#52	|[dock.00000001]
+read back file arrangement#53	|parent = 24334339
+read back file arrangement#54	|axis = -1
+read back file arrangement#55	|flags = 0
+read back file arrangement#56	|selected = A0C159B7
+read back file arrangement#57	|pos = 0.0 21.0
+read back file arrangement#58	|size = 299.0 679.0
+read back file arrangement#59	|size_ref = 299.0 679.0
+read back file arrangement#60	|[dock.00000002]
+read back file arrangement#61	|parent = 24334339
+read back file arrangement#62	|axis = 1
+read back file arrangement#63	|flags = 0
+read back file arrangement#64	|selected = 00000000
+read back file arrangement#65	|pos = 301.0 21.0
+read back file arrangement#66	|size = 699.0 679.0
+read back file arrangement#67	|size_ref = 699.0 679.0
+read back file arrangement#68	|[dock.00000003]
+read back file arrangement#69	|parent = 00000002
+read back file arrangement#70	|axis = -1
+read back file arrangement#71	|flags = 2048
+read back file arrangement#72	|selected = BD2490C2
+read back file arrangement#73	|pos = 301.0 21.0
+read back file arrangement#74	|size = 699.0 473.0
+read back file arrangement#75	|size_ref = 699.0 473.0
+read back file arrangement#76	|[dock.00000004]
+read back file arrangement#77	|parent = 00000002
+read back file arrangement#78	|axis = -1
+read back file arrangement#79	|flags = 0
+read back file arrangement#80	|selected = 139FDA3F
+read back file arrangement#81	|pos = 301.0 496.0
+read back file arrangement#82	|size = 699.0 204.0
+read back file arrangement#83	|size_ref = 699.0 204.0
+read back file#25	
+read back file#26	[arrangement Free]
+read back file arrangement#84	|[figure]
+read back file arrangement#85	|format = 1
+read back file arrangement#86	|[window.E9932DB1]
+read back file arrangement#87	|name = Controls
+read back file arrangement#88	|pos = 0.0 21.0
+read back file arrangement#89	|size = 299.0 679.0
+read back file arrangement#90	|collapsed = F
+read back file arrangement#91	|dock_id = 00000001
+read back file arrangement#92	|dock_order = 0
+read back file arrangement#93	|[window.F57F57F2]
+read back file arrangement#94	|name = Plots
+read back file arrangement#95	|pos = 301.0 21.0
+read back file arrangement#96	|size = 699.0 473.0
+read back file arrangement#97	|collapsed = F
+read back file arrangement#98	|dock_id = 00000003
+read back file arrangement#99	|dock_order = 0
+read back file arrangement#100	|[window.D367610E]
+read back file arrangement#101	|name = Log
+read back file arrangement#102	|pos = 301.0 496.0
+read back file arrangement#103	|size = 699.0 204.0
+read back file arrangement#104	|collapsed = F
+read back file arrangement#105	|dock_id = 00000004
+read back file arrangement#106	|dock_order = 0
+read back file arrangement#107	|[window.1BBC0F80]
+read back file arrangement#108	|name = WindowOverViewport_11111111
+read back file arrangement#109	|pos = 0.0 21.0
+read back file arrangement#110	|size = 1000.0 679.0
+read back file arrangement#111	|collapsed = F
+read back file arrangement#112	|[window.16723995]
+read back file arrangement#113	|name = Debug##Default
+read back file arrangement#114	|pos = 60.0 60.0
+read back file arrangement#115	|size = 400.0 400.0
+read back file arrangement#116	|collapsed = F
+read back file arrangement#117	|[window.038659B8]
+read back file arrangement#118	|name = ##MainMenuBar
+read back file arrangement#119	|pos = 0.0 0.0
+read back file arrangement#120	|size = 1000.0 21.0
+read back file arrangement#121	|collapsed = F
+read back file arrangement#122	|[dock.24334339]
+read back file arrangement#123	|parent = 00000000
+read back file arrangement#124	|axis = 0
+read back file arrangement#125	|flags = 1024
+read back file arrangement#126	|selected = 00000000
+read back file arrangement#127	|pos = 0.0 21.0
+read back file arrangement#128	|size = 1000.0 679.0
+read back file arrangement#129	|size_ref = 1000.0 679.0
+read back file arrangement#130	|[dock.00000001]
+read back file arrangement#131	|parent = 24334339
+read back file arrangement#132	|axis = -1
+read back file arrangement#133	|flags = 0
+read back file arrangement#134	|selected = A0C159B7
+read back file arrangement#135	|pos = 0.0 21.0
+read back file arrangement#136	|size = 299.0 679.0
+read back file arrangement#137	|size_ref = 299.0 679.0
+read back file arrangement#138	|[dock.00000002]
+read back file arrangement#139	|parent = 24334339
+read back file arrangement#140	|axis = 1
+read back file arrangement#141	|flags = 0
+read back file arrangement#142	|selected = 00000000
+read back file arrangement#143	|pos = 301.0 21.0
+read back file arrangement#144	|size = 699.0 679.0
+read back file arrangement#145	|size_ref = 699.0 679.0
+read back file arrangement#146	|[dock.00000003]
+read back file arrangement#147	|parent = 00000002
+read back file arrangement#148	|axis = -1
+read back file arrangement#149	|flags = 2048
+read back file arrangement#150	|selected = BD2490C2
+read back file arrangement#151	|pos = 301.0 21.0
+read back file arrangement#152	|size = 699.0 473.0
+read back file arrangement#153	|size_ref = 699.0 473.0
+read back file arrangement#154	|[dock.00000004]
+read back file arrangement#155	|parent = 00000002
+read back file arrangement#156	|axis = -1
+read back file arrangement#157	|flags = 0
+read back file arrangement#158	|selected = 139FDA3F
+read back file arrangement#159	|pos = 301.0 496.0
+read back file arrangement#160	|size = 699.0 204.0
+read back file arrangement#161	|size_ref = 699.0 204.0
+read back file#27	
+read back file#28	[arrangement Plots only]
+read back file arrangement#162	|[figure]
+read back file arrangement#163	|format = 1
+read back file arrangement#164	|[window.E9932DB1]
+read back file arrangement#165	|name = Controls
+read back file arrangement#166	|pos = 0.0 21.0
+read back file arrangement#167	|size = 299.0 611.0
+read back file arrangement#168	|collapsed = F
+read back file arrangement#169	|[window.F57F57F2]
+read back file arrangement#170	|name = Plots
+read back file arrangement#171	|pos = 0.0 21.0
+read back file arrangement#172	|size = 1000.0 679.0
+read back file arrangement#173	|collapsed = F
+read back file arrangement#174	|dock_id = 24334339
+read back file arrangement#175	|dock_order = 0
+read back file arrangement#176	|[window.D367610E]
+read back file arrangement#177	|name = Log
+read back file arrangement#178	|pos = 301.0 490.0
+read back file arrangement#179	|size = 699.0 210.0
+read back file arrangement#180	|collapsed = F
+read back file arrangement#181	|dock_id = 24334339
+read back file arrangement#182	|dock_order = 0
+read back file arrangement#183	|[window.1BBC0F80]
+read back file arrangement#184	|name = WindowOverViewport_11111111
+read back file arrangement#185	|pos = 0.0 21.0
+read back file arrangement#186	|size = 1000.0 679.0
+read back file arrangement#187	|collapsed = F
+read back file arrangement#188	|[window.16723995]
+read back file arrangement#189	|name = Debug##Default
+read back file arrangement#190	|pos = 60.0 60.0
+read back file arrangement#191	|size = 400.0 400.0
+read back file arrangement#192	|collapsed = F
+read back file arrangement#193	|[window.038659B8]
+read back file arrangement#194	|name = ##MainMenuBar
+read back file arrangement#195	|pos = 0.0 0.0
+read back file arrangement#196	|size = 1000.0 21.0
+read back file arrangement#197	|collapsed = F
+read back file arrangement#198	|[dock.24334339]
+read back file arrangement#199	|parent = 00000000
+read back file arrangement#200	|axis = -1
+read back file arrangement#201	|flags = 3072
+read back file arrangement#202	|selected = BD2490C2
+read back file arrangement#203	|pos = 0.0 21.0
+read back file arrangement#204	|size = 1000.0 679.0
+read back file arrangement#205	|size_ref = 1000.0 679.0
+read back file bytes#1	655
+checks	4081

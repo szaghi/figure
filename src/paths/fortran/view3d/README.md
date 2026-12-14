@@ -61,10 +61,10 @@ threshold (implementation A: src/paths/imgui/core/figure_core.F90; implementatio
 
 ## Tests
 
-`src/tests/fortran/figure_test_view3d_paths.F90`, built by the `-fortran-a` modes, runs the same scenes, calls and
-synthetic input through both implementations in one program (the C++ through `figure_view3d_native_ref`, given the
-Fortran path's colormap registry) and compares on every frame, to the bit: the image, the render's count, size and
-resolution, the caches' bytes, the camera and the matrices, the widget's rectangle, the hovered, clicked and 24 picks,
-the window's draw data; and the refusals' statuses and messages. The gizmos' side-by-side tests
+`src/tests/recorded/figure_test_view3d_paths.F90` runs scenes, calls and synthetic input through the Fortran
+implementation and checks on every frame, against the values recorded from it where it equalled the C++ one to the bit
+(szaghi/figure#15 P27, K12; docs/guide/testing.md, "Recorded tests"): the image, the render's
+count, size and resolution, the caches' bytes, the camera and the matrices, the widget's rectangle, the hovered,
+clicked and 24 picks, the window's draw data; and the refusals' statuses and messages. The gizmos' side-by-side tests
 (`figure_test_gizmo_cube`, `figure_test_gizmo_manipulate`) run ImGuizmo on a C++ view and figure_gizmo on the Fortran
 one. The public tests (`figure_test_view3d`, `figure_test_view3d_camera`, `figure_test_gizmo`) run on both paths.
