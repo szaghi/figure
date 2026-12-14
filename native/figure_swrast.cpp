@@ -5,7 +5,7 @@
 //   - triangles from the index buffer, placed by the backend's orthographic projection and the viewport, no culling;
 //   - the scissor rectangle of each command exactly as the backend computes it for glScissor (int truncation of its
 //     corner and of its size);
-//   - fragment = vertex colour (interpolated) * texel (RGBA8, clamp to edge);
+//   - fragment = vertex colour (interpolated) * texel (RGBA8, clamp to edge; the font atlas with a transparent border);
 //   - the sampler: linear by default (the backend's sampler object); after DrawCallback_SetSamplerFromTex the
 //     texture's own filter (a user texture's `smooth`); after DrawCallback_ResetRenderState linear again;
 //     DrawCallback_SetSamplerLinear and DrawCallback_SetSamplerNearest as named;
@@ -90,6 +90,17 @@ struct sampler_t {
       for (int c = 0; c < 4; ++c) out[c] = U8F.v[p[c]];
    }
 
+   // A texel, or past the edges of a texture marked border a zero texel (white transparent for alpha only, as its zero
+   // texels read): the padding a glyph at the atlas's left column or top row lacks (figure_render_cpu does the same).
+   void texel_or_border(int x, int y, float out[4]) const {
+      if (x < 0 || y < 0 || x >= t->width || y >= t->height) {
+         out[0] = out[1] = out[2] = t->channels == 1 ? 1.0f : 0.0f;
+         out[3] = 0.0f;
+         return;
+      }
+      texel(x, y, out);
+   }
+
    void sample(float u, float v, float out[4]) const {
       if (!t) {
          out[0] = 1.0f, out[1] = 0.0f, out[2] = 1.0f, out[3] = 1.0f; // magenta: a texture without pixels
@@ -97,6 +108,11 @@ struct sampler_t {
       }
       const int w = t->width, h = t->height;
       if (!linear) {
+         if (t->border) {
+            texel_or_border(static_cast<int>(std::floor(u * static_cast<float>(w))),
+                            static_cast<int>(std::floor(v * static_cast<float>(h))), out);
+            return;
+         }
          const int x = std::clamp(static_cast<int>(std::floor(u * static_cast<float>(w))), 0, w - 1);
          const int y = std::clamp(static_cast<int>(std::floor(v * static_cast<float>(h))), 0, h - 1);
          texel(x, y, out);
@@ -106,10 +122,15 @@ struct sampler_t {
       const float x0f = std::floor(fx), y0f = std::floor(fy);
       const float ax = fx - x0f, ay = fy - y0f;
       int x0 = static_cast<int>(x0f), y0 = static_cast<int>(y0f);
-      const int x1 = std::clamp(x0 + 1, 0, w - 1), y1 = std::clamp(y0 + 1, 0, h - 1);
-      x0 = std::clamp(x0, 0, w - 1), y0 = std::clamp(y0, 0, h - 1);
       float p00[4], p10[4], p01[4], p11[4];
-      texel(x0, y0, p00), texel(x1, y0, p10), texel(x0, y1, p01), texel(x1, y1, p11);
+      if (t->border) {
+         texel_or_border(x0, y0, p00), texel_or_border(x0 + 1, y0, p10);
+         texel_or_border(x0, y0 + 1, p01), texel_or_border(x0 + 1, y0 + 1, p11);
+      } else {
+         const int x1 = std::clamp(x0 + 1, 0, w - 1), y1 = std::clamp(y0 + 1, 0, h - 1);
+         x0 = std::clamp(x0, 0, w - 1), y0 = std::clamp(y0, 0, h - 1);
+         texel(x0, y0, p00), texel(x1, y0, p10), texel(x0, y1, p01), texel(x1, y1, p11);
+      }
       for (int c = 0; c < 4; ++c) {
          const float a = p00[c] + (p10[c] - p00[c]) * ax;
          const float b = p01[c] + (p11[c] - p01[c]) * ax;
@@ -117,7 +138,6 @@ struct sampler_t {
       }
    }
 };
-
 // A vertex in the picture: position in fixed point, attributes.
 struct fvtx_t {
    long long x = 0, y = 0;
@@ -413,6 +433,7 @@ void render(const ImDrawData *dd, int width, int height, const float clear[3], s
                c.tex.channels = td->Format == ImTextureFormat_Alpha8 ? 1 : 4;
                c.tex.pixels = td->Pixels;
                c.tex.smooth = true;
+               c.tex.border = true; // the atlas: sampled with a transparent border, as the Fortran core's
                c.has_tex = true;
             }
          } else if (lookup && lookup(cmd.TexRef._TexID, &c.tex)) {

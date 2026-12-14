@@ -15,6 +15,7 @@ struct texture_t {
    int                  channels = 4;     // 4: RGBA; 1: alpha only (white), Dear ImGui's Alpha8 atlas
    const unsigned char *pixels = nullptr; // width * height * channels bytes
    bool                 smooth = true;    // the texture's own filter: linear (true) or nearest
+   bool                 border = false;   // past its edges a zero texel (GL_CLAMP_TO_BORDER, transparent): the font atlas
 };
 
 // The pixels of a user texture by its id: false when it has none (the renderer draws it magenta). Dear ImGui's own
