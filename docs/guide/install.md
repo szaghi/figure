@@ -192,7 +192,8 @@ rebuilds nothing that is up to date.
 FIGURE has two layers, built separately:
 
 - the **native layer** (C and C++): Dear ImGui and its extensions, SDL3 and FIGURE's glue ([the parts](#the-native-layer)),
-  built by CMake into two static libraries, `lib/libfigure_native.a` and `lib/libSDL3.a`;
+  built by CMake into two static libraries, `lib/libfigure_native.a` and `lib/libSDL3.a` (or with the system's shared
+  SDL3: [below](#the-system-s-sdl3-linux));
 - the **Fortran library** (`src/lib`), built by [FoBiS](https://github.com/szaghi/FoBiS) (the primary build) or
   [fpm](https://fpm.fortran-lang.org). Neither compiles C++ in this repository: both only link the native layer. Both
   also compile the author's Fortran libraries (PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight), from their sources, with
@@ -208,8 +209,8 @@ cd figure
 scripts/build_native.sh
 ```
 
-`scripts/build_native.sh [--prefix DIR] [--build-type Release|Debug] [--clean] [-- EXTRA_CMAKE_ARGS...]` configures
-`native/CMakeLists.txt` in `build/native`, builds it and installs the libraries into `lib/` (and `figure_native.h`
+`scripts/build_native.sh [--prefix DIR] [--build-type Release|Debug] [--system-sdl3] [--clean] [-- EXTRA_CMAKE_ARGS...]`
+configures `native/CMakeLists.txt` in `build/native`, builds it and installs the libraries into `lib/` (and `figure_native.h`
 into `include/`, and the licences of the code compiled into the libraries into `share/licenses/`: see
 [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md)). The C and C++ compilers are CMake's
 defaults; choose them with `CC` and `CXX`:
@@ -262,6 +263,32 @@ subfolders), so an example, which waits on its window, is never run as a test.
 Test modes of every compiler write into `exe/`, example modes into `exe/examples/`. Run `rm -rf exe` before trusting
 a run after a switch: a stale binary of the other compiler can still be there.
 :::
+
+### The system's SDL3 (Linux)
+
+By default the native build compiles SDL3 from source, at its pin, and every program links it statically. A packager,
+or anyone whose system already has SDL3, can link the system's shared SDL3 instead, with the varset `system-sdl3`:
+
+```bash
+fobis build --mode tests-gnu --varset system-sdl3     # any mode; the native rule runs build_native.sh --system-sdl3
+```
+
+The native build then builds no SDL3 (`scripts/build_native.sh --system-sdl3`, CMake option `FIGURE_SYSTEM_SDL3`, in
+its own directory `build/native-system-sdl3`): it finds SDL3 by pkg-config and stops unless it is at least the
+version pinned for the default build (`FIGURE_SDL_TAG`, the one FIGURE is tested with), then writes
+`lib/libfigure_sdl3.so`, a linker script naming the libraries `pkg-config --libs sdl3` gives, which the varset links
+in place of `SDL3`. The two builds keep their own directories, so switching between them rebuilds neither. An SDL3
+installed in a prefix of your own is found through `PKG_CONFIG_PATH`; its programs then run with that prefix's `lib`
+in `LD_LIBRARY_PATH`:
+
+```bash
+export PKG_CONFIG_PATH=$HOME/sdl3/lib/pkgconfig LD_LIBRARY_PATH=$HOME/sdl3/lib
+fobis build --mode tests-gnu --varset system-sdl3 && bash scripts/run_tests.sh
+```
+
+The varset is Linux's (the linker script is GNU ld's); macOS and Windows build SDL3 from source. The `Checks` workflow
+builds SDL3 as a shared library into a prefix, then the tests with this varset, and runs them. The
+[fpm package](#figure-as-an-fpm-dependency) always takes the system's SDL3.
 
 ### The Fortran library with fpm
 

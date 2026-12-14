@@ -4,7 +4,8 @@ FIGURE is released under the [MIT licence](LICENSE.mit.md). Its native layer (`s
 and compiles the projects below into `lib/libfigure_native.a` and `lib/libSDL3.a` (stb_image and stb_image_write are
 kept in `third_party/stb/`, the code editor in `third_party/ImGuiColorTextEdit/`, the gizmos in `third_party/ImGuizmo/`,
 ImPlot3D in `third_party/implot3d/`, imgui_rich_md in `third_party/imgui_rich_md/` and md4c in `third_party/md4c/`, not
-downloaded), and embeds the
+downloaded; with fobos' opt-in varset `system-sdl3` SDL is not built, the system's shared SDL3 is linked), and
+embeds the
 fonts kept in `third_party/fonts/`, the palettes of `themes/palettes/`, whose colours are those of the projects named
 below (their licence files in `third_party/palettes/`), and the colormaps of `third_party/colormaps/` (256 RGB samples
 each, with their licence files): a program linked with FIGURE contains them. Their licences are all permissive and

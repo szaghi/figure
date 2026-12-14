@@ -50,6 +50,11 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
 # system calls by `_WIN32`, `__APPLE__`, neither for Linux (src/paths/fortran/os, remote, hub, browser, core); nvfortran
 # and ifx predefine them. The -imgui modes do not take it (their sources read no such macro). scripts/fpm.sh and
 # docs/examples/build.sh read it too (scripts/check_sync.py --os-defines, the varset)
+# $NATIVE_ARGS: the native rule's options (scripts/build_native.sh). The varset system-sdl3 (Linux, an opt-in: `--varset
+# system-sdl3`) builds no SDL3 and links the system's shared one, found by pkg-config, at least the version the native
+# build pins (native/CMakeLists.txt, FIGURE_SYSTEM_SDL3): figure_sdl3 is lib/libfigure_sdl3.so, a linker script the
+# native build writes from `pkg-config --libs sdl3`; a prefix of your own is named by PKG_CONFIG_PATH (and, to run the
+# programs, LD_LIBRARY_PATH). scripts/check_sync.py checks the platform varsets only
 [varsets]
 default = linux
 
@@ -57,6 +62,13 @@ default = linux
 $NATIVE_LIBS   = figure_native SDL3 stdc++ dl pthread m
 $NATIVE_LFLAGS =
 $OS_DEFINES    =
+$NATIVE_ARGS   =
+
+[varset:system-sdl3]
+$NATIVE_LIBS   = figure_native figure_sdl3 stdc++ dl pthread m
+$NATIVE_LFLAGS =
+$OS_DEFINES    =
+$NATIVE_ARGS   = --system-sdl3
 
 [varset:macos]
 $NATIVE_LIBS   = figure_native SDL3 figure_clang_rt c++ objc iconv pthread m
@@ -64,12 +76,14 @@ $NATIVE_LFLAGS = -framework Cocoa -framework Carbon -framework Foundation -frame
                  -framework IOKit -framework Metal -framework QuartzCore -framework UniformTypeIdentifiers
                  -framework AVFoundation
 $OS_DEFINES    = -D__APPLE__
+$NATIVE_ARGS   =
 
 [varset:windows]
 $NATIVE_LIBS   = figure_native SDL3 stdc++ pthread m ws2_32 kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid
                  advapi32 setupapi shell32
 $NATIVE_LFLAGS =
 $OS_DEFINES    = -D_WIN32
+$NATIVE_ARGS   =
 
 [common-variables]
 # -ffp-contract=off: no a*b + c contracted into an FMA, as the native layer (gfortran contracts by default where the
@@ -468,7 +482,7 @@ jobs      = 4
 # rules
 [rule-native]
 help = Build the native layer (SDL3, the C libraries; ImGui, ImPlot, cimgui, cimplot, glue: the -imgui fallback's) into lib/ with CMake
-rule = bash scripts/build_native.sh
+rule = bash scripts/build_native.sh $NATIVE_ARGS
 
 [rule-bindings]
 help = Regenerate the raw cimgui/cimplot layer (Fortran interfaces, C++ glue, layout test, docs page) from the metadata

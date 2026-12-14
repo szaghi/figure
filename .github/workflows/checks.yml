@@ -13,7 +13,9 @@
 #   - side-by-side: the side-by-side tests (#15 K10, fobos' -fortran-a modes, built into exe-a/): the Fortran core's
 #     modules checked in the same program against Dear ImGui and its C++ extensions, their oracle;
 #   - imgui-fallback: the tests and the examples of the Dear ImGui build, kept one release as the fallback (#15 P26, the
-#     -imgui modes of fobos; P27 removes it).
+#     -imgui modes of fobos; P27 removes it);
+#   - system-sdl3: the tests linked with a shared SDL3 found by pkg-config, fobos' varset system-sdl3 (#15 K5, the
+#     opt-in of packagers): SDL3 at the native build's pin, built into a prefix of its own (Ubuntu has no package of it).
 # All run in the toolchain image of ci.yml (fobos [scaffold] toolchain_image: gfortran 16.2, the compiler the pictures
 # are rendered with), with the packages it lacks (fobos [scaffold] toolchain_packages, plus ImageMagick).
 name: Checks
@@ -227,3 +229,44 @@ jobs:
 
     - name: Examples, the Dear ImGui fallback (FoBiS)
       run: fobis build --mode examples-gnu-imgui
+
+  system-sdl3:
+    runs-on: ubuntu-latest
+    container: ghcr.io/szaghi/fortran-toolchains:gnu-16.2
+
+    steps:
+
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Packages the toolchain image lacks
+      run: |
+        apt-get update
+        apt-get install -y --no-install-recommends \
+          ninja-build pkg-config libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
+          libxtst-dev libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev libdecor-0-dev
+
+    # SDL3 as a system would have it: shared, at the tag native/CMakeLists.txt pins (FIGURE_SDL_TAG), in /opt/sdl3
+    - name: SDL3, shared, in a prefix
+      run: |
+        tag="$(sed -n 's/^set(FIGURE_SDL_TAG *"\([^"]*\)".*/\1/p' native/CMakeLists.txt)"
+        git clone --depth 1 --branch "$tag" https://github.com/libsdl-org/SDL /tmp/sdl3-src
+        cmake -S /tmp/sdl3-src -B /tmp/sdl3-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/sdl3 \
+          -DCMAKE_INSTALL_LIBDIR=lib -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF \
+          -DSDL_EXAMPLES=OFF
+        cmake --build /tmp/sdl3-build --parallel
+        cmake --install /tmp/sdl3-build
+        echo "PKG_CONFIG_PATH=/opt/sdl3/lib/pkgconfig" >> "$GITHUB_ENV"
+        echo "LD_LIBRARY_PATH=/opt/sdl3/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+    - name: Fortran libraries (fobis fetch)
+      run: fobis fetch
+
+    # the varset's native rule builds the native layer with no SDL3 (scripts/build_native.sh --system-sdl3); the
+    # programs link /opt/sdl3's libSDL3.so, and no libSDL3.a is built
+    - name: Tests, the system's SDL3 (FoBiS)
+      run: |
+        fobis build --mode tests-gnu --varset system-sdl3
+        test ! -e lib/libSDL3.a
+        ldd exe/figure_test_headless | grep '/opt/sdl3/lib/libSDL3\.so'
+        bash scripts/run_tests.sh
