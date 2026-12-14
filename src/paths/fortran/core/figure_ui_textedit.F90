@@ -30,6 +30,12 @@ module figure_ui_textedit
 !< (`STB_TEXTEDIT_LAYOUTROW`, wrapped at the state's `wrap_width`) and the wrap positions through figure_ui_font, in
 !< `real(c_float)` and Dear ImGui's order. A read-only field reads the caller's text (`TextSrc`): its copy is kept in
 !< `ro_text` and `src_ro` selects it, so the edit buffer (`TextA`) is left as Dear ImGui leaves it.
+!<
+!< The texts (`character(len=:)` scalars) are moved by `te_move_text`, not by `move_alloc`: with nvfortran 26.9 a
+!< deferred-length character scalar allocated by a typed ALLOCATE (`allocate(character(len=n) :: g)`) and then moved
+!< by `move_alloc(g, to)` gives `to` a wrong length (its old one, 0, or garbage; -O0 and -O2), so a buffer grown that
+!< way kept its old length and the next growth copied only that many bytes, the text past them uninitialised
+!< (figure_test_hub_text_paths' second typing past the capacity, the draw lists and the text differing run to run).
 use, intrinsic :: iso_c_binding, only : c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_cimgui_enums, only : ImGuiInputTextFlags_Password, ImGuiInputTextFlags_CallbackResize, &
@@ -44,6 +50,7 @@ public :: te_initialize, te_clear_state, te_key, te_text, te_click, te_drag, te_
 public :: te_on_key_pressed, te_on_char_pressed, te_cursor_anim_reset, te_cursor_clamp, te_has_selection
 public :: te_clear_selection, te_select_all, te_set_selection, te_prep_selection_at_cursor, te_move_word_right_mac
 public :: te_reconcile_undo, te_deactivate_hook, te_getchar, te_strlen, te_ensure, te_set_text, te_set_ro_text
+public :: te_move_text
 public :: te_insert_chars, te_delete_chars, te_create_undo, te_reload_select_all, te_reload_keep_selection
 public :: te_reload_move_to_end, te_index_push, te_index_line_begin, te_index_line_end
 public :: te_utf8_encode, te_prev_codepoint, te_valid_codepoint_end, te_is_blank_w
@@ -172,7 +179,9 @@ contains
    ! the buffer
 
    subroutine te_ensure(st, n)
-   !< The edit buffer able to hold n bytes (grown by doubling, its text kept).
+   !< The edit buffer able to hold n bytes (grown by doubling, its bytes kept). The whole old buffer is copied, as
+   !< `ImVector::resize` copies its own size: `text_len` may exceed it (a read-only field sets it to the caller's
+   !< length, its text staying in the caller's buffer), and copying `text_len` bytes ran past both buffers.
    type(ui_text_state), intent(inout) :: st !< State.
    integer(int32),      intent(in)    :: n  !< Bytes needed.
    character(len=:), allocatable      :: g  !< Grown buffer.
@@ -182,12 +191,30 @@ contains
       if (len(st%text, kind=int32) >= n) return
       c = max(n, 2_int32 * len(st%text, kind=int32))
       allocate(character(len=c) :: g)
-      g(1:st%text_len) = st%text(1:st%text_len)
-      call move_alloc(g, st%text)
+      g(1:len(st%text)) = st%text
+      call te_move_text(g, st%text)
    else
       allocate(character(len=max(n, 64_int32)) :: st%text)
    endif
    endsubroutine te_ensure
+
+   subroutine te_move_text(from, to)
+   !< `move_alloc(from, to)` of a text: `to` the allocation (and length) `from` had, `from` deallocated. With nvfortran a
+   !< copy (its `move_alloc` can give `to` a wrong length, the module's header says when): one allocation and copy, as
+   !< the buffers grow by doubling or move once per callback event.
+   character(len=:), allocatable, intent(inout) :: from !< Moved from.
+   character(len=:), allocatable, intent(inout) :: to   !< Moved to.
+
+#if defined(__NVCOMPILER)
+   if (allocated(to)) deallocate(to)
+   if (.not. allocated(from)) return
+   allocate(character(len=len(from)) :: to)
+   to = from
+   deallocate(from)
+#else
+   call move_alloc(from, to)
+#endif
+   endsubroutine te_move_text
 
    subroutine te_set_text(st, text, n)
    !< The edit buffer set to a text (its size `TextA.resize(n + 1)` kept by the caller).
@@ -211,7 +238,7 @@ contains
       allocate(character(len=max(n, 64_int32)) :: st%ro_text)
    elseif (len(st%ro_text, kind=int32) < n) then
       allocate(character(len=max(n, 2_int32 * len(st%ro_text, kind=int32))) :: g)
-      call move_alloc(g, st%ro_text)
+      call te_move_text(g, st%ro_text)
    endif
    st%ro_text(1:n) = text(1:n)
    endsubroutine te_set_ro_text
@@ -1677,7 +1704,7 @@ contains
          allocate(character(len=max(st%text_len, 64_int32)) :: deact%text)
       elseif (len(deact%text, kind=int32) < st%text_len) then
          allocate(character(len=max(st%text_len, 2_int32 * len(deact%text, kind=int32))) :: g)
-         call move_alloc(g, deact%text)
+         call te_move_text(g, deact%text)
       endif
       deact%text(1:st%text_len) = st%text(1:st%text_len)
       deact%text_len = st%text_len

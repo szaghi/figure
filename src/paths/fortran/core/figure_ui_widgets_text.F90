@@ -355,7 +355,7 @@ contains
    if (len(data%buf, kind=int32) < data%buf_text_len + n + 1_int32) then
       allocate(character(len=max(data%buf_text_len + n + 1_int32, 2_int32 * len(data%buf, kind=int32))) :: g)
       g(1:data%buf_text_len) = data%buf(1:data%buf_text_len)
-      call move_alloc(g, data%buf)
+      call te_move_text(g, data%buf)
    endif
    if (data%buf_text_len /= pos) data%buf(pos + n + 1:data%buf_text_len + n) = data%buf(pos + 1:data%buf_text_len)
    data%buf(pos + 1:pos + n) = new_text(1:n)
@@ -1096,8 +1096,10 @@ contains
       call render_field(MIXED_VALUE_LABEL)
    case (SRC_HINT)
       call render_field(hint)
-   case (SRC_STATE)
-      call render_field(ctx%input_text_state%text)
+   case (SRC_STATE) ! cut at its length: Dear ImGui's TextA ends with a NUL there, which the line index finds (the
+                    ! bytes past it are a grown buffer's or an earlier text's)
+      call render_field(ctx%input_text_state%text(1:min(ctx%input_text_state%text_len, &
+                                                        len(ctx%input_text_state%text, kind=int32))))
    case default
       if (present(buf)) then
          call render_field(buf(1:user_len))
@@ -1192,7 +1194,7 @@ contains
          allocate(character(len=max(user_len, 64_int32)) :: st%revert)
       elseif (len(st%revert, kind=int32) < user_len) then
          allocate(character(len=max(user_len, 2_int32 * len(st%revert, kind=int32))) :: g)
-         call move_alloc(g, st%revert)
+         call te_move_text(g, st%revert)
       endif
       if (user_len > 0_int32) then
          if (present(buf)) then
@@ -1408,10 +1410,10 @@ contains
       endif
       if (is_readonly) then
          if (st%text_len > 0_int32) st%cb_backup(1:st%text_len) = st%ro_text(1:st%text_len)
-         call move_alloc(st%ro_text, cbd%buf)
+         call te_move_text(st%ro_text, cbd%buf)
       else
          if (st%text_len > 0_int32) st%cb_backup(1:st%text_len) = st%text(1:st%text_len)
-         call move_alloc(st%text, cbd%buf)
+         call te_move_text(st%text, cbd%buf)
       endif
       st%cb_backup_len = st%text_len
       cbd%event_key = event_key_in
@@ -1426,9 +1428,9 @@ contains
       r = callback(cbd)
       associate(st => ctx%input_text_state)
       if (is_readonly) then
-         call move_alloc(cbd%buf, st%ro_text)
+         call te_move_text(cbd%buf, st%ro_text)
       else
-         call move_alloc(cbd%buf, st%text)
+         call te_move_text(cbd%buf, st%text)
          st%text_size = cbd%text_size
          st%buf_capacity = cbd%buf_size
       endif
