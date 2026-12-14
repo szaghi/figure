@@ -7,7 +7,7 @@ module figure_ui_drawlist
 !< the stacks of clip rectangles, textures and draw flags, the path being built and the channels (`ChannelsSplit`,
 !< `ChannelsSetCurrent`, `ChannelsMerge`: what tables and plots draw out of order; a `ui_draw_splitter` is an
 !< `ImDrawListSplitter` of its own, `ui_splitter_split`, `ui_splitter_set_current`, `ui_splitter_merge`,
-!< `ui_splitter_reorder`: a table's, swapping its channels with the list's current ones, so that tables nest).
+!< `ui_splitter_reorder`: a table's; every channel is a slot of the list's, so that tables nest).
 !< It builds on figure_drawlist's `draw_list` (src/lib, shared with the plot path): its vertices (`draw_vert`,
 !< `ImDrawVert`'s layout), its indices
 !< (0-based in their batch), its batches (a batch is a run of vertices whose 16-bit indices count from one
@@ -138,13 +138,12 @@ type :: ui_cmd_buffer
 endtype ui_cmd_buffer
 
 type :: ui_channel
-   !< `ImDrawChannel`: a channel's commands and, while it is not the current one, its indices.
-   type(ui_cmd_buffer), allocatable :: cmd          !< Commands (the current channel's are the list's); allocated in
-                                                    !< every channel but a splitter's current one, one object so that
-                                                    !< a channel change moves it whole (one `move_alloc`).
-   integer(c_int), allocatable :: idx(:)            !< Indices (the current channel's are in the list's `dl%idx`).
-   integer(int32)              :: nidx = 0_int32    !< ... used.
-   integer(int32)              :: idx_cap = 0_int32 !< ... room.
+   !< `ImDrawChannel`: one of a list's channel slots, its commands always and its indices saved (`ui_draw_list`'s `ch`).
+   type(ui_cmd_buffer)         :: cmd               !< Commands (also while current: the list's current ones).
+   integer(c_int), allocatable :: idx(:)            !< Indices saved: all of them while not current, the first
+                                                    !< `l%saved` while current (the others in the list's `dl%idx`).
+   integer(int32)              :: nidx = 0_int32    !< Indices (while not current).
+   integer(int32)              :: idx_cap = 0_int32 !< `size(idx)` (0 not allocated yet).
 endtype ui_channel
 
 type :: ui_draw_list
@@ -167,9 +166,20 @@ type :: ui_draw_list
    real(c_float),        allocatable :: path_x(:)              !< `_Path`: abscissae.
    real(c_float),        allocatable :: path_y(:)              !< ... ordinates.
    integer(int32)                    :: npath = 0_int32        !< ... points.
-   type(ui_channel),     allocatable :: ch(:)                  !< `_Splitter._Channels` (ch(1) is channel 0).
+   type(ui_channel),     allocatable :: ch(:)                  !< Channel slots: slot 1 the list's own, the others
+                                                               !< taken by splits (`_Splitter`'s and splitters'
+                                                               !< `_Channels`), as a stack.
+   integer(int32)                    :: nslot = 1_int32        !< Slots in use.
+   integer(int32)                    :: cur = 1_int32          !< The current slot (its commands `ch(cur)%cmd`, its
+                                                               !< indices in `dl%idx`).
+   integer(int32)                    :: saved = 0_int32        !< The current slot's first indices also in its `idx`,
+                                                               !< which `dl%idx` may no longer hold.
    integer(int32)                    :: nch = 1_int32          !< `_Splitter._Count`.
-   integer(int32)                    :: cur = 1_int32          !< `_Splitter._Current` + 1.
+   integer(int32)                    :: bcur = 1_int32         !< `_Splitter._Current` + 1.
+   integer(int32)                    :: bslot0 = 1_int32       !< `_Splitter`'s channel 0: the slot current at the split.
+   integer(int32)                    :: bnslot = 1_int32       !< Slots in use before the split (channel k > 0 is slot
+                                                               !< bnslot + k).
+   integer(int32),       allocatable :: mwk(:)                 !< Work: the slots merged, in order.
    real(c_float),        allocatable :: wk(:,:)                !< Work: a polyline's normals and squared lengths.
    integer(int32),       allocatable :: iwk(:)                 !< Work: the ear clipping's nodes and lists.
    integer(c_int16_t),   allocatable :: idx16(:)               !< The indices handed to a renderer (16 bits).
@@ -179,14 +189,15 @@ endtype ui_draw_list
 
 type :: ui_draw_splitter
    !< An `ImDrawListSplitter` of its own (a table's `DrawSplitter`), apart from the list's built-in channels: its
-   !< channels swap their commands and indices with the list's current ones (`l%ch(l%cur)%cmd`, `l%dl%idx`), so that
-   !< splitters nest (a table in a table's cell) as Dear ImGui's do. The current channel's own storage is unallocated
-   !< (the list holds it, as Dear ImGui's current channel only aliases the list's buffers): setting a channel moves the
-   !< list's storage into the current one and the new one's into the list, nothing allocated or freed.
-   type(ui_channel), allocatable :: ch(:)          !< `_Channels` (ch(1) is channel 0).
-   integer(int32)                :: nch = 1_int32  !< `_Count`.
-   integer(int32)                :: cur = 1_int32  !< `_Current` + 1.
-   type(ui_channel), allocatable :: tmp(:)         !< Channels being reordered (`DrawChannelsTempMergeBuffer`).
+   !< channels are slots of the list's (`ui_draw_list`'s `ch`), channel 0 the slot current at the split, the others
+   !< taken on top of the slots in use, so that splitters nest (a table in a table's cell) as Dear ImGui's do. Setting a
+   !< channel saves the indices written since the last set into the current slot and makes the new one current (its
+   !< indices are written on in the list's `dl%idx`): no storage moved, allocated or freed.
+   integer(int32), allocatable :: map(:)          !< `_Channels`: each channel's slot (map(1) is channel 0's).
+   integer(int32), allocatable :: tmp(:)          !< Slots being reordered (`DrawChannelsTempMergeBuffer`).
+   integer(int32)              :: nch = 1_int32   !< `_Count`.
+   integer(int32)              :: cur = 1_int32   !< `_Current` + 1.
+   integer(int32)              :: nslot = 1_int32 !< The list's slots in use before the split (given back by the merge).
 endtype ui_draw_splitter
 
 interface
@@ -283,10 +294,13 @@ contains
    l%nflag = 0_int32
    l%npath = 0_int32
    if (.not. allocated(l%ch)) allocate(l%ch(4))
-   call channels_ready(l%ch)
-   l%nch = 1_int32
+   l%nslot = 1_int32
    l%cur = 1_int32
+   l%saved = 0_int32
+   l%nch = 1_int32
+   l%bcur = 1_int32
    l%ch(1)%cmd%n = 0_int32
+   l%ch(1)%nidx = 0_int32
    call ui_dl_add_draw_cmd(l)
    endsubroutine ui_dl_reset
 
@@ -500,26 +514,24 @@ contains
    ! channels
 
    subroutine ui_dl_channels_split(l, count)
-   !< `ChannelsSplit` (`ImDrawListSplitter::Split`): `count` channels, the current one is channel 0 (not nested).
+   !< `ChannelsSplit` (`ImDrawListSplitter::Split`): `count` channels, the current one is channel 0 (not nested): the
+   !< current slot is channel 0, the others are slots taken on top of those in use.
    type(ui_draw_list), intent(inout) :: l     !< List.
    integer(int32),     intent(in)    :: count !< Channels.
-   type(ui_channel), allocatable     :: more(:) !< Grown channels.
-   integer(int32)                    :: i     !< Channel.
+   integer(int32)                    :: i, s  !< Channel, its slot.
 
-   if (l%cur /= 1_int32 .or. l%nch > 1_int32) return
-   if (size(l%ch, kind=int32) < count) then
-      allocate(more(max(count, 2_int32 * size(l%ch, kind=int32))))
-      do i = 1_int32, size(l%ch, kind=int32)
-         call move_channel(l%ch(i), more(i))
-      enddo
-      call move_alloc(more, l%ch)
-      call channels_ready(l%ch)
-   endif
-   l%nch = count
+   if (l%nch > 1_int32 .or. count <= 1_int32) return
+   call slots_room(l, l%nslot + count - 1_int32)
+   l%bslot0 = l%cur
+   l%bnslot = l%nslot
    do i = 2_int32, count
-      l%ch(i)%cmd%n = 0_int32
-      l%ch(i)%nidx = 0_int32
+      s = l%nslot + i - 1_int32
+      l%ch(s)%cmd%n = 0_int32
+      l%ch(s)%nidx = 0_int32
    enddo
+   l%nslot = l%nslot + count - 1_int32
+   l%nch = count
+   l%bcur = 1_int32
    endsubroutine ui_dl_channels_split
 
    subroutine ui_dl_channels_set_current(l, channel)
@@ -529,99 +541,34 @@ contains
    integer(int32)                    :: k       !< Its place.
 
    k = channel + 1_int32
-   if (k < 1_int32 .or. k > l%nch .or. k == l%cur) return
-   call swap_out(l, l%cur)
-   l%cur = k
-   call swap_in(l, k)
-   associate(c => l%ch(k)%cmd)
-      if (c%n == 0_int32) then
-         call ui_dl_add_draw_cmd(l)
-      elseif (c%count(c%n) == 0_int32) then
-         call header_copy(l, k, c%n)
-      elseif (.not. header_equal(l, c, c%n)) then
-         call ui_dl_add_draw_cmd(l)
-      endif
-   endassociate
+   if (k < 1_int32 .or. k > l%nch .or. k == l%bcur) return
+   l%bcur = k
+   if (k == 1_int32) then
+      call slot_set(l, l%bslot0)
+   else
+      call slot_set(l, l%bnslot + k - 1_int32)
+   endif
    endsubroutine ui_dl_channels_set_current
 
    subroutine ui_dl_channels_merge(l)
    !< `ChannelsMerge` (`ImDrawListSplitter::Merge`): the channels' commands and indices appended to channel 0's in
-   !< order, a channel's first command merged into the previous one when their headers match.
-   type(ui_draw_list), intent(inout) :: l          !< List.
-   integer(int32)                    :: lc, lk     !< Last command: its channel, its place.
-   integer(int32)                    :: off        !< Index offset.
-   integer(int32)                    :: ncmd, nidx !< Commands, indices appended.
-   integer(int32)                    :: i, k, j    !< Channel, command, counter.
+   !< order, a channel's first command merged into the previous one when their headers match; their slots given back.
+   type(ui_draw_list), intent(inout) :: l !< List.
+   integer(int32)                    :: i !< Channel.
 
    if (l%nch <= 1_int32) return
-   call ui_dl_channels_set_current(l, 0_int32)
+   l%bcur = 1_int32
+   call slot_set(l, l%bslot0) ! ui_dl_channels_set_current(l, 0), channel 0's slot whatever the current one
    call ui_dl_pop_unused_draw_cmd(l)
-   lc = 0_int32
-   lk = 0_int32
-   off = 0_int32
-   if (l%ch(1)%cmd%n > 0_int32) then
-      lc = 1_int32
-      lk = l%ch(1)%cmd%n
-      off = l%ch(1)%cmd%idx_offset(lk) + l%ch(1)%cmd%count(lk)
-   endif
-   ncmd = 0_int32
-   nidx = 0_int32
+   call mwk_room(l, l%nch)
+   l%mwk(1) = l%cur
    do i = 2_int32, l%nch
-      associate(c => l%ch(i)%cmd)
-         if (c%n > 0_int32) then
-            if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
-         endif
-         if (c%n > 0_int32 .and. lc > 0_int32) then
-            if (cmds_equal(l%ch(lc)%cmd, lk, c, 1_int32) .and. l%ch(lc)%cmd%callback(lk) == RENDER_DRAW .and. &
-                c%callback(1) == RENDER_DRAW) then
-               l%ch(lc)%cmd%count(lk) = l%ch(lc)%cmd%count(lk) + c%count(1)
-               off = off + c%count(1)
-               do k = 1_int32, c%n - 1_int32 ! the first command erased
-                  call cmd_shift(c, k + 1_int32, k)
-               enddo
-               c%n = c%n - 1_int32
-            endif
-         endif
-         if (c%n > 0_int32) then
-            lc = i
-            lk = c%n
-         endif
-         ncmd = ncmd + c%n
-         nidx = nidx + l%ch(i)%nidx
-         do k = 1_int32, c%n
-            c%idx_offset(k) = off
-            off = off + c%count(k)
-         enddo
-      endassociate
+      l%mwk(i) = l%bnslot + i - 1_int32
    enddo
-   associate(c0 => l%ch(1)%cmd)
-      call cmd_room(c0, c0%n + ncmd)
-      do i = 2_int32, l%nch
-         do k = 1_int32, l%ch(i)%cmd%n
-            c0%n = c0%n + 1_int32
-            call cmd_move(l%ch(i)%cmd, k, c0, c0%n) ! alias-ok: channel i > 1, c0 channel 1
-         enddo
-      enddo
-   endassociate
-   if (l%dl%idx_cap < l%dl%nidx + nidx) call grow_idx(l, l%dl%nidx + nidx)
-   do i = 2_int32, l%nch
-      j = l%ch(i)%nidx
-      if (j > 0_int32) call copy_idx(j, l%ch(i)%idx(1), l%dl%idx(l%dl%nidx + 1_int32))
-      l%dl%nidx = l%dl%nidx + j
-   enddo
-   associate(c0 => l%ch(1)%cmd)
-      if (c0%n == 0_int32) then
-         call ui_dl_add_draw_cmd(l)
-      elseif (c0%callback(c0%n) /= RENDER_DRAW) then ! a draw command always last
-         call ui_dl_add_draw_cmd(l)
-      endif
-      if (c0%count(c0%n) == 0_int32) then
-         call header_copy(l, 1_int32, c0%n)
-      elseif (.not. header_equal(l, c0, c0%n)) then
-         call ui_dl_add_draw_cmd(l)
-      endif
-   endassociate
+   call merge_slots(l, l%nch)
+   l%nslot = min(l%nslot, l%bnslot)
    l%nch = 1_int32
+   l%bcur = 1_int32
    endsubroutine ui_dl_channels_merge
 
    ! a splitter of its own (ImDrawListSplitter)
@@ -634,35 +581,36 @@ contains
    sp%nch = 1_int32
    endsubroutine ui_splitter_clear
 
-   subroutine ui_splitter_split(sp, count)
-   !< `ImDrawListSplitter::Split(draw_list, count)`: `count` channels, channel 0 current (the list's commands and
-   !< indices as they are: the list is not touched until a channel is set), the others emptied.
+   subroutine ui_splitter_split(sp, l, count)
+   !< `ImDrawListSplitter::Split(draw_list, count)`: `count` channels, channel 0 current (the list's current slot, its
+   !< commands and indices as they are), the others emptied slots of the list taken on top of those in use.
    type(ui_draw_splitter), intent(inout) :: sp      !< Splitter.
+   type(ui_draw_list),     intent(inout) :: l       !< List.
    integer(int32),         intent(in)    :: count   !< Channels.
-   type(ui_channel), allocatable         :: more(:) !< Grown channels.
-   integer(int32)                        :: i       !< Channel.
+   integer(int32)                        :: i, s    !< Channel, its slot.
 
-   if (.not. allocated(sp%ch)) allocate(sp%ch(max(count, 4_int32)))
-   if (size(sp%ch, kind=int32) < count) then
-      allocate(more(max(count, 2_int32 * size(sp%ch, kind=int32))))
-      do i = 1_int32, size(sp%ch, kind=int32)
-         call move_channel(sp%ch(i), more(i))
-      enddo
-      call move_alloc(more, sp%ch)
-   endif
-   sp%nch = count
+   sp%nch = max(count, 1_int32)
    sp%cur = 1_int32
-   do i = 2_int32, count
-      if (.not. allocated(sp%ch(i)%cmd)) allocate(sp%ch(i)%cmd)
-      sp%ch(i)%cmd%n = 0_int32
-      sp%ch(i)%nidx = 0_int32
+   if (allocated(sp%map)) then
+      if (size(sp%map, kind=int32) < sp%nch) deallocate(sp%map)
+   endif
+   if (.not. allocated(sp%map)) allocate(sp%map(max(sp%nch, 8_int32)))
+   sp%map(1) = l%cur
+   sp%nslot = l%nslot
+   if (sp%nch == 1_int32) return
+   call slots_room(l, l%nslot + sp%nch - 1_int32)
+   do i = 2_int32, sp%nch
+      s = l%nslot + i - 1_int32
+      sp%map(i) = s
+      l%ch(s)%cmd%n = 0_int32
+      l%ch(s)%nidx = 0_int32
    enddo
-   call channel_release(sp%ch(1)) ! the current one holds no storage (unallocated already but in a first split)
+   l%nslot = l%nslot + sp%nch - 1_int32
    endsubroutine ui_splitter_split
 
    subroutine ui_splitter_set_current(sp, l, channel)
-   !< `ImDrawListSplitter::SetCurrentChannel(draw_list, idx)`: the list's commands and indices swapped into the
-   !< current channel, channel `channel` (0-based)'s into the list; a new command when the header differs.
+   !< `ImDrawListSplitter::SetCurrentChannel(draw_list, idx)`: channel `channel` (0-based)'s slot made the list's current
+   !< one; a new command when the header differs.
    type(ui_draw_splitter), intent(inout) :: sp      !< Splitter.
    type(ui_draw_list),     intent(inout) :: l       !< List.
    integer(int32),         intent(in)    :: channel !< Channel, 0 to count - 1.
@@ -670,132 +618,50 @@ contains
 
    k = channel + 1_int32
    if (k < 1_int32 .or. k > sp%nch .or. k == sp%cur) return
-   call set_list_channel(l, sp%ch(sp%cur), sp%ch(k)) ! alias-ok: k /= sp%cur
    sp%cur = k
-   associate(c => l%ch(l%cur)%cmd)
-      if (c%n == 0_int32) then
-         call ui_dl_add_draw_cmd(l)
-      elseif (c%count(c%n) == 0_int32) then
-         call header_copy(l, l%cur, c%n)
-      elseif (.not. header_equal(l, c, c%n)) then
-         call ui_dl_add_draw_cmd(l)
-      endif
-   endassociate
+   call slot_set(l, sp%map(k))
    endsubroutine ui_splitter_set_current
 
    subroutine ui_splitter_merge(sp, l)
    !< `ImDrawListSplitter::Merge(draw_list)`: the channels' commands and indices appended to the list's in order, a
-   !< channel's first command merged into the previous one when their headers match; one channel left.
-   type(ui_draw_splitter), intent(inout) :: sp         !< Splitter.
-   type(ui_draw_list),     intent(inout) :: l          !< List.
-   integer(int32)                        :: lc, lk     !< Last command: its channel (0: the list's), its place.
-   integer(int32)                        :: off        !< Index offset.
-   integer(int32)                        :: ncmd, nidx !< Commands, indices appended.
-   integer(int32)                        :: i, k, j    !< Channel, command, counter.
-   logical                               :: merged     !< The first command merged into the last one.
+   !< channel's first command merged into the previous one when their headers match; one channel left, the slots given
+   !< back to the list.
+   type(ui_draw_splitter), intent(inout) :: sp !< Splitter.
+   type(ui_draw_list),     intent(inout) :: l  !< List.
+   integer(int32)                        :: i  !< Channel.
 
    if (sp%nch <= 1_int32) return
-   call ui_splitter_set_current(sp, l, 0_int32)
+   sp%cur = 1_int32
+   call slot_set(l, sp%map(1)) ! ui_splitter_set_current(sp, l, 0), channel 0's slot whatever the current one
    call ui_dl_pop_unused_draw_cmd(l)
-   lc = -1_int32
-   lk = 0_int32
-   off = 0_int32
-   associate(c0 => l%ch(l%cur)%cmd)
-      if (c0%n > 0_int32) then
-         lc = 0_int32
-         lk = c0%n
-         off = c0%idx_offset(lk) + c0%count(lk)
-      endif
-   endassociate
-   ncmd = 0_int32
-   nidx = 0_int32
-   do i = 2_int32, sp%nch
-      associate(c => sp%ch(i)%cmd)
-         if (c%n > 0_int32) then
-            if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
-         endif
-         if (c%n > 0_int32 .and. lc >= 0_int32) then
-            if (lc == 0_int32) then
-               merged = cmds_equal(l%ch(l%cur)%cmd, lk, c, 1_int32) .and. &
-                        l%ch(l%cur)%cmd%callback(lk) == RENDER_DRAW .and. c%callback(1) == RENDER_DRAW
-               if (merged) l%ch(l%cur)%cmd%count(lk) = l%ch(l%cur)%cmd%count(lk) + c%count(1)
-            else
-               merged = cmds_equal(sp%ch(lc)%cmd, lk, c, 1_int32) .and. &
-                        sp%ch(lc)%cmd%callback(lk) == RENDER_DRAW .and. c%callback(1) == RENDER_DRAW
-               if (merged) sp%ch(lc)%cmd%count(lk) = sp%ch(lc)%cmd%count(lk) + c%count(1)
-            endif
-            if (merged) then
-               off = off + c%count(1)
-               do k = 1_int32, c%n - 1_int32 ! the first command erased
-                  call cmd_shift(c, k + 1_int32, k)
-               enddo
-               c%n = c%n - 1_int32
-            endif
-         endif
-         if (c%n > 0_int32) then
-            lc = i
-            lk = c%n
-         endif
-         ncmd = ncmd + c%n
-         nidx = nidx + sp%ch(i)%nidx
-         do k = 1_int32, c%n
-            c%idx_offset(k) = off
-            off = off + c%count(k)
-         enddo
-      endassociate
+   call mwk_room(l, sp%nch)
+   do i = 1_int32, sp%nch
+      l%mwk(i) = sp%map(i)
    enddo
-   associate(c0 => l%ch(l%cur)%cmd)
-      call cmd_room(c0, c0%n + ncmd)
-      do i = 2_int32, sp%nch
-         do k = 1_int32, sp%ch(i)%cmd%n
-            c0%n = c0%n + 1_int32
-            call cmd_move(sp%ch(i)%cmd, k, c0, c0%n)
-         enddo
-      enddo
-   endassociate
-   if (l%dl%idx_cap < l%dl%nidx + nidx) call grow_idx(l, l%dl%nidx + nidx)
-   do i = 2_int32, sp%nch
-      j = sp%ch(i)%nidx
-      if (j > 0_int32) call copy_idx(j, sp%ch(i)%idx(1), l%dl%idx(l%dl%nidx + 1_int32))
-      l%dl%nidx = l%dl%nidx + j
-   enddo
-   associate(c0 => l%ch(l%cur)%cmd)
-      if (c0%n == 0_int32) then
-         call ui_dl_add_draw_cmd(l)
-      elseif (c0%callback(c0%n) /= RENDER_DRAW) then ! a draw command always last
-         call ui_dl_add_draw_cmd(l)
-      endif
-      if (c0%count(c0%n) == 0_int32) then
-         call header_copy(l, l%cur, c0%n)
-      elseif (.not. header_equal(l, c0, c0%n)) then
-         call ui_dl_add_draw_cmd(l)
-      endif
-   endassociate
+   call merge_slots(l, sp%nch)
+   l%nslot = min(l%nslot, sp%nslot)
    sp%nch = 1_int32
    endsubroutine ui_splitter_merge
 
    subroutine ui_splitter_reorder(sp, first, order)
    !< The channels from place `first` on put in the order `order` (places, 1-based: `order(j)` goes to place
-   !< `first + j - 1`), as `TableMergeDrawChannels`' copies through `DrawChannelsTempMergeBuffer`; the channels must
-   !< not be current (channel 0 is).
+   !< `first + j - 1`), as `TableMergeDrawChannels`' copies through `DrawChannelsTempMergeBuffer`: the slots reordered;
+   !< the channels must not be current (channel 0 is).
    type(ui_draw_splitter), intent(inout) :: sp       !< Splitter.
    integer(int32),         intent(in)    :: first    !< First place reordered.
    integer(int32),         intent(in)    :: order(:) !< Places, in their new order.
-   type(ui_channel), allocatable         :: more(:)  !< Grown buffer.
    integer(int32)                        :: j, n     !< Counter, channels.
 
    n = size(order, kind=int32)
-   if (.not. allocated(sp%tmp)) allocate(sp%tmp(max(n, 4_int32)))
-   if (size(sp%tmp, kind=int32) < n) then
-      deallocate(sp%tmp)
-      allocate(more(max(n, 2_int32 * n)))
-      call move_alloc(more, sp%tmp)
+   if (allocated(sp%tmp)) then
+      if (size(sp%tmp, kind=int32) < n) deallocate(sp%tmp)
    endif
+   if (.not. allocated(sp%tmp)) allocate(sp%tmp(max(n, 2_int32 * n, 8_int32)))
    do j = 1_int32, n
-      call swap_channels(sp%ch(order(j)), sp%tmp(j))
+      sp%tmp(j) = sp%map(order(j))
    enddo
    do j = 1_int32, n
-      call swap_channels(sp%tmp(j), sp%ch(first + j - 1_int32))
+      sp%map(first + j - 1_int32) = sp%tmp(j)
    enddo
    endsubroutine ui_splitter_reorder
 
@@ -1919,6 +1785,7 @@ contains
       call dl_unreserve(l%dl, nv, ni, n0 - c%count(c%n) + 1_int32)
       c%count(c%n) = c%count(c%n) - (n0 - l%dl%nidx)
    endassociate
+   l%saved = min(l%saved, l%dl%nidx)
    call ui_dl_idx16_cut(l, l%dl%nidx)
    endsubroutine ui_dl_prim_unreserve
 
@@ -2066,17 +1933,25 @@ contains
    type(ui_draw_list),  intent(in) :: l !< List.
    type(ui_cmd_buffer), intent(in) :: c !< Commands.
    integer(int32),      intent(in) :: k !< Command.
-   integer(int32)                  :: j !< Side.
+   real(c_float)                   :: a1, a2, a3, a4 !< The command's clip rectangle.
 
-   ! the cheap tests first (all are needed for true); same_clip written out for the usual values, no call
+   ! the cheap tests first (all are needed for true); same_clip written out for equal values (their signs compared:
+   ! +0 and -0 differ, other equal values have the same sign), a call only for the others (differences, NaNs)
    header_equal = .false.
    if (c%vtx_offset(k) /= l%hdr_vtx_offset) return
-   do j = 1_int32, 4_int32
-      if (c%clip(j, k) /= l%hdr_clip(j) .or. c%clip(j, k) == 0.0_c_float) then ! zeros, NaNs and differences
-         if (.not. same_clip(c%clip(:, k), l%hdr_clip)) return
-         exit
-      endif
-   enddo
+   if (c%tex_id(k) /= l%hdr_tex_id) return
+   a1 = c%clip(1, k)
+   a2 = c%clip(2, k)
+   a3 = c%clip(3, k)
+   a4 = c%clip(4, k)
+   if (a1 == l%hdr_clip(1) .and. a2 == l%hdr_clip(2) .and. a3 == l%hdr_clip(3) .and. a4 == l%hdr_clip(4)) then
+      if (sign(1.0_c_float, a1) /= sign(1.0_c_float, l%hdr_clip(1)) .or. &
+          sign(1.0_c_float, a2) /= sign(1.0_c_float, l%hdr_clip(2)) .or. &
+          sign(1.0_c_float, a3) /= sign(1.0_c_float, l%hdr_clip(3)) .or. &
+          sign(1.0_c_float, a4) /= sign(1.0_c_float, l%hdr_clip(4))) return
+   elseif (.not. same_clip(c%clip(:, k), l%hdr_clip)) then
+      return
+   endif
    header_equal = same_tex(c%tex_data(k), c%tex_id(k), l%hdr_tex_data, l%hdr_tex_id)
    endfunction header_equal
 
@@ -2185,80 +2060,192 @@ contains
    allocate(r%clip(4, m), r%tex_data(m), r%tex_id(m), r%vtx_offset(m), r%idx_offset(m), r%count(m), r%kind(m))
    endsubroutine render_list_room
 
-   ! private: channels' indices
+   ! private: channels' slots
 
-   subroutine swap_out(l, k)
-   !< The list's indices (the current channel's) moved into channel k.
-   type(ui_draw_list), intent(inout) :: l !< List.
-   integer(int32),     intent(in)    :: k !< Channel's place.
+   subroutine slot_set(l, t)
+   !< `SetCurrentChannel`'s copies: slot t made the current one. The indices the current slot wrote since it became
+   !< current are saved into its own (`ch(cur)%idx`, the claims in idx16 synced first); slot t's are written on in
+   !< `dl%idx` from its count (the places before hold what other slots wrote: its own keep them). A new command when
+   !< the header differs from t's last one, as Dear ImGui's.
+   type(ui_draw_list), intent(inout) :: l       !< List.
+   integer(int32),     intent(in)    :: t       !< Slot.
+   integer(int32)                    :: s, n, m !< Current slot, its indices, those saved.
 
+   s = l%cur
+   if (t == s) return
    if (l%n16 > 0_int32) call idx16_sync(l)
-   if (allocated(l%ch(k)%idx)) deallocate(l%ch(k)%idx)
-   if (allocated(l%dl%idx)) call move_alloc(l%dl%idx, l%ch(k)%idx)
-   l%ch(k)%nidx = l%dl%nidx
-   l%ch(k)%idx_cap = l%dl%idx_cap
-   l%dl%nidx = 0_int32
-   l%dl%idx_cap = 0_int32
-   endsubroutine swap_out
+   n = l%dl%nidx
+   m = l%saved
+   if (n > m) then
+      if (l%ch(s)%idx_cap < n) call slot_idx_grow(l%ch(s), n, m)
+      call copy_idx(n - m, l%dl%idx(m + 1_int32), l%ch(s)%idx(m + 1_int32))
+   endif
+   l%ch(s)%nidx = n
+   l%cur = t
+   l%dl%nidx = l%ch(t)%nidx
+   l%saved = l%dl%nidx
+   if (l%dl%idx_cap < l%dl%nidx) call grow_idx(l, l%dl%nidx)
+   associate(c => l%ch(t)%cmd)
+      if (c%n == 0_int32) then
+         call ui_dl_add_draw_cmd(l)
+      elseif (c%count(c%n) == 0_int32) then
+         call header_copy(l, t, c%n)
+      elseif (.not. header_equal(l, c, c%n)) then
+         call ui_dl_add_draw_cmd(l)
+      endif
+   endassociate
+   endsubroutine slot_set
 
-   subroutine swap_in(l, k)
-   !< Channel k's indices moved into the list (it becomes the current channel).
-   type(ui_draw_list), intent(inout) :: l !< List.
-   integer(int32),     intent(in)    :: k !< Channel's place.
+   subroutine merge_slots(l, n)
+   !< `ImDrawListSplitter::Merge`'s appending: the slots `l%mwk(2:n)` appended in order to slot `l%mwk(1)`, the current
+   !< one, whose trailing unused commands are popped already: a slot's last empty command dropped, its first merged into
+   !< the last one appended when their headers match, its index offsets made the list's; the indices other slots wrote
+   !< over the current one's in `dl%idx` put back from its own, then the slots' appended.
+   type(ui_draw_list), intent(inout) :: l          !< List.
+   integer(int32),     intent(in)    :: n          !< Slots.
+   integer(int32)                    :: s0, s      !< The current slot, a slot appended.
+   integer(int32)                    :: lc, lk     !< Last command: its slot (0: none), its place.
+   integer(int32)                    :: off        !< Index offset.
+   integer(int32)                    :: ncmd, nidx !< Commands, indices appended.
+   integer(int32)                    :: hi         !< Indices of the slots appended at most (the places they wrote).
+   integer(int32)                    :: i, k, j    !< Slot's place, command, counter.
 
-   if (allocated(l%dl%idx)) deallocate(l%dl%idx)
-   if (allocated(l%ch(k)%idx)) call move_alloc(l%ch(k)%idx, l%dl%idx)
-   l%dl%nidx = l%ch(k)%nidx
-   l%dl%idx_cap = l%ch(k)%idx_cap
-   if (.not. allocated(l%dl%idx)) l%dl%idx_cap = 0_int32
-   l%ch(k)%nidx = 0_int32
-   l%ch(k)%idx_cap = 0_int32
-   endsubroutine swap_in
+   s0 = l%mwk(1)
+   lc = 0_int32
+   lk = 0_int32
+   off = 0_int32
+   if (l%ch(s0)%cmd%n > 0_int32) then
+      lc = s0
+      lk = l%ch(s0)%cmd%n
+      off = l%ch(s0)%cmd%idx_offset(lk) + l%ch(s0)%cmd%count(lk)
+   endif
+   ncmd = 0_int32
+   nidx = 0_int32
+   hi = 0_int32
+   do i = 2_int32, n
+      s = l%mwk(i)
+      associate(c => l%ch(s)%cmd)
+         if (c%n > 0_int32) then
+            if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
+         endif
+         if (c%n > 0_int32 .and. lc > 0_int32) then
+            if (cmds_equal(l%ch(lc)%cmd, lk, c, 1_int32) .and. l%ch(lc)%cmd%callback(lk) == RENDER_DRAW .and. &
+                c%callback(1) == RENDER_DRAW) then
+               l%ch(lc)%cmd%count(lk) = l%ch(lc)%cmd%count(lk) + c%count(1)
+               off = off + c%count(1)
+               do k = 1_int32, c%n - 1_int32 ! the first command erased
+                  call cmd_shift(c, k + 1_int32, k)
+               enddo
+               c%n = c%n - 1_int32
+            endif
+         endif
+         if (c%n > 0_int32) then
+            lc = s
+            lk = c%n
+         endif
+         ncmd = ncmd + c%n
+         nidx = nidx + l%ch(s)%nidx
+         hi = max(hi, l%ch(s)%nidx)
+         do k = 1_int32, c%n
+            c%idx_offset(k) = off
+            off = off + c%count(k)
+         enddo
+      endassociate
+   enddo
+   associate(c0 => l%ch(s0)%cmd)
+      call cmd_room(c0, c0%n + ncmd)
+      do i = 2_int32, n
+         s = l%mwk(i)
+         do k = 1_int32, l%ch(s)%cmd%n
+            c0%n = c0%n + 1_int32
+            call cmd_move(l%ch(s)%cmd, k, c0, c0%n) ! alias-ok: slot s /= s0
+         enddo
+      enddo
+   endassociate
+   j = min(l%saved, hi)
+   if (j > 0_int32) call copy_idx(j, l%ch(s0)%idx(1), l%dl%idx(1))
+   if (l%dl%idx_cap < l%dl%nidx + nidx) call grow_idx(l, l%dl%nidx + nidx)
+   do i = 2_int32, n
+      s = l%mwk(i)
+      j = l%ch(s)%nidx
+      if (j > 0_int32) call copy_idx(j, l%ch(s)%idx(1), l%dl%idx(l%dl%nidx + 1_int32))
+      l%dl%nidx = l%dl%nidx + j
+   enddo
+   associate(c0 => l%ch(s0)%cmd)
+      if (c0%n == 0_int32) then
+         call ui_dl_add_draw_cmd(l)
+      elseif (c0%callback(c0%n) /= RENDER_DRAW) then ! a draw command always last
+         call ui_dl_add_draw_cmd(l)
+      endif
+      if (c0%count(c0%n) == 0_int32) then
+         call header_copy(l, s0, c0%n)
+      elseif (.not. header_equal(l, c0, c0%n)) then
+         call ui_dl_add_draw_cmd(l)
+      endif
+   endassociate
+   endsubroutine merge_slots
 
-   subroutine move_channel(a, b)
-   !< Channel a's storage moved into b (a grown channel array).
+   subroutine slot_idx_grow(c, need, keep)
+   !< Room for `need` indices in a slot's own, its first `keep` kept.
+   type(ui_channel), intent(inout) :: c       !< Slot.
+   integer(int32),   intent(in)    :: need    !< Indices needed.
+   integer(int32),   intent(in)    :: keep    !< Indices kept.
+   integer(c_int), allocatable     :: more(:) !< Grown array.
+
+   allocate(more(max(need, c%idx_cap + c%idx_cap / 2_int32, 256_int32)))
+   if (keep > 0_int32) call copy_idx(keep, c%idx(1), more(1))
+   call move_alloc(more, c%idx)
+   c%idx_cap = size(c%idx, kind=int32)
+   endsubroutine slot_idx_grow
+
+   subroutine slots_room(l, need)
+   !< Room for `need` slots (grown by doubling, the slots' storage moved).
+   type(ui_draw_list), intent(inout) :: l       !< List.
+   integer(int32),     intent(in)    :: need    !< Slots needed.
+   type(ui_channel), allocatable     :: more(:) !< Grown slots.
+   integer(int32)                    :: i       !< Slot.
+
+   if (.not. allocated(l%ch)) allocate(l%ch(4))
+   if (size(l%ch, kind=int32) >= need) return
+   allocate(more(max(need, 2_int32 * size(l%ch, kind=int32))))
+   do i = 1_int32, size(l%ch, kind=int32)
+      call slot_move(l%ch(i), more(i))
+   enddo
+   call move_alloc(more, l%ch)
+   endsubroutine slots_room
+
+   subroutine slot_move(a, b)
+   !< Slot a's storage moved into b (a grown slot array).
    type(ui_channel), intent(inout) :: a !< From.
    type(ui_channel), intent(inout) :: b !< To.
 
-   call move_alloc(a%cmd, b%cmd)
-   if (allocated(a%idx)) call move_alloc(a%idx, b%idx)
+   if (a%cmd%cap > 0_int32) then
+      call move_alloc(a%cmd%clip, b%cmd%clip)
+      call move_alloc(a%cmd%tex_data, b%cmd%tex_data)
+      call move_alloc(a%cmd%tex_id, b%cmd%tex_id)
+      call move_alloc(a%cmd%vtx_offset, b%cmd%vtx_offset)
+      call move_alloc(a%cmd%idx_offset, b%cmd%idx_offset)
+      call move_alloc(a%cmd%count, b%cmd%count)
+      call move_alloc(a%cmd%callback, b%cmd%callback)
+   endif
+   b%cmd%n = a%cmd%n
+   b%cmd%cap = a%cmd%cap
+   if (a%idx_cap > 0_int32) call move_alloc(a%idx, b%idx)
    b%nidx = a%nidx
    b%idx_cap = a%idx_cap
-   endsubroutine move_channel
+   endsubroutine slot_move
 
-   subroutine swap_channels(a, b)
-   !< Two channels' storage swapped (commands, indices).
-   type(ui_channel), intent(inout) :: a, b !< Channels.
-   type(ui_channel)                :: t    !< Swap.
-
-   call move_channel(a, t)
-   call move_channel(b, a)
-   call move_channel(t, b)
-   endsubroutine swap_channels
-
-   subroutine set_list_channel(l, a, b)
-   !< `SetCurrentChannel`'s copies: the list's current commands and indices (`l%ch(l%cur)%cmd`, `l%dl%idx`) moved into
-   !< channel a (the current one, whose own storage is unallocated), then channel b's into the list (b's left
-   !< unallocated): one move for the commands, one for the indices, each way; nothing allocated or freed.
+   subroutine mwk_room(l, n)
+   !< Room for n slots in the merge's work.
    type(ui_draw_list), intent(inout) :: l !< List.
-   type(ui_channel),   intent(inout) :: a !< The current channel.
-   type(ui_channel),   intent(inout) :: b !< The channel made current.
+   integer(int32),     intent(in)    :: n !< Slots.
 
-   if (l%n16 > 0_int32) call idx16_sync(l)
-   call move_alloc(l%ch(l%cur)%cmd, a%cmd)
-   call move_alloc(b%cmd, l%ch(l%cur)%cmd)
-   if (.not. allocated(l%ch(l%cur)%cmd)) allocate(l%ch(l%cur)%cmd) ! (a channel never split into: none happens)
-   a%nidx = l%dl%nidx
-   a%idx_cap = l%dl%idx_cap
-   if (.not. allocated(l%dl%idx)) a%idx_cap = 0_int32
-   call move_alloc(l%dl%idx, a%idx)
-   l%dl%nidx = b%nidx
-   l%dl%idx_cap = b%idx_cap
-   if (.not. allocated(b%idx)) l%dl%idx_cap = 0_int32
-   call move_alloc(b%idx, l%dl%idx)
-   b%nidx = 0_int32
-   b%idx_cap = 0_int32
-   endsubroutine set_list_channel
+   if (allocated(l%mwk)) then
+      if (size(l%mwk, kind=int32) >= n) return
+      deallocate(l%mwk)
+   endif
+   allocate(l%mwk(max(n, 16_int32)))
+   endsubroutine mwk_room
 
    pure subroutine copy_idx(n, src, dst)
    !< n indices copied (a channel's appended to the list's) through explicit-shape dummies, which cannot overlap: one
@@ -2269,26 +2256,6 @@ contains
 
    dst = src
    endsubroutine copy_idx
-
-   subroutine channel_release(c)
-   !< A channel's storage freed (commands, indices).
-   type(ui_channel), intent(inout) :: c !< Channel.
-
-   if (allocated(c%cmd)) deallocate(c%cmd)
-   if (allocated(c%idx)) deallocate(c%idx)
-   c%nidx = 0_int32
-   c%idx_cap = 0_int32
-   endsubroutine channel_release
-
-   subroutine channels_ready(ch)
-   !< Every channel's commands allocated (a channel array made or grown).
-   type(ui_channel), intent(inout) :: ch(:) !< Channels.
-   integer(int32)                  :: i     !< Channel.
-
-   do i = 1_int32, size(ch, kind=int32)
-      if (.not. allocated(ch(i)%cmd)) allocate(ch(i)%cmd)
-   enddo
-   endsubroutine channels_ready
 
    subroutine grow_idx(l, need)
    !< Room for `need` indices in the list's (the current channel's) index array, the indices kept.
@@ -2363,6 +2330,7 @@ contains
    endassociate
    l%dl%nvtx = kv - 1_int32
    l%dl%nidx = ki - 1_int32
+   l%saved = min(l%saved, l%dl%nidx)
    if (l%n16 > 0_int32) call ui_dl_idx16_cut(l, l%dl%nidx)
    endsubroutine prim_unreserve_to
 
@@ -3740,11 +3708,8 @@ contains
 
    same_tex = ia == ib
    if (.not. same_tex) return
-   if (c_associated(da)) then
-      same_tex = c_associated(da, db)
-   else
-      same_tex = .not. c_associated(db)
-   endif
+   if (c_associated(da, db)) return ! the usual case first: one test (a call on ifx)
+   same_tex = .not. (c_associated(da) .or. c_associated(db)) ! both null
    endfunction same_tex
 
    pure function alpha(col) result(a)

@@ -980,9 +980,11 @@ contains
    ! ---- a splitter of the window's draw list -------------------------------------------------------------------------
    subroutine cl_splitter_split(n)
    !< The client's splitter: `Split(GetWindowDrawList(), n)`.
-   integer(c_int), intent(in) :: n !< Channels.
+   integer(c_int), intent(in) :: n  !< Channels.
+   integer(int32)             :: lw !< Window whose list.
 
-   call ui_splitter_split(splitter, n)
+   lw = wl()
+   call ui_splitter_split(splitter, cs_ctx%windows(lw)%draw_list, n)
    endsubroutine cl_splitter_split
 
    subroutine cl_splitter_set(k)

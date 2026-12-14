@@ -699,7 +699,7 @@ contains
    associate(l => ctx%windows(lw)%draw_list)
    call ui_dl_prim_done(l, nb, ni)
    endassociate
-   call ui_sync_atlas(ctx)
+   if (ctx%atlas%tex_version /= ctx%atlas_version) call ui_atlas_sync(ctx) ! ui_sync_atlas's test first: no call a text
    endsubroutine add_text
 
    subroutine ui_render_text(ctx, x, y, text, hide_text_after_hash)

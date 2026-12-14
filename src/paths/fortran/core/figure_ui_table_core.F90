@@ -69,18 +69,23 @@ contains
       win%clip_rect(k) = r(k)
       win%draw_list%hdr_clip(k) = r(k)
    enddo
-   if (win%n_clip > 0_int32) then
-      do k = 1_int32, 4_int32
-         win%clip_stack(k, win%n_clip) = r(k)
-      enddo
-   endif
-   if (win%draw_list%nclip > 0_int32) then
-      do k = 1_int32, 4_int32
-         win%draw_list%clip_stack(k, win%draw_list%nclip) = r(k)
-      enddo
-   endif
+   ! the stacks' tops through an explicit-shape dummy: one address (nvfortran reloads an allocatable component's
+   ! descriptor after every store into it)
+   if (win%n_clip > 0_int32) call put_rect(r, win%clip_stack(1, win%n_clip))
+   if (win%draw_list%nclip > 0_int32) call put_rect(r, win%draw_list%clip_stack(1, win%draw_list%nclip))
    endassociate
    endsubroutine ui_set_window_clip_rect_before_set_channel
+
+   pure subroutine put_rect(r, dst)
+   !< A rectangle copied into a stack's column.
+   real(c_float), intent(in)    :: r(4)   !< Rectangle.
+   real(c_float), intent(inout) :: dst(4) !< Column.
+
+   dst(1) = r(1)
+   dst(2) = r(2)
+   dst(3) = r(3)
+   dst(4) = r(4)
+   endsubroutine put_rect
 
    subroutine ui_table_set_channel(ctx, t, channel)
    !< `table->DrawSplitter->SetCurrentChannel(inner_window->DrawList, channel)`.

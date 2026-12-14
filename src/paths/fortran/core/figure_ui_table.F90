@@ -2128,7 +2128,8 @@ contains
    masks_differ = any(tb%visible_mask_by_index .neqv. tb%enabled_mask_by_index)
    channels_for_dummy = merge(1_int32, 0_int32, tb%columns_enabled_count < tb%columns_count .or. masks_differ)
    channels_total = channels_for_bg + (channels_for_row * freeze_row_multiplier) + channels_for_dummy
-   call ui_splitter_split(ctx%tables_temp(tb%temp)%draw_splitter, channels_total)
+   call ui_splitter_split(ctx%tables_temp(tb%temp)%draw_splitter, ctx%windows(tb%inner_window)%draw_list, &
+                          channels_total)
    tb%dummy_draw_channel = merge(channels_total - 1_int32, -1_int32, channels_for_dummy > 0_int32)
    tb%bg2_draw_channel_current = TABLE_DRAW_CHANNEL_BG2_FROZEN
    tb%bg2_draw_channel_unfrozen = merge(2_int32 + channels_for_row, TABLE_DRAW_CHANNEL_BG2_FROZEN, &
@@ -2186,14 +2187,15 @@ contains
    group_clip = 0.0_c_float
    merge_group_mask = 0_int32
    ! 1. the channels that can be merged
-   associate(tb => ctx%tables(t), sp => ctx%tables_temp(k)%draw_splitter)
+   associate(tb => ctx%tables(t), sp => ctx%tables_temp(k)%draw_splitter, &
+             l => ctx%windows(ctx%tables(t)%inner_window)%draw_list)
    do column_n = 0_int32, tb%columns_count - 1_int32
       if (.not. tb%visible_mask_by_index(column_n)) cycle
       associate(col => tb%columns(column_n))
       sub_count = merge(2_int32, 1_int32, has_freeze_v)
       do sub_n = 0_int32, sub_count - 1_int32
          channel_no = merge(col%draw_channel_frozen, col%draw_channel_unfrozen, sub_n == 0_int32)
-         associate(c => sp%ch(channel_no + 1_int32)%cmd)
+         associate(c => l%ch(sp%map(channel_no + 1_int32))%cmd)
          if (c%n > 0_int32) then
             if (c%count(c%n) == 0_int32 .and. c%callback(c%n) == RENDER_DRAW) c%n = c%n - 1_int32
          endif
@@ -2251,7 +2253,7 @@ contains
                if (group_mask(n, merge_group_n)) then
                   group_mask(n, merge_group_n) = .false.
                   cnt = cnt - 1_int32
-                  sp%ch(n + 1_int32)%cmd%clip(:, 1) = merge_clip_rect
+                  l%ch(sp%map(n + 1_int32))%cmd%clip(:, 1) = merge_clip_rect
                   no = no + 1_int32
                   order(no) = n + 1_int32
                endif

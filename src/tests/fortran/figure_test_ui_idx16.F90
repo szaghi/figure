@@ -79,7 +79,7 @@ contains
       call ui_dl_channels_set_current(l, 0_int32)
       call run(l, claims, 100_int32, 0_int32, 6.0_c_float, kept)
       call ui_dl_channels_merge(l)
-      call ui_splitter_split(s, 3_int32)
+      call ui_splitter_split(s, l, 3_int32)
       call ui_splitter_set_current(s, l, 2_int32)
       call run(l, claims, 150_int32, 0_int32, 7.0_c_float, kept)
       call ui_splitter_set_current(s, l, 1_int32)
@@ -94,7 +94,7 @@ contains
       call ui_dl_channels_set_current(l, 0_int32)
       call run(l, claims, 100_int32, 30_int32, 6.0_c_float, kept)
       call ui_dl_channels_merge(l)
-      call ui_splitter_split(s, 3_int32)
+      call ui_splitter_split(s, l, 3_int32)
       call ui_splitter_set_current(s, l, 2_int32)
       call run(l, claims, 150_int32, 150_int32, 7.0_c_float, kept) ! all the channel holds
       call run(l, claims, 90_int32, 20_int32, 7.5_c_float, kept)
