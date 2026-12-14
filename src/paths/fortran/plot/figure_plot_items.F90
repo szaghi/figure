@@ -2308,7 +2308,7 @@ contains
          bx(k) = b(1, k)
          by(k) = b(2, k)
       enddo
-      call put_lines(run, run%vb, run%ib, n + 1_int32, bx, by, bx(2:), by(2:), hw, col, uv0, uv1)
+      call put_lines(run, run%vb, run%ib, n + 1_int32, bx, by, bx(2:), by(2:), hw, col, uv0, uv1, chain=.true.)
    endif
    endsubroutine pie_slice
 
@@ -2406,7 +2406,7 @@ contains
          enddo
          vx(ns + 1_int32) = v(1, 1)
          vy(ns + 1_int32) = v(2, 1)
-         call put_lines(run, run%vb, run%ib, ns, vx, vy, vx(2:), vy(2:), hw, col, uv0, uv1)
+         call put_lines(run, run%vb, run%ib, ns, vx, vy, vx(2:), vy(2:), hw, col, uv0, uv1, chain=.true.)
          if (ns < 64_int32) call core_run_unreserve((64_int32 - ns) * 4_int32, (64_int32 - ns) * 6_int32)
       endif
    enddo
@@ -4479,7 +4479,7 @@ contains
          else
             bx(0) = p1(1)
             by(0) = p1(2)
-            call put_lines(r, r%vb, r%ib, nb, bx, by, bx(1:), by(1:), hw, col, uv0, uv1, ctx%rect)
+            call put_lines(r, r%vb, r%ib, nb, bx, by, bx(1:), by(1:), hw, col, uv0, uv1, ctx%rect, chain=.true.)
             p1(1) = bx(nb)
             p1(2) = by(nb)
          endif
@@ -5037,7 +5037,7 @@ contains
    r%culled = 0_int32
    endsubroutine run_end
 
-   subroutine put_lines(r, vb, ib, n, x1, y1, x2, y2, hw, col, uv0, uv1, rect)
+   subroutine put_lines(r, vb, ib, n, x1, y1, x2, y2, hw, col, uv0, uv1, rect, chain)
    !< `PrimLine` for n segments into the run, segment m from (x1(m), y1(m)) to (x2(m), y2(m)): a quad of the line's
    !< texture, `hw` each side, at the cursor. With `rect`, each segment is first culled as `RenderPrimitivesEx` culls it
    !< (`ImMin` and `ImMax` of its ends, `Overlaps` with the plot rectangle), a culled one counted in the run.
@@ -5049,6 +5049,10 @@ contains
    !< field: a `draw_vert(...)` constructor makes ifx build it in a temporary and copy it with one 16-byte load over
    !< smaller stores, a store-forwarding stall a vertex (szaghi/figure#16 S2). The arithmetic is `PrimLine`'s, in its
    !< order and precision (szaghi/figure#16 D3).
+   !< Trap-free on a NaN end (an ordered comparison, and gfortran's merges made a minss and a maxss, signal invalid on a
+   !< NaN): a first pass tests the block's ends quietly (`/=`), without a branch (gfortran vectorizes it); a block
+   !< without a NaN end takes the ordered comparisons as before, a block with one tests each segment's ends first.
+   !< The pass costs 2 to 4 % of the loop (a polyline's, `chain`, tests each end once), NaN tests in the loop 11 %.
    type(prim_run),     intent(inout)        :: r       !< The run.
    type(draw_vert),    intent(inout)        :: vb(*)   !< Its vertices, `r%vb`.
    integer(c_int16_t), intent(inout)        :: ib(*)   !< Its indices, `r%ib`.
@@ -5058,15 +5062,38 @@ contains
    integer(int32),     intent(in)           :: col     !< Colour.
    real(real32),       intent(in)           :: uv0(2), uv1(2) !< Texture.
    real(real32),       intent(in), optional :: rect(4) !< Plot rectangle: cull against it.
+   logical,            intent(in), optional :: chain   !< The segments a polyline's: x1(m + 1), y1(m + 1) are x2(m),
+                                                       !< y2(m) (default false).
    real(real32)                             :: xa, ya, xb, yb !< A segment's ends.
    real(real32)                             :: dx, dy, d2, inv, a, b !< Direction, products.
    real(real32)                             :: xlo, ylo, xhi, yhi !< Its bounds (`ImMin`, `ImMax` of its ends).
    real(real32)                             :: rx0, ry0, rx1, ry1 !< The plot rectangle.
    real(real32)                             :: u0, v0, u1, v1, w  !< Texture, half width (the dummies' values in
                                                                   !< locals: a store to the buffers could alias them).
-   logical                                  :: cull, vis !< Cull, the segment overlaps the rectangle (`Overlaps`).
-   integer(int32)                           :: c, iv, ii, k, nc, m !< Colour, cursor, culled, segment.
+   logical                                  :: cull, vis, clean, polyline, unit !< Cull, the segment overlaps
+                                                   !< the rectangle (`Overlaps`), no NaN end in the block, `chain`, the
+                                                   !< direction normalized (d2 > 0).
+   integer(int32)                           :: c, iv, ii, k, nc, m, nan !< Colour, cursor, culled, segment, NaN ends.
 
+   polyline = .false.
+   if (present(chain)) polyline = chain
+   nan = 0_int32 ! the block's NaN ends (a NaN sets all bits)
+   do m = 1_int32, n
+      nan = ior(nan, merge(-1_int32, 0_int32, x1(m) /= x1(m)))
+      nan = ior(nan, merge(-1_int32, 0_int32, y1(m) /= y1(m)))
+   enddo
+   if (polyline) then ! the second ends are the first ends from the second segment, and the last segment's
+      if (n > 0_int32) then
+         nan = ior(nan, merge(-1_int32, 0_int32, x2(n) /= x2(n)))
+         nan = ior(nan, merge(-1_int32, 0_int32, y2(n) /= y2(n)))
+      endif
+   else
+      do m = 1_int32, n
+         nan = ior(nan, merge(-1_int32, 0_int32, x2(m) /= x2(m)))
+         nan = ior(nan, merge(-1_int32, 0_int32, y2(m) /= y2(m)))
+      enddo
+   endif
+   clean = nan == 0_int32
    cull = present(rect)
    rx0 = 0.0_real32
    ry0 = 0.0_real32
@@ -5094,27 +5121,36 @@ contains
       xb = x2(m)
       yb = y2(m)
       if (cull) then ! ImMin, ImMax and Overlaps written out: nvfortran -O2 -mp inlines no procedure (im_min: the
-         ! NaN cases). A NaN end is tested first, quietly (`/=`): an ordered comparison signals invalid on a NaN. ImMin
-         ! and ImMax of a NaN and b are b, so a NaN second end makes a NaN bound, which Overlaps fails; a NaN first end
-         ! leaves the second end's bounds (nvfortran -O2 would make the merges a min and a max: other NaN answers).
-         if (xb /= xb .or. yb /= yb) then
-            vis = .false.
-         else
-            if (xa /= xa) then
-               xlo = xb
-               xhi = xb
-            else
-               xlo = merge(xa, xb, xa < xb)
-               xhi = merge(xa, xb, xa >= xb)
-            endif
-            if (ya /= ya) then
-               ylo = yb
-               yhi = yb
-            else
-               ylo = merge(ya, yb, ya < yb)
-               yhi = merge(ya, yb, ya >= yb)
-            endif
+         ! NaN cases)
+         if (clean) then
+            xlo = merge(xa, xb, xa < xb)
+            ylo = merge(ya, yb, ya < yb)
+            xhi = merge(xa, xb, xa >= xb)
+            yhi = merge(ya, yb, ya >= yb)
             vis = ry0 < yhi .and. ry1 > ylo .and. rx0 < xhi .and. rx1 > xlo
+         else ! a NaN end tested first, quietly: an ordered comparison (and gfortran's merges, a minss and a maxss)
+            ! signals invalid on a NaN. ImMin and ImMax of a NaN and b are b, so a NaN second end makes a NaN bound,
+            ! which Overlaps fails; a NaN first end leaves the second end's bounds (nvfortran -O2 would make the merges
+            ! a min and a max: other NaN answers)
+            if (xb /= xb .or. yb /= yb) then
+               vis = .false.
+            else
+               if (xa /= xa) then
+                  xlo = xb
+                  xhi = xb
+               else
+                  xlo = merge(xa, xb, xa < xb)
+                  xhi = merge(xa, xb, xa >= xb)
+               endif
+               if (ya /= ya) then
+                  ylo = yb
+                  yhi = yb
+               else
+                  ylo = merge(ya, yb, ya < yb)
+                  yhi = merge(ya, yb, ya >= yb)
+               endif
+               vis = ry0 < yhi .and. ry1 > ylo .and. rx0 < xhi .and. rx1 > xlo
+            endif
          endif
          if (.not. vis) then
             nc = nc + 1_int32
@@ -5126,8 +5162,13 @@ contains
       a = dx * dx ! (IMPLOT_NORMALIZE2F_OVER_ZERO; the products apart)
       b = dy * dy
       d2 = a + b
-      if (d2 /= 0.0_real32 .and. d2 == d2) then ! d2 > 0 (d2 is not negative) without the ordered comparison, which
-         inv = 1.0_real32 / sqrt(d2)            ! signals invalid on the NaN of a NaN end
+      if (clean) then ! no NaN end, d2 no NaN (but Inf - Inf, which signals invalid before)
+         unit = d2 > 0.0_real32
+      else ! d2 > 0 (d2 is not negative) without the ordered comparison, which signals invalid on a NaN end's NaN
+         unit = d2 /= 0.0_real32 .and. d2 == d2
+      endif
+      if (unit) then
+         inv = 1.0_real32 / sqrt(d2)
          dx = dx * inv
          dy = dy * inv
       endif
