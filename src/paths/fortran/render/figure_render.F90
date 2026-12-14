@@ -39,6 +39,11 @@ type :: render_texture
    integer(int32)                       :: channels = 4_int32 !< 4: RGBA; 1: alpha only (white).
    integer(int8), pointer, contiguous   :: pixels(:) => null() !< width * height * channels bytes, rows from the top.
    logical                              :: smooth = .true.    !< Its own filter: linear (true) or nearest.
+   logical                              :: border = .false.   !< Past its edges: a transparent texel (OpenGL's
+                                                              !< GL_CLAMP_TO_BORDER, border colour 0), not the edge
+                                                              !< texel (GL_CLAMP_TO_EDGE). The font atlas': a glyph at
+                                                              !< its edge then draws as one inside it, next to its
+                                                              !< zero padding.
 endtype render_texture
 
 type :: render_list

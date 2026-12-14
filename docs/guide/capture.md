@@ -228,12 +228,13 @@ the wall time itself (a run's duration, a clock) is left out with `#! mask`.
 **A process's output, line by line.** A program that draws a process's output while it runs (the tutorial's studio:
 its log, the residual in its status bar) would draw in each frame the lines that happened to arrive since the last
 one, as many as the machine's speed gave: the same end, but other texts on the way, so the glyphs would be baked into
-the font atlas in another order (a glyph placed at the atlas's left or top edge has no padding there and is drawn a
-few levels differently). So, while capturing, once `p%poll` finds output of a captured
-[process](processes#processes) that has not exited, each poll gives one line, the oldest, to the end of its output,
-and `p%running()` stays `.true.` until the program has polled them all: the frames show the output line by line, in
-the same order on any machine. A process whose output is first found after it exited (after a `wait`) gives it all
-at once.
+the font atlas in another order (on the `-imgui` fallback a glyph placed at the atlas's left or top edge, with no
+padding there, is drawn a few levels differently; FIGURE's CPU and OpenGL renderers sample the atlas with a transparent
+border, so on the Fortran path a glyph draws the same pixels wherever it is placed). So, while capturing, once `p%poll`
+finds output of a captured [process](processes#processes) that has not exited, each poll gives one line, the oldest,
+to the end of its output, and `p%running()` stays `.true.` until the program has polled them all: the frames show the
+output line by line, in the same order on any machine. A process whose output is first found after it exited (after a
+`wait`) gives it all at once.
 
 A video shows what the user did, not only what the program drew: the program's back buffer has no pointer, so the
 recorder draws one where the script puts it (the glide of `move` replayed), ringed while a button is held; with

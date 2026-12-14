@@ -22,7 +22,10 @@ module figure_ui_atlas
 !<   before width, powers of two) or repacked (when a fifth of it is discarded) when full, the bakes unused for two
 !<   frames discarded first; it holds the white pixels and mouse cursors, the lines' and the corners' textures
 !<   (figure_ui_atlas_data) as Dear ImGui's does; a cursor's place and texture coordinates are
-!<   `atlas_mouse_cursor_tex_data`'s (`ImFontAtlasGetMouseCursorTexData`, the software cursor's);
+!<   `atlas_mouse_cursor_tex_data`'s (`ImFontAtlasGetMouseCursorTexData`, the software cursor's). The padding is on a
+!<   rectangle's right and bottom only, as Dear ImGui's: a glyph at the left column or the top row has none there, so
+!<   the texture is handed out with a transparent border (`render_texture`'s `border`, GL_CLAMP_TO_BORDER) that stands
+!<   for it, and a glyph draws the same pixels wherever it was packed, whatever order the glyphs were asked in;
 !< - **textures replaced, not changed in place**: growing or repacking makes a new texture (`ImFontAtlasTextureAdd`)
 !<   and keeps the old one, pixels and size, until the next frame (`WantDestroyNextFrame`, freed by `atlas_new_frame`):
 !<   the draw commands written before the replacement sample the old texture with the old coordinates, those after it
@@ -646,7 +649,8 @@ contains
 
    subroutine atlas_texture(at, tex)
    !< The current texture as a renderer reads it (figure_render's `render_texture`): its pixels in place (the atlas a
-   !< target; valid until the frame after the texture is replaced, `tex_version`), linear filtering.
+   !< target; valid until the frame after the texture is replaced, `tex_version`), linear filtering, a transparent
+   !< border.
    type(font_atlas), intent(in), target :: at  !< Atlas.
    type(render_texture), intent(out)    :: tex !< Texture.
 
@@ -655,6 +659,7 @@ contains
    tex%channels = at%bpp
    tex%pixels => at%tex(at%tex_cur)%pixels
    tex%smooth = .true.
+   tex%border = .true.
    endsubroutine atlas_texture
 
    subroutine atlas_bind_refs(at)
@@ -670,7 +675,7 @@ contains
 
    function atlas_texture_from_ref(ref, tex) result(found)
    !< A texture referenced by a draw command (`ref`, one of `tex_ref`), as a renderer reads it: its pixels in place,
-   !< linear filtering; not found for a null reference or a texture freed.
+   !< linear filtering, a transparent border; not found for a null reference or a texture freed.
    type(c_ptr),          intent(in)  :: ref   !< Reference.
    type(render_texture), intent(out) :: tex   !< Texture.
    logical                           :: found !< It has pixels.
@@ -685,6 +690,7 @@ contains
    tex%channels = td%bpp
    tex%pixels => td%pixels
    tex%smooth = .true.
+   tex%border = .true.
    found = .true.
    endfunction atlas_texture_from_ref
 

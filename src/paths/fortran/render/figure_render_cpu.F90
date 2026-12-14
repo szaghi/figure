@@ -7,9 +7,10 @@ module figure_render_cpu
 !<
 !< - triangles from the index buffer, placed by the backend's orthographic projection and the viewport, no culling;
 !< - the scissor rectangle of each command as the backend computes it for glScissor (its corner and size truncated);
-!< - fragment = vertex colour (interpolated) * texel (RGBA8, clamp to edge); the sampler linear by default, the
-!<   texture's own filter after the "from the texture" callback, linear again after the reset, linear or nearest after
-!<   the callbacks of those names;
+!< - fragment = vertex colour (interpolated) * texel (RGBA8, clamp to edge; clamp to a transparent border for a texture
+!<   marked `border`, the font atlas', as figure_render_gl3 sets it); the sampler linear by default, the texture's own
+!<   filter after the "from the texture" callback, linear again after the reset, linear or nearest after the callbacks
+!<   of those names;
 !< - blending rgb = src * a + dst * (1 - a) into an 8-bit RGB picture, rounded after every triangle.
 !<
 !< Rasterization: vertices placed as the vertex shader and the viewport place them (single precision), snapped to 1/256
@@ -17,7 +18,8 @@ module figure_render_cpu
 !< never both draw it), attributes interpolated by barycentric weights in single precision; a triangle with a vertex
 !< beyond 2**21 pixels is first clipped against a guard band of 64 pixels in double precision. The float operations
 !< are those of the C++ in the same order (parenthesized where Fortran would be free to reorder): built without fused
-!< multiply-add, the picture is the same as figure_swrast's.
+!< multiply-add, the picture is the same as figure_swrast's, but for the font atlas' texels past its edges (figure_swrast
+!< clamps them to the edge, as imgui_impl_opengl3 does).
 !<
 !< Rows are rendered in bands of 16, every band running every command in order (OpenMP threads take the bands in
 !< turn when the library is built with OpenMP: `FIGURE_RENDER_THREADS`, 1 to 64, else the hardware's, at most 8); the
@@ -510,7 +512,8 @@ contains
    endsubroutine clipped_triangle
 
    subroutine sample(cmd, u, v, out)
-   !< The command's texel at (u, v): magenta without a texture; nearest or bilinear, clamped to the edge.
+   !< The command's texel at (u, v): magenta without a texture; nearest or bilinear, clamped to the edge, or for a
+   !< texture marked `border` a zero texel past its edges (OpenGL's GL_CLAMP_TO_BORDER with a transparent border).
    type(command), intent(in)  :: cmd    !< Command (texture, filter).
    real(c_float), intent(in)  :: u, v   !< Texture coordinates.
    real(c_float), intent(out) :: out(4) !< RGBA.
@@ -524,6 +527,11 @@ contains
    w = cmd%tex%width
    h = cmd%tex%height
    if (.not. cmd%linear) then
+      if (cmd%tex%border) then
+         call texel_or_border(cmd%tex, int(floor(u * real(w, c_float)), int32), &
+                              int(floor(v * real(h, c_float)), int32), out)
+         return
+      endif
       x0 = min(max(int(floor(u * real(w, c_float)), int32), 0_int32), w - 1_int32)
       y0 = min(max(int(floor(v * real(h, c_float)), int32), 0_int32), h - 1_int32)
       call texel(cmd%tex, x0, y0, out)
@@ -537,20 +545,42 @@ contains
    ay = fy - y0f
    x0 = int(x0f, int32)
    y0 = int(y0f, int32)
-   x1 = min(max(x0 + 1_int32, 0_int32), w - 1_int32)
-   y1 = min(max(y0 + 1_int32, 0_int32), h - 1_int32)
-   x0 = min(max(x0, 0_int32), w - 1_int32)
-   y0 = min(max(y0, 0_int32), h - 1_int32)
-   call texel(cmd%tex, x0, y0, p00)
-   call texel(cmd%tex, x1, y0, p10)
-   call texel(cmd%tex, x0, y1, p01)
-   call texel(cmd%tex, x1, y1, p11)
+   if (cmd%tex%border) then
+      call texel_or_border(cmd%tex, x0, y0, p00)
+      call texel_or_border(cmd%tex, x0 + 1_int32, y0, p10)
+      call texel_or_border(cmd%tex, x0, y0 + 1_int32, p01)
+      call texel_or_border(cmd%tex, x0 + 1_int32, y0 + 1_int32, p11)
+   else
+      x1 = min(max(x0 + 1_int32, 0_int32), w - 1_int32)
+      y1 = min(max(y0 + 1_int32, 0_int32), h - 1_int32)
+      x0 = min(max(x0, 0_int32), w - 1_int32)
+      y0 = min(max(y0, 0_int32), h - 1_int32)
+      call texel(cmd%tex, x0, y0, p00)
+      call texel(cmd%tex, x1, y0, p10)
+      call texel(cmd%tex, x0, y1, p01)
+      call texel(cmd%tex, x1, y1, p11)
+   endif
    do c = 1, 4
       a = p00(c) + (p10(c) - p00(c)) * ax
       b = p01(c) + (p11(c) - p01(c)) * ax
       out(c) = a + (b - a) * ay
    enddo
    endsubroutine sample
+
+   subroutine texel_or_border(t, x, y, out)
+   !< A texel (0-based x, y), or past the texture's edges the border: a texel of zero bytes (transparent black; white
+   !< transparent for an alpha-only texture, as its zero texels read).
+   type(render_texture), intent(in)  :: t      !< Texture.
+   integer(int32),       intent(in)  :: x, y   !< Texel.
+   real(c_float),        intent(out) :: out(4) !< RGBA.
+
+   if (x < 0_int32 .or. y < 0_int32 .or. x >= t%width .or. y >= t%height) then
+      out = 0.0_c_float
+      if (t%channels == 1_int32) out(1:3) = 1.0_c_float
+      return
+   endif
+   call texel(t, x, y, out)
+   endsubroutine texel_or_border
 
    subroutine texel(t, x, y, out)
    !< A texel (0-based x, y), its channels in [0, 1]; alpha-only textures white.

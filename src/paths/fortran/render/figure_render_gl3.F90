@@ -59,6 +59,7 @@ integer(c_int), parameter :: GL_TEXTURE_WRAP_T = int(z'2803', c_int), GL_FUNC_AD
 integer(c_int), parameter :: GL_BLEND_EQUATION_RGB = int(z'8009', c_int), GL_TEXTURE_BINDING_2D = int(z'8069', c_int)
 integer(c_int), parameter :: GL_BLEND_DST_RGB = int(z'80C8', c_int), GL_BLEND_SRC_RGB = int(z'80C9', c_int)
 integer(c_int), parameter :: GL_BLEND_DST_ALPHA = int(z'80CA', c_int), GL_BLEND_SRC_ALPHA = int(z'80CB', c_int)
+integer(c_int), parameter :: GL_CLAMP_TO_BORDER = int(z'812D', c_int)
 integer(c_int), parameter :: GL_CLAMP_TO_EDGE = int(z'812F', c_int), GL_MAJOR_VERSION = int(z'821B', c_int)
 integer(c_int), parameter :: GL_MINOR_VERSION = int(z'821C', c_int), GL_TEXTURE0 = int(z'84C0', c_int)
 integer(c_int), parameter :: GL_ACTIVE_TEXTURE = int(z'84E0', c_int), GL_VERTEX_ARRAY_BINDING = int(z'85B5', c_int)
@@ -735,18 +736,22 @@ contains
 
    subroutine update_texture(self, td)
    !< One of the core's textures: created (RGBA8, linear, clamped), its update rectangles uploaded, or destroyed
-   !< once unused, as its status asks (the backend's UpdateTexture); its status set back.
+   !< once unused, as its status asks (the backend's UpdateTexture); its status set back. The core's textures are the
+   !< font atlas': clamped to a transparent border (GL_CLAMP_TO_BORDER, the border colour's initial (0, 0, 0, 0)), so
+   !< that a glyph at the atlas' left column or top row (Dear ImGui pads rectangles on the right and bottom only) is
+   !< sampled next to a zero texel as one inside it, not next to a copy of its own edge (GL_CLAMP_TO_EDGE, kept where
+   !< there is no border clamp: OpenGL ES before 3.2). A sampler object, bound between the samplers' callbacks for the
+   !< images they draw, clamps to the edge instead.
    class(gl3_renderer), intent(inout) :: self !< Renderer.
    type(c_ptr),         intent(in)    :: td   !< A texture of the core's.
    integer(c_int)       :: status, format, w, h, unused, refs, nup, k, ch !< Its state, updates, counter, channels.
+   integer(c_int)       :: wrap               !< Its wrap mode.
    integer(c_long_long) :: id                 !< Its GL name.
    integer(c_int)       :: last_row(1), last_align(1), last_texture(1), name(1), rect(4) !< Saved state, a name.
    type(c_ptr)          :: pixels             !< Its pixels.
    integer(int8), pointer :: px(:)            !< ... as bytes.
    logical              :: save               !< The unpack state saved and restored.
 
-   associate(s => self)
-   endassociate
    nup = core_texture_state(td, status, format, w, h, id, unused, refs)
    save = status == ImTextureStatus_WantCreate .or. status == ImTextureStatus_WantUpdates
    if (save) then
@@ -761,8 +766,10 @@ contains
       call glBindTexture(GL_TEXTURE_2D, name(1))
       call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
       call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-      call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-      call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+      wrap = GL_CLAMP_TO_BORDER
+      if (self%es3 .and. self%gl_version < 320_c_int) wrap = GL_CLAMP_TO_EDGE
+      call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap)
+      call glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap)
       call glPixelStorei(GL_UNPACK_ROW_LENGTH, 0_c_int)
       call glTexImage2D(GL_TEXTURE_2D, 0_c_int, GL_RGBA, w, h, 0_c_int, GL_RGBA, GL_UNSIGNED_BYTE, addr(pixels))
       call core_texture_set(td, int(name(1), c_long_long), ImTextureStatus_OK)

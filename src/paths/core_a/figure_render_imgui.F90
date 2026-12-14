@@ -70,7 +70,8 @@ contains
    endsubroutine render_frame_from_imgui
 
    function texture_of(tex_data, tex_id, tex) result(found)
-   !< The pixels of Dear ImGui's own texture, or of the program's by its id.
+   !< The pixels of Dear ImGui's own texture (the font atlas, sampled with a transparent border), or of the program's by
+   !< its id.
    type(c_ptr),          intent(in)  :: tex_data !< Dear ImGui's texture, or null.
    integer(c_long_long), intent(in)  :: tex_id   !< Else the texture's id.
    type(render_texture), intent(out) :: tex      !< Its pixels.
@@ -93,6 +94,7 @@ contains
    tex%height = int(h, int32)
    tex%channels = int(ch, int32)
    tex%smooth = smooth /= 0_c_int
+   tex%border = c_associated(tex_data) ! the font atlas: transparent past its edges, as figure_render_gl3 samples it
    call c_f_pointer(p, tex%pixels, [int(w, int32) * int(h, int32) * int(ch, int32)])
    endfunction texture_of
 

@@ -30,22 +30,28 @@ program figure_test_ui_font
 !<    (relative to the first vertex), every position and colour bit for bit, and the texture coordinates mapped to
 !<    texels through each atlas's glyph rectangle (exact for unclipped glyphs, to 1e-3 texel for clipped ones).
 !< 6. the texture handed out (`atlas_texture`) is the atlas' pixels, and the same through its reference
-!<    (`atlas_texture_from_ref`).
+!<    (`atlas_texture_from_ref`);
+!< 7. B alone: a glyph draws the same pixels, to one level, wherever its atlas packed it (`check_placement`): both
+!<    atlases pad a rectangle on its right and bottom only, so a glyph at the left column or the top row has no
+!<    padding texel there, and the renderers sample the atlas with a transparent border past its edges
+!<    (figure_render's `border`), which stands for that padding.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_f_pointer, c_float, c_int, c_int8_t, c_int16_t, c_int32_t,  &
-                                        c_int64_t, c_intptr_t, c_loc, c_null_ptr, c_ptr, c_associated
-use, intrinsic :: iso_fortran_env, only : int32, int64, real64, output_unit
+                                        c_int64_t, c_intptr_t, c_long_long, c_loc, c_null_ptr, c_ptr, c_associated
+use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64, output_unit
 use figure, only : app_object, ig_begin, ig_end, ig_set_next_window, ImGuiWindowFlags_NoDecoration
 use figure_cimgui, only : igGetWindowDrawList, igGetDrawListSharedData, igGetFont, im_vec2
 use figure_drawlist, only : draw_list, draw_vert, dl_reset
-use figure_render, only : render_texture
+use figure_render, only : render_texture, render_frame, RENDER_DRAW
+use figure_render_cpu, only : cpu_renderer
 use figure_ui_atlas, only : font_atlas, font_config, atlas_init, atlas_add_font, atlas_new_frame, atlas_baked, &
                             atlas_set_density, atlas_find_glyph, atlas_rect, atlas_texture, RECT_INVALID, &
                             atlas_add_font_default_bitmap, atlas_add_font_compressed_base85, atlas_bind_refs, &
-                            atlas_texture_from_ref
+                            atlas_texture_from_ref, atlas_destroy
 use figure_ui_decompress, only : decode85_size, decode85, encode85_size, encode85, stb_decompress_length, &
                                  stb_decompress
 use figure_ui_proggy, only : PROGGY_CLEAN_COMPRESSED, PROGGY_CLEAN_COMPRESSED_SIZE, PROGGY_CLEAN_TTF_SIZE
-use figure_ui_font, only : text_size, text_add
+use figure_ui_font, only : text_size, text_add, TEXT_NO_PIXEL_SNAP
+use figure_ui_render, only : ui_texture_of
 
 implicit none
 
@@ -272,10 +278,14 @@ real(c_float),  parameter :: GLYPH_SIZES(7) = [13.0_c_float, 15.0_c_float, 16.0_
                                                37.0_c_float, 130.0_c_float] !< Sizes of the glyph checks.
 real(c_float),  parameter :: SIZE_SIZES(4) = [15.0_c_float, 13.0_c_float, 20.0_c_float, 130.0_c_float] !< Text sizes'.
 real(c_float),  parameter :: RENDER_SIZES(2) = [15.0_c_float, 21.0_c_float] !< Drawn texts' sizes.
+integer(int32), parameter :: PLACE_W = 64_int32     !< Picture width of the placement check [pixels].
+integer(int32), parameter :: PLACE_H = 64_int32     !< ... height.
+real(c_float),  parameter :: PLACE_SIZE = 24.0_c_float !< Glyph size of the placement check [pixels].
 real(c_float),  parameter :: WRAPS(5) = [0.0_c_float, 37.5_c_float, 120.0_c_float, 213.25_c_float, 400.0_c_float] !< Wraps.
 type(app_object)          :: app                    !< Application.
 type(font_atlas), target  :: at                     !< The Fortran atlas.
 type(draw_list)           :: dl                     !< The Fortran draw list.
+type(draw_list), target   :: edl                    !< The draw list of the placement check (its pictures read it).
 type(c_ptr)               :: dfont(NFONT)           !< Dear ImGui's fonts.
 integer(int32)            :: bfont(NFONT)           !< The Fortran atlas' fonts.
 type(c_ptr)               :: datlas                 !< Dear ImGui's atlas.
@@ -343,6 +353,8 @@ call check_long()
 call end_frame()
 ! 6: the texture handed out
 call check_texture()
+! 7: a glyph drawn the same wherever it is packed
+call check_placement()
 write(output_unit, '(A,I0,A,I0)') 'figure_test_ui_font: strings, bytes ', sum(int(slens, int64)), ', checksum ', &
    strings_checksum()
 write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0,A,ES10.3)') 'figure_test_ui_font: glyphs ', nglyph, ', sizes ', nsize, &
@@ -1313,4 +1325,206 @@ contains
       call fail('render texture by reference not the atlas')
    endif
    endsubroutine check_texture
+
+   subroutine check_placement()
+   !< 7. A glyph draws the same pixels wherever B's atlas packed it: two atlases of IBM Plex Sans (its first source, B's
+   !< configuration) asked for the printable ASCII glyphs at one size, the first in order, the second after glyphs of
+   !< other sizes and in the reverse order; each glyph drawn alone (`text_add`, not snapped to pixels) by
+   !< figure_render_cpu (bilinear, the atlas' texture with a transparent border) at 16 subpixel positions from each
+   !< atlas, the pictures equal to one level: the texture coordinates differ with the glyph's place, so their
+   !< interpolation across a quad rounds differently, by one level at most (sampled clamped to the edge instead, a
+   !< glyph at the top row differs by up to 169 levels). Some glyphs must lie at the left column or the top row of one
+   !< atlas and away from every edge in the other. In the three atlases, the texels around every glyph's rectangle inside its
+   !< texture are zero (its padding, or a neighbour's): with the border past the texture's edges, bilinear sampling
+   !< reads zero texels around every glyph.
+   real(c_float),  parameter  :: FILL(3) = [31.0_c_float, 17.0_c_float, 29.0_c_float] !< Sizes asked first in the second.
+   type(font_atlas), target   :: ea, ia            !< The two atlases.
+   type(font_config)          :: cfg               !< IBM Plex Sans' configuration.
+   type(render_frame)         :: fr                !< A picture's draw data.
+   type(cpu_renderer)         :: cpu               !< The CPU renderer.
+   integer(c_int16_t), allocatable, target :: i16(:) !< The picture's indices.
+   integer(int8),  allocatable :: pe(:), pin(:)    !< The pictures from each atlas.
+   integer(int32)             :: s, fe, fi, bke, bki, ge, gi, c, j, k, m, ce, ci, d !< Counters, handles, classes.
+   integer(int32)             :: npair, nleft, ntop, npic, nbad, mdiff !< Counts.
+   character(len=200)         :: msg               !< Message.
+
+   s = at%font(bfont(1))%src(1)
+   cfg = at%src(s)%cfg
+   cfg%merge_mode = .false.
+   cfg%dst_font = 0_int32
+   call atlas_init(ea)
+   call atlas_init(ia)
+   fe = atlas_add_font(ea, at%src(s)%data, 0.0_c_float, cfg)
+   fi = atlas_add_font(ia, at%src(s)%data, 0.0_c_float, cfg)
+   if (fe == 0_int32 .or. fi == 0_int32) error stop 'figure_test_ui_font: placement atlases not made'
+   bke = atlas_baked(ea, fe, PLACE_SIZE)
+   do c = 33_int32, 126_int32
+      ge = atlas_find_glyph(ea, bke, c)
+   enddo
+   do k = 1_int32, size(FILL, kind=int32)
+      bki = atlas_baked(ia, fi, FILL(k))
+      do c = 65_int32 + 3_int32 * k, 90_int32
+         gi = atlas_find_glyph(ia, bki, c)
+      enddo
+   enddo
+   bki = atlas_baked(ia, fi, PLACE_SIZE)
+   do c = 126_int32, 33_int32, -1_int32
+      gi = atlas_find_glyph(ia, bki, c)
+   enddo
+   bke = atlas_baked(ea, fe, PLACE_SIZE)
+   call atlas_bind_refs(ea)
+   call atlas_bind_refs(ia)
+   call check_rings(at, 'the atlas')
+   call check_rings(ea, 'the first placement atlas')
+   call check_rings(ia, 'the second placement atlas')
+   fr%pos = 0.0_c_float
+   fr%size = [real(PLACE_W, c_float), real(PLACE_H, c_float)]
+   fr%fb_scale = 1.0_c_float
+   fr%nlists = 1_int32
+   allocate(fr%lists(1))
+   fr%lists(1)%ncmd = 1_int32
+   allocate(fr%lists(1)%clip(4, 1), fr%lists(1)%tex_data(1), fr%lists(1)%tex_id(1), fr%lists(1)%vtx_offset(1), &
+            fr%lists(1)%idx_offset(1), fr%lists(1)%count(1), fr%lists(1)%kind(1))
+   fr%lists(1)%clip(:, 1) = [0.0_c_float, 0.0_c_float, real(PLACE_W, c_float), real(PLACE_H, c_float)]
+   fr%lists(1)%tex_id(1) = 0_c_long_long
+   fr%lists(1)%vtx_offset(1) = 0_int32
+   fr%lists(1)%idx_offset(1) = 0_int32
+   fr%lists(1)%kind(1) = RENDER_DRAW
+   fr%texture_of => ui_texture_of
+   allocate(i16(64), pe(3 * PLACE_W * PLACE_H), pin(3 * PLACE_W * PLACE_H))
+   cpu%threads = 1_int32
+   npair = 0_int32
+   nleft = 0_int32
+   ntop = 0_int32
+   npic = 0_int32
+   nbad = 0_int32
+   mdiff = 0_int32
+   do c = 33_int32, 126_int32
+      ge = atlas_find_glyph(ea, bke, c)
+      gi = atlas_find_glyph(ia, bki, c)
+      if (.not. (ea%baked(bke)%g_visible(ge) .and. ia%baked(bki)%g_visible(gi))) cycle
+      if (any(transfer(ea%baked(bke)%g_box(:, ge), 0_int32, 4) /= transfer(ia%baked(bki)%g_box(:, gi), 0_int32, 4)) &
+          .or. transfer(ea%baked(bke)%g_adv(ge), 0_int32) /= transfer(ia%baked(bki)%g_adv(gi), 0_int32)) then
+         write(msg, '(A,Z4,A)') 'placement: the metrics of U+', c, ' differ between the atlases'
+         call fail(trim(msg))
+      endif
+      ce = edge_class(ea, ea%baked(bke)%g_pack(ge))
+      ci = edge_class(ia, ia%baked(bki)%g_pack(gi))
+      npair = npair + 1_int32
+      if ((iand(ce, 1_int32) /= 0_int32 .and. ci == 0_int32) .or. (iand(ci, 1_int32) /= 0_int32 .and. ce == 0_int32)) &
+         nleft = nleft + 1_int32
+      if ((iand(ce, 2_int32) /= 0_int32 .and. ci == 0_int32) .or. (iand(ci, 2_int32) /= 0_int32 .and. ce == 0_int32)) &
+         ntop = ntop + 1_int32
+      do k = 0_int32, 3_int32
+         do j = 0_int32, 3_int32
+            call draw_glyph(ea, fe, c, 8.0_c_float + 0.25_c_float * real(k, c_float), &
+                            8.0_c_float + 0.25_c_float * real(j, c_float), fr, i16, cpu, pe)
+            call draw_glyph(ia, fi, c, 8.0_c_float + 0.25_c_float * real(k, c_float), &
+                            8.0_c_float + 0.25_c_float * real(j, c_float), fr, i16, cpu, pin)
+            npic = npic + 1_int32
+            d = 0_int32
+            do m = 1_int32, 3_int32 * PLACE_W * PLACE_H
+               d = max(d, abs(iand(int(pe(m), int32), 255_int32) - iand(int(pin(m), int32), 255_int32)))
+            enddo
+            mdiff = max(mdiff, d)
+            if (d > 1_int32) then
+               nbad = nbad + 1_int32
+               write(msg, '(A,Z4,A,F5.2,1X,F5.2,A,I0,A,I0,A,I0)') 'placement: U+', c, ' at ', &
+                  8.0_c_float + 0.25_c_float * real(k, c_float), 8.0_c_float + 0.25_c_float * real(j, c_float), &
+                  ' drawn differently from the two atlases (edges ', ce, ' and ', ci, '), largest channel difference ', d
+               if (nbad <= 10_int32) call fail(trim(msg))
+            endif
+         enddo
+      enddo
+   enddo
+   write(output_unit, '(A,I0,A,I0,A,I0,A,I0,A,I0,A,I0,A,I0,A,I0)') 'figure_test_ui_font: placement, glyphs ', npair, &
+      ', at the left column of one atlas only ', nleft, ', at the top row ', ntop, ', pictures ', npic, &
+      ', differing by more than 1 ', nbad, ', largest channel difference ', mdiff, '; textures ', ea%tex_w, ' x ', ea%tex_h
+   if (nleft == 0_int32 .or. ntop == 0_int32) call fail('placement: no glyph at an edge of one atlas only')
+   deallocate(fr%lists)
+   call atlas_destroy(ea)
+   call atlas_destroy(ia)
+
+   endsubroutine check_placement
+
+   subroutine draw_glyph(a, f, cp, x, y, fr, i16, cpu, pic)
+   !< Code point cp drawn alone from atlas a at (x, y), not snapped to pixels, white on black (the placement check).
+   type(font_atlas),   intent(inout)         :: a      !< Atlas.
+   integer(int32),     intent(in)            :: f      !< Font.
+   integer(int32),     intent(in)            :: cp     !< Code point (ASCII).
+   real(c_float),      intent(in)            :: x, y   !< Position [pixels].
+   type(render_frame), intent(inout)         :: fr     !< The picture's draw data (one list, one command).
+   integer(c_int16_t), intent(inout), target :: i16(:) !< Its indices.
+   type(cpu_renderer), intent(inout)         :: cpu    !< Renderer.
+   integer(int8),      intent(inout)         :: pic(:) !< Picture.
+   integer(int32)                            :: n      !< Indices.
+
+   call dl_reset(edl)
+   edl%flags = TEXT_NO_PIXEL_SNAP
+   call text_add(a, edl, f, PLACE_SIZE, x, y, -1_c_int32_t, achar(cp), &
+                 [0.0_c_float, 0.0_c_float, real(PLACE_W, c_float), real(PLACE_H, c_float)])
+   n = edl%nidx
+   if (n > size(i16, kind=int32)) error stop 'figure_test_ui_font: placement, too many indices'
+   i16(1:n) = int(edl%idx(1:n), c_int16_t)
+   fr%lists(1)%vtx => edl%vtx(1:edl%nvtx)
+   fr%lists(1)%idx => i16(1:n)
+   fr%lists(1)%count(1) = n
+   fr%lists(1)%tex_data(1) = a%tex_ref(a%tex_cur)
+   call cpu%render(fr, PLACE_W, PLACE_H, [0.0_c_float, 0.0_c_float, 0.0_c_float], pic)
+   endsubroutine draw_glyph
+
+   function edge_class(a, id) result(e)
+   !< Where a rectangle lies in its atlas' texture: 1 at the left column, 2 at the top row, 4 at the right column, 8 at
+   !< the bottom row, with no padding between it and the edge (or-ed; 0: padded on its four sides).
+   type(font_atlas), intent(in) :: a       !< Atlas.
+   integer(int32),   intent(in) :: id      !< Rectangle.
+   integer(int32)               :: e       !< Class.
+   integer(int32)               :: x, y, w, h !< The rectangle.
+   logical                      :: found   !< It exists.
+
+   e = 0_int32
+   call atlas_rect(a, id, x, y, w, h, found)
+   if (.not. found) return
+   if (x < a%padding) e = ior(e, 1_int32)
+   if (y < a%padding) e = ior(e, 2_int32)
+   if (x + w + a%padding > a%tex_w) e = ior(e, 4_int32)
+   if (y + h + a%padding > a%tex_h) e = ior(e, 8_int32)
+   endfunction edge_class
+
+   subroutine check_rings(a, label)
+   !< Every glyph's rectangle of atlas a: the ring of texels around it is zero where it is inside the texture.
+   type(font_atlas), intent(in) :: a          !< Atlas.
+   character(len=*), intent(in) :: label      !< Which.
+   integer(int32)               :: bk, g, x, y, w, h, i, j, nring, nbad !< Counters, a rectangle, counts.
+   logical                      :: found, bad !< It exists, its ring is not zero.
+   character(len=200)           :: msg        !< Message.
+
+   nring = 0_int32
+   nbad = 0_int32
+   do bk = 1_int32, a%nbaked
+      if (a%baked(bk)%font == 0_int32) cycle
+      do g = 1_int32, a%baked(bk)%nglyph
+         if (a%baked(bk)%g_pack(g) == RECT_INVALID) cycle
+         call atlas_rect(a, a%baked(bk)%g_pack(g), x, y, w, h, found)
+         if (.not. found) cycle
+         nring = nring + 1_int32
+         bad = .false.
+         do j = max(y - 1_int32, 0_int32), min(y + h, a%tex_h - 1_int32)
+            do i = max(x - 1_int32, 0_int32), min(x + w, a%tex_w - 1_int32)
+               if (j >= y .and. j < y + h .and. i >= x .and. i < x + w) cycle
+               if (any(a%tex(a%tex_cur)%pixels((j * a%tex_w + i) * a%bpp + 1:(j * a%tex_w + i + 1) * a%bpp) &
+                       /= 0_c_int8_t)) bad = .true.
+            enddo
+         enddo
+         if (bad) then
+            nbad = nbad + 1_int32
+            write(msg, '(A,A,A,Z4,A,I0,A,I0,A)') 'placement: in ', label, ', the ring of U+', a%baked(bk)%g_cp(g), &
+               ' at ', x, ', ', y, ' is not zero texels'
+            if (nbad <= 5_int32) call fail(trim(msg))
+         endif
+      enddo
+   enddo
+   write(output_unit, '(A,A,A,I0,A,I0)') 'figure_test_ui_font: placement, ', label, ': glyph rectangles ', nring, &
+      ', rings not zero ', nbad
+   endsubroutine check_rings
 endprogram figure_test_ui_font
