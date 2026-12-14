@@ -13,8 +13,8 @@ module figure_os_files
 !< UTF-8 everywhere (SDL converts them on Windows); the folder walk's paths are StringiFor strings (§6). Any thread.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_int, c_int64_t,     &
                                         c_int32_t, c_loc, c_null_ptr, c_ptr, c_size_t
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK
 use figure_os_sdl
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK
 use stringifor, only : string
 
 implicit none

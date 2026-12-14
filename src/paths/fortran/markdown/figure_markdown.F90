@@ -22,10 +22,10 @@ module figure_markdown
 use, intrinsic :: iso_c_binding, only : c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_markdown_document, only : md_view_create, md_view_destroy, md_view_draw, md_view_exists, md_view_find, &
                                      md_view_info, md_view_load_text, md_view_scroll_to, md_view_set_text, md_view_text
 use figure_markdown_render, only : md_last_link, md_markdown
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 
 implicit none
 private

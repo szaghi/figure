@@ -12,8 +12,8 @@ module figure_files
 use, intrinsic :: iso_c_binding, only : c_char, c_int
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_base, only : figure_check
-use figure_c_native, only : FIG_OK
 use figure_os_files, only : os_file_exists, os_file_time, os_make_folder, os_remove, os_set_file_time
+use figure_status, only : FIG_OK
 
 implicit none
 private

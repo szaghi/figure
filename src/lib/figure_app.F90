@@ -20,7 +20,7 @@ use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_loc
 use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_flag, ieee_set_flag
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_core_dock, only : core_load_layout, core_save_layout, core_set_docking, core_set_ini_file
 use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_layout_reset, ap_layout_switch, &
                              ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &

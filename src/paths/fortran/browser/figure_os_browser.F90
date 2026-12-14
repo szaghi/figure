@@ -29,7 +29,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointe
                                         c_int, c_int32_t, c_int64_t, c_loc, c_long, c_null_char, c_null_funptr,    &
                                         c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_core_widgets, only : core_clipper, core_clipper_begin, core_clipper_end, core_clipper_step, core_table_sort
 use figure_style_engine, only : style_palette_color
 use figure_hub_state, only : hub_capture_on, hub_mode, hub_window_handle

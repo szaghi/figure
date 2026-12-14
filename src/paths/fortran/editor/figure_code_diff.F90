@@ -11,7 +11,7 @@ module figure_code_diff
 !< added and removed, as `code_diff_lines` reports them).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_font_registry, only : font_pop, font_push
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiCol_ChildBg, ImGuiInputFlags_Repeat, ImGuiKey_DownArrow, &

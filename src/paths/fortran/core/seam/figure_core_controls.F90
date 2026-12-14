@@ -10,8 +10,8 @@ module figure_core_controls
 !< `ui_text_link_open_url`. Labels are passed as Fortran strings (no NUL-terminated copies, no allocation).
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int32, real32, real64
-use figure_cimgui, only : im_texture_ref
 use figure_core_state, only : cs_ctx
+use figure_im_types, only : im_texture_ref
 use figure_ui_widgets, only : ui_button, ui_separator_text
 use figure_ui_widgets_basic, only : ui_checkbox, ui_image, ui_progress_bar, ui_selectable
 use figure_ui_widgets_color, only : ui_color_picker4

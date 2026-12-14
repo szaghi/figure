@@ -52,7 +52,10 @@ the repository. The same rule run locally writes them into `docs/guide`.
 - **C ABI only.** A cimgui/cimplot function is bound directly only if all its arguments are scalars, pointers or
   `ImVec2_c` (the generator decides); anything taking a larger structure by value goes through the glue. Glue functions are `extern "C"`,
   return a status, take strings as (pointer, length), and never let a C++ exception escape.
-- **Status codes** are defined twice, in `native/figure_native.h` and `src/lib/figure_c_native.F90`: change both.
+- **Status codes** are defined twice, in `native/figure_native.h` and `src/lib/figure_status.F90`: change both.
+- **Layout types.** `src/lib/figure_im_types.F90` holds the `bind(C)` types with Dear ImGui's and ImPlot's layouts
+  (`im_vec2`, `im_texture_ref`, `im_plot_rect`, ...), FIGURE's own: `figure_cimgui` and `figure_cimplot` re-export
+  them, and `scripts/gen_bindings.py` fails if one no longer matches the metadata.
 - **Two paths** ([#15](https://github.com/szaghi/figure/issues/15) §2). A seam the Fortran rewrite replaced (the core,
   the renderer, ...) has two implementations under the same module names, outside `src/lib`:
   `src/paths/fortran/<seam>/` (the Fortran path, which every default mode builds since P26) and

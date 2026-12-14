@@ -29,7 +29,7 @@ module figure_hub_leaves
 !< so that results agree to the bit; `%.2f` is formatted exactly (correctly rounded, ties to even, as glibc).
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funloc, c_funptr, &
                                         c_int, c_int64_t, c_intptr_t, c_loc, c_long, c_null_char, c_null_ptr, c_ptr
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_cimgui_enums, only : ImGuiKey_0, ImGuiKey_A, ImGuiKey_Backspace, ImGuiKey_Delete, ImGuiKey_DownArrow,     &
                                 ImGuiKey_End, ImGuiKey_Enter, ImGuiKey_Escape, ImGuiKey_F1, ImGuiKey_Home,          &
                                 ImGuiKey_LeftArrow, ImGuiKey_None, ImGuiKey_PageDown, ImGuiKey_PageUp,              &

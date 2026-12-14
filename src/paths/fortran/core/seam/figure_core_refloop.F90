@@ -12,7 +12,7 @@ module figure_core_refloop
 !< scale 1). Each procedure's documentation is A's (the C entry's).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_funptr, c_int, c_long_long, c_null_funptr, &
                                         c_null_ptr, c_ptr
-use figure_c_native, only : FIG_ERR_STATE
+use figure_status, only : FIG_ERR_STATE
 
 implicit none
 private

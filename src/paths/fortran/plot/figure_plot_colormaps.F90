@@ -30,7 +30,7 @@ module figure_plot_colormaps
 !< products in statements of their own (nvfortran -O2 fuses `a*b + c`, ImPlot's build does not).
 use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
-use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT, FIG_ERR_FAILED
+use figure_status, only : FIG_OK, FIG_ERR_ARGUMENT, FIG_ERR_FAILED
 use figure_style_engine, only : style_lines
 use figure_plot_colormap_files, only : cmf_csv, cmf_paraview
 use figure_plot_colormaps_bundled, only : BUNDLED_COUNT, BUNDLED_NAMES, BUNDLED_SAMPLES, bundled_map

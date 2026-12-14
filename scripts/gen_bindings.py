@@ -10,6 +10,10 @@ repository:
     every public enumerator as an ``integer(c_int)`` parameter, values taken from the metadata, never hand-copied;
   - ``docs/guide/raw-bindings.md``: the classification of every public function (direct, glue, skipped) and why.
 
+The layout types ``im_vec2``, ``im_vec4``, ``im_texture_ref``, ``im_rect``, ``im_plot_point``, ``im_plot_range`` and
+``im_plot_rect`` are FIGURE's own (``src/lib/figure_im_types.F90``, not generated): figure_cimgui and figure_cimplot
+re-export them, and the generation fails if one differs from the mirror the metadata gives.
+
 A function is **direct** when every argument is a scalar (numbers, ``bool``, enums and flags), a pointer, or an
 ``ImVec2`` by value, and its result is ``void``, a scalar, a pointer or ``ImVec2``. Functions taking or returning a
 larger struct by value (``ImVec4``, ``ImPlotSpec``, ``ImPlotPoint``, ...) need the C++ glue; variadic functions and
@@ -85,6 +89,11 @@ UNMIRRORED = {
     "ImPlot3DRay": "`ImPlot3DRay` by value (no `_c` type in the C API)",
     "ImPlot3DStyle": "`ImPlot3DStyle` by value (an array field; `ImPlot3D_GetStyle` gives a pointer)",
 }
+# The layout types FIGURE owns in src/lib/figure_im_types.F90 (szaghi/figure#15 P27): the modules that bound them
+# (im_vec2 and the cimgui mirrors in figure_cimgui, the plot point, range and rectangle in figure_cimplot) re-export them,
+# and the generation checks that each mirror rendered from the metadata is the module's text.
+IM_TYPES = ("im_vec2", "im_vec4", "im_texture_ref", "im_rect", "im_plot_point", "im_plot_range", "im_plot_rect")
+IM_TYPES_FILE = Path(__file__).resolve().parent.parent / "src" / "lib" / "figure_im_types.F90"
 # Spec structs whose C++ defaults the glue exports (`figure_<struct>_default`): struct -> library.
 SPEC_DEFAULTS = {"ImPlotSpec": "cimplot", "ImPlot3DSpec": "cimplot3d"}
 
@@ -1347,6 +1356,15 @@ def mirror_type(
     return lines, kinds
 
 
+def im_types_current(structs: dict, typedefs: dict[str, str]) -> None:
+    """Check that figure_im_types holds each moved mirror as the metadata renders it (raise GenerationError if not)."""
+    text = IM_TYPES_FILE.read_text()
+    for c, (fname, _) in MIRRORS.items():
+        if fname in IM_TYPES and "\n".join(mirror_type(c, structs[c], typedefs)[0]) not in text:
+            msg = f"{IM_TYPES_FILE.name}: {fname} is not the layout of {c}_c in the metadata"
+            raise GenerationError(msg)
+
+
 def function_module(
     lib: Library, fns: list[Function], structs: dict, typedefs: dict[str, str]
 ) -> str:
@@ -1360,14 +1378,17 @@ def function_module(
     kinds = {a.kind for f in bound for a in f.args if a.kind} | {
         f.result[1] for f in bound if f.result and f.result[1]
     }
-    if lib.name == "cimgui":
-        kinds.add("c_float")
     for c in mirrors:
+        if MIRRORS[c][0] in IM_TYPES:  # figure_im_types', re-exported
+            continue
         lines_, kinds_ = mirror_type(c, structs[c], typedefs)
         type_lines += ["", *lines_]
         kinds |= kinds_
     if mirrors:
         kinds.add("c_size_t")
+    reexported = (["im_vec2"] if lib.name == "cimgui" else []) + [
+        MIRRORS[c][0] for c in mirrors if MIRRORS[c][0] in IM_TYPES
+    ]
     which = (
         f"the {len(fns)} functions of {lib.meta} selected for figure_core (szaghi/figure#15 P8: ImDrawList methods and "
         "imgui_internal functions; implementation A of the seam)"
@@ -1383,19 +1404,23 @@ def function_module(
             "passed by reference instead of by value, struct results through `res`); the rest are skipped: see "
             "docs/guide/raw-bindings.md. Private to the library: applications use the figure_* wrapper modules. Each "
             "dummy documents its C type and default.",
+            *(
+                [f"The layout types {', '.join(reexported)} are figure_im_types', re-exported."]
+                if reexported
+                else []
+            ),
         ],
     )
     if lib.select:  # CORE_INTERFACES' kinds
         kinds |= {"c_float", "c_int", "c_long_long", "c_ptr"}
     lines.append(f"use, intrinsic :: iso_c_binding, only : {', '.join(sorted(kinds))}")
-    if lib.name != "cimgui":  # the cimgui-owned types this module references
-        body = "\n".join(type_lines) + "".join(a.decl for f in bound for a in f.args)
-        body += "type(im_vec2) type(im_vec4)" if lib.select else ""
-        body += "".join(f.result[0] for f in bound if f.result)
-        owned = ["im_vec2"] + [m for m, owner in MIRRORS.values() if owner == "cimgui"]
-        used = [t for t in owned if f"type({t})" in body]
-        if used:
-            lines.append(f"use figure_cimgui, only : {', '.join(used)}")
+    # figure_im_types' types this module re-exports or references
+    body = "\n".join(type_lines) + "".join(a.decl for f in bound for a in f.args)
+    body += "type(im_vec2) type(im_vec4)" if lib.select else ""
+    body += "".join(f.result[0] for f in bound if f.result)
+    used = [t for t in IM_TYPES if t in reexported or f"type({t})" in body]
+    if used:
+        lines += wrap(f"use figure_im_types, only : {', '.join(used)}", "                          ")
     lines += ["", "implicit none", "private"]
     types = (["im_vec2"] if lib.name == "cimgui" else []) + [
         MIRRORS[c][0] for c in mirrors
@@ -1408,15 +1433,6 @@ def function_module(
     glue_re = r"^\s*(?:function|subroutine) (figure_\w+)\("
     extra = re.findall(glue_re, "\n".join(CORE_INTERFACES), re.M) if lib.select else []
     lines += _chunks([f.cname for f in bound] + probes + extra, "public :: ")
-    if lib.name == "cimgui":
-        lines += [
-            "",
-            "type, bind(C) :: im_vec2",
-            "   !< ImVec2_c: a 2D vector of floats, passed by value.",
-            "   real(c_float) :: x = 0.0_c_float !< Abscissa.",
-            "   real(c_float) :: y = 0.0_c_float !< Ordinate.",
-            "endtype im_vec2",
-        ]
     lines += type_lines
     lines += ["", "interface"]
     for i, f in enumerate(bound):
@@ -1865,6 +1881,7 @@ def generate() -> dict[Path, str]:
     outputs[ROOT / "native" / "figure_glue_generated_layout.cpp"] = glue_parts["layout"]
     outputs[ROOT / "native" / "figure_style_generated.cpp"] = style_tables(structs_all)
     outputs[ROOT / "src" / "tests" / "figure_test_layout.F90"] = layout_test()
+    im_types_current(structs_all, typedefs_all)
     for path, text in outputs.items():
         if path.suffix == ".F90":
             for name in re.findall(

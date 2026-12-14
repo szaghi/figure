@@ -18,7 +18,7 @@ module figure_gizmo
 use, intrinsic :: iso_c_binding, only : c_double, c_int
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_cimgui_enums, only : ImGuiHoveredFlags_ChildWindows
 use figure_core, only : core_active_id, core_any_item_active, core_any_item_hovered, core_clear_active_id, core_color, &

@@ -28,11 +28,11 @@ module figure_hub_textures
 !< pointer component). Main thread only (a task is refused, as the C++ refuses it); every procedure is `recursive`.
 use, intrinsic :: iso_c_binding, only : c_int, c_loc, c_long_long, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int8, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_core_refloop, only : REF_C_HUB, ref_cpu_texture, ref_texture_create, ref_texture_destroy, ref_texture_update
 use figure_hub_state, only : hub_loop_active
 use figure_os_sdl, only : os_fail
 use figure_os_task, only : os_task_refuse
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 
 implicit none
 private

@@ -27,7 +27,7 @@ module figure_view3d
 use, intrinsic :: iso_c_binding, only : c_double, c_int, c_long_long, c_loc, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_view3d_gizmos, only : fig_view3d_cube, fig_view3d_gizmo ! the gizmos' seam (szaghi/figure#15 P14)
 ! the view's seam (szaghi/figure#15 G3): native/figure_view3d.cpp on the current path, Fortran on the Fortran path
 use figure_view3d_native, only : fig_view3d_create, fig_view3d_destroy, fig_view3d_mesh, fig_view3d_scalar, &

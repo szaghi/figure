@@ -32,7 +32,7 @@ use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_scope_open, figure_scope_refused, &
                         SCOPE_DOCK_LAYOUT
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core_dock, only : core_dock_id, core_dock_layout_begin, core_dock_layout_end, core_dock_space, core_dock_split, &
                              core_dock_window, core_window_dock
 use figure_core_window, only : core_next_window_dock

@@ -44,7 +44,7 @@ module figure_hub_frame
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_float, c_int, c_int64_t, c_int8_t, &
                                         c_loc, c_long_long, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_core_refloop, only : REF_C_HUB, ref_frame_hit, ref_frame_rect, ref_frame_state, ref_notification_alpha, &
                                 ref_notification_count, ref_notification_get, ref_notification_rect, ref_notify,   &
                                 ref_set_icon_glyph, ref_set_icon_rgba

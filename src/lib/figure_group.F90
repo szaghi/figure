@@ -28,7 +28,7 @@ use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_s
                         figure_usage_error,                                                                         &
                         SCOPE_ALIGN, SCOPE_CHILD, SCOPE_DISABLED, SCOPE_GROUP, SCOPE_ID, SCOPE_TAB, SCOPE_TAB_BAR,      &
                         SCOPE_TABLE, SCOPE_TREE, SCOPE_MULTI_SELECT
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core, only : core_begin_disabled, core_begin_group, core_end_child, core_end_disabled, core_end_group, &
                         core_pop_id, core_push_id, core_push_id_int
 use figure_core_group, only : core_begin_child_str, core_collapsing_header, core_multi_select_begin, &

@@ -28,7 +28,7 @@ use figure, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, app_object, figure_l
                    ip_plot_limits, ip_plot_size, ip_plot_to_pixels, ip_set_axes, ip_setup_axes, ip_setup_axes_limits, &
                    ip_setup_axis, &
                    ip_setup_axis_constraints, ip_setup_axis_limits, ip_setup_axis_ticks, ip_setup_legend
-use figure_cimgui, only : im_vec2
+use figure_im_types, only : im_vec2
 use figure_testing, only : test_mouse_move, test_plot_tick, test_wheel
 
 implicit none

@@ -21,13 +21,13 @@ module figure_hub_input
 !< `in_take_drops`, which allocate nothing when nothing was dropped. Every procedure is `recursive`.
 use, intrinsic :: iso_c_binding, only : c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_cimgui_enums, only : ImGuiKey_None, ImGuiMod_Ctrl, ImGuiMod_Super
 use figure_core_loop, only : core_context_exists, core_io_add_chars, core_io_add_key, core_io_add_mouse_button, &
                              core_io_add_mouse_pos, core_io_add_wheel, core_io_queued, core_item_find, core_items_record
 use figure_hub_leaves, only : hub_error_get, hub_error_set, hub_key_by_name
 use figure_hub_state, only : hub_frames_at_least, hub_frames_left
 use figure_os_sdl, only : os_fail
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 
 implicit none
 private

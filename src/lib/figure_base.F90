@@ -10,10 +10,10 @@ module figure_base
 !< `figure_scope_refused` before the end): see errors.md, "Pairing and frames".
 use, intrinsic :: iso_c_binding, only : c_char, c_int, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_hub_leaves, only : hub_error_get, hub_error_set, hub_time
 use figure_os_task, only : os_task_refuse
 use figure_scope_record, only : sc_close, sc_draw_refuse, sc_open, sc_usage_error
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 
 implicit none
 private

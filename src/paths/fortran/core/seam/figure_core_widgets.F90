@@ -23,12 +23,12 @@ module figure_core_widgets
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_int, c_int64_t, &
                                         c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_cimgui_enums, only : ImGuiDataType_Double, ImGuiDataType_Float, ImGuiDataType_S32, ImGuiDataType_S64
 use figure_core_state, only : core_b_missing, cs_ctx
 use figure_hub_error, only : hub_last_error_set
 use figure_hub_leaves, only : hub_parse_chord
 use figure_hub_state, only : hub_frames_at_least
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_ui_clipper, only : ui_list_clipper, ui_clipper_begin, ui_clipper_include_item
 use figure_ui_hub, only : ui_fig_clipper_end, ui_fig_clipper_step, ui_fig_input_text_multiline, ui_fig_item_status,      &
                           ui_fig_last_item, ui_fig_mark_last_item_edited, ui_fig_table_column_enabled,                &

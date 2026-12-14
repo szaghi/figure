@@ -24,10 +24,10 @@ use, intrinsic :: iso_c_binding, only : c_double, c_int, c_long_long
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, real32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_usage_error
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK, fig_canvas_event
 use figure_canvas_layer, only : cv_canvas, cv_cursor_screen_pos, cv_draw, cv_invisible_button
-use figure_cimgui, only : im_texture_ref
+use figure_im_types, only : im_texture_ref
 use figure_plot_hooks, only : plot_layer_draw
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK, fig_canvas_event
 use figure_texture, only : texture_object, texture_ref
 
 implicit none

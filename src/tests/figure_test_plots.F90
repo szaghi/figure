@@ -32,8 +32,7 @@ use figure, only : app_object, ig_begin, ig_dock_id, ig_dock_layout_begin, ig_do
 use figure, only : ig_set_next_window, ip_annotation, ip_contour, ip_contour_levels, ip_contour_lines, ip_drag_line_x, &
                    ip_drag_line_y, ip_drag_point, ip_error_bars, ip_setup_axes_limits, ip_spec
 use figure, only : ig_item_rect, ig_same_line, ig_text_size, ip_colormap_legend, ip_plot_limits, ip_plot_to_pixels
-use figure_cimgui, only : im_vec2
-use figure_cimplot, only : im_plot_rect
+use figure_im_types, only : im_vec2, im_plot_rect
 use figure_plot_hooks, only : plot_colormap_color, plot_colormap_count, plot_colormap_sample, plot_colormap_size
 use figure_testing, only : test_drag, test_drawn_extent, test_plot_tick
 

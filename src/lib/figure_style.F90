@@ -24,7 +24,7 @@ use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused, figure_scope_open, &
                         figure_scope_refused, SCOPE_FONT, SCOPE_STYLE_COLOR, SCOPE_STYLE_VAR
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_font_registry, only : font_pop, font_push
 use figure_style_engine, only : style_color, style_pop, style_push_color, style_push_var, style_var
 use figure_style_editor, only : style_editor_show

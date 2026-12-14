@@ -54,7 +54,7 @@ module figure_hub_loop
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_float, c_funloc, c_int, &
                                         c_funptr, c_long_long, c_loc, c_null_char, c_null_funptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_app_layer, only : hook_draw, hook_frame_begin, hook_shutdown
 use figure_core_refloop, only : REF_C_HUB, ref_begin_frame, ref_call_frame_hook, ref_dropped, ref_dropped_path,      &
                                 ref_end_frame, ref_frame_options, ref_image_result, ref_implot_contexts,              &

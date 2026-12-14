@@ -17,13 +17,13 @@ module figure_core_dock
 use, intrinsic :: iso_c_binding, only : c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_app_link, only : app_link_layout_rebuild, app_link_layout_set
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_cimgui_enums, only : ImGuiDir_Down, ImGuiDir_Left, ImGuiDir_Right, ImGuiDir_Up, &
                                 ImGuiWindowFlags_NoSavedSettings, ImGuiWindowFlags_NoScrollbar, &
                                 ImGuiWindowFlags_NoScrollWithMouse
 use figure_core_state, only : cs_ctx
 use figure_hub_error, only : hub_last_error_set
 use figure_hub_state, only : hub_capture_on, hub_frames_at_least, hub_in_frame
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_ui_dock, only : ui_dock_builder_dock_window, ui_dock_builder_finish, ui_dock_builder_get_node, &
                            ui_dock_builder_split_node, ui_dock_enable, ui_fig_dock_layout_begin, ui_fig_dock_space, &
                            ui_get_window_dock_id, ui_is_window_docked

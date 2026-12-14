@@ -8,7 +8,7 @@ module figure_cimgui_core
 !< value, struct results through `res`); the rest are skipped: see docs/guide/raw-bindings.md. Private to the
 !< library: applications use the figure_* wrapper modules. Each dummy documents its C type and default.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_float, c_funptr, c_int, c_long_long, c_ptr, c_size_t
-use figure_cimgui, only : im_vec2, im_vec4, im_texture_ref, im_rect
+use figure_im_types, only : im_vec2, im_vec4, im_texture_ref, im_rect
 
 implicit none
 private

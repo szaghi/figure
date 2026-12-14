@@ -27,7 +27,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite, ieee_positive_inf, ieee_value
 use figure_base, only : figure_fail
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_plot_colormaps, only : cm_colormap, cm_generation, cm_sample
 use figure_os_sdl, only : sdl_atomic_int, os_begin_thread, os_cstr, os_end_thread, SDL_CompareAndSwapAtomicInt, &

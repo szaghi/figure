@@ -14,7 +14,6 @@ module figure_gradient_edit
 !<
 !< No heap allocation on a frame without an edit, once the work arrays hold the map's stops.
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
-use figure_c_native, only : FIG_OK
 use figure_cimgui_enums, only : ImGuiChildFlags_FrameStyle, ImGuiColorEditFlags_NoInputs, ImGuiColorEditFlags_NoLabel, &
                                 ImGuiStyleVar_FramePadding, ImGuiStyleVar_ItemSpacing
 use figure_core, only : core_begin_child, core_begin_disabled, core_begin_group, core_button, core_color,              &
@@ -26,6 +25,7 @@ use figure_core, only : core_begin_child, core_begin_disabled, core_begin_group,
                         core_push_style_var, core_same_line, core_set_cursor_screen_pos, core_set_storage_int,        &
                         core_storage_int, core_style_vec2, core_text_size
 use figure_plot_colormaps, only : cm_edit_stops, cm_gradient_get, cm_gradient_size, cm_gradient_slot, cm_stops_at
+use figure_status, only : FIG_OK
 
 implicit none
 private

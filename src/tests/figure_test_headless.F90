@@ -19,11 +19,10 @@ use figure, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_OK, app_object, figure_
                    ip_get_style_var, ip_set_style_color, ip_set_style_var, ig_pop_font, ig_push_font,         &
                    ig_pop_style_color, ig_pop_style_var, ig_push_style_color, ig_push_style_var, ig_text,      &
                    ImGuiWindowFlags_NoTitleBar, ig_slider, ig_input, ICON_FILE_PEN, ICON_PLAY
-use figure_cimgui, only : im_vec2, im_vec4
+use figure_im_types, only : im_vec2, im_vec4, im_plot_rect
 use figure_core, only : core_font_size, core_style_color_rgba, core_text_size
 use figure_cimgui_enums, only : ImGuiCol_WindowBg
 use figure, only : ip_plot_limits, ip_plot_to_pixels
-use figure_cimplot, only : im_plot_rect
 use figure_plot_hooks, only : plot_colormap_color, plot_lines_map
 use figure_testing, only : test_click, test_drag, test_drawn_extent, test_key, test_type, test_window_rect
 

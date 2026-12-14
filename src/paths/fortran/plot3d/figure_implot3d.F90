@@ -30,7 +30,7 @@ use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite, ieee_is_nan
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_scope_open, figure_scope_refused, &
                         figure_usage_error, SCOPE_PLOT3D, FORMAT_REAL, format_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_texture, only : texture_object
 use figure_cimplot_enums, only : ImPlotColormap_Viridis
 use figure_cimplot3d_enums, only : ImPlot3DMarker_None, ImPlot3DMarker_Auto, ImPlot3DMarker_Circle,              &

@@ -12,7 +12,7 @@ use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_hub_loop, only : loop_request_frames
 use figure_core, only : core_frame_count, core_frame_height, core_time
 use figure_core_app, only : core_app_cursor_pos_x

@@ -19,7 +19,7 @@ module figure_os_task
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, c_f_pointer, c_f_procpointer,      &
                                         c_funloc, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, c_null_funptr,     &
                                         c_null_ptr, c_ptr
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_os_sdl, only : os_begin_thread, os_cstr, os_end_thread, os_fail, os_sdl_error, os_wake, sdl_atomic_int, &
                           SDL_CompareAndSwapAtomicInt, SDL_CreateMutex, SDL_CreateProperties,                        &
                           SDL_CreateThreadWithPropertiesRuntime, SDL_Delay, SDL_DestroyMutex, SDL_DestroyProperties, &

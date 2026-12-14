@@ -11,7 +11,7 @@ use, intrinsic :: iso_c_binding, only : c_double, c_int
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
 use figure_base, only : figure_fail
-use figure_c_native, only : FIG_ERR_ARGUMENT
+use figure_status, only : FIG_ERR_ARGUMENT
 
 implicit none
 private

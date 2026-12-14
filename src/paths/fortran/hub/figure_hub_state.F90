@@ -47,13 +47,13 @@ module figure_hub_state
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_int64_t, c_intptr_t, c_null_ptr, &
                                         c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_STATE, FIG_OK
 use figure_core_refloop, only : REF_C_HUB, ref_app_wake, ref_capture_on, ref_content_scale, ref_input_quit,      &
                                 ref_input_system_theme, ref_mode, ref_quit, ref_quit_requested, ref_request_frames, &
                                 ref_set_confirm_quit, ref_wake, ref_window_handle
 use figure_core_scope, only : core_scope_in_frame
 use figure_hub_error, only : hub_last_error_set
 use figure_hub_types, only : ROLE_COUNT, theme_color
+use figure_status, only : FIG_ERR_STATE, FIG_OK
 
 implicit none
 private

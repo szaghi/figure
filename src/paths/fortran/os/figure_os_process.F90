@@ -29,7 +29,7 @@ module figure_os_process
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
                                         c_int32_t, c_int64_t, c_loc, c_long, c_long_long, c_null_char,             &
                                         c_null_funptr, c_null_ptr, c_ptr, c_size_t
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_os_sdl
 use stringifor, only : string
 use figure_core_refloop, only : ref_set_process_hooks

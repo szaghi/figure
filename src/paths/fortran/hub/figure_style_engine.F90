@@ -36,7 +36,7 @@ module figure_style_engine
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_procpointer, c_float, c_funptr, &
                                         c_int, c_int32_t, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, real32, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_hub_state, only : hub_content_scale, hub_input_system_theme, hub_loop_active, hub_mode, hub_style_put
 use figure_hub_window, only : win_system_dark

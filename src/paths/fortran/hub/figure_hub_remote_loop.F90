@@ -61,7 +61,6 @@ module figure_hub_remote_loop
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_int, c_long_long, &
                                         c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_FAILED, FIG_OK
 use figure_core_loop, only : core_io_backend_remote, core_io_delta_time
 use figure_hub_capture, only : capture_frame_input, capture_on
 use figure_hub_state, only : hub_debug_wake, hub_fixed_text, hub_frames_left, hub_wake_log, hub_wake_reset
@@ -72,6 +71,7 @@ use figure_remote_server, only : remote_clipboard, remote_frame_pending, remote_
                                  remote_set_clipboard, remote_set_compression, remote_set_lossy, remote_set_token,   &
                                  remote_start, remote_stop, remote_take_wake_reasons, remote_texture_destroy,        &
                                  remote_texture_pixels, remote_texture_update, remote_token, remote_wake
+use figure_status, only : FIG_ERR_FAILED, FIG_OK
 
 implicit none
 private

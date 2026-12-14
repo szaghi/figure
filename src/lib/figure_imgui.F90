@@ -21,7 +21,7 @@ use figure_core_dock, only : core_begin_side_bar
 use figure_core_widgets, only : core_get_clipboard, core_image_sampling, core_input_text, &
                                 core_item_status, core_last_item, core_mark_last_item_edited, core_set_clipboard, &
                                 core_tool_button
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_core, only : core_any_item_active, core_any_item_hovered, core_begin_combo, core_color_edit4, &
                         core_content_region_avail, core_dummy, core_end_combo, core_end_window, core_font_size, &
                         core_frame_height, core_item_rect_max, core_pop_id, core_push_id_int, core_push_item_width, &

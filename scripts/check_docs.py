@@ -100,16 +100,16 @@ def strip_comment(line: str) -> str:
         elif ch == "!":
             return line[:i]
     return line
-PATHS = ROOT / "src" / "paths" / "imgui"  # the current path's seams, outside src/lib (szaghi/figure#15 §2)
+PATHS = ROOT / "src" / "paths" / "fortran"  # the default build's seams and core, outside src/lib (#15 §2, P26)
 
 
 def library_files() -> list[Path]:
-    """The library's sources on the current path: src/lib and the seams over Dear ImGui."""
+    """The library's sources in the default build: src/lib and the Fortran path (implementation B)."""
     return sorted([*LIB.glob("*.F90"), *PATHS.rglob("*.F90")])
 
 
 def module_file(module: str) -> Path:
-    """The source of a library module on the current path (``figure`` or ``figure.F90``)."""
+    """The source of a library module in the default build (``figure`` or ``figure.F90``)."""
     stem = module.removesuffix(".F90").lower()
     return next((p for p in library_files() if p.stem.lower() == stem), LIB / f"{stem}.F90")
 

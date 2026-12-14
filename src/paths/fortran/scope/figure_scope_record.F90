@@ -18,7 +18,7 @@ module figure_scope_record
 !< Fortran path links no ImPlot (G2); its plots are the Fortran plot frames', through the hooks of `sc_plot_hooks`.
 use, intrinsic :: iso_c_binding, only : c_associated, c_f_procpointer, c_funloc, c_funptr, c_int, c_intptr_t, &
                                         c_null_funptr, c_ptr, c_short
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_core_widgets, only : core_align_end
 use figure_style_engine, only : style_pop

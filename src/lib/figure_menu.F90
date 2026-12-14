@@ -24,7 +24,7 @@ use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_scope_open, &
                         figure_scope_refused, SCOPE_MAIN_MENU_BAR, SCOPE_MENU, SCOPE_MENU_BAR, SCOPE_POPUP
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core, only : core_begin_popup, core_end_popup, core_open_popup
 use figure_core_app, only : core_app_close_current_popup, core_app_end_menu
 use figure_core_frame, only : core_main_menu_bar_end, core_main_menu_bar_reopen

@@ -40,6 +40,7 @@ NEW_HEAD = (
     "!< Text is UTF-8; lines and columns are numbered from 1, columns in characters. Everything is polled:\n"
 )
 USE_AFTER = "use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK\n"
+USE_STATUS = "use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK\n"  # B imports no figure_c_native
 
 
 def uses(names: list[str]) -> str:
@@ -95,7 +96,7 @@ def generate() -> str:
     text = text[: block.start()] + "\n" + text[block.end() :]
     if USE_AFTER not in text:
         raise ValueError(f"{SOURCE.relative_to(ROOT)}: the figure_c_native use changed: update gen_editor_path.py")
-    text = text.replace(USE_AFTER, USE_AFTER + uses(names))
+    text = text.replace(USE_AFTER, USE_STATUS + uses(names))
     text = text.replace("\nmodule figure_editor\n", f"\nmodule {MODULE}\n")
     text = text.replace("\nendmodule figure_editor\n", f"\nendmodule {MODULE}\n")
     text = text.replace("!< figure_editor, ", f"!< {MODULE}, ")

@@ -16,9 +16,9 @@ module figure_core_items
 !<   checked, the payload kept until it is read, a preview text under the pointer.
 use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: iso_fortran_env, only : int32
-use figure_c_native, only : FIG_ERR_STATE, FIG_OK
 use figure_core_state, only : cs_ctx
 use figure_hub_error, only : hub_last_error_set
+use figure_status, only : FIG_ERR_STATE, FIG_OK
 use figure_ui_items, only : ui_item_value, ui_items_list, ui_items_tooltip_last
 use figure_ui_widgets_figure, only : ui_fig_dnd_dragging, ui_fig_dnd_payload, ui_fig_dnd_source, ui_fig_dnd_target, &
                                      ui_fig_dnd_type_error

@@ -30,7 +30,7 @@ module figure_font_registry
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_double, c_f_pointer, c_float, c_funloc, c_funptr, &
                                         c_int, c_int8_t, c_loc, c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_core_fonts, only : core_font_add_default_bitmap, core_font_add_ttf, core_font_set_default, &
                               core_font_source, core_font_source_set, core_font_sources

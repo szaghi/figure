@@ -5,8 +5,11 @@ module figure_c_native
 !< Private to the library: applications use figure_app, figure_imgui and figure_implot. The glue owns the platform
 !< (window, OpenGL context) and calls the cimgui/cimplot functions Fortran cannot call directly (structs larger than
 !< `ImVec2` passed by value); the direct ones are generated in figure_cimgui and figure_cimplot. Strings passed to
-!< the glue are (pointer, length), not NUL-terminated.
+!< the glue are (pointer, length), not NUL-terminated. The status codes and the records `fig_item_status` and
+!< `fig_canvas_event` are figure_status', re-exported.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_funptr, c_int, c_long_long, c_ptr
+use figure_status, only : FIG_OK, FIG_ERR_STATE, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_EXCEPTION, fig_item_status, &
+                          fig_canvas_event
 
 implicit none
 private
@@ -66,50 +69,6 @@ public :: fig_canvas_event, fig_canvas, fig_draw, fig_cursor_screen_pos, fig_inv
 public :: fig_window_add, fig_window_visible, fig_window_set_visible, fig_window_open_flag, fig_view_menu
 public :: fig_layout_add, fig_layout_switch, fig_layout_reset, fig_layout_current
 public :: fig_prefs_open, fig_prefs_file, fig_pref_set, fig_pref_get, fig_message_box, fig_splitter, fig_set_size_limits
-! Status codes: must match native/figure_native.h.
-integer(c_int), parameter :: FIG_OK            = 0_c_int !< Success.
-integer(c_int), parameter :: FIG_ERR_STATE     = 1_c_int !< Call not allowed in the current state.
-integer(c_int), parameter :: FIG_ERR_ARGUMENT  = 2_c_int !< Invalid argument.
-integer(c_int), parameter :: FIG_ERR_FAILED    = 3_c_int !< The platform (SDL, OpenGL) reported a failure.
-integer(c_int), parameter :: FIG_ERR_EXCEPTION = 4_c_int !< A C++ exception was caught at the boundary.
-
-type, bind(C) :: fig_item_status
-   !< The status of the item drawn last, as native/figure_native.h's `fig_item_status`: 1 or 0 each.
-   integer(c_int) :: hovered = 0_c_int                !< IsItemHovered.
-   integer(c_int) :: active = 0_c_int                 !< IsItemActive.
-   integer(c_int) :: focused = 0_c_int                !< IsItemFocused.
-   integer(c_int) :: visible = 0_c_int                !< IsItemVisible.
-   integer(c_int) :: activated = 0_c_int              !< IsItemActivated.
-   integer(c_int) :: edited = 0_c_int                 !< IsItemEdited.
-   integer(c_int) :: deactivated = 0_c_int            !< IsItemDeactivated.
-   integer(c_int) :: deactivated_after_edit = 0_c_int !< IsItemDeactivatedAfterEdit.
-   integer(c_int) :: toggled_open = 0_c_int           !< IsItemToggledOpen.
-   integer(c_int) :: clicked(3) = 0_c_int             !< IsItemClicked, per button (left, right, middle).
-   integer(c_int) :: double_clicked(3) = 0_c_int      !< Double-clicked over the item, per button.
-   real(c_double) :: rect(4) = 0.0_c_double           !< x, y, width, height [pixels].
-endtype fig_item_status
-
-type, bind(C) :: fig_canvas_event
-   !< The event of a canvas in a frame, as native/figure_native.h's `fig_canvas_event`: flags 1 or 0, per button (left,
-   !< right, middle).
-   integer(c_int) :: hovered = 0_c_int           !< The pointer is over it.
-   integer(c_int) :: active = 0_c_int            !< A button pressed over it is held.
-   integer(c_int) :: clicked(3) = 0_c_int        !< Pressed over it on this frame.
-   integer(c_int) :: double_clicked(3) = 0_c_int !< Double-clicked over it on this frame.
-   integer(c_int) :: down(3) = 0_c_int           !< Held, pressed over it.
-   integer(c_int) :: released(3) = 0_c_int       !< Released on this frame, pressed over it.
-   integer(c_int) :: ctrl = 0_c_int              !< Ctrl held.
-   integer(c_int) :: shift = 0_c_int             !< Shift held.
-   integer(c_int) :: alt = 0_c_int               !< Alt held.
-   integer(c_int) :: super = 0_c_int             !< Super (cmd, windows key) held.
-   real(c_double) :: mouse(2) = 0.0_c_double     !< The pointer from the canvas's top-left [pixels].
-   real(c_double) :: drag(2) = 0.0_c_double      !< The pointer from where the held button was pressed [pixels].
-   real(c_double) :: delta(2) = 0.0_c_double     !< The pointer's motion this frame, while held [pixels].
-   real(c_double) :: wheel = 0.0_c_double        !< Vertical wheel steps this frame, while hovered.
-   real(c_double) :: wheel_h = 0.0_c_double      !< Horizontal wheel steps this frame, while hovered.
-   real(c_double) :: origin(2) = 0.0_c_double    !< The canvas's top-left on the screen [pixels].
-   real(c_double) :: size(2) = 0.0_c_double      !< Its width and height [pixels].
-endtype fig_canvas_event
 
 interface
    ! ---- FIGURE glue ---------------------------------------------------------------------------------------------------

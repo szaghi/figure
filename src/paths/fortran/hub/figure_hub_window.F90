@@ -88,7 +88,6 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
                                         c_int, c_int32_t, c_int64_t, c_intptr_t, c_loc, c_long_long, c_null_char,   &
                                         c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
-use figure_c_native, only : FIG_ERR_FAILED, FIG_OK
 use figure_core_loop, only : core_io_display_size, core_io_framebuffer_scale, core_io_view,                  &
                              core_platform_open_in_shell, core_platform_window_event, core_platform_window_init, &
                              core_platform_window_new_frame, core_platform_window_shutdown, core_style_scale_dpi
@@ -104,6 +103,7 @@ use figure_hub_types, only : ROLE_COUNT, theme_color
 use figure_os_sdl, only : SDL_Delay, SDL_GetAtomicInt, SDL_GetTicksNS, SDL_SetAtomicInt, os_fail, os_from_c, &
                           os_sdl_error, sdl_atomic_int
 use figure_renderer, only : renderer_gl_init, renderer_gl_new_frame, renderer_gl_render, renderer_gl_shutdown
+use figure_status, only : FIG_ERR_FAILED, FIG_OK
 
 implicit none
 private

@@ -29,7 +29,7 @@ use figure, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK, app_object, figure_l
                    ip_plot_selection, ip_cancel_selection, ip_drag_rect, ip_tag, ip_inf_lines, ip_text, ip_stairs,    &
                    ip_stems, ip_histogram, ip_histogram2d, ip_drag_line_x, ImPlotHistogramFlags_Cumulative,           &
                    ImPlotHistogramFlags_Density, ImPlotBin_Scott
-use figure_cimgui, only : im_vec2
+use figure_im_types, only : im_vec2
 use figure_testing, only : test_drag, test_drawn_extent, test_mouse_button, test_mouse_move, test_next_frame, &
                            test_plot_copies
 

@@ -6,7 +6,10 @@ module figure_cimgui
 !< glue (native/figure_glue_generated*.cpp: `figure_<name>`, structs passed by reference instead of by value, struct
 !< results through `res`); the rest are skipped: see docs/guide/raw-bindings.md. Private to the library:
 !< applications use the figure_* wrapper modules. Each dummy documents its C type and default.
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_long_long, c_null_ptr, c_ptr, c_size_t
+!<
+!< The layout types im_vec2, im_vec4, im_texture_ref, im_rect are figure_im_types', re-exported.
+use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_long_long, c_ptr, c_size_t
+use figure_im_types, only : im_vec2, im_vec4, im_texture_ref, im_rect
 
 implicit none
 private
@@ -74,32 +77,6 @@ public :: igTextLink, igTextLinkOpenURL, igTextUnformatted, igTreeNode_Str, igTr
 public :: igTreePush_Ptr, igTreePush_Str, igUnindent, igUpdatePlatformWindows, igValue_Bool, igValue_Float, igValue_Int
 public :: igValue_Uint, igVSliderFloat, igVSliderInt, igVSliderScalar, figure_sizeof_ImVec4_c, figure_sizeof_ImTextureRef_c
 public :: figure_sizeof_ImRect_c
-
-type, bind(C) :: im_vec2
-   !< ImVec2_c: a 2D vector of floats, passed by value.
-   real(c_float) :: x = 0.0_c_float !< Abscissa.
-   real(c_float) :: y = 0.0_c_float !< Ordinate.
-endtype im_vec2
-
-type, bind(C) :: im_vec4
-   !< `ImVec4_c`, the C layout of `ImVec4`, zero-initialized (not the C++ defaults).
-   real(c_float) :: x = 0.0_c_float !< C `float`.
-   real(c_float) :: y = 0.0_c_float !< C `float`.
-   real(c_float) :: z = 0.0_c_float !< C `float`.
-   real(c_float) :: w = 0.0_c_float !< C `float`.
-endtype im_vec4
-
-type, bind(C) :: im_texture_ref
-   !< `ImTextureRef_c`, the C layout of `ImTextureRef`, zero-initialized (not the C++ defaults).
-   type(c_ptr)          :: TexData = c_null_ptr  !< C `ImTextureData*`.
-   integer(c_long_long) :: TexID = 0_c_long_long !< C `ImTextureID`.
-endtype im_texture_ref
-
-type, bind(C) :: im_rect
-   !< `ImRect_c`, the C layout of `ImRect`, zero-initialized (not the C++ defaults).
-   type(im_vec2) :: Min !< C `ImVec2`.
-   type(im_vec2) :: Max !< C `ImVec2`.
-endtype im_rect
 
 interface
    function igAcceptDragDropPayload(type, flags) result(res) bind(C, name='igAcceptDragDropPayload')

@@ -18,7 +18,7 @@ module figure_plot_hooks
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_funloc, c_funptr, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : figure_fail
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_plot_colormaps, only : cm_count, cm_current, cm_key, cm_sample, cm_size, &
                                   cm_style_refresh
 use figure_plot_draw, only : pf_draw_prim

@@ -18,7 +18,7 @@ module figure_code_view
 !< (a closer of the wrong kind drops the last pair recorded, as the fork's `pop_back` does).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_font_registry, only : font_pop, font_push
 use figure_cimgui_enums, only : ImGuiChildFlags_Borders, ImGuiCol_ChildBg, ImGuiCol_FrameBg, ImGuiCol_PopupBg, &
                                 ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_TextSelectedBg, ImGuiCol_WindowBg, &

@@ -16,7 +16,7 @@ module figure_process
 use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_os_process, only : os_process_info, os_process_kill, os_process_pending, os_process_release,          &
                               os_process_start, os_process_take
 use figure_core, only : core_end_child, core_key_down, core_pop_id, core_push_id_int, core_text_unformatted

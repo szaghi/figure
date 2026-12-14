@@ -25,7 +25,7 @@ module figure_editor
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail, figure_refused
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_code_editor, only : fig_editor_create, fig_editor_destroy, fig_editor_language, fig_editor_set_text, &
                                fig_editor_string, fig_editor_mark, fig_editor_clear_marks, fig_editor_mark_of, &
                                fig_editor_goto, fig_editor_find, fig_editor_replace, fig_editor_cursor, &

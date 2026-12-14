@@ -15,12 +15,12 @@ use, intrinsic :: iso_c_binding, only : c_int
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : figure_draw_refused, figure_fail, figure_usage_error
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core, only : core_color, core_draw_begin, core_draw_circle, core_draw_concave_poly_filled, core_draw_end, &
                         core_draw_image, core_draw_line, core_draw_polyline, core_draw_rect, core_draw_rect_filled,  &
                         core_draw_text, core_pop_clip_rect, core_push_clip_rect, core_style_var,                    &
                         core_texture_sampling
-use figure_cimgui, only : im_texture_ref
+use figure_im_types, only : im_texture_ref
 use figure_texture, only : texture_object, texture_ref
 use figure_plot_frame, only : pf_plot_rect, pf_plot_state, pf_plot_to_pixels
 

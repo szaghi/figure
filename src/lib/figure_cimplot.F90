@@ -6,8 +6,10 @@ module figure_cimplot
 !< glue (native/figure_glue_generated*.cpp: `figure_<name>`, structs passed by reference instead of by value, struct
 !< results through `res`); the rest are skipped: see docs/guide/raw-bindings.md. Private to the library:
 !< applications use the figure_* wrapper modules. Each dummy documents its C type and default.
+!<
+!< The layout types im_plot_point, im_plot_range, im_plot_rect are figure_im_types', re-exported.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_null_ptr, c_ptr, c_size_t
-use figure_cimgui, only : im_vec2, im_vec4, im_texture_ref
+use figure_im_types, only : im_vec2, im_vec4, im_texture_ref, im_plot_point, im_plot_range, im_plot_rect
 
 implicit none
 private
@@ -114,24 +116,6 @@ public :: ImPlot_ShowMetricsWindow, ImPlot_ShowStyleEditor, ImPlot_ShowStyleSele
 public :: ImPlot_StyleColorsClassic, ImPlot_StyleColorsDark, ImPlot_StyleColorsLight, ImPlot_TagX_Bool, ImPlot_TagY_Bool
 public :: figure_sizeof_ImPlotPoint_c, figure_sizeof_ImPlotRange_c, figure_sizeof_ImPlotRect_c, figure_sizeof_ImPlotSpec_c
 public :: figure_ImPlotSpec_default
-
-type, bind(C) :: im_plot_point
-   !< `ImPlotPoint_c`, the C layout of `ImPlotPoint`, zero-initialized (not the C++ defaults).
-   real(c_double) :: x = 0.0_c_double !< C `double`.
-   real(c_double) :: y = 0.0_c_double !< C `double`.
-endtype im_plot_point
-
-type, bind(C) :: im_plot_range
-   !< `ImPlotRange_c`, the C layout of `ImPlotRange`, zero-initialized (not the C++ defaults).
-   real(c_double) :: Min = 0.0_c_double !< C `double`.
-   real(c_double) :: Max = 0.0_c_double !< C `double`.
-endtype im_plot_range
-
-type, bind(C) :: im_plot_rect
-   !< `ImPlotRect_c`, the C layout of `ImPlotRect`, zero-initialized (not the C++ defaults).
-   type(im_plot_range) :: X !< C `ImPlotRange`.
-   type(im_plot_range) :: Y !< C `ImPlotRange`.
-endtype im_plot_rect
 
 type, bind(C) :: im_plot_spec
    !< `ImPlotSpec_c`, the C layout of `ImPlotSpec`, zero-initialized (not the C++ defaults).

@@ -23,10 +23,10 @@ module figure_hub_text
 !< calls are bound here (the module is below figure_os_sdl and the hub's state).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_int, c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_EXCEPTION, FIG_OK
 use figure_core, only : core_has_context
 use figure_core_widgets, only : core_input_text_multiline_owned, core_text_owned
 use figure_hub_leaves, only : hub_error_set
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_EXCEPTION, FIG_OK
 
 implicit none
 private

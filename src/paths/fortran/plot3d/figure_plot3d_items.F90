@@ -29,7 +29,7 @@ use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
 use figure_core, only : core_color, core_line_texture, core_white_pixel
 use figure_plot_colormaps, only : cm_lookup, cm_sample
 use figure_texture, only : texture_object, texture_ref
-use figure_cimgui, only : im_texture_ref
+use figure_im_types, only : im_texture_ref
 use figure_plot3d_camera, only : view3d, plot_to_pixels, point_depth
 use figure_plot3d_style, only : style3_color_u32
 use figure_plot3d_drawlist, only : d3_reserve, d3_room, d3_set_texture, d3_tri, d3_vtx, d3_vtx_count

@@ -14,10 +14,10 @@ module figure_core_query
 !< (`FIG_OK`, `FIG_ERR_*`).
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_core_state, only : core_font_index, cs_ctx
 use figure_font_registry, only : get_font
 use figure_hub_error, only : hub_last_error_set
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_ui_hub, only : ui_fig_drawn_extent, ui_fig_popup_rect, ui_fig_test_glyph, ui_fig_window_rect, UI_FIG_OK, &
                           UI_FIG_ERR_ARGUMENT
 

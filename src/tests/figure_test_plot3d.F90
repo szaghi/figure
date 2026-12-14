@@ -30,7 +30,7 @@ use figure, only : app_object, ig_begin, ig_end, ig_gradient_edit, ig_set_next_w
                    ImGuiWindowFlags_NoDecoration, ImGuiWindowFlags_NoMove, ImPlot3DMarker_Circle,      &
                    ImPlot3DMeshFlags_NoLines, ImPlot3DMeshFlags_NoMarkers, ImPlot3DSurfaceFlags_NoLines, &
                    ImPlot3DSurfaceFlags_NoMarkers, ImPlot3DItemFlags_NoLegend, FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
-use figure_cimgui, only : im_vec2, im_vec4
+use figure_im_types, only : im_vec2, im_vec4
 use figure, only : ig_cursor_screen_pos, ip3_plot_to_pixels, ip3_pop_style_color, ip3_push_style_color
 use figure_testing, only : test_capture, test_compare_image, test_drawn_extent, test_item_rect, test_mouse_button, &
                            test_mouse_move, test_next_frame, test_plot_copies, test_plot_stride

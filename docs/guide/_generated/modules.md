@@ -9,8 +9,8 @@
 | `figure_files` | files and folders: make, remove, time, test, the same on every platform. |
 | `figure_group` | widgets that group other widgets: child regions, headers, tabs, tables, trees, id scopes, disabled blocks, |
 | `figure_imgui` | Dear ImGui widgets with Fortran arguments. |
-| `figure_implot` | ImPlot plots with Fortran arrays. |
-| `figure_implot3d` | small 3-D figures with Fortran arrays (ImPlot3D). |
+| `figure_implot` | 2-D plots with Fortran arrays, on the Fortran path: drawn by the Fortran plot frame. |
+| `figure_implot3d` | small 3-D figures with Fortran arrays, on the Fortran path: drawn by the Fortran 3-D plot frame. |
 | `figure_markdown` | Markdown in the window: a text at the cursor (ig_markdown) and documents (markdown_view_object). |
 | `figure_menu` | menus, popups and keyboard shortcuts. |
 | `figure_numbers` | numbers and choices: fields, drag boxes and sliders for integers and reals, scalar or vector; angles; |

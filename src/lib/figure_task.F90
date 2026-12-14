@@ -15,9 +15,9 @@ module figure_task
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_funloc, c_f_pointer, c_int, c_loc, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_base, only : figure_check, figure_fail
-use figure_c_native, only : FIG_ERR_STATE, FIG_OK
 use figure_os_task, only : os_task_cancel, os_task_cancelled, os_task_fail, os_task_finish, os_task_release,       &
                            os_task_report, os_task_start, os_task_state
+use figure_status, only : FIG_ERR_STATE, FIG_OK
 
 implicit none
 private

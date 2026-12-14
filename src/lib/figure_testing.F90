@@ -23,7 +23,7 @@ use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int, c_loc, c_long_lo
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_fail, figure_last_error
 use figure_core_query, only : core_drawn_extent, core_popup_rect, core_test_glyph, core_window_rect
-use figure_c_native, only : FIG_OK, FIG_ERR_ARGUMENT
+use figure_status, only : FIG_OK, FIG_ERR_ARGUMENT
 use figure_core_items, only : core_item_value, core_items_list
 use figure_core_loop, only : core_item_find, core_items_record
 use figure_hub_frame, only : frame_hit, frame_rect, frame_state, notification_alpha, notification_rect

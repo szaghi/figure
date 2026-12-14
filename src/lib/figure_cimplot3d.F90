@@ -7,7 +7,7 @@ module figure_cimplot3d
 !< results through `res`); the rest are skipped: see docs/guide/raw-bindings.md. Private to the library:
 !< applications use the figure_* wrapper modules. Each dummy documents its C type and default.
 use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_float, c_int, c_null_ptr, c_ptr, c_size_t
-use figure_cimgui, only : im_vec2, im_vec4, im_texture_ref
+use figure_im_types, only : im_vec2, im_vec4, im_texture_ref
 
 implicit none
 private

@@ -23,7 +23,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointe
                                         c_float, c_funptr, c_int, c_int32_t, c_int64_t, c_loc, &
                                         c_null_char, c_null_ptr, c_ptr, c_size_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_style_engine, only : style_app_hooks, style_set_parts
 use figure_app_link, only : app_layout_rebuild_fn, app_link_layout_set, app_link_layout_take, app_link_set_rebuild
 use figure_core_settings, only : core_settings_apply

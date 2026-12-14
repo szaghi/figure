@@ -27,7 +27,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_flo
                                          c_loc, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32
 use figure_base, only : figure_check, figure_draw_refused
-use figure_c_native, only : FIG_OK
+use figure_status, only : FIG_OK
 use figure_cimgui_enums, only : ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiChildFlags_AutoResizeY, ImGuiCol_Border, &
                                 ImGuiCol_Button, ImGuiCol_ButtonHovered, ImGuiCol_CheckMark, ImGuiCol_ChildBg,         &
                                 ImGuiCol_FrameBg, ImGuiCol_Text, ImGuiCol_TextDisabled, ImGuiCol_TextSelectedBg,       &
@@ -75,7 +75,7 @@ use figure_markdown_search, only : find_matches
 use figure_core_refloop, only : REF_C_HUB, ref_markdown_fonts, ref_markdown_generation
 use figure_font_registry, only : font_markdown
 use figure_hub_state, only : hub_generation
-use figure_cimgui, only : im_texture_ref
+use figure_im_types, only : im_texture_ref
 
 implicit none
 private

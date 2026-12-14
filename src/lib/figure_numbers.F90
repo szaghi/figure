@@ -21,7 +21,7 @@ use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : cstr, figure_check, figure_draw_refused, figure_fail, format_refused, FORMAT_INTEGER, &
                         FORMAT_REAL
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_core_widgets, only : core_drag_range, core_list_box
 use figure_core, only : core_radio_button
 use figure_core_numbers, only : core_drag_scalar, core_drag_scalar_n, core_input_scalar, core_input_scalar_n, &

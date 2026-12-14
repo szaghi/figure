@@ -20,12 +20,12 @@ module figure_hub_pictures
 !< The callers check that the Fortran loop runs (`hub_loop_active`). Main thread only; every procedure is `recursive`.
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_loc, c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int64
-use figure_c_native, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_hub_capture, only : capture_stderr
 use figure_hub_leaves, only : hub_error_get
 use figure_hub_state, only : hub_frames_at_least, hub_in_frame
 use figure_image_files, only : img_write
 use figure_os_sdl, only : os_fail
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 
 implicit none
 private
