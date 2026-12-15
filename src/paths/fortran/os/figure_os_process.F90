@@ -26,9 +26,17 @@ module figure_os_process
 !< registry's, then a record's. The native frame loop reaches the registry through the hooks this module registers at
 !< its first process (fig_set_process_hooks): busy (the capture's wait) and shutdown; the Fortran frame loop (H4)
 !< calls them directly (`processes_busy`, `processes_shutdown`).
+!<
+!< Asked to end without `force` (`os_process_kill`, and first when a captured child is finished), a child gets
+!< SIGTERM on POSIX; on Windows a close request (WM_CLOSE) to each of its windows, and a child without windows is
+!< ended at once (TerminateProcess): SDL's polite kill would then send a console break to the child's pid, which, the
+!< child being in no process group of its own, reaches every program on this console (this one and its shell).
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
                                         c_int32_t, c_int64_t, c_loc, c_long, c_long_long, c_null_char,             &
                                         c_null_funptr, c_null_ptr, c_ptr, c_size_t
+#ifdef _WIN32
+use, intrinsic :: iso_c_binding, only : c_intptr_t
+#endif
 use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_os_sdl
 use stringifor, only : string
@@ -64,6 +72,14 @@ type :: process_rec
    type(c_ptr)                                :: handle = c_null_ptr    !< Detached, Windows: the child.
 endtype process_rec
 
+#ifdef _WIN32
+type, bind(C) :: close_request
+   !< A close request's data, for the windows' walk (`polite_kill`).
+   integer(c_int32_t) :: pid = 0_c_int32_t    !< The child's process id.
+   integer(c_int32_t) :: posted = 0_c_int32_t !< Its windows asked to close.
+endtype close_request
+
+#endif
 type :: process_slot
    !< An entry of the registry.
    integer(c_int)             :: id = 0_c_int !< Handle.
@@ -349,6 +365,44 @@ contains
    endfunction reader_main
 
    ! ---- ending captured children -------------------------------------------------------------------------------------
+   recursive function polite_kill(q) result(ok)
+   !< A captured child asked to end: SIGTERM on POSIX; on Windows WM_CLOSE to its windows, or without windows
+   !< TerminateProcess (not SDL's console break: it reaches this program's whole console). The record locked.
+   type(process_rec), intent(inout) :: q   !< Process.
+   logical(c_bool)                  :: ok  !< The system accepted.
+#ifdef _WIN32
+   type(close_request), target      :: req !< The windows' walk's data.
+   integer(c_int)                   :: r   !< EnumWindows' answer (not used).
+
+   req%pid = int(q%pid, c_int32_t)
+   req%posted = 0_c_int32_t
+   r = w_enum_windows(c_funloc(close_window_of), c_loc(req))
+   ok = .true.
+   if (req%posted == 0_c_int32_t) ok = SDL_KillProcess(q%p, .true._c_bool)
+#else
+   ok = SDL_KillProcess(q%p, .false._c_bool)
+#endif
+   endfunction polite_kill
+
+#ifdef _WIN32
+   recursive function close_window_of(hwnd, data) result(go_on) bind(C)
+   !< EnumWindows' callback: a window of the child's (`data`, a close_request) asked to close; the walk goes on.
+   type(c_ptr), value         :: hwnd   !< HWND.
+   type(c_ptr), value         :: data   !< The close_request.
+   integer(c_int)             :: go_on  !< TRUE: the next window.
+   type(close_request), pointer :: req  !< The request.
+   integer(c_int32_t)         :: owner  !< The window's process.
+   integer(c_int32_t)         :: tid    !< Its thread (not used).
+
+   go_on = 1_c_int
+   call c_f_pointer(data, req)
+   owner = 0_c_int32_t
+   tid = w_get_window_thread_process_id(hwnd, owner)
+   if (owner /= req%pid) return
+   if (w_post_message(hwnd, W_WM_CLOSE, 0_c_intptr_t, 0_c_intptr_t) /= 0_c_int) req%posted = req%posted + 1_c_int32_t
+   endfunction close_window_of
+
+#endif
    recursive subroutine finish_captured(q)
    !< Kill a captured child and wait for its end (100 ms after a polite request, then by force); join the reader;
    !< release SDL's process. For release, shutdown and exit.
@@ -361,7 +415,7 @@ contains
    call SDL_LockMutex(q%m)
    call check_exit(q)
    if (.not. q%exited .and. c_associated(q%p)) then
-      ok = SDL_KillProcess(q%p, .false._c_bool)
+      ok = polite_kill(q)
       q%killed = .true.
    endif
    call SDL_UnlockMutex(q%m)
@@ -1105,7 +1159,13 @@ contains
       ok = .true.
       if (.not. q%detached) then
          ok = c_associated(q%p)
-         if (ok) ok = SDL_KillProcess(q%p, logical(force /= 0_c_int, c_bool))
+         if (ok) then
+            if (force /= 0_c_int) then
+               ok = SDL_KillProcess(q%p, .true._c_bool)
+            else
+               ok = polite_kill(q)
+            endif
+         endif
       else
 #ifdef _WIN32
          h = w_open_process(W_PROCESS_TERMINATE, 0_c_int, int(q%pid, c_int32_t))

@@ -275,9 +275,10 @@ contains
    endfunction process_pid
 
    subroutine process_kill(self, force, stat)
-   !< Ask the process to end: SIGTERM on POSIX (with `force`, SIGKILL); on Windows a close request to its windows or
-   !< console (a console program may ignore it: use `force`, TerminateProcess). Only the started program is stopped,
-   !< not the programs it started itself. An ended process: nothing happens. `FIG_ERR_STATE` before `start`,
+   !< Ask the process to end: SIGTERM on POSIX (with `force`, SIGKILL); on Windows a close request to its windows (a
+   !< program may ignore it: use `force`, TerminateProcess), and a program without windows is ended at once
+   !< (TerminateProcess: not a console break, which would reach every program of the console). Only the started program
+   !< is stopped, not the programs it started itself. An ended process: nothing happens. `FIG_ERR_STATE` before `start`,
    !< `FIG_ERR_FAILED` when the system refuses.
    class(process_object), intent(inout)         :: self  !< Process.
    logical,               intent(in),  optional :: force !< At once (default false).

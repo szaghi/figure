@@ -207,6 +207,37 @@ void reader_main(std::shared_ptr<process_t> q, SDL_IOStream *io) {
    fig_wake();
 }
 
+#ifdef _WIN32
+// A close request's data, for the windows' walk (polite_kill).
+struct close_request {
+   DWORD pid;  // the child's process id
+   int posted; // its windows asked to close
+};
+
+// EnumWindows' callback: a window of the child's asked to close; the walk goes on.
+BOOL CALLBACK close_window_of(HWND w, LPARAM data) {
+   auto *r = reinterpret_cast<close_request *>(data);
+   DWORD owner = 0;
+   GetWindowThreadProcessId(w, &owner);
+   if (owner == r->pid && PostMessageW(w, WM_CLOSE, 0, 0)) ++r->posted;
+   return TRUE;
+}
+#endif
+
+// A captured child asked to end. On Windows a close request (WM_CLOSE) to each of its windows; a child without
+// windows ended at once (TerminateProcess): SDL's polite kill then sends a console break to the child's pid, which,
+// the child being in no process group of its own, reaches every program on this console (this one and its shell).
+bool polite_kill(process_t &q) {
+#ifdef _WIN32
+   close_request r{static_cast<DWORD>(q.pid), 0};
+   EnumWindows(close_window_of, reinterpret_cast<LPARAM>(&r));
+   if (r.posted > 0) return true;
+   return SDL_KillProcess(q.p, true);
+#else
+   return SDL_KillProcess(q.p, false);
+#endif
+}
+
 // Kill a captured child and wait for its end (100 ms after a polite request, then by force); join the reader;
 // release SDL's process. For release, shutdown and exit.
 void finish_captured(process_t &q) {
@@ -214,7 +245,7 @@ void finish_captured(process_t &q) {
       std::lock_guard<std::mutex> lock(q.m);
       check_exit(q);
       if (!q.exited && q.p) {
-         SDL_KillProcess(q.p, false);
+         polite_kill(q);
          q.killed = true;
       }
    }
@@ -641,7 +672,7 @@ int fig_process_kill(int id, int force) {
    if (q->exited) return FIG_OK; // already ended: nothing to do
    bool ok = true;
    if (!q->detached) {
-      ok = q->p && SDL_KillProcess(q->p, force != 0);
+      ok = q->p && (force != 0 ? SDL_KillProcess(q->p, true) : polite_kill(*q));
    } else {
 #ifdef _WIN32
       HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, static_cast<DWORD>(q->pid));

@@ -27,8 +27,8 @@ module figure_os_sdl
 !< same site overwrite each other's length (a message cut or run past its end). An allocatable dummy argument has no
 !< such variable.
 use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_f_pointer, c_funloc, c_funptr, c_int,      &
-                                        c_int32_t, c_int64_t, c_long, c_null_char, c_null_funptr, c_ptr, c_short,   &
-                                        c_size_t
+                                        c_int32_t, c_int64_t, c_intptr_t, c_long, c_null_char, c_null_funptr, c_ptr, &
+                                        c_short, c_size_t
 use figure_hub_error, only : hub_last_error_set
 use figure_hub_state, only : hub_wake
 
@@ -69,6 +69,7 @@ public :: w_get_file_attributes, w_filetime, W_INVALID_HANDLE, W_GENERIC_WRITE, 
 public :: W_OPEN_EXISTING, W_FILE_ATTRIBUTE_NORMAL, W_FILE_WRITE_ATTRIBUTES, W_FILE_FLAG_BACKUP_SEMANTICS
 public :: W_SYNCHRONIZE, W_PROCESS_QUERY_LIMITED_INFORMATION, W_PROCESS_TERMINATE, W_WAIT_OBJECT_0
 public :: W_FILE_ATTRIBUTE_REPARSE_POINT, W_INVALID_FILE_ATTRIBUTES
+public :: w_enum_windows, w_get_window_thread_process_id, w_post_message, W_WM_CLOSE
 #else
 public :: c_fork, c_setsid, c_dup2, c_close, c_chdir, c_execve, c_write, c_read, c_exit_now, c_pipe, c_open
 public :: c_ioctl, c_waitpid, c_kill, c_sysconf, c_access, c_poll, c_readlink, c_utimes
@@ -197,6 +198,7 @@ integer(c_int32_t), parameter :: W_SYNCHRONIZE                      = int(z'0010
 integer(c_int32_t), parameter :: W_PROCESS_QUERY_LIMITED_INFORMATION = int(z'00001000', c_int32_t) !< Its query.
 integer(c_int32_t), parameter :: W_PROCESS_TERMINATE                = 1_c_int32_t     !< PROCESS_TERMINATE.
 integer(c_int32_t), parameter :: W_WAIT_OBJECT_0                    = 0_c_int32_t     !< WAIT_OBJECT_0.
+integer(c_int32_t), parameter :: W_WM_CLOSE                         = 16_c_int32_t    !< WM_CLOSE.
 integer(c_int64_t), parameter :: W_INVALID_HANDLE                   = -1_c_int64_t    !< INVALID_HANDLE_VALUE's bits.
 #else
 ! POSIX constants: the same on Linux, Apple and the BSDs, except where the preprocessor chooses
@@ -775,6 +777,35 @@ interface
    type(c_ptr), value :: name       !< LPCWSTR.
    integer(c_int32_t) :: attributes !< Attributes (INVALID_FILE_ATTRIBUTES on failure).
    endfunction w_get_file_attributes
+
+   function w_enum_windows(callback, lparam) result(ok) bind(C, name='EnumWindows')
+   !< Every top-level window given to `callback(hwnd, lparam)` (user32), until it returns FALSE.
+   import :: c_funptr, c_int, c_ptr
+   implicit none
+   type(c_funptr), value :: callback !< WNDENUMPROC.
+   type(c_ptr),    value :: lparam   !< LPARAM: the callback's data.
+   integer(c_int)        :: ok       !< Nonzero on success.
+   endfunction w_enum_windows
+
+   function w_get_window_thread_process_id(hwnd, pid) result(tid) bind(C, name='GetWindowThreadProcessId')
+   !< The thread and the process (pid) that made a window (user32).
+   import :: c_int32_t, c_ptr
+   implicit none
+   type(c_ptr),        value         :: hwnd !< HWND.
+   integer(c_int32_t), intent(out)   :: pid  !< Its process id.
+   integer(c_int32_t)                :: tid  !< Its thread id (0 on failure).
+   endfunction w_get_window_thread_process_id
+
+   function w_post_message(hwnd, msg, wparam, lparam) result(ok) bind(C, name='PostMessageW')
+   !< A message posted to a window's queue (user32).
+   import :: c_int, c_int32_t, c_intptr_t, c_ptr
+   implicit none
+   type(c_ptr),         value :: hwnd   !< HWND.
+   integer(c_int32_t),  value :: msg    !< UINT message.
+   integer(c_intptr_t), value :: wparam !< WPARAM.
+   integer(c_intptr_t), value :: lparam !< LPARAM.
+   integer(c_int)             :: ok     !< Nonzero on success.
+   endfunction w_post_message
 #else
    ! ---- POSIX --------------------------------------------------------------------------------------------------------
    function c_fork() result(pid) bind(C, name='fork')
