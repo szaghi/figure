@@ -162,9 +162,9 @@ session#78	key pageup: ok
 session#79	key pagedown: ok
 session#80	key ctrl: ok
 session#81	key shift: ok
-session#82	key alt: ok
-session#83	key super: ok
-session#84	key shortcut: ok
+session#82	key shortcut: ok
+session#83	key alt: ok
+session#84	key super: ok
 session#85	key empty: status 2 "key: unknown name """
 session#86	key Enter: status 2 "key: unknown name "Enter""
 session#87	text: ok
