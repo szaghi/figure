@@ -22,6 +22,7 @@ use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real64
 use figure, only : app_object, ig_begin, ig_end, ig_set_next_window, ImGuiWindowFlags_NoDecoration
 use figure_core_state, only : cs_ctx
 use figure_editor, only : code_editor_object, code_language
+use figure_test_b_ui, only : b_ui_linux_keys
 use figure_test_expect, only : expect, expect_done
 use figure_test_expect_capture, only : expect_capture
 use figure_testing, only : test_capture, test_click, test_key, test_mouse_move, test_type
@@ -43,6 +44,8 @@ integer(int32)              :: k, fr, i        !< Case, frame, counter.
 character(len=8)            :: id              !< The editor's id.
 
 call app%init_headless(W, H)
+if (.not. allocated(cs_ctx)) error stop 'figure_test_code_editor_popups: the application has no context'
+call b_ui_linux_keys(cs_ctx) ! the recordings' (Linux) keyboard, on every platform: figure_test_b_ui
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do k = 1_int32, NCASE
    write(id, '(A,I0)') 'input', k

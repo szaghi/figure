@@ -44,6 +44,7 @@ use figure_scope_record, only : sc_attach
 use figure_style_engine, only : style_attach
 use figure_test_expect, only : expect, expect_picture
 use figure_test_alloc_counter, only : alloc_arm, alloc_count, alloc_disarm
+use figure_test_env, only : test_setenv, test_unsetenv
 use figure_ui_sdl3, only : sdl3_keyboard_event, sdl3_mouse_button_event, sdl3_mouse_motion_event, &
                            sdl3_mouse_wheel_event, sdl3_text_input_event, SDL3_EVENT_KEY_DOWN, SDL3_EVENT_KEY_UP, &
                            SDL3_EVENT_MOUSE_BUTTON_DOWN, SDL3_EVENT_MOUSE_BUTTON_UP, SDL3_EVENT_MOUSE_MOTION,     &
@@ -75,24 +76,6 @@ type :: ui_t
 endtype ui_t
 
 interface
-   function SDL_setenv_unsafe(name, value, overwrite) result(ok) bind(C, name='SDL_setenv_unsafe')
-   !< An environment variable set.
-   import :: c_bool, c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*)   !< Name, NUL-terminated.
-   character(kind=c_char), intent(in) :: value(*)  !< Value, NUL-terminated.
-   integer(c_int), value              :: overwrite !< 1: replace.
-   logical(c_bool)                    :: ok        !< Set.
-   endfunction SDL_setenv_unsafe
-
-   function SDL_unsetenv_unsafe(name) result(ok) bind(C, name='SDL_unsetenv_unsafe')
-   !< An environment variable removed.
-   import :: c_bool, c_char
-   implicit none
-   character(kind=c_char), intent(in) :: name(*) !< Name, NUL-terminated.
-   logical(c_bool)                    :: ok      !< Removed.
-   endfunction SDL_unsetenv_unsafe
-
    subroutine SDL_Delay(ms) bind(C, name='SDL_Delay')
    !< Sleep.
    import :: c_int
@@ -988,19 +971,17 @@ contains
    endsubroutine stderr_back
 
    subroutine setenv(name, value)
-   !< An environment variable set (C's environment, as the loops and SDL read it).
+   !< An environment variable set (C's environment, as the loops and SDL read it: figure_test_env).
    character(len=*), intent(in) :: name, value !< Name, value.
-   logical(c_bool)              :: ok          !< Set.
 
-   ok = SDL_setenv_unsafe(name//c_null_char, value//c_null_char, 1_c_int)
+   call test_setenv(name, value)
    endsubroutine setenv
 
    subroutine unsetenv(name)
-   !< An environment variable removed.
+   !< An environment variable removed (figure_test_env).
    character(len=*), intent(in) :: name !< Name.
-   logical(c_bool)              :: ok   !< Removed.
 
-   ok = SDL_unsetenv_unsafe(name//c_null_char)
+   call test_unsetenv(name)
    endsubroutine unsetenv
 
    subroutine unsetenv_capture()

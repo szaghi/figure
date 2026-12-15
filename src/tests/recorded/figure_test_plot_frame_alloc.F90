@@ -25,7 +25,8 @@ program figure_test_plot_frame_alloc
 !<
 !< 1. no allocation on the counted frames (the stacks of the first ones are printed on standard error);
 !< 2. the counter sees allocations: an ALLOCATE and a character concatenation of run-time length, counted (a counter
-!<    blind to the compiler's run-time would pass check 1 for nothing);
+!<    blind to the compiler's run-time would pass check 1 for nothing); glibc only: on macOS and Windows the counter
+!<    counts nothing (`ALLOC_COUNTED` false) and checks 1 and 2 pass without a count;
 !< 3. the picture of the last frame as recorded from the frame where it equalled ImPlot's (figure_test_expect: |d| <= 2
 !<    on every channel, no pixel failing);
 !< 4. the ranges of the last frame as recorded, to the bit.
@@ -45,7 +46,7 @@ use figure_plot_colorbar, only : pf_colormap_legend
 use figure_plot_colormaps, only : cm_colormap
 use figure_test_expect, only : expect, expect_done
 use figure_test_expect_plot, only : expect_capture, expect_close
-use figure_test_alloc_counter, only : alloc_arm, alloc_count, alloc_disarm
+use figure_test_alloc_counter, only : ALLOC_COUNTED, alloc_arm, alloc_count, alloc_disarm
 use figure_testing, only : test_capture, test_mouse_button, test_mouse_move
 
 implicit none
@@ -109,10 +110,12 @@ enddo
 control = control_count()
 call app%destroy()
 test_passed(1) = counted == 0_int64
-test_passed(2) = control > 0_int64
+test_passed(2) = control > 0_int64 .or. .not. ALLOC_COUNTED ! no count without glibc (macOS, Windows)
 if (.not. test_passed(1)) write(output_unit, '(A,I0,A,I0,A)') 'allocations on the ', NCOUNT, ' counted frames: ', &
                                                              counted, ' (stacks on standard error)'
 if (.not. test_passed(2)) write(output_unit, '(A)') 'the counter saw no allocation of the control'
+if (.not. ALLOC_COUNTED) write(output_unit, '(A)') 'figure_test_plot_frame_alloc: allocations not counted on this ' // &
+                                                   'platform'
 call expect_close('last frame ranges', lim)
 call expect_capture('picture', picture())
 call expect_done(test_passed(3))

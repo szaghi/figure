@@ -270,12 +270,13 @@ program figure_test_hub_frame_paths
 !< The Fortran loop's frame end and begin allocate nothing in frames of a steady interface (counted by
 !< figure_test_alloc_counter: the frame's end, Render, the next begin). Each scenario's log is checked not to be
 !< vacuous (its frames drawn, its events there).
-use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_null_char
+use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real64
 use figure, only : FIG_OK, fig_read_image, ICON_CHART_LINE, ICON_INFO
 use figure_hub_frame, only : frame_rect, notify
 use figure_testing, only : test_capture, test_click, test_frame_rect, test_mouse_move, test_run
 use figure_test_expect, only : expect, expect_done, expect_picture
+use figure_test_env, only : test_setenv, test_unsetenv
 use figure_test_hub_frame_paths_lib, only : loop_allocs, app, file_menu, frames, hit_grid, itoa, lg, nlog, note, &
                                             in_frame, part_center, running, said, set_scenario, shown_center, title
 
@@ -288,25 +289,6 @@ integer,          parameter :: SHOTS = 4 !< Captures a scenario.
 logical                     :: test_passed(4) !< Per-check outcome.
 integer                     :: sc, u        !< Scenario, unit.
 
-interface
-   function SDL_setenv_unsafe(name, value, overwrite) result(status) bind(C, name='SDL_setenv_unsafe')
-   !< An environment variable set (the C library's `setenv`).
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*)   !< Name, NUL-terminated.
-   character(kind=c_char), intent(in) :: value(*)  !< Value, NUL-terminated.
-   integer(c_int), value              :: overwrite !< Replace an existing value.
-   integer(c_int)                     :: status    !< 0 on success.
-   endfunction SDL_setenv_unsafe
-
-   function SDL_unsetenv_unsafe(name) result(status) bind(C, name='SDL_unsetenv_unsafe')
-   !< An environment variable removed (the C library's `unsetenv`).
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*) !< Name, NUL-terminated.
-   integer(c_int)                     :: status  !< 0 on success.
-   endfunction SDL_unsetenv_unsafe
-endinterface
 
 open(newunit=u, file=THEME, status='replace')
 write(u, '(A)') 'look = "seal"', 'palette = "seal"', '[figure.vars]', 'TitleBarHeight = 44'
@@ -512,9 +494,9 @@ contains
    integer(int8), allocatable :: wide(:, :, :) !< Too wide an icon.
    integer        :: i, j              !< Pixel.
 
-   s = int(SDL_setenv_unsafe('FIGURE_CAPTURE'//c_null_char, STEM//'capture.'//c_null_char, 1_c_int), int32)
-   s = int(SDL_setenv_unsafe('FIGURE_CAPTURE_HEADLESS'//c_null_char, '1'//c_null_char, 1_c_int), int32)
-   s = int(SDL_setenv_unsafe('FIGURE_CAPTURE_FROM'//c_null_char, '1000000000'//c_null_char, 1_c_int), int32)
+   call test_setenv('FIGURE_CAPTURE', STEM//'capture.')
+   call test_setenv('FIGURE_CAPTURE_HEADLESS', '1')
+   call test_setenv('FIGURE_CAPTURE_FROM', '1000000000')
    title = 'FIGURE: captured'
    call app%init(title, 640, 400, decorations='figure', buttons='right', stat=s)
    call note('init '//said(int(s, c_int)))
@@ -562,9 +544,9 @@ contains
    call test_capture(picture(3, 4))
    call frames(1)
    call finish()
-   s = int(SDL_unsetenv_unsafe('FIGURE_CAPTURE'//c_null_char), int32)
-   s = int(SDL_unsetenv_unsafe('FIGURE_CAPTURE_HEADLESS'//c_null_char), int32)
-   s = int(SDL_unsetenv_unsafe('FIGURE_CAPTURE_FROM'//c_null_char), int32)
+   call test_unsetenv('FIGURE_CAPTURE')
+   call test_unsetenv('FIGURE_CAPTURE_HEADLESS')
+   call test_unsetenv('FIGURE_CAPTURE_FROM')
    endsubroutine scenario_window_capture
 
    ! ---- checks -------------------------------------------------------------------------------------------------------

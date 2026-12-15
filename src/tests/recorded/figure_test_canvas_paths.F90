@@ -32,6 +32,8 @@ use figure_c_native, only : fig_canvas_event
 use figure_canvas_layer, only : cv_canvas, cv_cursor_screen_pos, cv_draw, cv_drawn_extent_layer, cv_invisible_button
 use figure_core_render, only : core_render_frame
 use figure_render, only : RENDER_DRAW, render_frame
+use figure_core_state, only : cs_ctx
+use figure_test_b_ui, only : b_ui_linux_keys
 use figure_test_expect, only : expect, expect_done, expect_drawdata
 use figure_texture, only : texture_ref
 
@@ -78,6 +80,8 @@ character(len=96)    :: dead_msg(5)    !< Messages after the context.
 character(len=8)     :: fk             !< A frame's label prefix.
 
 call app%init_headless(W, H)
+if (.not. allocated(cs_ctx)) error stop 'figure_test_canvas_paths: the application has no context'
+call b_ui_linux_keys(cs_ctx) ! the recordings' (Linux) keyboard, on every platform: figure_test_b_ui
 do j = 1_int32, 3_int32
    do i = 1_int32, 4_int32
       pixels(1, i, j) = byte(mod(60 * i, 256))

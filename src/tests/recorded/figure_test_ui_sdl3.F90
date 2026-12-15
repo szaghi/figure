@@ -4,7 +4,8 @@ program figure_test_ui_sdl3
 !<
 !< szaghi/figure#15 P17, P27 (K12): implementation B's SDL3 backend, checked against the values recorded from B where
 !< it equalled Dear ImGui's SDL3 backend (imgui_impl_sdl3.cpp) and IO (figure_test_expect). An SDL window is created on
-!< the offscreen driver (`SDL_VIDEO_DRIVER` offscreen, hidden at first). Before each frame `SDL_Event`s, built here
+!< the offscreen driver (`SDL_VIDEO_DRIVER` offscreen, hidden at first, no graphics API; on macOS and Windows a runner
+!< without one skips the test with SDL's message). Before each frame `SDL_Event`s, built here
 !< through figure_ui_sdl3's bind(C) types, are given to `sdl3_process_event`; right after each event its return value
 !< and the backend's mouse window, buttons down, pending leave, monitors' and gamepads' flags and the main viewport's
 !< `PlatformRequestMove`, `Resize` and `Close` are checked (`f<frame> event <kind>`; the three requests after
@@ -41,6 +42,8 @@ use figure, only : app_object
 use figure_core_state, only : cs_ctx
 use figure_cimgui_enums, only : ImGuiKey_None, ImGuiMouseCursor_None, ImGuiMouseCursor_Arrow, ImGuiMouseCursor_Hand, &
                                 ImGuiMouseCursor_COUNT
+use figure_os_sdl, only : os_sdl_error, SDL_CreateProperties, SDL_DestroyProperties, SDL_SetBooleanProperty, &
+                          SDL_SetNumberProperty, SDL_SetStringProperty
 use figure_test_expect, only : expect, expect_done
 use figure_ui_io, only : io_state, io_end_frame, io_new_frame, io_mouse_pos_valid, IO_KEYS, IO_MOUSE_BUTTONS
 use figure_ui_sdl3, only : sdl3_backend, sdl3_event, sdl3_frame_input, sdl3_keyboard_event, sdl3_mouse_button_event,     &
@@ -84,16 +87,13 @@ interface
    !< SDL_Quit, SDL_init.h.
    endsubroutine SDL_Quit
 
-   function SDL_CreateWindow(title, w, h, flags) result(window) bind(C, name='SDL_CreateWindow')
-   !< SDL_CreateWindow, SDL_video.h.
-   import :: c_char, c_int, c_int64_t, c_ptr
+   function SDL_CreateWindowWithProperties(props) result(window) bind(C, name='SDL_CreateWindowWithProperties')
+   !< SDL_CreateWindowWithProperties, SDL_video.h.
+   import :: c_int32_t, c_ptr
    implicit none
-   character(kind=c_char), intent(in) :: title(*) !< C `const char*`.
-   integer(c_int),         value      :: w        !< C `int`.
-   integer(c_int),         value      :: h        !< C `int`.
-   integer(c_int64_t),     value      :: flags    !< C `SDL_WindowFlags`.
-   type(c_ptr)                        :: window   !< C `SDL_Window*`.
-   endfunction SDL_CreateWindow
+   integer(c_int32_t), value :: props  !< C `SDL_PropertiesID`.
+   type(c_ptr)               :: window !< C `SDL_Window*`.
+   endfunction SDL_CreateWindowWithProperties
 
    subroutine SDL_DestroyWindow(window) bind(C, name='SDL_DestroyWindow')
    !< SDL_DestroyWindow, SDL_video.h.
@@ -256,13 +256,25 @@ do i = 1_int32, 3_int32
 enddo
 fc0 = cs_ctx%frame_count
 b%time = cs_ctx%io%time ! the frames before: B's time starts where the application's is
+b%config_mac_osx_behaviors = .false. ! the recordings' platform's (Linux) default, on every platform
 call expect('start: frame count', fc0)
 call expect('start: time', b%time)
 if (.not. SDL_SetHint('SDL_VIDEO_DRIVER' // c_null_char, 'offscreen' // c_null_char)) &
    error stop 'figure_test_ui_sdl3: SDL_SetHint failed'
 if (.not. SDL_Init(32_c_int32_t)) error stop 'figure_test_ui_sdl3: SDL_Init (video, offscreen) failed'
-window = SDL_CreateWindow('figure_test_ui_sdl3' // c_null_char, 640_c_int, 480_c_int, 8_c_int64_t) ! hidden
-if (.not. c_associated(window)) error stop 'figure_test_ui_sdl3: SDL_CreateWindow failed'
+window = offscreen_window()
+if (.not. c_associated(window)) then
+#if defined(__APPLE__) || defined(_WIN32)
+   ! no offscreen window on this runner: nothing recorded compared (as figure_test_hub_window_paths without a GL)
+   write(output_unit, '(2A)') 'figure_test_ui_sdl3: no offscreen window here, skipped: ', os_sdl_error()
+   call SDL_Quit()
+   call app%destroy()
+   stop
+#else
+   write(output_unit, '(2A)') 'figure_test_ui_sdl3: SDL_CreateWindow: ', os_sdl_error()
+   error stop 'figure_test_ui_sdl3: SDL_CreateWindow failed'
+#endif
+endif
 window_id = int(SDL_GetWindowID(window), int32)
 call sdl3_init_for_window(bd, window)
 init_ok = check_init()
@@ -334,6 +346,25 @@ write(output_unit, '(A,L1)') 'Are all tests passed? ', all(test_passed)
 if (.not. all(test_passed)) error stop 1
 
 contains
+   function offscreen_window() result(window)
+   !< The test's window, 640 x 480 and hidden, on the offscreen driver, with no graphics API: on macOS SDL adds OpenGL
+   !< to a window created without one (`SDL_DefaultGraphicsBackends`), which the offscreen driver backs by EGL, absent
+   !< there (SDL_CreateWindow fails); an external graphics context (`SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_
+   !< BOOLEAN`) keeps SDL from adding one, as on Linux and Windows, where it adds none.
+   type(c_ptr)        :: window !< C `SDL_Window*` (null on a failure).
+   integer(c_int32_t) :: props  !< C `SDL_PropertiesID`.
+   logical(c_bool)    :: done   !< Set.
+
+   props = SDL_CreateProperties()
+   done = SDL_SetStringProperty(props, 'SDL.window.create.title' // c_null_char, 'figure_test_ui_sdl3' // c_null_char)
+   done = SDL_SetNumberProperty(props, 'SDL.window.create.width' // c_null_char, 640_c_int64_t)
+   done = SDL_SetNumberProperty(props, 'SDL.window.create.height' // c_null_char, 480_c_int64_t)
+   done = SDL_SetNumberProperty(props, 'SDL.window.create.flags' // c_null_char, 8_c_int64_t) ! hidden
+   done = SDL_SetBooleanProperty(props, 'SDL.window.create.external_graphics_context' // c_null_char, .true._c_bool)
+   window = SDL_CreateWindowWithProperties(props)
+   call SDL_DestroyProperties(props)
+   endfunction offscreen_window
+
    ! the script
 
    subroutine inject(f)
@@ -911,6 +942,7 @@ contains
    integer(int32)         :: hide, set_cur  !< Cursor decision.
 
    ok = .true.
+   io%config_mac_osx_behaviors = .false. ! the recordings' platform's (Linux) default, on every platform
    call sdl3_init(s, 7_int32, 1000_int64, 'x11')
    ok = ok .and. s%mouse_can_use_global_state .and. s%mouse_capture_mode == SDL3_CAPTURE_ENABLED_AFTER_DRAG
    call sdl3_init(s, 7_int32, 1000_int64, 'windows')
@@ -927,9 +959,16 @@ contains
    fr%mouse_hovered = .false.
    fr%global_mouse = [130.75_c_float, 90.5_c_float]
    fr%window_pos = [100_int32, 60_int32]
+   fr%display_scale = 2.0_c_float
    call sdl3_new_frame(s, io, fr, 1_int32, ds, fs, d)
    ok = ok .and. io%n_events == 1_int32 .and. io%ev_x(1) == 30.0_c_float .and. io%ev_y(1) == 30.0_c_float
+#if defined(__APPLE__)
+   ! macOS: the window's display scale (`SDL_GetWindowDisplayScale`), as the backend's code on Apple
+   ok = ok .and. ds(1) == 100.0_c_float .and. fs(1) == 2.0_c_float .and. fs(2) == 2.0_c_float
+#else
    ok = ok .and. ds(1) == 100.0_c_float .and. fs(1) == 2.0_c_float .and. fs(2) == 1.5_c_float
+#endif
+   fr%display_scale = 1.0_c_float ! SDL's for a window on no display (the minimized check below)
    ok = ok .and. d == 1.0_c_float / 60.0_c_float .and. s%capture_mouse == 0_int32
    ! hovered, or a button down, or relative mode, or not focused: no global position
    fr%counter = 5250_int64

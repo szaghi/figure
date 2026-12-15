@@ -112,7 +112,7 @@ use figure_hub_types, only : theme_color, theme_def, theme_dump, hex32, FRAME_GE
                              ROLE_NAMES
 use figure_hub_loop, only : loop_content_scale
 use figure_style_engine, only : style_color, style_var
-use figure_test_expect, only : expect, expect_done, expect_skip
+use figure_test_expect, only : expect, expect_done, expect_skip, LIBM_RECORDED
 use figure_test_hub_leaves_paths_work, only : error_job, error_work
 use figure_testing, only : test_click
 
@@ -580,14 +580,15 @@ contains
       call dg_add(bits(hub_theme_contrast(a, b)))
       call dg_add(bits(hub_theme_luminance(a)))
    enddo
-#if defined(__INTEL_COMPILER) || defined(__INTEL_LLVM_COMPILER)
-   ! not made with ifx: `lin` calls C's `pow`, which an ifx program takes from Intel's libimf.so (linked before libm),
-   ! whose last bit differs from glibc's for some of these random colours (the grid's values round alike); the
-   ! recording holds glibc's results
-   call expect_skip('contrast and luminance (random)')
-#else
-   call dg_check('contrast and luminance (random)')
-#endif
+   ! made where the math library is the recordings' (LIBM_RECORDED): `lin` calls C's `pow`, whose last bit in Intel's
+   ! libimf.so (an ifx program links it before libm), Apple's and MinGW's math libraries differs from glibc's for some of
+   ! these random colours (the grid's values round alike); the recording holds glibc's results, as bits (a digest: no
+   ! tolerance applies)
+   if (LIBM_RECORDED) then
+      call dg_check('contrast and luminance (random)')
+   else
+      call expect_skip('contrast and luminance (random)')
+   endif
    if (.false.) flag = .false.
    endsubroutine check_luminance
 

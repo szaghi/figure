@@ -18,12 +18,13 @@ program figure_test_hub_remote_paths
 !<
 !< The test checks that it is not vacuous: the loop is the Fortran one, the frame lines are there, waited and not, with
 !< each reason.
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_int, c_null_char
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_int, c_null_char
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, output_unit, real64
 use figure, only : app_object, figure_last_error, ig_begin, ig_button, ig_end
 use figure_hub_loop, only : loop_remote_token, loop_request_frames
 use figure_hub_state, only : HUB_MODE_REMOTE, hub_loop_active, hub_mode
 use figure_os_sdl, only : os_wake
+use figure_test_env, only : test_setenv, test_unsetenv
 use figure_test_expect, only : expect, expect_done
 
 implicit none
@@ -44,23 +45,6 @@ integer(c_int)    :: saved_err = -1_c_int !< Standard error while redirected.
 integer           :: k                    !< Counter.
 
 interface
-   function SDL_setenv_unsafe(name, value, overwrite) result(done) bind(C, name='SDL_setenv_unsafe')
-   !< An environment variable set.
-   import :: c_bool, c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*), value(*) !< Name, value.
-   integer(c_int), value              :: overwrite         !< 1: replace.
-   logical(c_bool)                    :: done              !< Set.
-   endfunction SDL_setenv_unsafe
-
-   function SDL_unsetenv_unsafe(name) result(done) bind(C, name='SDL_unsetenv_unsafe')
-   !< An environment variable removed.
-   import :: c_bool, c_char
-   implicit none
-   character(kind=c_char), intent(in) :: name(*) !< Name.
-   logical(c_bool)                    :: done    !< Removed.
-   endfunction SDL_unsetenv_unsafe
-
 #ifdef _WIN32
    function c_dup(fd) result(res) bind(C, name='_dup')
    import :: c_int
@@ -150,7 +134,6 @@ contains
    character(len=64)   :: tok          !< The token.
    integer(c_int)      :: n            !< Its length.
    character(len=32)   :: path         !< Standard error's file.
-   logical(c_bool)     :: done         !< Set.
 
    path = 'hubremote_err.txt'
    ! the init's failures
@@ -159,7 +142,7 @@ contains
    stat = init(640_c_int, 480_c_int, 70000_c_int, 0.0_c_double, bound)
    call note('init port 70000: '//itoa(stat)//' '//figure_last_error())
    ! the session, its wake-ups logged
-   done = SDL_setenv_unsafe('FIGURE_DEBUG_WAKE'//c_null_char, '1'//c_null_char, 1_c_int)
+   call test_setenv('FIGURE_DEBUG_WAKE', '1')
    call stderr_to(trim(path))
    stat = init(640_c_int, 480_c_int, 0_c_int, 0.0_c_double, bound)
    call note('init: '//itoa(stat)//' port given '//merge('yes', 'no ', bound > 0_c_int))
@@ -187,7 +170,7 @@ contains
    call frames(3)
    call app%destroy()
    call stderr_back()
-   done = SDL_unsetenv_unsafe('FIGURE_DEBUG_WAKE'//c_null_char)
+   call test_unsetenv('FIGURE_DEBUG_WAKE')
    call read_masked(trim(path))
    endsubroutine session
 

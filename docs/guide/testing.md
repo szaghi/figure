@@ -428,7 +428,9 @@ command's offsets and count). Under OpenACC (`tests-nvf-acc`) `figure_test_plot_
 The tests of B's core share the module `figure_test_b_ui` (`src/tests/recorded/figure_test_b_ui.F90`): it sets B's
 context up as Dear ImGui's was in the side-by-side tests (the dark style, Dear ImGui's default IO configuration on
 Linux, the headless application's default font, the test's characters loaded in its order) and checks a frame's draw
-data or picture. The environment variable `FIGURE_EXPECT` chooses the mode:
+data or picture. The recordings were made on Linux: a test that drives Ctrl pins Linux's keyboard on its context, B's
+or the application's (`b_ui_linux_keys`: `ConfigMacOSXBehaviors` off, Ctrl+Tab the window list's key), so that macOS
+replays them with no Cmd/Ctrl swap; macOS's own behaviour is `figure_test_ui_macos`'s. The environment variable `FIGURE_EXPECT` chooses the mode:
 
 ```bash
 exe/figure_test_ui_menu                          # replay: compare with the recording (a missing one fails)
@@ -436,10 +438,12 @@ FIGURE_EXPECT=record exe/figure_test_ui_menu     # record: write src/tests/data/
 ```
 
 `FIGURE_EXPECT_DIR` writes or reads the data elsewhere (to compare two recordings). A failure prints the key, the
-recorded value and the current one. Reals are compared to the bit (a tolerance only where a check states one); on
-macOS and Windows, and with ifx, the draw lists' digests are not compared, their sizes and the pictures are (another
-math library rounds a vertex's sine or cosine otherwise). `expect_skip(label)` marks a check a build cannot make for
-the same reason (ifx's `log`, `pow`, `sinf`): the replay takes its recorded line as checked; a recording refuses it.
+recorded value and the current one. Reals are compared to the bit (a tolerance only where a check states one). Where
+the math library is not the recordings' (`LIBM_RECORDED` false: macOS, Windows, ifx), whose `sin`, `cos`, `pow`, `log`
+may differ from glibc's in the last bit, the draw lists' digests are not compared, their sizes and the pictures are;
+`expect_geo(label, text)` compares a text without its positions' digest (` geo <digest>`); a test checks such values
+at a tolerance where it has them, and `expect_skip(label)` marks a digest of them a build cannot make: the replay takes
+its recorded line as checked; a recording refuses it.
 
 When a change of B is meant to change what these tests see:
 

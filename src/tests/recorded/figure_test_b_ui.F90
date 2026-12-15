@@ -10,11 +10,17 @@ module figure_test_b_ui
 !<   `ConfigMacOSXBehaviors` off on every platform), the default font, the characters the test's UI uses loaded in that
 !<   order (the atlas layout the recordings' texture coordinates keep) and their text size checked
 !<   (`glyphs: text size`), the ellipsis loaded;
+!< - `b_ui_linux_keys`: a context's keyboard as Dear ImGui's on Linux (the recordings' platform), on every platform:
+!<   `ConfigMacOSXBehaviors` off (no Cmd/Ctrl swap, no Ctrl+click as a right click, Ctrl chords typing no character
+!<   on their own) and Ctrl+Tab, Ctrl+Shift+Tab the window list's keys (Dear ImGui sets them from the flag when the
+!<   context is made: Super+Tab on macOS, which the flag off would leave unreachable). The tests that drive Ctrl call it
+!<   on their context (B's, or the application's `cs_ctx`); macOS's own behaviour is figure_test_ui_macos's;
 !< - `b_ui_drawdata`: a frame's draw data checked (`expect_drawdata`, label `f<n> frame`);
 !< - `b_ui_picture`: a frame drawn by figure_render_cpu (the headless application's clear colour) and checked
 !<   (`expect_picture`).
 use, intrinsic :: iso_c_binding, only : c_float
 use, intrinsic :: iso_fortran_env, only : int8, int32
+use figure_cimgui_enums, only : ImGuiKey_Tab, ImGuiMod_Ctrl, ImGuiMod_Shift
 use figure_core_state, only : cs_ctx, cs_font_default
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
@@ -26,7 +32,7 @@ use figure_ui_style, only : style_default_theme
 
 implicit none
 private
-public :: B_DT, B_CLEAR, b_ui_setup, b_ui_drawdata, b_ui_picture, b_itoa
+public :: B_DT, B_CLEAR, b_ui_setup, b_ui_linux_keys, b_ui_drawdata, b_ui_picture, b_itoa
 
 real(c_float), parameter :: B_DT = 1.0_c_float / 60.0_c_float !< The headless time step [s] (Dear ImGui's io.DeltaTime).
 real(c_float), parameter :: B_CLEAR(3) = [20.0_c_float, 18.0_c_float, 15.0_c_float] / 255.0_c_float !< The pictures'
@@ -54,7 +60,7 @@ contains
    ctx%config_scrollbar_scroll_by_page = .true.
    ctx%config_input_text_cursor_blink = .true.
    ctx%config_input_text_enter_keep_active = .false.
-   ctx%io%config_mac_osx_behaviors = .false.
+   call b_ui_linux_keys(ctx)
    df = max(cs_font_default, 1_int32)
    call atlas_init(ctx%atlas)
    bf = 0_int32
@@ -92,6 +98,17 @@ contains
    bk = atlas_baked(ctx%atlas, bf, ctx%font_size)
    g = atlas_find_glyph(ctx%atlas, bk, ctx%atlas%font(bf)%ellipsis_char)
    endsubroutine b_ui_setup
+
+   subroutine b_ui_linux_keys(ctx)
+   !< A context's keyboard as Dear ImGui's on Linux, the recordings' platform: `ConfigMacOSXBehaviors` off, Ctrl+Tab and
+   !< Ctrl+Shift+Tab the window list's keys.
+   type(ui_context), intent(inout) :: ctx !< B's context.
+
+   ctx%io%config_mac_osx_behaviors = .false.
+   ctx%config_nav_windowing_key_next = ior(int(ImGuiMod_Ctrl, int32), int(ImGuiKey_Tab, int32))
+   ctx%config_nav_windowing_key_prev = ior(ior(int(ImGuiMod_Ctrl, int32), int(ImGuiMod_Shift, int32)), &
+                                           int(ImGuiKey_Tab, int32))
+   endsubroutine b_ui_linux_keys
 
    subroutine b_ui_drawdata(n, frame)
    !< Frame `n`'s draw data checked (label `f<n> frame`).

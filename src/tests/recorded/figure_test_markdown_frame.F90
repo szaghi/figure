@@ -33,6 +33,8 @@ use figure, only : app_object, FIG_OK, ig_begin, ig_cursor_screen_pos, ig_end, i
 use figure_image_files, only : img_write
 use figure_markdown_render, only : md_markdown
 use figure_testing, only : test_capture, test_click, test_drag, test_mouse_move
+use figure_core_state, only : cs_ctx
+use figure_test_b_ui, only : b_ui_linux_keys
 use figure_test_expect, only : expect, expect_done
 use figure_test_expect_capture, only : expect_capture
 
@@ -56,6 +58,8 @@ integer(int32)                :: c, f, s, i          !< Case, frame, status, cou
 character(len=16)             :: keep                !< FIGURE_TEST_KEEP.
 
 call app%init_headless(W, H)
+if (.not. allocated(cs_ctx)) error stop 'figure_test_markdown_frame: the application has no context'
+call b_ui_linux_keys(cs_ctx) ! the recordings' (Linux) keyboard, on every platform: figure_test_b_ui
 call test_mouse_move(-100.0_real64, -100.0_real64)
 call write_images()
 do c = 1_int32, NCASE

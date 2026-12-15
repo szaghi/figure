@@ -15,7 +15,7 @@ program figure_test_os_browser
 !< than 10 steps: the session is not vacuous), and the picture of the step with the new folder's error (drawn by
 !< figure_render_cpu). The frames draw absolute paths, so they are fixed: the folder is /tmp/figure_test_os_browser.tmp
 !< and HOME is /tmp (the home place's tooltip); the recording is Linux's, and on macOS and Windows the test is skipped.
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_float, c_int, c_null_char
+use, intrinsic :: iso_c_binding, only : c_char, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, output_unit, real64
 use figure, only : app_object, figure_make_folder, figure_remove, figure_set_file_time, FIG_OK
 use figure_core_render, only : core_render_frame
@@ -23,19 +23,10 @@ use figure_os_browser, only : os_file_browser, os_file_browser_get, os_file_brow
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
 use figure_testing, only : test_click, test_key, test_mouse_move, test_type
+use figure_test_env, only : test_setenv
 use figure_test_expect, only : expect, expect_done, expect_drawdata, expect_picture
 
 implicit none
-interface
-   function SDL_setenv_unsafe(name, value, overwrite) result(done) bind(C, name='SDL_setenv_unsafe')
-   !< An environment variable set (the C library's and SDL's).
-   import :: c_bool, c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*), value(*) !< Name, value (NUL-terminated).
-   integer(c_int), value              :: overwrite         !< 1: replace.
-   logical(c_bool)                    :: done              !< Set.
-   endfunction SDL_setenv_unsafe
-endinterface
 character(len=*), parameter   :: BASE = '/tmp/figure_test_os_browser.tmp' !< The folder written (a fixed path:
                                                                           !< the frames draw it).
 character(len=*), parameter   :: FILTERS = 'Input files|inp'//achar(10)//'All files|*' !< Two filters.
@@ -51,7 +42,6 @@ integer(int32)                :: nsteps         !< Its steps.
 integer(int32)                :: s              !< Status.
 integer(int32)                :: frames_fortran !< The session's frames.
 logical                       :: ok             !< Not vacuous.
-logical(c_bool)               :: done           !< Set.
 
 #if defined(__APPLE__) || defined(_WIN32)
 write(output_unit, '(A)') 'figure_test_os_browser: skipped (its recording draws Linux paths: /tmp and HOME=/tmp)'
@@ -61,7 +51,7 @@ nsteps = 0
 nframes = 0
 checking = .false.
 allocate(last_rgb(3 * PW * PH))
-done = SDL_setenv_unsafe('HOME'//c_null_char, '/tmp'//c_null_char, 1_c_int) ! the home place's path, drawn
+call test_setenv('HOME', '/tmp') ! the home place's path, drawn
 call cleanup()
 call make_tree()
 call app%init_headless(PW, PH, stat=s)

@@ -37,7 +37,7 @@ use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_item_rect
 use figure_testing, only : test_key, test_mouse_button, test_mouse_move, test_wheel
 use figure_core_render, only : core_render_frame
 use figure_render, only : render_frame
-use figure_test_expect, only : expect, expect_done, expect_drawdata, expect_picture
+use figure_test_expect, only : expect, expect_done, expect_drawdata, expect_picture, expect_skip, LIBM_RECORDED
 use figure_view3d_native, only : f_create => fig_view3d_create, f_destroy => fig_view3d_destroy, &
                                  f_mesh => fig_view3d_mesh, f_scalar => fig_view3d_scalar, f_style => fig_view3d_style, &
                                  f_remove => fig_view3d_remove, f_changed => fig_view3d_changed, &
@@ -54,6 +54,8 @@ integer(int32), parameter :: NRUN = 5_int32      !< Runs with frames.
 integer(int32), parameter :: NFMAX = 64_int32    !< Frames per side at most.
 integer(int32), parameter :: NF(NRUN) = [26_int32, 40_int32, 64_int32, 64_int32, 16_int32] !< Frames per run.
 integer(int32), parameter :: NPICK = 24_int32    !< Picks across the widget per frame.
+real(real64),   parameter :: CAMERA_TOL = 1.0e-9_real64 !< The camera's tolerance where the math library is not the
+                                                       !< recordings' (its values below 1000: a last bit 1e-13).
 integer(int32), parameter :: NSTATE = 64_int32 + 6_int32 * NPICK !< Values per frame.
 real(real64),   parameter :: VW = 360.0_real64   !< The view's width [pixels].
 real(real64),   parameter :: VH = 260.0_real64   !< The view's height [pixels].
@@ -710,8 +712,17 @@ contains
 
    p = 'f' // itoa(fr) // ' run ' // itoa(run) // ' '
    call expect(p // 'statuses, info, cache', itoa64(cur(1:8)))
-   call expect(p // 'camera', transfer(cur(9:15), 0.0_real64, 7))
-   call expect(p // 'matrices', digest64(cur(16:47)))
+   ! the camera, the matrices and the picks' points come from the double-precision sine, cosine and tangent: where the
+   ! math library is not the recordings' (LIBM_RECORDED: Intel's, Apple's, MinGW's last bit differs from glibc's for
+   ! some arguments) the camera is checked at CAMERA_TOL and the matrices' and points' digests (bits: no tolerance
+   ! applies) are skipped; the picks' hits, meshes and elements, the image's digest and the pictures still check them
+   if (LIBM_RECORDED) then
+      call expect(p // 'camera', transfer(cur(9:15), 0.0_real64, 7))
+      call expect(p // 'matrices', digest64(cur(16:47)))
+   else
+      call expect(p // 'camera', transfer(cur(9:15), 0.0_real64, 7), CAMERA_TOL)
+      call expect_skip(p // 'matrices')
+   endif
    call expect(p // 'widget drawn', int(cur(48), int32))
    call expect(p // 'widget rect', transfer(cur(49:52), 0.0_real64, 4))
    t = ''
@@ -719,7 +730,11 @@ contains
       t = t // itoa64(cur(53 + 6 * k:55 + 6 * k)) // ';'
    enddo
    call expect(p // 'picks', t)
-   call expect(p // 'picks points', digest64([(cur(56 + 6 * k:58 + 6 * k), k = 0_int32, NPICK + 1_int32)]))
+   if (LIBM_RECORDED) then
+      call expect(p // 'picks points', digest64([(cur(56 + 6 * k:58 + 6 * k), k = 0_int32, NPICK + 1_int32)]))
+   else
+      call expect_skip(p // 'picks points')
+   endif
    call expect(p // 'image', itoa(int(rw, int32)) // 'x' // itoa(int(rh, int32)) // ' ' // digest8(img))
    if (fr == NF(run) .and. size(img) > 0) &
       call expect_picture('run ' // itoa(run) // ': the last image', img, int(rw, int32), int(rh, int32), &

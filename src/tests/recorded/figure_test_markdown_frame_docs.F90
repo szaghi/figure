@@ -32,6 +32,8 @@ use figure_markdown_document, only : md_view_create, md_view_destroy, md_view_dr
                                      md_view_scroll_to, md_view_set_text
 use figure_markdown_render, only : md_last_link
 use figure_testing, only : test_capture, test_click, test_key, test_mouse_move, test_type
+use figure_core_state, only : cs_ctx
+use figure_test_b_ui, only : b_ui_linux_keys
 use figure_test_expect, only : expect, expect_done
 use figure_test_expect_capture, only : expect_capture
 
@@ -50,6 +52,8 @@ real(real64)                  :: x0, y0              !< Where the document start
 integer(int32)                :: c, f, s, i          !< Case, frame, status, counter.
 
 call app%init_headless(W, H)
+if (.not. allocated(cs_ctx)) error stop 'figure_test_markdown_frame_docs: the application has no context'
+call b_ui_linux_keys(cs_ctx) ! the recordings' (Linux) keyboard, on every platform: figure_test_b_ui
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do c = 1_int32, NCASE
    state = 0.0_real64

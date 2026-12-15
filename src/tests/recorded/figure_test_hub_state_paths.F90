@@ -128,6 +128,7 @@ use figure_os_sdl, only : os_begin_thread, os_cstr, os_end_thread, SDL_CreatePro
                           SDL_PROP_THREAD_CREATE_USERDATA_POINTER
 use figure_os_task, only : tasks_busy
 use figure_style_engine, only : style_input_system_theme
+use figure_test_env, only : test_setenv, test_unsetenv
 use figure_test_expect, only : expect, expect_done
 use figure_test_hub_state_paths_work, only : job_t, job_main, JOB_APP_WAKE, JOB_QUIT, JOB_RAISE, JOB_REQUEST, &
                                              JOB_WAKE_TWICE, count_wake, heard, listen, wakes
@@ -145,24 +146,6 @@ interface
    real(c_double), value               :: fp        !< Value.
    integer(c_int)                      :: r         !< Characters the text needs.
    endfunction strfromd
-
-   function c_setenv(name, value, overwrite) result(r) bind(C, name='setenv')
-   !< POSIX setenv.
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*)   !< Name, NUL-terminated.
-   character(kind=c_char), intent(in) :: value(*)  !< Value, NUL-terminated.
-   integer(c_int),         value      :: overwrite !< Overwrite.
-   integer(c_int)                     :: r         !< 0.
-   endfunction c_setenv
-
-   function c_unsetenv(name) result(r) bind(C, name='unsetenv')
-   !< POSIX unsetenv.
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*) !< Name, NUL-terminated.
-   integer(c_int)                     :: r       !< 0.
-   endfunction c_unsetenv
 
    function c_dup(fd) result(r) bind(C, name='dup')
    !< POSIX dup.
@@ -346,16 +329,15 @@ contains
    logical, intent(out) :: ok_state !< Check 2.
    logical, intent(out) :: ok_style !< Check 3.
    logical              :: running  !< A frame open.
-   integer(c_int)       :: s        !< A status.
    integer(int32)       :: st       !< A status.
 
    ok_state = .not. hub_loop_active()
    call same_state('before init')
    ok_state = ok_state .and. .not. hub_in_frame()
-   s = c_setenv('FIGURE_DEBUG_WAKE'//c_null_char, '1'//c_null_char, 1_c_int)
+   call test_setenv('FIGURE_DEBUG_WAKE', '1')
    call app%init_headless(320_int32, 200_int32, stat=st) ! the Fortran loop
    if (st /= 0_int32) ok_state = .false.
-   s = c_unsetenv('FIGURE_DEBUG_WAKE'//c_null_char)
+   call test_unsetenv('FIGURE_DEBUG_WAKE')
    ok_state = ok_state .and. hub_mode() == 2_c_int .and. hub_loop_active()
    call same_state('after init')
    ok_state = ok_state .and. .not. hub_in_frame()
@@ -672,9 +654,9 @@ contains
    logical              :: has        !< A palette's.
    real(c_float)        :: tb         !< Title bar.
 
-   s = c_setenv('FIGURE_DEBUG_WAKE'//c_null_char, '1'//c_null_char, 1_c_int)
+   call test_setenv('FIGURE_DEBUG_WAKE', '1')
    call hub_loop_start(HUB_MODE_HEADLESS, hub_time)
-   s = c_unsetenv('FIGURE_DEBUG_WAKE'//c_null_char)
+   call test_unsetenv('FIGURE_DEBUG_WAKE')
    ok_state = hub_loop_active() .and. hub_mode() == HUB_MODE_HEADLESS
    ok_state = ok_state .and. .not. hub_capture_on() .and. .not. c_associated(hub_window_handle())
    ok_state = ok_state .and. hub_content_scale() == 1.0_c_double .and. .not. hub_in_frame()

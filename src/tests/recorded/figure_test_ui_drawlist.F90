@@ -19,7 +19,7 @@ use figure_render, only : render_frame, render_texture, RENDER_DRAW, RENDER_RESE
                           RENDER_SAMPLER_LINEAR, RENDER_SAMPLER_NEAREST, RENDER_CALLBACK
 use figure_render_cpu, only : cpu_renderer
 use figure_test_b_ui, only : B_CLEAR
-use figure_test_expect, only : expect, expect_picture, expect_skip
+use figure_test_expect, only : expect, expect_geo, expect_picture, LIBM_RECORDED
 use figure_ui_drawlist, only : ui_draw_list, ui_draw_shared, ui_shared_init, ui_dl_reset, ui_dl_set_pixel_density,   &
                                ui_dl_set_flags, ui_dl_push_draw_flag, ui_dl_pop_draw_flag, ui_dl_push_clip_rect,    &
                                ui_dl_pop_clip_rect, ui_dl_push_texture, ui_dl_pop_texture, ui_dl_vtx_current,       &
@@ -59,6 +59,8 @@ type :: tex_pair
    integer(c_long_long) :: TexID = 0_c_long_long !< `_TexID`.
 endtype tex_pair
 
+real(c_float),  parameter :: ARC_TOL = 1.0e-6_c_float !< The arcs' table's tolerance where the math library is not the
+                                                      !< recordings' (values of magnitude 1, a last bit 6e-8).
 real(c_float),  parameter :: D(3) = [1.0_c_float, 2.0_c_float, 1.5_c_float] !< Pixel densities.
 real(c_float),  parameter :: T(7) = [0.003_c_float, 0.4_c_float, 1.0_c_float, 1.5_c_float, 2.0_c_float, &
                                      3.25_c_float, 8.0_c_float] !< Thicknesses.
@@ -137,9 +139,19 @@ contains
    subroutine shared_checks()
    !< The shared tables B computes (`ArcFastVtx`, `CircleSegmentCounts`, `ArcFastRadiusCutoff`) checked.
 
-   call expect('shared: ArcFastVtx', reshape(sh%arc_fast, [size(sh%arc_fast)]))
+   ! the arcs' table is the single-precision cosine and sine of i/48 of a turn, the cutoff a radius from them: to the
+   ! bit where the math library is the recordings' (LIBM_RECORDED), else within ARC_TOL (a few last bits)
+   if (LIBM_RECORDED) then
+      call expect('shared: ArcFastVtx', reshape(sh%arc_fast, [size(sh%arc_fast)]))
+   else
+      call expect('shared: ArcFastVtx', reshape(sh%arc_fast, [size(sh%arc_fast)]), ARC_TOL)
+   endif
    call expect('shared: CircleSegmentCounts', sh%circle_counts)
-   call expect('shared: ArcFastRadiusCutoff', sh%arc_fast_cutoff)
+   if (LIBM_RECORDED) then
+      call expect('shared: ArcFastRadiusCutoff', sh%arc_fast_cutoff)
+   else
+      call expect('shared: ArcFastRadiusCutoff', sh%arc_fast_cutoff, ARC_TOL * max(1.0_c_float, sh%arc_fast_cutoff))
+   endif
    endsubroutine shared_checks
 
    subroutine begin(density, flags, what)
@@ -227,21 +239,15 @@ contains
    integer(int32)    :: g !< Group.
    character(len=16) :: n !< Text.
 
+   ! the positions' digest (`geo`) compared only where the math library is the recordings' (expect_geo,
+   ! LIBM_RECORDED): circles, ellipses, arcs, n-gons and rounded corners place their vertices with the single-precision
+   ! sine and cosine (the arcs' table among them), whose last bit differs from glibc's in Intel's, Apple's and MinGW's
+   ! math libraries for some arguments; the recording holds gfortran's (glibc's) vertices. The cases' count and the
+   ! texture coordinates' digest are still compared, and the composed frame's picture checks the vertices
    do g = 1_int32, ngroup
-#if defined(__INTEL_LLVM_COMPILER)
-      ! not made with ifx: these primitives place their vertices with the single-precision sine and cosine, which an
-      ! ifx program takes from Intel's math library, whose last bit differs from glibc's for about 2% of the arguments;
-      ! the recording holds gfortran's (glibc's) vertices (the composed frame's picture still checks them); `more`: the
-      ! groups of more than 65535 vertices, circles among them
-      select case (gkey(g)(1:index(gkey(g) // ' ', ' ') - 1))
-      case ('AddCircle', 'AddCircleFilled', 'PathArcTo', 'PathEllipticalArcTo', 'more')
-         call expect_skip('cases: ' // trim(gkey(g)))
-         cycle
-      endselect
-#endif
       write(n, '(I0)') gcount(g)
-      call expect('cases: ' // trim(gkey(g)), 'n ' // trim(n) // ' geo ' // fnv_hex(ggeo(:, g)) // ' uv ' // &
-                  fnv_hex(guv(:, g)))
+      call expect_geo('cases: ' // trim(gkey(g)), 'n ' // trim(n) // ' geo ' // fnv_hex(ggeo(:, g)) // ' uv ' // &
+                      fnv_hex(guv(:, g)))
    enddo
    endsubroutine expect_groups
 

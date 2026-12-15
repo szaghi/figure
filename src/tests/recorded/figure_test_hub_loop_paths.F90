@@ -8,7 +8,7 @@ module figure_test_hub_loop_paths_lib
 !< `drawn`). The recorded checks (`expect_log`, `expect_text_file`, `expect_image`) check a run's log line by line, a
 !< text file (standard error) and a picture file (test_capture's and save_image's PNG, the capture's PPM and PGM). This
 !< session uses neither FIGURE's title bar nor the notifications (decorations 'native', no notify).
-use, intrinsic :: iso_c_binding, only : c_bool, c_char, c_double, c_f_pointer, c_float, c_int, c_loc, c_long_long, &
+use, intrinsic :: iso_c_binding, only : c_char, c_double, c_f_pointer, c_float, c_int, c_loc, c_long_long, &
                                         c_null_char, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real64
 use figure, only : figure_last_error, ig_begin, ig_begin_disabled, ig_begin_main_menu_bar, ig_begin_menu, ig_button, &
@@ -36,6 +36,7 @@ use figure_style_engine, only : style_attach
 use figure_core_render, only : core_render_frame
 use figure_image_files, only : img_free, img_read
 use figure_render, only : render_frame
+use figure_test_env, only : test_setenv, test_unsetenv
 use figure_test_expect, only : expect, expect_drawdata, expect_picture
 
 implicit none
@@ -64,24 +65,6 @@ type :: ui_t
 endtype ui_t
 
 interface
-   function SDL_setenv_unsafe(name, value, overwrite) result(ok) bind(C, name='SDL_setenv_unsafe')
-   !< An environment variable set.
-   import :: c_bool, c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*)   !< Name, NUL-terminated.
-   character(kind=c_char), intent(in) :: value(*)  !< Value, NUL-terminated.
-   integer(c_int), value              :: overwrite !< 1: replace.
-   logical(c_bool)                    :: ok        !< Set.
-   endfunction SDL_setenv_unsafe
-
-   function SDL_unsetenv_unsafe(name) result(ok) bind(C, name='SDL_unsetenv_unsafe')
-   !< An environment variable removed.
-   import :: c_bool, c_char
-   implicit none
-   character(kind=c_char), intent(in) :: name(*) !< Name, NUL-terminated.
-   logical(c_bool)                    :: ok      !< Removed.
-   endfunction SDL_unsetenv_unsafe
-
    subroutine SDL_Delay(ms) bind(C, name='SDL_Delay')
    !< Sleep.
    import :: c_int
@@ -184,9 +167,12 @@ contains
    integer(int8), target        :: wrong(4, 2, 2) !< Pixels of another size.
    character(len=:), allocatable :: t   !< A title.
    integer                      :: i, k !< Counters.
+   ! the key names, each pressed and released: no two in a row that one platform makes the same key (the queue's
+   ! trickling gives a key changed twice a frame of its own: a frame more there); `shortcut` is Ctrl on Linux and
+   ! Windows, Cmd (Super) on macOS, where Dear ImGui's swap makes `ctrl` Super and `super` and `shortcut` Ctrl
    character(len=12), parameter :: NAMES(30) = [character(len=12) :: 'a', 'z', 'm', '0', '9', '5', 'f1', 'f12', 'f7', &
       'f13', 'f0', 'enter', 'tab', 'backspace', 'delete', 'escape', 'space', 'left', 'right', 'up', 'down', 'home', &
-      'end', 'pageup', 'pagedown', 'ctrl', 'shift', 'alt', 'super', 'shortcut'] !< Key names.
+      'end', 'pageup', 'pagedown', 'ctrl', 'shift', 'shortcut', 'alt', 'super'] !< Key names.
 
    s%name = 'abc'
    ! before init
@@ -954,24 +940,22 @@ contains
    endsubroutine stderr_back
 
    subroutine setenv(name, value)
-   !< An environment variable set (C's environment, as the loops read it).
+   !< An environment variable set (C's environment, as the loops read it: figure_test_env).
    character(len=*), intent(in) :: name, value !< Name, value.
-   logical(c_bool)              :: ok          !< Set.
 
-   ok = SDL_setenv_unsafe(name//c_null_char, value//c_null_char, 1_c_int)
+   call test_setenv(name, value)
    endsubroutine setenv
 
    subroutine unsetenv_all()
    !< The capture's variables removed.
-   logical(c_bool) :: ok !< Removed.
 
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE'//c_null_char)
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE_FPS'//c_null_char)
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE_FROM'//c_null_char)
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE_FRAMES'//c_null_char)
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE_ATLAS'//c_null_char)
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE_INPUT'//c_null_char)
-   ok = SDL_unsetenv_unsafe('FIGURE_CAPTURE_HEADLESS'//c_null_char)
+   call test_unsetenv('FIGURE_CAPTURE')
+   call test_unsetenv('FIGURE_CAPTURE_FPS')
+   call test_unsetenv('FIGURE_CAPTURE_FROM')
+   call test_unsetenv('FIGURE_CAPTURE_FRAMES')
+   call test_unsetenv('FIGURE_CAPTURE_ATLAS')
+   call test_unsetenv('FIGURE_CAPTURE_INPUT')
+   call test_unsetenv('FIGURE_CAPTURE_HEADLESS')
    endsubroutine unsetenv_all
 
    pure function itoa(n) result(s)

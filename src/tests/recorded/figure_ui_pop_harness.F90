@@ -28,6 +28,7 @@ use figure_cimgui_enums, only : ImGuiCond_FirstUseEver, ImGuiWindowFlags_NoDocki
 use figure_core_state, only : cs_ctx, cs_font_default
 use figure_render, only : render_frame
 use figure_render_cpu, only : cpu_renderer
+use figure_test_b_ui, only : b_ui_linux_keys
 use figure_test_expect, only : expect, expect_done, expect_drawdata, expect_picture
 use figure_ui_atlas, only : font_config, atlas_init, atlas_add_font, atlas_set_density, atlas_baked, atlas_find_glyph
 use figure_ui_context
@@ -161,6 +162,7 @@ contains
    ctx%config_windows_resize_from_edges = .true.
    ctx%config_windows_move_from_title_bar_only = .false.
    ctx%config_scrollbar_scroll_by_page = .true.
+   call b_ui_linux_keys(ctx) ! the recordings' (Linux) keyboard, on every platform
    df = max(cs_font_default, 1_int32)
    call atlas_init(ctx%atlas)
    bf = 0_int32

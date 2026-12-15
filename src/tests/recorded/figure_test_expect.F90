@@ -36,10 +36,13 @@ module figure_test_expect
 !< - `expect_drawdata(label, frame)`: a frame's draw data (figure_render's `render_frame`): its number of lists, then
 !<   per list its numbers of commands, vertices and indices and three 64-bit digests (FNV-1a over 32-bit words):
 !<   positions, colours and indices; texture coordinates; commands (clip rectangles, offsets, counts, kinds, textures).
-!<   On macOS and Windows (`__APPLE__`, `_WIN32`), and with ifx, only the numbers are compared: the digests are of
-!<   gfortran's bits on Linux (glibc's `sinf`, `cosf`), and another math library may round a vertex otherwise (ifx's
-!<   sine and cosine, Intel's, differ from glibc's in the last bit for about 2% of single-precision arguments); the
-!<   pictures, at their tolerance, still check;
+!<   Where the math library is not the recordings' (`LIBM_RECORDED` false) only the numbers are compared: the digests
+!<   are of gfortran's bits on Linux (glibc's `sinf`, `cosf`), and another math library may round a vertex otherwise
+!<   (ifx's sine and cosine, Intel's, differ from glibc's in the last bit for about 2% of single-precision arguments;
+!<   Apple's and MinGW's too, for other arguments); the pictures, at their tolerance, still check;
+!< - `expect_geo(label, text)`: a text with a positions' digest (the word after ` geo `): compared to the byte, or
+!<   where the math library is not the recordings' without that word (its other words still compared: counts,
+!<   texture coordinates' digest);
 !< - `expect_done([ok])`: the end of the checks. Replay: every recorded check not made is a failure too; the outcome
 !<   printed. Record: the data written. Without `ok` a failure stops the program (`error stop 1`); with it the outcome
 !<   is returned (`.true.`: no failure) and the program goes on;
@@ -48,6 +51,10 @@ module figure_test_expect
 !< - `expect_skip(label)`: a check this build cannot make (its value the run time's, not FIGURE's: a math library's
 !<   last bit), counted and its recorded line taken as checked in replay; refused in record mode (`error stop`), so that
 !<   no recording lacks the value: record with a build that makes the check.
+!< - `LIBM_RECORDED`: the math library is the recordings' (glibc's, with gfortran or nvfortran on Linux); false on macOS
+!<   and Windows (`__APPLE__`, `_WIN32`: Apple's libm, MinGW's) and with ifx (Intel's libimf, linked before libm),
+!<   whose `sin`, `cos`, `pow`, `log`... may differ from glibc's in the last bit: a check of values computed with them
+!<   is then made at a tolerance, or without their digests, or skipped (`expect_skip`).
 !< Failures are printed as they happen (the first 40), with the recorded value and the current one.
 use, intrinsic :: iso_c_binding, only : c_associated, c_int, c_loc
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64, output_unit
@@ -60,6 +67,15 @@ use figure_testing, only : test_compare_image
 implicit none
 private
 public :: expect, expect_picture, expect_drawdata, expect_done, expect_init, expect_recording, expect_skip
+public :: expect_geo, LIBM_RECORDED
+
+#if defined(__APPLE__) || defined(_WIN32) || defined(__INTEL_COMPILER) || defined(__INTEL_LLVM_COMPILER)
+logical, parameter :: LIBM_RECORDED = .false. !< The math library is the recordings' (glibc's): not Apple's, MinGW's,
+                                              !< Intel's.
+#else
+logical, parameter :: LIBM_RECORDED = .true.  !< The math library is the recordings' (glibc's): not Apple's, MinGW's,
+                                              !< Intel's.
+#endif
 
 interface expect
    !< A check: its value recorded, or compared with the recording.
@@ -647,13 +663,16 @@ contains
    endsubroutine check
 
    subroutine check_list(label, text)
-   !< A list's numbers and digests: compared to the byte, or (macOS, Windows, ifx) its numbers only.
+   !< A list's numbers and digests: compared to the byte, or (the math library not the recordings') its numbers only.
    character(len=*), intent(in)  :: label !< Label.
    character(len=*), intent(in)  :: text  !< Value.
-#if defined(__APPLE__) || defined(_WIN32) || defined(__INTEL_LLVM_COMPILER)
    character(len=:), allocatable :: key   !< Key.
    character(len=:), allocatable :: v     !< The recorded value.
 
+   if (LIBM_RECORDED) then
+      call check(label, text)
+      return
+   endif
    call start()
    key = next_key(label)
    nchecks = nchecks + 1_int64
@@ -663,10 +682,30 @@ contains
    endif
    if (.not. recorded(key, text, v)) return
    if (numbers_of(v) /= numbers_of(text)) call fail(key, 'differs', v, text)
-#else
-   call check(label, text)
-#endif
    endsubroutine check_list
+
+   subroutine expect_geo(label, text)
+   !< A text with a positions' digest (the word after ` geo `): compared to the byte, or (the math library not the
+   !< recordings') without that word.
+   character(len=*), intent(in)  :: label !< Label.
+   character(len=*), intent(in)  :: text  !< Value.
+   character(len=:), allocatable :: key   !< Key.
+   character(len=:), allocatable :: v     !< The recorded value.
+
+   if (LIBM_RECORDED) then
+      call check(label, text)
+      return
+   endif
+   call start()
+   key = next_key(label)
+   nchecks = nchecks + 1_int64
+   if (recording) then
+      call append(key, text)
+      return
+   endif
+   if (.not. recorded(key, text, v)) return
+   if (without_geo(v) /= without_geo(text)) call fail(key, 'differs', v, text)
+   endsubroutine expect_geo
 
    pure function numbers_of(text) result(s)
    !< A list's text without its digests: up to ` geo `.
@@ -681,6 +720,25 @@ contains
       s = text(1:i - 1)
    endif
    endfunction numbers_of
+
+   pure function without_geo(text) result(s)
+   !< A text without its positions' digest: ` geo ` and the word after it dropped.
+   character(len=*), intent(in)  :: text !< A text.
+   character(len=:), allocatable :: s    !< The text without it.
+   integer(int32)                :: i, j !< Positions.
+
+   i = index(text, ' geo ')
+   if (i == 0) then
+      s = text
+      return
+   endif
+   j = index(text(i + 5:), ' ')
+   if (j == 0) then
+      s = text(1:i - 1)
+   else
+      s = text(1:i - 1) // text(i + 4 + j:)
+   endif
+   endfunction without_geo
 
    function recorded(key, text, v) result(found)
    !< The value expected of a key, its line marked checked: the recorded line's, or for a frame's check (`stem_of`)

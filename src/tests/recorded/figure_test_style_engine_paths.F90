@@ -25,7 +25,7 @@ program figure_test_style_engine_paths
 !< - (g) the initial style of a new context: "seal", FIGURE_STYLE naming a theme, a theme file, an unknown style;
 !< - (h) save_style's numbers: a sweep of values written (figure_hub_format's short_float, once checked against C's
 !<   `%.*g`/`strtof`).
-use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_int, c_null_char
+use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit, real32, real64
 use figure, only : app_object, FIG_OK
 use figure_base, only : figure_last_error
@@ -39,31 +39,12 @@ use figure_plot_style, only : ps_field
 use figure_style_engine, only : style_color, style_input_system_theme, style_lines, style_load, &
                                 style_palette_color, style_pop, style_push_color, style_push_var, style_save, &
                                 style_set_parts, style_var
+use figure_test_env, only : test_setenv, test_unsetenv
 use figure_test_expect, only : expect, expect_done
 use figure_ui_style, only : style_color_name, style_var_kind, style_var_name, ui_style, UI_COL_COUNT, UI_STYLE_BOOL, &
                             UI_STYLE_INT, UI_STYLE_VARS, UI_STYLE_VEC2
 
 implicit none
-
-interface
-   function c_setenv(name, value, overwrite) result(r) bind(C, name='setenv')
-   !< POSIX setenv.
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*)   !< Name, NUL-terminated.
-   character(kind=c_char), intent(in) :: value(*)  !< Value, NUL-terminated.
-   integer(c_int),         value      :: overwrite !< Overwrite.
-   integer(c_int)                     :: r         !< 0.
-   endfunction c_setenv
-
-   function c_unsetenv(name) result(r) bind(C, name='unsetenv')
-   !< POSIX unsetenv.
-   import :: c_char, c_int
-   implicit none
-   character(kind=c_char), intent(in) :: name(*) !< Name, NUL-terminated.
-   integer(c_int)                     :: r       !< 0.
-   endfunction c_unsetenv
-endinterface
 
 type :: snapshot
    !< What a style shows.
@@ -816,9 +797,9 @@ contains
    do i = 1, size(VALUES)
       cases = cases + 1
       if (len_trim(VALUES(i)) == 0) then
-         st = c_unsetenv('FIGURE_STYLE'//c_null_char)
+         call test_unsetenv('FIGURE_STYLE')
       else
-         st = c_setenv('FIGURE_STYLE'//c_null_char, trim(VALUES(i))//c_null_char, 1_c_int)
+         call test_setenv('FIGURE_STYLE', trim(VALUES(i)))
       endif
       call app%init_headless(320_int32, 200_int32)
       call take(pf)
@@ -832,7 +813,7 @@ contains
                   itoa(len(tf)) // ' ' // text_digest(tf))
       saves = saves + 1
    enddo
-   st = c_unsetenv('FIGURE_STYLE'//c_null_char)
+   call test_unsetenv('FIGURE_STYLE')
    endsubroutine check_initial
 
    ! ---- (h) numbers ----------------------------------------------------------------------------------------------------

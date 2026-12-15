@@ -50,7 +50,7 @@ use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_status, ieee_invali
                                           ieee_set_halting_mode, ieee_set_status, ieee_status_type, ieee_support_halting
 use figure, only : app_object, ig_begin, ig_dummy, ig_end, ig_frame_height, ig_item_rect, ig_set_next_window, &
                    ImGuiWindowFlags_NoDecoration
-use figure_test_expect, only : expect, expect_done, expect_skip
+use figure_test_expect, only : expect, expect_done, expect_skip, LIBM_RECORDED
 use figure_ui_scalar, only : ui_data_type_apply_op, ui_data_type_clamp, ui_data_type_compare, ui_drag_behavior, &
                              ui_drag_input, ui_drag_state, ui_scale_value_from_ratio, ui_slider_behavior, &
                              ui_slider_input, ui_slider_state, UI_SLIDER_FLAGS_ALWAYS_CLAMP, &
@@ -458,16 +458,17 @@ contains
    endsubroutine dg_emit
 
    subroutine dg_emit_math(label)
-   !< The digest of results computed with the math library's `log` and `pow` (sections 6, 7) checked, except with ifx:
-   !< an ifx program takes them from Intel's math library, whose last bit differs from glibc's for some arguments; the
-   !< recording holds gfortran's (glibc's) results.
+   !< The digest of results computed with the math library's `log` and `pow` (sections 6, 7) checked where the math
+   !< library is the recordings' (LIBM_RECORDED), skipped elsewhere: Intel's (ifx), Apple's and MinGW's last bit
+   !< differs from glibc's for some arguments, and the recording holds gfortran's (glibc's) results, as bits (a digest:
+   !< no tolerance applies).
    character(len=*), intent(in) :: label !< Label.
 
-#if defined(__INTEL_LLVM_COMPILER)
-   call expect_skip(label)
-#else
-   call dg_emit(label)
-#endif
+   if (LIBM_RECORDED) then
+      call dg_emit(label)
+   else
+      call expect_skip(label)
+   endif
    endsubroutine dg_emit_math
 
    pure function blk(i, n) result(t)
