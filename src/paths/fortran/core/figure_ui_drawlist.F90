@@ -1935,8 +1935,10 @@ contains
    integer(int32),      intent(in) :: k !< Command.
    real(c_float)                   :: a1, a2, a3, a4 !< The command's clip rectangle.
 
-   ! the cheap tests first (all are needed for true); same_clip written out for equal values (their signs compared:
-   ! +0 and -0 differ, other equal values have the same sign), a call only for the others (differences, NaNs)
+   ! the cheap tests first (all are needed for true); same_clip written out for equal values, their signs compared
+   ! only where a value is zero (+0 and -0 differ; other equal values have the same sign: transfer to compare the bits
+   ! is a library call on nvfortran, and eight sign tests each time cost more than these), a call only for the others
+   ! (differences, NaNs)
    header_equal = .false.
    if (c%vtx_offset(k) /= l%hdr_vtx_offset) return
    if (c%tex_id(k) /= l%hdr_tex_id) return
@@ -1945,10 +1947,18 @@ contains
    a3 = c%clip(3, k)
    a4 = c%clip(4, k)
    if (a1 == l%hdr_clip(1) .and. a2 == l%hdr_clip(2) .and. a3 == l%hdr_clip(3) .and. a4 == l%hdr_clip(4)) then
-      if (sign(1.0_c_float, a1) /= sign(1.0_c_float, l%hdr_clip(1)) .or. &
-          sign(1.0_c_float, a2) /= sign(1.0_c_float, l%hdr_clip(2)) .or. &
-          sign(1.0_c_float, a3) /= sign(1.0_c_float, l%hdr_clip(3)) .or. &
-          sign(1.0_c_float, a4) /= sign(1.0_c_float, l%hdr_clip(4))) return
+      if (a1 == 0.0_c_float) then
+         if (sign(1.0_c_float, a1) /= sign(1.0_c_float, l%hdr_clip(1))) return
+      endif
+      if (a2 == 0.0_c_float) then
+         if (sign(1.0_c_float, a2) /= sign(1.0_c_float, l%hdr_clip(2))) return
+      endif
+      if (a3 == 0.0_c_float) then
+         if (sign(1.0_c_float, a3) /= sign(1.0_c_float, l%hdr_clip(3))) return
+      endif
+      if (a4 == 0.0_c_float) then
+         if (sign(1.0_c_float, a4) /= sign(1.0_c_float, l%hdr_clip(4))) return
+      endif
    elseif (.not. same_clip(c%clip(:, k), l%hdr_clip)) then
       return
    endif
