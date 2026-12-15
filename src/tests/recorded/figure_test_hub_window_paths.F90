@@ -44,7 +44,7 @@ use figure_scope_record, only : sc_attach
 use figure_style_engine, only : style_attach
 use figure_test_expect, only : expect, expect_picture
 use figure_test_alloc_counter, only : alloc_arm, alloc_count, alloc_disarm
-use figure_test_env, only : test_setenv, test_unsetenv
+use figure_test_env, only : test_setenv, test_unsetenv, TEST_CREAT_MODE
 use figure_ui_sdl3, only : sdl3_keyboard_event, sdl3_mouse_button_event, sdl3_mouse_motion_event, &
                            sdl3_mouse_wheel_event, sdl3_text_input_event, SDL3_EVENT_KEY_DOWN, SDL3_EVENT_KEY_UP, &
                            SDL3_EVENT_MOUSE_BUTTON_DOWN, SDL3_EVENT_MOUSE_BUTTON_UP, SDL3_EVENT_MOUSE_MOTION,     &
@@ -954,7 +954,7 @@ contains
 
    flush(error_unit)
    saved_err = c_dup(2_c_int)
-   fd = c_creat(path//c_null_char, int(o'644', c_int))
+   fd = c_creat(path//c_null_char, TEST_CREAT_MODE)
    r = c_dup2(fd, 2_c_int)
    r = c_close(fd)
    endsubroutine stderr_to

@@ -278,22 +278,51 @@ contains
    if (parsed) dump = theme_dump(theme)
    endfunction f_parse
 
-   subroutine check_parse(what, text, where)
-   !< One text parsed: parsed, message, dump checked.
-   character(len=*), intent(in)    :: what   !< What.
-   character(len=*), intent(in)    :: text   !< Text.
-   character(len=*), intent(in)    :: where  !< Prefix.
-   character(len=:), allocatable   :: df     !< Dump.
-   character(len=:), allocatable   :: ef     !< Message.
-   logical                         :: pf     !< Parsed.
+   subroutine check_parse(what, text, where, nan_dump)
+   !< One text parsed: parsed, message, dump checked. `nan_dump` false: the dump holds a NaN parsed by a C library whose
+   !< strtod gives other bits than glibc's (the recordings'): not compared (`strtod_nan_recorded`).
+   character(len=*), intent(in)           :: what     !< What.
+   character(len=*), intent(in)           :: text     !< Text.
+   character(len=*), intent(in)           :: where    !< Prefix.
+   logical,          intent(in), optional :: nan_dump !< The dump compared (default true).
+   character(len=:), allocatable          :: df       !< Dump.
+   character(len=:), allocatable          :: ef       !< Message.
+   logical                                :: pf       !< Parsed.
 
    pf = f_parse(text, where, df, ef)
    if (pf) parse_passed = parse_passed + 1
    if (.not. pf) parse_failed = parse_failed + 1
    call expect(visible(what)//': parsed', pf)
    call rec_text(what//': message', ef)
+   if (present(nan_dump)) then
+      if (.not. nan_dump) then
+         call expect_skip(visible(what//': theme'))
+         return
+      endif
+   endif
    call rec_text(what//': theme', df)
    endsubroutine check_parse
+
+   function strtod_nan_recorded() result(same)
+   !< The C library's strtod gives glibc's bits (the recordings') for "nan", "-nan" and "nan(123)": a quiet NaN, its
+   !< sign, its payload. UCRT's (Windows) gives others (all the significand's bits set, no payload).
+   use, intrinsic :: iso_c_binding, only : c_char, c_double, c_null_char, c_null_ptr, c_ptr
+   interface
+      function c_strtod(nptr, endptr) result(v) bind(C, name='strtod')
+      !< C's strtod.
+      import :: c_char, c_double, c_ptr
+      implicit none
+      character(kind=c_char), intent(in) :: nptr(*) !< Text.
+      type(c_ptr), value                 :: endptr  !< NULL.
+      real(c_double)                     :: v       !< Value.
+      endfunction c_strtod
+   endinterface
+   logical :: same !< glibc's bits.
+
+   same = bits(c_strtod('nan'//c_null_char, c_null_ptr)) == '7ff8000000000000' .and. &
+          bits(c_strtod('-nan'//c_null_char, c_null_ptr)) == 'fff8000000000000' .and. &
+          bits(c_strtod('nan(123)'//c_null_char, c_null_ptr)) == '7ff800000000007b'
+   endfunction strtod_nan_recorded
 
    subroutine check_contrast(what, roles, passes, digest)
    !< One role set checked: passed and the message, into the digest or checked alone.
@@ -435,12 +464,18 @@ contains
    character(len=200), allocatable :: texts(:) !< Inputs.
    character(len=:), allocatable   :: t        !< One.
    integer                         :: i        !< Input.
+   logical                         :: nan_same !< strtod's NaNs are glibc's.
+   logical                         :: nan_dump !< This input's dump compared.
 
    texts = malformed()
+   nan_same = strtod_nan_recorded()
+   if (.not. nan_same) write(output_unit, '(A)') 'strtod: a NaN''s bits are not glibc''s here: the themes parsed from' &
+      //' a NaN not compared'
    do i = 1, size(texts)
       t = decode(trim(texts(i)))
-      call check_parse('input '//itoa(i)//' "'//trim(texts(i))//'"', t, 'test.toml')
-      call check_parse('input '//itoa(i)//' (no prefix)', t, '')
+      nan_dump = nan_same .or. index(texts(i), 'nan') == 0
+      call check_parse('input '//itoa(i)//' "'//trim(texts(i))//'"', t, 'test.toml', nan_dump)
+      call check_parse('input '//itoa(i)//' (no prefix)', t, '', nan_dump)
    enddo
    t = 'lines = ['//repeat('"#a0b0c0", ', 60)//'"#010203"]'//LF//'[imgui.vars]'//LF//repeat('Y', 300)//' = 1'
    call check_parse('long lines', t, 'long.toml')

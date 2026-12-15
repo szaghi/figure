@@ -51,6 +51,8 @@ module figure_test_expect
 !< - `expect_skip(label)`: a check this build cannot make (its value the run time's, not FIGURE's: a math library's
 !<   last bit), counted and its recorded line taken as checked in replay; refused in record mode (`error stop`), so that
 !<   no recording lacks the value: record with a build that makes the check.
+!< - `expect_skip_all(label)`: every recorded check of `label` (`label#1`, `label#2`, ...) skipped as `expect_skip`
+!<   skips one: for checks whose number this build cannot know (the lines of a file it could not write);
 !< - `LIBM_RECORDED`: the math library is the recordings' (glibc's, with gfortran or nvfortran on Linux); false on macOS
 !<   and Windows (`__APPLE__`, `_WIN32`: Apple's libm, MinGW's) and with ifx (Intel's libimf, linked before libm),
 !<   whose `sin`, `cos`, `pow`, `log`... may differ from glibc's in the last bit: a check of values computed with them
@@ -67,6 +69,7 @@ use figure_testing, only : test_compare_image
 implicit none
 private
 public :: expect, expect_picture, expect_drawdata, expect_done, expect_init, expect_recording, expect_skip
+public :: expect_skip_all
 public :: expect_geo, LIBM_RECORDED
 
 #if defined(__APPLE__) || defined(_WIN32) || defined(__INTEL_COMPILER) || defined(__INTEL_LLVM_COMPILER)
@@ -201,6 +204,23 @@ contains
    endif
    if (recorded(key, '(not made by this build)', v)) return
    endsubroutine expect_skip
+
+   subroutine expect_skip_all(label)
+   !< Every recorded check of `label` not yet made, skipped (`expect_skip`); record stops.
+   character(len=*), intent(in)  :: label !< Label.
+   character(len=:), allocatable :: c     !< The label, clean.
+   character(len=16)             :: k     !< The next check's number.
+
+   call start()
+   if (recording) call expect_skip(label) ! stops
+   if (missing) return
+   c = clean(label)
+   do
+      write(k, '(I0)') ix_get(labels, c) + 1_int32
+      if (ix_get(keys, c // '#' // trim(k)) == 0_int32) exit
+      call expect_skip(label)
+   enddo
+   endsubroutine expect_skip_all
 
    subroutine expect_l(label, value)
    !< A logical.

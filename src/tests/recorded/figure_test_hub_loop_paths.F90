@@ -36,7 +36,7 @@ use figure_style_engine, only : style_attach
 use figure_core_render, only : core_render_frame
 use figure_image_files, only : img_free, img_read
 use figure_render, only : render_frame
-use figure_test_env, only : test_setenv, test_unsetenv
+use figure_test_env, only : test_setenv, test_unsetenv, TEST_CREAT_MODE
 use figure_test_expect, only : expect, expect_drawdata, expect_picture
 
 implicit none
@@ -923,7 +923,7 @@ contains
 
    flush(error_unit)
    saved_err = c_dup(2_c_int)
-   fd = c_creat(path//c_null_char, int(o'644', c_int))
+   fd = c_creat(path//c_null_char, TEST_CREAT_MODE)
    r = c_dup2(fd, 2_c_int)
    r = c_close(fd)
    endsubroutine stderr_to
@@ -1009,13 +1009,20 @@ program figure_test_hub_loop_paths
 !< `fig_render_threads`) went with it: their log lines are not part of the recording.
 use, intrinsic :: iso_fortran_env, only : output_unit
 use figure_test_hub_loop_paths_lib
-use figure_test_expect, only : expect, expect_done
+use figure_test_env, only : test_stderr_probe
+use figure_test_expect, only : expect, expect_done, expect_skip_all
 
 implicit none
 character(len=*), parameter :: SCRIPT = 'figure_test_hub_loop_script.txt' !< The capture's input script.
 character(len=:), allocatable :: long                                    !< A line longer than fgets' buffer.
 integer :: k, nf                                                         !< Counters.
 character(len=5) :: num                                                  !< A frame's number.
+logical :: stderr_ok                                                     !< Standard error redirected reaches its file.
+
+stderr_ok = test_stderr_probe('figure_test_hub_loop_paths')
+#ifndef _WIN32
+stderr_ok = .true. ! a redirection that fails here fails the checks
+#endif
 
 ! the basic session: its log, its standard error, its pictures
 call set_run(2, 2)
@@ -1076,7 +1083,12 @@ do k = 0, 99
 enddo
 write(output_unit, '(A,I0)') 'capture frames: ', nf
 call expect_log(4, 'capture')
-call expect_text_file('hubloop_err_4.txt', 'capture stderr')
+if (stderr_ok) then
+   call expect_text_file('hubloop_err_4.txt', 'capture stderr')
+else ! Windows: the capture's messages reached the console, not the file (test_stderr_probe)
+   call expect_skip_all('capture stderr bytes')
+   call expect_skip_all('capture stderr')
+endif
 do k = 0, nf - 1
    write(num, '(I5.5)') k
    call expect_image('hubloop_cap_2_'//num//'.ppm', 'capture frame')

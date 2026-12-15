@@ -445,6 +445,14 @@ may differ from glibc's in the last bit, the draw lists' digests are not compare
 at a tolerance where it has them, and `expect_skip(label)` marks a digest of them a build cannot make: the replay takes
 its recorded line as checked; a recording refuses it.
 
+Two more differences are the C library's, not FIGURE's. A theme parsed from a NaN keeps the bits `strtod` gives, and
+Windows' (UCRT) are not glibc's (no payload, all the significand's bits set): `figure_test_hub_leaves_paths` then
+leaves those themes uncompared. The tests that redirect standard error to a file in their own process (`dup2` on
+descriptor 2: the wake and capture messages) first check, with `test_stderr_probe`, that a line FIGURE writes there
+reaches the file. On Windows it reached the console instead: there a failed probe prints the redirection's results
+(also into the CI job's summary) and the test skips those lines (`expect_skip_all(label)`: every recorded check of a
+label). Anywhere else the lines are checked, and a failed redirection fails them.
+
 When a change of B is meant to change what these tests see:
 
 1. run the failing programs and read each difference (the printed values, a picture's `.diff.png`): every one must be

@@ -128,7 +128,7 @@ use figure_os_sdl, only : os_begin_thread, os_cstr, os_end_thread, SDL_CreatePro
                           SDL_PROP_THREAD_CREATE_USERDATA_POINTER
 use figure_os_task, only : tasks_busy
 use figure_style_engine, only : style_input_system_theme
-use figure_test_env, only : test_setenv, test_unsetenv
+use figure_test_env, only : test_setenv, test_unsetenv, test_stderr_probe, TEST_CREAT_MODE
 use figure_test_expect, only : expect, expect_done
 use figure_test_hub_state_paths_work, only : job_t, job_main, JOB_APP_WAKE, JOB_QUIT, JOB_RAISE, JOB_REQUEST, &
                                              JOB_WAKE_TWICE, count_wake, heard, listen, wakes
@@ -201,7 +201,12 @@ character(len=256) :: cpp_lines(MAX_LINES) !< The loop's wake lines.
 integer            :: cpp_n = 0            !< How many.
 integer(int64)     :: nbad = 0_int64       !< `seconds_text`'s mismatches.
 integer(int64)     :: ncheck = 0_int64     !< ... values checked.
+logical            :: stderr_ok            !< Standard error redirected reaches its file (test_stderr_probe).
 
+stderr_ok = test_stderr_probe('figure_test_hub_state_paths')
+#ifndef _WIN32
+stderr_ok = .true. ! a redirection that fails here fails the checks
+#endif
 test_passed = .false.
 call seconds_text(test_passed(1))
 call cpp_loop(test_passed(2), test_passed(3))
@@ -547,7 +552,7 @@ contains
 
    flush(error_unit)
    saved_fd = c_dup(2_c_int)
-   fd = c_creat(CAPTURE_FILE//c_null_char, int(o'644', c_int))
+   fd = c_creat(CAPTURE_FILE//c_null_char, TEST_CREAT_MODE)
    r = c_dup2(fd, 2_c_int)
    r = c_close(fd)
    endsubroutine capture_begin
@@ -665,6 +670,7 @@ contains
    ! 5. wake-ups, against the loop's
    call wake_script(.false., f_lines, f_n)
    ok_wake = same_wake_lines(f_lines, f_n)
+   if (.not. stderr_ok) ok_wake = .true. ! Windows: the wake lines reached the console, not the file
 
    ! 4. quit, against the loop's
    call quit_script(.false., f_quit)
