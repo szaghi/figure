@@ -350,10 +350,10 @@ def self_test() -> int:
         ("weak and local symbols are not ImPlot's", "0 W _ZN6ImVec2C2Ev\n0 t _ZL5local", set(), False),
         ("ImPlot in a program of the path", "0 T _ZN6ImPlot10CreateContextEv", set(), True),
         ("TextEditor in a program of the path", "0 T _ZN10TextEditor6RenderEv", {"figure"}, True),
-        ("ImPlot, ImPlot3D, ImGradient by figure_implot_ref",
-         "0 T _ZN6ImPlot10CreateContextEv\n0 T _ZN8ImPlot3D10CreateContextEv\n0 T _ZN10ImGradient4EditEv",
-         {"figure_implot_ref"}, False),
-        ("ImGuizmo is not figure_implot_ref's", "0 T _ZN8ImGuizmo10ManipulateEv", {"figure_implot_ref"}, True),
+        ("ImPlot, ImPlot3D by figure_implot3d_ref",
+         "0 T _ZN6ImPlot10CreateContextEv\n0 T _ZN8ImPlot3D10CreateContextEv", {"figure_implot3d_ref"}, False),
+        ("a retired reference allows none", "0 T _ZN6ImPlot10CreateContextEv", {"figure_implot_ref"}, True),
+        ("ImGuizmo is not figure_implot3d_ref's", "0 T _ZN8ImGuizmo10ManipulateEv", {"figure_implot3d_ref"}, True),
         ("ImPlot by figure_implot3d_ref", "0 T _ZN6ImPlot10CreateContextEv", {"figure_implot3d_ref"}, False),
         ("ImGradient is not figure_implot3d_ref's", "0 T _ZN10ImGradient4EditEv", {"figure_implot3d_ref"}, True),
         ("ImGuizmo by figure_view3d_gizmos_ref", "0 T _ZN8ImGuizmo10ManipulateEv", {"figure_view3d_gizmos_ref"},
@@ -361,7 +361,7 @@ def self_test() -> int:
         ("TextEditor by figure_editor_ref", "0 T _ZN10TextEditor6RenderEv", {"figure_editor_ref"}, False),
         ("figure_markdown_ref allows none", "0 T _ZN6ImPlot10CreateContextEv", {"figure_markdown_ref"}, True),
         ("references add up", "0 T _ZN8ImGuizmo10ManipulateEv\n0 T _ZN6ImPlot10CreateContextEv",
-         {"figure_implot_ref", "figure_view3d_gizmos_ref"}, False),
+         {"figure_implot3d_ref", "figure_view3d_gizmos_ref"}, False),
     ]
     failed = 0
     for what, syms, uses, expect in cases:
