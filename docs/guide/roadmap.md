@@ -581,7 +581,7 @@ The plan is [#13](https://github.com/szaghi/figure/issues/13); the documentation
   install page in one order, the reference pages completed and ordered for a learner, the cookbook regrouped, the
   known issues as a table, and `check_docs.py` keeping all of it checked.
 
-## v0.9.0 — in progress
+## v0.9.0 — released 2026-12-16
 
 The plan is [#15](https://github.com/szaghi/figure/issues/15), the Fortran stack, P1 to P26; what a v0.8.0 program
 meets is in the [migration notes](changelog#migration-to-v0-9-0).

@@ -4,6 +4,455 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.9.0] — 2026-12-16
+### Added
+- **scripts**: oracle_coverage.py, the oracle's coverage matrix
+
+- **scripts**: The benchmark scenes of #15 P2 and their runner
+
+- **scripts**: bench_scenes --compare gates on the medians, reports the p99
+
+- **plots**: ip_line_device, a series on a device decimated where it lives
+
+- **core**: The bindings figure_core's implementation over Dear ImGui calls
+
+- **core**: figure_core over Dear ImGui, its draw list built in Fortran
+
+- **render**: The CPU renderer in Fortran, on the Fortran path
+
+- **render**: The Fortran path's app draws with the CPU renderer in Fortran
+
+- **render**: OpenGL 3 in Fortran, the Fortran path's window renderer
+
+- **plot**: The Fortran plot frame's skeleton, equal to ImPlot's picture
+
+- **plot**: The Fortran frame keeps its plots between frames and fits them as ImPlot does
+
+- **plot**: The Fortran frame's title, axis labels, six axes and legend, as ImPlot draws them
+
+- **plot**: The Fortran frame's log10, symlog and time axes, as ImPlot locates and labels them
+
+- **plot**: The Fortran frame's colormaps and the style's line colours, without ImPlot
+
+- **plot**: The Fortran frame's pan, zoom, box select, fit and context menus, as ImPlot's UpdateInput
+
+- **plot**: The Fortran frame's line-like items: lines, scatter, stairs, stems, shaded
+
+- **plot**: The Fortran frame's bars, bar groups, error bars and infinite lines
+
+- **plot**: The Fortran frame's pie charts, bubbles, digital bands and text
+
+- **plot**: The Fortran frame's heatmaps and histograms
+
+- **plot**: The Fortran frame's images and field images, the field coloured in Fortran
+
+- **plot**: The Fortran frame's decimation cache, device lines and the last item's colour
+
+- **plot**: The Fortran frame's subplots and aligned plots
+
+- **plot**: The Fortran frame's axes linked across plots
+
+- **plot**: The Fortran frame's drag tools
+
+- **plot**: The Fortran frame's axis tags, and P12's notes
+
+- **plot**: The Fortran frame's tick formats and ticks given
+
+- **plot**: The Fortran frame's axis limit constraints, and formats of any width
+
+- **plot**: The Fortran frame's legend popups, scrolling and sorting
+
+- **plot**: The Fortran frame's annotations
+
+- **plot**: The Fortran frame's state queries and recovery ends
+
+- **plot3d**: The Fortran 3-D frame's box, axes and camera, as ImPlot3D draws them
+
+- **plot3d**: The Fortran 3-D frame's log and symlog axes, custom ticks and tick formats
+
+- **plot3d**: The Fortran 3-D frame's lines, markers and legend, depth-sorted as ImPlot3D sorts them
+
+- **plot3d**: The Fortran 3-D frame's triangles, quads, surfaces, meshes, images and texts
+
+- **plot3d**: The Fortran 3-D frame's rotation, pan, zoom, fit and animation, as ImPlot3D's HandleInput
+
+- **plot3d**: The Fortran 3-D frame's context menus, as ImPlot3D's
+
+- **plot**: The Fortran frame's user colormaps, colormap lists and stops
+
+- **plot3d**: The ImPlot3D style on the Fortran 3-D frame
+
+- **plot**: The Fortran frame's colour-scale legend
+
+- **plot**: The Fortran frame's edited colormaps
+
+- **plot**: Drawing in a plot of the Fortran frame, as the canvas's plot layer
+
+- **plot**: The Fortran frame's ImPlot style, and Dear ImGui's Alpha as ImPlot applies it
+
+- **plot**: The Fortran frame's drop targets
+
+- **plot**: The Fortran frame skips a collapsed window's plots
+
+- **plot**: A time axis's date and time pickers in the Fortran frame's axis menu
+
+- **plot**: The Fortran frame's subplot items shared (ShareItems)
+
+- **native**: The plot seam's hooks for the Fortran path (scope record, style changes, canvas and test queries)
+
+- **plot**: The 2-D seam's switch: figure_implot over the Fortran plot frame on the Fortran path
+
+- **plot3d**: The 3-D seam's switch: figure_implot3d over the Fortran 3-D plot frame on the Fortran path
+
+- **editor**: The Fortran code editor's text model and the diff's lines, equal to the C++ on three compilers
+
+- **gizmo**: The gradient editor (ImGradient) in Fortran on figure_core, equal to the C++ one
+
+- **gizmo**: ImGuizmo's gizmos and view cube in Fortran on figure_core, equal to the C++ ones
+
+- **markdown**: imgui_rich_md's renderer in Fortran over md4c, equal to the C++ on three compilers
+
+- **editor**: The Fortran code editor drawn, equal to the C++ to the bit
+
+- **markdown**: imgui_rich_md's documents and search in Fortran, equal to the C++ on three compilers
+
+- **gizmo**: The switch: view cube, gizmos and gradient editor in Fortran on the Fortran path
+
+- **markdown**: The Markdown seam's switch: figure_markdown over the Fortran renderer on the Fortran path
+
+- **editor**: The Fortran code editor's keys and mouse, equal to the C++
+
+- **editor**: The Fortran code editor's completion popup and find and replace window, equal to the C++
+
+- **editor**: The Fortran text diff drawn, equal to the C++
+
+- **editor**: The fork's 13 languages on the Fortran code editor, coloured as on the C++ one
+
+- **editor**: The editor's seam switch: figure_editor over the Fortran code editor on the Fortran path
+
+- **bench**: bench_scenes.py --against compares two builds in one interleaved session
+
+- **bench**: profile_scene.py, a scene's instructions by role on two builds (callgrind)
+
+- **core**: Textured quads and a reserve/unreserve batch interface in figure_drawlist
+
+- **plot**: The Fortran path's colormap registry and plot styles owned by Fortran
+
+- **core**: The Fortran core's IDs, ID stack and input event queue
+
+- **core**: The Fortran core's draw lists and draw data
+
+- **core**: The Fortran core's font atlas, glyphs and text
+
+- **core**: The Fortran core's context, style, windows, layout and scrolling
+
+- **core**: The Fortran core draws its own frames
+
+- **core**: The Fortran core's numeric widgets' values, formats and parsing
+
+- **core**: The Fortran core's check boxes, radios, selectables, trees, headers, progress bars, images
+
+- **core**: The Fortran core's popups, list clipper, combos and list boxes
+
+- **core**: The Fortran core's sliders and drags
+
+- **core**: The Fortran core's colour picker and colour edit
+
+- **core**: The colour widgets' RGB and HSV input rows
+
+- **core**: The Fortran core's window settings gathered, applied and saved through a hook
+
+- **core**: The Fortran core's settings file in FIGURE's own INI, through FiNeR
+
+- **core**: SDL3 events into the Fortran core's input queue
+
+- **core**: ProggyClean, mid-frame atlas growth, side bars and long texts in the Fortran core
+
+- **core**: Text links, the splitter and FIGURE's own widgets in the Fortran core
+
+- **core**: Style, colour and font stacks and FIGURE's aligned groups in the Fortran core
+
+- **core**: Text input, tables, multi-selection, menus, tooltips, modals, drag and drop, keyboard navigation
+
+- **paths**: Processes, tasks, files, the file browser and the remote mode in Fortran on the Fortran path
+
+- **core**: Tab bars, docking (K2's tiling tree) and the saved layout in the Fortran core
+
+- **scripts**: The native/*.cpp units the Fortran path still links, reported (G3's measure)
+
+- **paths**: The canvas in Fortran on the Fortran path (figure_canvas_layer)
+
+- **paths**: Image files in Fortran on the Fortran path (figure_image_files)
+
+- **paths**: The scope record in Fortran on the Fortran path (figure_scope_record)
+
+- **paths**: The 3-D view in Fortran on the Fortran path (figure_view3d_native)
+
+- **paths**: The hub's leaves in Fortran on the Fortran path (figure_hub_leaves)
+
+- **paths**: The application layer in Fortran on the Fortran path (figure_app_layer)
+
+- **core**: B's small gaps: draw-list callbacks, the software cursor, ClearIniSettings, the URL hook
+
+- **core**: B's item hooks and item table (the item paths on the Fortran core)
+
+- **native**: The bundled fonts as a generated C data file, bound from Fortran
+
+- **paths**: The hub's short_float in Fortran, byte for byte (figure_hub_format)
+
+- **core**: The hub's widget, table, docking and test entries through the core's seam (H2)
+
+- **paths**: The style engine in Fortran on the Fortran path (figure_style_engine)
+
+- **paths**: The hub's font registry in Fortran on the Fortran path (figure_font_registry)
+
+- **paths**: FIGURE's style editor in Fortran on the Fortran path (figure_style_editor)
+
+- **paths**: The hub's text buffers in Fortran on the Fortran path (figure_hub_text)
+
+- **paths**: The frame loop's state in Fortran on the Fortran path (figure_hub_state)
+
+- **paths**: The window frame's content in Fortran on the Fortran path (figure_hub_frame)
+
+- **paths**: The headless frame loop in Fortran on the Fortran path (figure_hub_loop)
+
+- **paths**: The headless frame loop in Fortran on the Fortran path (the switch)
+
+- **paths**: The remote frame loop in Fortran on the Fortran path (figure_hub_remote_loop)
+
+- **paths**: The window frame loop in Fortran on the Fortran path (figure_hub_window)
+
+
+### Changed
+- **native**: The plot side linked only where referenced; the Fortran path links no ImPlot
+
+- **paths**: The Fortran loop's mode arms and the window and remote stubs (H5/H6 S0)
+
+- **paths**: The hub's inits, text buffers and installs leave the Fortran path
+
+- **paths**: Layout types and status codes in modules of their own
+
+
+### Documentation
+- **third-party**: The Fortran libraries in THIRD_PARTY.md, the installer and the sources archive
+
+- **adr**: ADR 0001, the Fortran stack; the roadmap links #15
+
+- The API build finds fundal.H, the name map regenerated
+
+- **adr**: ADR 0001's two paths at their place, src/paths
+
+- **adr**: ADR 0001's nvfortran rules, the eight defects with the form that avoids each
+
+- **paths**: The Fortran plot seam's design and the ImPlot calls it replaces
+
+- **adr**: Two more nvfortran 26.9 defects, and the check for the strided expression
+
+- **paths**: The plan's progress on #15 only
+
+- **api**: Paths with `name` in doc comments written as code
+
+- **paths**: The 3-D seam's README, and a 256 x 256 surface on both paths
+
+- **api**: The colormap readers' message forms written as code
+
+- **adr**: K10, FIGURE's own readers of outside data ported to Fortran
+
+- **core**: Two nvfortran 26.9 defect comments corrected by the #4 reductions
+
+- **core**: The Fortran core's README
+
+- **og**: Add the Open Graph card and meta tags of the documentation site
+
+- **fonts**: The family's fonts, IBM Plex Sans and IBM Plex Mono, self-hosted
+
+- **og**: The Open Graph card in the family's fonts
+
+- **landing**: The family's common landing elements
+
+- **roadmap**: Next without the released v0.8.0; the upstream reports on their trackers
+
+- **paths**: CI and the docs for the Fortran path as the default build (P26)
+
+- **api**: FORD preprocesses with src/lib on its include path (figure_finite.inc)
+
+- **media**: cb_tune recorded on the Fortran path, in FIGURE's style editor
+
+- **media**: The hello poster with the atlas border
+
+- **processes**: What a kill without force does on Windows since v0.9.0
+
+- **install**: A node without a display builds with X11 and Wayland off
+
+
+### Fixed
+- **docking**: ig_dock_layout_begin with docking off is refused, not a crash
+
+- **tests**: figure_test_plot_view reads its probes initialised
+
+- **ci**: The deps config tracked, so the coverage job fetches the libraries
+
+- **docs**: The studio programs work around four nvfortran 26.9 defects
+
+- **docs**: The self-started tools end at end program, not stop
+
+- **docs**: cb_legend's grid from integers, its zero contour the same on any compiler
+
+- **tests**: The canaries under fpm: move_alloc's elements read once the size is right, the hoist probed at -O2
+
+- **native**: ImPlot and Dear ImGui normalise with 1/sqrt, not SSE's rsqrtss estimate
+
+- **plot3d**: figure_core imports ImDrawList_PushTexture and ImDrawList_PopTexture
+
+- **native**: The item recorder registers a popup without a heap string; a window's SkipItems for the frame
+
+- **plot**: An axis's tick format kept whole, not its first 15 characters
+
+- **plot3d**: A 3-D plot draws past 65535 vertices (ImPlot3D and the frame)
+
+- **plot3d**: A log or symlog 3-D axis set up after its limits maps on its own scale
+
+- **plot3d**: The depth order of a 3-D plot's triangles no longer the C library's choice
+
+- **plot3d**: A right click on a 3-D plot's legend opens the legend's menu
+
+- **docs**: The nvfortran build of the examples links nvfortran's thread-safe I/O runtime (-mp)
+
+- **bench**: profile_scene.py buckets ifx's libm and its c_associated calls
+
+- **plot**: Device lines pass their arrays in place; nvfortran copied an ASYNCHRONOUS dummy on the host
+
+- **build**: Build only the parts of foresight FIGURE uses, not those needing BARUCH
+
+- **core**: The Fortran core reads numbers as ISO C's sscanf, whatever glibc the runner has
+
+- **build**: BARUCH joins FIGURE's libraries, foresight builds whole
+
+- **paths**: The Fortran path's OS procedures recursive, their locals per thread on ifx
+
+- **build**: The remote client page checked out with LF on every platform
+
+- **paths**: The Fortran scope record allocates nothing per frame
+
+- **ci**: The bundled themes are LF in every checkout
+
+- **native**: A font file is read as one only if its table directory is in it
+
+- **paths**: A plot image's texture-filter callback on the window's list on the Fortran path
+
+- **editor**: No dummy argument aliases the document it changes (gfortran -O0)
+
+- **paths**: One trap-free finiteness test on the Fortran path (tests-gnu-debug 57/57)
+
+- **install**: Fetch the Fortran libraries unless their directories exist
+
+- **fonts**: The Fortran path reads the bundled fonts through C accessors
+
+- **core**: The windows' nav helper lives in the submodule that calls it
+
+- **process**: A capture gives a running process's output one line a frame (tut12_run deterministic)
+
+- **windows**: md4c's far static texts and the settings file's line ends
+
+- **core**: B behaves as Dear ImGui with io.ConfigMacOSXBehaviors (macOS 47/57)
+
+- **files**: figure_make_folder makes the missing parents
+
+- **build**: gfortran contracts no a*b + c into an FMA (macOS pictures)
+
+- **core**: No dummy argument aliases a part of another the procedure changes
+
+- **core**: Sample the font atlas with a transparent border
+
+- **drawlist**: Unreserve inside a channel stops at the current command
+
+- **native**: The fallback's rasterizer samples the font atlas with a transparent border
+
+- **core**: A menu's window name without a heap allocation
+
+- **core**: Text buffers moved without move_alloc on nvfortran (te_move_text)
+
+- **image**: No deferred-length function result on the decoding threads' path
+
+- **core**: No IEEE trap in B on the NaN, signaling-NaN and overflowing inputs the debug suite feeds it
+
+- **core**: ui_calc_text_size recursive (a text measurement that measures with another context)
+
+- **tests**: The recorded tests portable to macOS and Windows
+
+- **process**: A polite kill on Windows no longer breaks the caller's console
+
+- **build**: VTKFortran and FoXy join FIGURE's libraries
+
+
+### Performance
+- **bench**: Baselines of the benchmark scenes on the WSL box, gnu and nvf
+
+- **plots**: Long line-like series decimated per pixel column (M4)
+
+- **plots**: The decimation's work kept between frames for unchanged data
+
+- **bench**: Block B measured, gate G1
+
+- **plots**: The decimation's NaN test without a call per point
+
+- **plots**: The decimation's column bounds searched from a prediction
+
+- **plot**: The Fortran frame draws a frame without a heap allocation
+
+- **menu**: The menus' widgets label their items without a heap allocation
+
+- **bench**: The current path's headless baselines of 2026-11 on gfortran, nvfortran and ifx
+
+- **plot**: Lines, segments and markers write their quads in runs, as ImPlot's RenderPrimitives
+
+- **plot**: Heatmaps, bars, stairs, shaded areas, bubbles and pie slices write their primitives in runs
+
+- **plot**: The frames' rotated texts reserve once a text, as ImPlot's AddTextVertical and ImPlot3D's AddTextRotated
+
+- **plot**: ifx's Fortran path: vertices written field by field, NaN and finite tests inline in the loops
+
+- **plot**: Lines, segments and markers map their points to pixels a block at a time; PrimLine's ends as scalars
+
+- **plot**: Heatmap cells by column and row edges and a per-item colour table; the other items read blocks
+
+- **decimate**: The NaN tests as the quiet self-comparison, no ieee_is_nan call
+
+- **plot**: A primitive's ImMin, ImMax and Overlaps written out where it is culled; nvfortran -mp inlines nothing
+
+- **decimate**: No heap temporary per candidate on nvfortran; check_nvf_patterns finds nvfortran's temporaries
+
+- **plot**: The items write their runs in place in Dear ImGui's buffers, no second copy
+
+- **plot**: A linear field coloured in one loop, the colormap's table looked up once
+
+- **editor**: No heap allocation a frame, and a row's glyphs drawn in one call
+
+- **plot**: The lines' writer takes a block of segments a call, its cursor in locals
+
+- **bench**: Pin the pair to the P-cores where the topology shows them, best of three for the small scenes
+
+- **plot**: Tick labels without nvfortran's string-copy and int64-modulo calls
+
+- **plot**: Fewer nvfortran runtime calls a frame in the plot frame, the core's text and the draw list
+
+- **paths**: A style variable read by name costs no more than the C++ hub's
+
+- **paths**: A texture's pixels copied once in the Fortran loop (memcpy)
+
+- **core**: Plain text runs, glyph rows and draw-list helpers without calls on B
+
+- **core**: Draw-list channels as slots of the list, no storage moved on a channel set
+
+- **plot**: put_lines trap-free at the speed it had before
+
+- **core**: A draw command's header compared with sign tests only on zeros
+
+
+### build
+- **paths**: The Fortran path becomes the default build, Dear ImGui the -imgui fallback (P26) ⚠ BREAKING CHANGE
+
+
 ## [0.8.0] — 2026-11-19
 ### Added
 - **widgets**: ig_color_picker, the colour picker drawn in place
