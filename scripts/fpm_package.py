@@ -113,8 +113,9 @@ auto-executables = false
 auto-examples = false
 auto-tests = false
 link = ["SDL3"]
-# FUNDAL's backend modules (fundal.H: `use :: DEVMODULE` names omp_lib or openacc): the compiler's, not sources
-external-modules = ["devmodule", "omp_lib", "openacc"]
+# modules from outside the sources: FUNDAL's backends' (fundal.H: `use :: DEVMODULE` names omp_lib or openacc), the
+# compiler's; mpi_f08, in VTKFortran's blocks of VTKFORTRAN_USE_MPI, never defined here (fpm reads them all the same)
+external-modules = ["devmodule", "omp_lib", "openacc", "mpi_f08"]
 
 [fortran]
 implicit-typing = false

@@ -140,10 +140,10 @@ cp "$fundal"/*.F90 "$fundal"/*.INC "$fundal"/*.H "$build/src/"
 rm -f "$build/src/fundal_mpih_object.F90"
 # the Fortran path's dependencies, as fobos': VecFor (szaghi/figure#15 P13, the 3-D frame), foresight (its printf-subset
 # formatter: the file browser, the style files' numbers), FiNeR (FIGURE's own INI, the Fortran core's settings file) and
-# the libraries they use (PENF, BeFoR64, FACE, StringiFor, BARUCH); every source of each one's src/lib, its subfolders
-# included (BARUCH's extensions), .f90 too (FiNeR's)
+# the libraries they use (PENF, BeFoR64, FACE, StringiFor, BARUCH, VTKFortran, FoXy); every source of each one's src/lib,
+# its subfolders included (BARUCH's extensions), .f90 too (FiNeR's)
 if [[ $path == fortran* ]]; then
-   for dep in VecFor PENF foresight FiNeR BARUCH BeFoR64 StringiFor FACE; do
+   for dep in VecFor PENF foresight FiNeR BARUCH VTKFortran FoXy BeFoR64 StringiFor FACE; do
       d=$root/src/third_party/$dep/src/lib
       [[ -d $d ]] || { echo "docs/examples/build.sh: $d missing: run fobis fetch first" >&2; exit 1; }
       find "$d" -type f \( -name '*.F90' -o -name '*.f90' -o -name '*.INC' \) -exec cp {} "$build/src/" \;

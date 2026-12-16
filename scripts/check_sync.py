@@ -35,8 +35,9 @@ Checked:
     scripts/gen_hub_themes.py) are themes/'s, the texts figure_theme.cpp embeds (szaghi/figure#15 G3);
   - the Fortran libraries (szaghi/figure#15 §6): fobos ``[dependencies]`` and fpm.toml ``[dependencies]`` name the same
     set, each on the same branch and never pinned to a tag or commit; and the set is closed: every module a listed
-    library ``use``s (its sources fetched in fobos' ``deps_dir``, the files of fobos' ``$EXCLUDE`` left out) comes
-    from a listed library or the compiler (checked only when the libraries are fetched: ``fobis fetch``).
+    library ``use``s (its sources fetched in fobos' ``deps_dir``, the files of fobos' ``$EXCLUDE`` and the blocks of
+    the macros no mode defines, ``LIB_GUARD_MACROS``, left out) comes from a listed library or the compiler (checked
+    only when the libraries are fetched: ``fobis fetch``).
 
 ``--fpm-tree`` writes the Fortran path's library, ``src/lib`` and ``$PATH_FORTRAN`` in one directory (``build/fpm-lib``,
 the source-dir of fpm.toml's library: fpm takes one directory and scans it recursively), for scripts/fpm.sh;
@@ -80,6 +81,9 @@ COMPILER_MODULES = {
     "iso_fortran_env", "iso_c_binding", "ieee_arithmetic", "ieee_exceptions", "ieee_features", "omp_lib", "omp_lib_kinds",
     "openacc", "devmodule",
 }  # fmt: skip
+# macros of the libraries guarding a `use` of a module from outside the set: while no mode defines one, its `#ifdef` blocks
+# are not compiled and their `use`s do not count (VTKFortran's bindings to a parallel HDF5: mpi_f08)
+LIB_GUARD_MACROS = ("VTKFORTRAN_USE_MPI",)
 LIB_SOURCE_SUFFIXES = (".f90", ".F90", ".inc", ".INC", ".h", ".H")  # sources and the files they include
 # the two paths (szaghi/figure#15 §2): the fobos variable naming each path's seam implementations, and the fpm tree
 PATH_VARIABLES = {"imgui": "$PATH_IMGUI", "fortran": "$PATH_FORTRAN", "fortran_a": "$PATH_FORTRAN_A"}
@@ -510,9 +514,14 @@ def fortran_libraries() -> list[str]:
         return errors
     defined: set[str] = set()
     used: dict[str, set[str]] = {}
+    modes = (ROOT / "fobos").read_text(encoding="utf-8")
+    unset = "|".join(m for m in LIB_GUARD_MACROS if f"-D{m}" not in modes)
+    guarded = re.compile(rf"^#ifdef\s+(?:{unset})\b.*?^#(?:else|endif)\b", re.DOTALL | re.MULTILINE) if unset else None
     for name, files in sources.items():
         for f in files:
             text = f.read_text(encoding="utf-8", errors="replace")
+            if guarded:
+                text = guarded.sub("", text)
             defined |= {m.lower() for m in MODULE_RE.findall(text)}
             for nature, module in LIB_USE_RE.findall(text):
                 if nature.lower() != "intrinsic":

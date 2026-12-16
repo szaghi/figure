@@ -208,7 +208,10 @@ VecFor     → PENF
 MORTIF     → PENF
 StringiFor → BeFoR64, FACE, PENF
 FiNeR      → PENF, StringiFor
-foresight  → BeFoR64, PENF
+foresight  → BARUCH, BeFoR64, PENF, VTKFortran
+BARUCH     → PENF, StringiFor
+VTKFortran → BeFoR64, FoXy, PENF, StringiFor
+FoXy       → PENF, StringiFor
 ```
 
 | Library | What it brings | Where it stops |
@@ -224,7 +227,8 @@ foresight  → BeFoR64, PENF
 | [MORTIF](https://github.com/szaghi/MORTIF) | Morton codes: a candidate spatial order for picking on large meshes | only if picking measures slow |
 
 Not used: FITTER, HASTY, FULL (unchanged since 2020; HASTY and FULL hold `class(*)` values, against the rules above),
-FoXy, FLAP, forbear, FURY (no step needs them).
+FLAP, forbear, FURY (no step needs them). BARUCH, VTKFortran and FoXy are listed for foresight's sources alone: the
+list is closed, and no step of FIGURE's calls them.
 
 **State after P3 (2026-11-20).** PENF, FACE, BeFoR64, StringiFor and FUNDAL are fetched and compiled by every mode
 with gfortran 16.2, nvfortran 26.9 and ifx 2026.2 (FUNDAL in its CPU mode, without its MPI handler), and shipped in the

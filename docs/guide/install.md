@@ -292,7 +292,7 @@ builds SDL3 as a shared library into a prefix, then the tests with this varset, 
 
 ### The Fortran library with fpm
 
-`scripts/fpm.sh` runs fpm with the native layer on the link line. `fpm.toml` links `figure_native`, `SDL3` and
+`scripts/fpm.sh` runs fpm (0.13 or newer) with the native layer on the link line. `fpm.toml` links `figure_native`, `SDL3` and
 `figure_platform`, after the program's objects; `fpm.sh` first runs `python3 scripts/check_sync.py --fpm-link`, which
 makes `lib/libfigure_platform.a` carry the platform libraries of the fobos varset. With GNU ld (Linux, Windows) it is a
 one-line linker script, `INPUT(-lstdc++ ...)`: fpm passes `--link-flag` before the objects, where archives (the C++

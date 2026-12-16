@@ -26,7 +26,7 @@ source-form = "free"
 source-dir = "build/fpm-lib"  # written by scripts/fpm.sh (check_sync.py --fpm-tree)
 
 # The owner's Fortran libraries (szaghi/figure#15 §6): the set of fobos [dependencies], each tracking its default branch.
-# fpm builds them from their own manifests.
+# fpm builds them from their own manifests: fpm 0.13 or newer (VTKFortran's has a [features] table).
 [dependencies]
 PENF = { git = "https://github.com/szaghi/PENF", branch = "master" }
 FACE = { git = "https://github.com/szaghi/FACE", branch = "master" }
@@ -37,6 +37,8 @@ foresight = { git = "https://github.com/szaghi/foresight", branch = "master" }
 VecFor = { git = "https://github.com/szaghi/VecFor", branch = "master" }
 FiNeR = { git = "https://github.com/szaghi/FiNeR", branch = "master" }
 BARUCH = { git = "https://github.com/szaghi/BARUCH", branch = "main" }
+VTKFortran = { git = "https://github.com/szaghi/VTKFortran", branch = "master" }
+FoXy = { git = "https://github.com/szaghi/FoXy", branch = "master" }
 
 [[example]]
 name = "figure_hello"
