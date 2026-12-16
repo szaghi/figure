@@ -36,7 +36,7 @@ Default checks (exit 1 and a list of what is missing):
 - **Version:** the version strings of the docs (``VERSIONED``: the status lines of README.md, docs/index.md and
   docs/guide/index.md, the fpm tags of README.md and docs/guide/install.md, contributing.md's "FIGURE is at", the
   CMake ``find_package`` minimum of docs/guide/install.md and scripts/cmake_consumer, the roadmap's section) say the
-  version in VERSION. scripts/release_hook.sh, run by scripts/release.sh after it writes VERSION, calls ``--bump``, so a
+  version in VERSION, and the migration notes of changelog.md do not call it "not released yet". scripts/release_hook.sh, run by scripts/release.sh after it writes VERSION, calls ``--bump``, so a
   release commit carries them.
 
 Options:
@@ -507,6 +507,10 @@ VERSIONED = [
 ]
 
 
+# the migration notes' first sentence while the release they prepare is not out, removed by its release
+NOT_RELEASED = " (not released yet: the notes grow with the release)"
+
+
 def major_minor(version: str) -> str:
     """'v0.7.0' -> '0.7'."""
     return ".".join(version.lstrip("v").split(".")[:2])
@@ -526,6 +530,8 @@ def check_version() -> list[str]:
     roadmap = GUIDE / "roadmap.md"
     if not re.search(rf"^## {re.escape(version)} — released {_D}$", roadmap.read_text(), re.M):
         missing.append(f"docs/guide/roadmap.md: no section '## {version} — released <date>'")
+    if f"{version}{NOT_RELEASED}" in (GUIDE / "changelog.md").read_text():
+        missing.append(f"docs/guide/changelog.md: the migration notes say {version}{NOT_RELEASED}")
     return missing
 
 
@@ -549,6 +555,8 @@ def bump_version(version: str, dry_run: bool) -> int:
     if n != 1:
         errors.append(f"{name}: {n} sections '## {version} — in progress' (or planned), not 1")
     texts[name] = text
+    name = "docs/guide/changelog.md"
+    texts[name] = (ROOT / name).read_text().replace(f"{version}{NOT_RELEASED}", version)
     if errors:
         for e in errors:
             print(f"check_docs: --bump: {e}", file=sys.stderr)

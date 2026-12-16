@@ -10,12 +10,12 @@ regenerates it for each release).
 
 ## Migration to v0.9.0
 
-What a program written for v0.8.0 meets in v0.9.0 (not released yet: the notes grow with the release). FIGURE now
-draws with its own Fortran core ([#15](https://github.com/szaghi/figure/issues/15)): the behaviour of Dear ImGui,
-ImPlot, ImPlot3D, ImGuizmo, the code editor and the Markdown renderer ported to Fortran, on SDL3 and OpenGL 3, with C
-only for stb, md4c and miniz ([Architecture](architecture#two-builds)). The public API (`ig_*`, `ip_*`, `ip3_*`, the
-objects, `figure_testing`) is unchanged, and the pictures are the same within the tolerance of FIGURE's tests. The
-Dear ImGui build of v0.8.0 is kept for one release, as the `-imgui` build modes.
+What a program written for v0.8.0 meets in v0.9.0. FIGURE now draws with its own Fortran core
+([#15](https://github.com/szaghi/figure/issues/15)): the behaviour of Dear ImGui, ImPlot, ImPlot3D, ImGuizmo, the code
+editor and the Markdown renderer ported to Fortran, on SDL3 and OpenGL 3, with C only for stb, md4c and miniz
+([Architecture](architecture#two-builds)). The public API (`ig_*`, `ip_*`, `ip3_*`, the objects, `figure_testing`) is
+unchanged, and the pictures are the same within the tolerance of FIGURE's tests. The Dear ImGui build of v0.8.0 is
+kept for one release, as the `-imgui` build modes.
 
 | Change | What to do |
 |---|---|
