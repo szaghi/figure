@@ -57,6 +57,13 @@ jobs:
     - name: Native layer (SDL3 for the tests)
       run: CC=gcc CXX=g++ scripts/build_native.sh
 
+    # the package carries the Fortran libraries of fobos [dependencies]: the path dependency takes them from
+    # src/third_party, as the native build's tree gives miniz (fpm_publish.sh, below, clones its own)
+    - name: Fortran libraries (fobis fetch)
+      run: |
+        python3 -m pip install FoBiS.py
+        fobis fetch
+
     - name: The package, as a path dependency
       run: scripts/fpm_consumer.sh --sdl-prefix . -- --compiler gfortran
 
