@@ -482,8 +482,11 @@ Headless and remote programs use none of them when they run: such a machine buil
 driver at all (no window can open), then FoBiS as anywhere else:
 
 ```bash
-scripts/build_native.sh -- -DSDL_UNIX_CONSOLE_BUILD=ON
+scripts/build_native.sh -- -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11=OFF -DSDL_WAYLAND=OFF
 ```
+
+The last two options are for a node that has some of the headers: SDL3 then starts on X11 and stops at the first one
+missing (`Couldn't find dependency package for XSCRNSAVER`).
 
 The installer has no option for it.
 
