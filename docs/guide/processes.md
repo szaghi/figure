@@ -114,7 +114,8 @@ gives otherwise ([Error handling](errors)). `kill` on a process that has ended d
 
 - `kill` stops the program started, not the programs it started itself: `sh -c 'a; b'` killed leaves `a` running. Write
   `exec` in the script for its last command, or kill the job by its own means (`scancel`).
-- On Windows a polite kill is a close request, which a console program may ignore: use `force=.true.`.
+- On Windows a polite kill is a close request to the program's windows, which it may ignore: use `force=.true.`. A
+  console program has none: it is ended at once, as with `force`.
 - The output of a captured process is kept until polled, without a limit: poll it every frame.
 - See also [Known issues](known-issues#processes).
 

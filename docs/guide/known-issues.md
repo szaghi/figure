@@ -576,8 +576,11 @@ POSIX):
 - **Killing a tree:** `p%kill` stops the program started, not the programs it started (`sh -c 'a; b'` leaves `a`
   running; on Windows `cmd /c` leaves its children). A captured child that ended while one of its own children holds
   the pipe is read for 0.1 s more, then FIGURE stops reading.
-- **Windows:** a polite kill is a close request to the child's windows or console, which a console program may
-  ignore: use `force=.true.` (TerminateProcess). Windows has no `sh`: write `['cmd', '/c', '...']` for a command line.
+- **Windows:** a polite kill is a close request to the child's windows, which the program may ignore: use
+  `force=.true.` (TerminateProcess). A captured child without windows (a console program) is ended at once, with no
+  time to save its work: ask it to stop by its own means first (a file it watches, a line on a socket). Up to v0.8.0
+  it was sent a console break, which reached every program of the same console, the caller and its shell included.
+  Windows has no `sh`: write `['cmd', '/c', '...']` for a command line.
 - **Exit codes:** a detached child's exit code is not known (its parent is the system's init, not the program); after
   a kill, a captured child's exit code is the negative signal number on POSIX (-15, -9) and 1 on Windows: test
   `p%killed()` instead.
