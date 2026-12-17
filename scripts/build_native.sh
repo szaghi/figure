@@ -4,8 +4,8 @@
 # Usage: scripts/build_native.sh [--prefix DIR] [--build-type Release|Debug] [--system-sdl3] [--clean]
 #                                [-- EXTRA_CMAKE_ARGS...]
 # Default prefix: the repository root (libraries land in lib/, as both fobos and fpm.toml expect).
-# --system-sdl3 (Linux): SDL3 is not built; the system's shared SDL3 is found by pkg-config, at least the version
-# native/CMakeLists.txt pins (FIGURE_SYSTEM_SDL3), in a build directory of its own (build/native-system-sdl3); fobos'
+# --system-sdl3 (Linux): SDL3 is not built; the system's shared SDL3 is found by pkg-config, at least
+# native/CMakeLists.txt's FIGURE_SDL3_MIN, in a build directory of its own (build/native-system-sdl3); fobos'
 # varset system-sdl3 runs it and links it.
 # Offline: a tree with third_party/fetched/ (the release's figure-<version>-sources.tar.gz, scripts/source_archive.sh)
 # builds from those sources (SDL3, miniz) and downloads nothing.

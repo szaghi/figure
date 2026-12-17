@@ -21,6 +21,10 @@ module figure_os_process
 !< Lines are not cut here: `figure_process` receives bytes up to the last newline (all of them at the end). The
 !< arguments, the environment entries and the PATH search are text processed with StringiFor (§6).
 !<
+!< A captured child's working directory is SDL 3.4's process property. An older SDL (the system's, from 3.2.0) ignores
+!< it without a word: there `in_folder` starts the child through /bin/sh, which changes directory and execs it (the
+!< same pid, output and exit code); on Windows `os_process_start` refuses it.
+!<
 !< The registry is a list of handles (`id`) to records allocated one by one (a record never moves while its reader
 !< thread uses it), guarded by an SDL mutex; each record has its own (SDL's mutexes are recursive). Lock order: the
 !< registry's, then a record's. The native frame loop reaches the registry through the hooks this module registers at
@@ -87,6 +91,7 @@ type :: process_slot
 endtype process_slot
 
 integer(c_size_t),  parameter :: READ_CHUNK = 65536_c_size_t !< The reader's buffer [bytes].
+integer(c_int),     parameter :: SDL_WITH_FOLDER = 3004000_c_int !< The first SDL whose processes take a folder (3.4.0).
 integer(c_int64_t), parameter :: LINGER = 100000000_c_int64_t !< A child that ended: its pipe read 100 ms more [ns].
 
 type(process_slot), allocatable, save :: reg(:)             !< The registry (reg(1:nreg)).
@@ -609,7 +614,8 @@ contains
    logical,                    intent(in) :: merge    !< Standard error with the output.
    character(len=*),           intent(in) :: logf     !< Log file (detached).
    integer(c_int)                         :: status   !< Status.
-   type(c_text), allocatable, target      :: texts(:) !< The arguments, NUL-terminated.
+   type(string), allocatable              :: w(:)     !< The arguments started: `a`, or the shell's (`in_folder`).
+   type(c_text), allocatable, target      :: texts(:) !< Them, NUL-terminated.
    type(c_ptr),  allocatable, target      :: argv(:)  !< Their addresses, NULL last.
    type(string)                           :: parts(3) !< An entry cut at its first '='.
    integer(c_int32_t)                     :: props    !< Process properties.
@@ -627,12 +633,17 @@ contains
    type(sdl_io_interface)                 :: iface    !< Windows: the stream's functions.
 #endif
 
-   allocate(texts(size(a)), argv(size(a) + 1))
-   do k = 1, size(a)
-      call to_c_text(a(k)%chars(), texts(k))
+   call in_folder(a, dir, w, err)
+   if (len(err) > 0) then
+      status = os_fail(FIG_ERR_FAILED, "process: cannot start '"//a(1)%chars()//"': "//err)
+      return
+   endif
+   allocate(texts(size(w)), argv(size(w) + 1))
+   do k = 1, size(w)
+      call to_c_text(w(k)%chars(), texts(k))
       argv(k) = c_loc(texts(k)%s)
    enddo
-   argv(size(a) + 1) = c_null_ptr
+   argv(size(w) + 1) = c_null_ptr
    props = SDL_CreateProperties()
    if (props == 0_c_int32_t) then
       status = os_fail(FIG_ERR_FAILED, 'process: '//os_sdl_error())
@@ -750,6 +761,61 @@ contains
    endif
    status = FIG_OK
    endfunction start_sdl
+
+   recursive subroutine in_folder(a, dir, w, err)
+   !< The arguments that start `a` in the folder `dir`: `a` itself with an SDL that has the process property (3.4), or
+   !< without a folder; with an older one `/bin/sh -c 'cd ... && exec ...'`, the folder and the program checked first,
+   !< so that a wrong one is an error of the start, as with the property.
+   type(string),                  intent(in)  :: a(:) !< Arguments.
+   character(len=*),              intent(in)  :: dir  !< Folder ('' the program's).
+   type(string), allocatable,     intent(out) :: w(:) !< Arguments to start.
+   character(len=:), allocatable, intent(out) :: err  !< Error ('' none).
+   integer, parameter                         :: SHIM = 5 !< The shell's arguments before `a`.
+   integer                                    :: first !< The shell's arguments before `a`, here.
+   integer                                    :: k     !< Argument.
+#ifndef _WIN32
+   type(string)                               :: path_env !< PATH.
+   character(len=:), allocatable              :: exe      !< The program's file.
+   character(len=:), allocatable              :: folder   !< The folder, never an option of `cd`.
+#endif
+
+   err = ''
+   first = 0
+   if (len(dir) > 0 .and. SDL_GetVersion() < SDL_WITH_FOLDER) first = SHIM
+#ifdef _WIN32
+   if (first > 0) err = 'a working folder needs SDL 3.4 or newer'
+   first = 0
+#endif
+   allocate(w(first + size(a)))
+   do k = 1, size(a)
+      w(first + k) = a(k)
+   enddo
+#ifndef _WIN32
+   if (first == 0) return
+   folder = dir
+   if (dir(1:1) /= '/') folder = './'//dir ! not `-`, nor a name searched in CDPATH
+   if (c_access(os_cstr(folder//'/.'), C_X_OK) /= 0_c_int) then
+      err = "the folder '"//dir//"': "//os_strerror(os_errno())
+      return
+   endif
+   path_env = os_from_c(SDL_GetEnvironmentVariable(SDL_GetEnvironment(), os_cstr('PATH')))
+   exe = find_executable(a(1), path_env)
+   if (len(exe) == 0) then
+      err = 'not found in PATH'
+      return
+   endif
+   if (exe(1:1) /= '/') exe = folder//'/'//exe ! a relative name is the folder's
+   if (c_access(os_cstr(exe), C_X_OK) /= 0_c_int) then
+      err = os_strerror(os_errno())
+      return
+   endif
+   w(1) = '/bin/sh'
+   w(2) = '-c'
+   w(3) = 'cd "$1" && shift && exec "$@"'
+   w(4) = 'sh'
+   w(5) = folder
+#endif
+   endsubroutine in_folder
 
 #ifdef _WIN32
    recursive function io_close(userdata) result(ok) bind(C, name='figure_os_process_io_close')

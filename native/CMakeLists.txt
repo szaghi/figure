@@ -24,18 +24,20 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(FetchContent)
 
 set(FIGURE_SDL_TAG     "release-3.4.20" CACHE STRING "SDL git tag")
+# the oldest SDL3 of a system FIGURE links (FIGURE_SYSTEM_SDL3): its first stable release, which has every function
+# FIGURE calls; the Checks workflow runs the tests with it
+set(FIGURE_SDL3_MIN    "3.2.0")
 
 # ---- SDL3: built from source and linked statically (the default), or the system's -------------------------------
 # FIGURE_SYSTEM_SDL3 (scripts/build_native.sh --system-sdl3, fobos' varset system-sdl3; Linux): no SDL3 is built, the
-# system's shared SDL3 is found by pkg-config, at least the version pinned here (FIGURE_SDL_TAG, the one tested), and
-# lib/libfigure_sdl3.so is written, a GNU ld implicit linker script naming the libraries of `pkg-config --libs sdl3`
+# system's shared SDL3 is found by pkg-config, at least FIGURE_SDL3_MIN, and lib/libfigure_sdl3.so is
+# written, a GNU ld implicit linker script naming the libraries of `pkg-config --libs sdl3`
 # by their paths: -lfigure_sdl3 links them, whatever lib/ holds from a default build (libSDL3.a)
 option(FIGURE_SYSTEM_SDL3 "Link the system's shared SDL3 (pkg-config) instead of building SDL3 statically" OFF)
 if(FIGURE_SYSTEM_SDL3)
    if(NOT (UNIX AND NOT APPLE))
       message(FATAL_ERROR "FIGURE_SYSTEM_SDL3 is for Linux: elsewhere SDL3 is built from source")
    endif()
-   string(REGEX REPLACE "^release-" "" FIGURE_SDL3_MIN "${FIGURE_SDL_TAG}")
    find_package(PkgConfig REQUIRED)
    pkg_check_modules(FIGURE_SDL3 IMPORTED_TARGET "sdl3>=${FIGURE_SDL3_MIN}")
    if(NOT FIGURE_SDL3_FOUND)

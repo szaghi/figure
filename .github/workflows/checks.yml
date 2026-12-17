@@ -8,7 +8,7 @@
 #     Platforms workflow on macOS, Windows, nvfortran and ifx), and the symbols their programs and the native layer
 #     define: no C++ (#15 P27: the build has no C++ compiler and links no C++ runtime);
 #   - system-sdl3: the tests linked with a shared SDL3 found by pkg-config, fobos' varset system-sdl3 (#15 K5, the
-#     opt-in of packagers): SDL3 at the native build's pin, built into a prefix of its own (Ubuntu has no package of it).
+#     opt-in of packagers): the oldest SDL3 it accepts, built into a prefix of its own (every other job has the pin's).
 # All run in the toolchain image of ci.yml (fobos [scaffold] toolchain_image: gfortran 16.2, the compiler the pictures
 # are rendered with), with the packages it lacks (fobos [scaffold] toolchain_packages, plus ImageMagick).
 name: Checks
@@ -152,10 +152,10 @@ jobs:
           ninja-build pkg-config libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
           libxtst-dev libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev libdecor-0-dev
 
-    # SDL3 as a system would have it: shared, at the tag native/CMakeLists.txt pins (FIGURE_SDL_TAG), in /opt/sdl3
+    # SDL3 as a system would have it: shared, the oldest native/CMakeLists.txt accepts (FIGURE_SDL3_MIN), in /opt/sdl3
     - name: SDL3, shared, in a prefix
       run: |
-        tag="$(sed -n 's/^set(FIGURE_SDL_TAG *"\([^"]*\)".*/\1/p' native/CMakeLists.txt)"
+        tag="release-$(sed -n 's/^set(FIGURE_SDL3_MIN *"\([^"]*\)".*/\1/p' native/CMakeLists.txt)"
         git clone --depth 1 --branch "$tag" https://github.com/libsdl-org/SDL /tmp/sdl3-src
         cmake -S /tmp/sdl3-src -B /tmp/sdl3-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/sdl3 \
           -DCMAKE_INSTALL_LIBDIR=lib -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF \

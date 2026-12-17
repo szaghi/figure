@@ -69,6 +69,10 @@ trailing blanks. When a pipeline or a redirection is wanted, the shell is writte
 `cwd` sets the working directory of the child (default: the program's). `env` entries are `NAME=value` and are added
 to the program's environment, replacing a variable of the same name.
 
+`cwd` needs nothing more with the SDL3 FIGURE builds. With a system's SDL3 older than 3.4 ([the opt-in](install#the-system-s-sdl3-linux),
+or the [fpm package](install#figure-as-an-fpm-dependency)), which cannot start a process in another folder, FIGURE starts the child
+through `/bin/sh`, with the same pid, output and exit code; on Windows `start` is then `FIG_ERR_FAILED`.
+
 ### The drain
 
 A pipe holds 64 KB. A child that fills it stops until someone reads, and a program whose frame loop sleeps

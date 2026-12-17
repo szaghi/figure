@@ -49,8 +49,8 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
 # `__APPLE__`, neither for Linux (src/lib/os, remote, hub, browser, core); nvfortran and ifx predefine them.
 # scripts/fpm.sh and docs/examples/build.sh read it too (scripts/check_sync.py --os-defines, the varset)
 # $NATIVE_ARGS: the native rule's options (scripts/build_native.sh). The varset system-sdl3 (Linux, an opt-in: `--varset
-# system-sdl3`) builds no SDL3 and links the system's shared one, found by pkg-config, at least the version the native
-# build pins (native/CMakeLists.txt, FIGURE_SYSTEM_SDL3): figure_sdl3 is lib/libfigure_sdl3.so, a linker script the
+# system-sdl3`) builds no SDL3 and links the system's shared one, found by pkg-config, at least
+# native/CMakeLists.txt's FIGURE_SDL3_MIN: figure_sdl3 is lib/libfigure_sdl3.so, a linker script the
 # native build writes from `pkg-config --libs sdl3`; a prefix of your own is named by PKG_CONFIG_PATH (and, to run the
 # programs, LD_LIBRARY_PATH). scripts/check_sync.py checks the platform varsets only
 [varsets]

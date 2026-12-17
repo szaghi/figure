@@ -516,6 +516,16 @@ contains
                 0, s, msg, info, out)
    ok = ok .and. s == FIG_ERR_FAILED .and. len(msg) > 0
    if (.not. ok) write(error_unit, '(A,I0,A)') 'process case missing cwd: status ', s, ': '//msg
+   ! with an SDL older than 3.4 the folder goes through a shell: the same errors at the start, the same arguments (not
+   ! recorded: checked here only)
+   call run([character(len=64) :: 'figure_no_such_program_p25'], none, '/tmp', 1_c_int, '', 0, out, s, msg, info)
+   ok = ok .and. s == FIG_ERR_FAILED .and. len(msg) > 0
+   if (.not. ok) write(error_unit, '(A,I0,A)') 'process case cwd, not found: status ', s, ': '//msg
+   call run([character(len=64) :: './sh', '-c', 'pwd; echo "$0|$1|$2"; exit 5', 'x', '-n $HOME', '''"*'], none, '/bin/', &
+            1_c_int, '', 0, out, s, msg, info)
+   ok = ok .and. s == FIG_OK .and. info(3) == 5_c_long_long .and. index(out, 'bin'//achar(10)) > 0 .and. &
+        index(out, 'x|-n $HOME|''"*'//achar(10)) > 0
+   if (.not. ok) write(error_unit, '(A,I0,A)') 'process case cwd, arguments: status ', s, ', bytes ['//out//']'//msg
    call one_run('detached not found', [character(len=64) :: 'figure_no_such_program_p25'], none, '', 1_c_int,        &
                 'figure_test_os_paths.log', 0, s, msg, info, out)
    ok = ok .and. s == FIG_ERR_FAILED .and. len(msg) > 0

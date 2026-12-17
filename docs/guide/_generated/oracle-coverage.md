@@ -203,7 +203,7 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_end_tooltip` | `cb_canvas.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+7) | `figure_test_errors`, `figure_test_popups` |
 | `ig_focus_here` | `cb_reveal.rec`, `tut20_layout.rec`, `tut21_tables.rec` (+5) | `figure_test_forms` |
 | `ig_focus_window` | `figure_test_keyboard_nav`, `tut09_shell.rec`, `tut10_case.rec` (+15) | `figure_test_keyboard_nav`, `figure_test_tools` |
-| `ig_font_size` | `canvas_primitives.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms` |
+| `ig_font_size` | `canvas_primitives.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms`, `figure_test_themes` |
 | `ig_frame_height` | `canvas_primitives.rec`, `cb_player.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms`, `figure_test_picker`, `figure_test_player` |
 | `ig_get_clipboard` | `figure_test_text_edit`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_numbers`, `figure_test_process`, `figure_test_remote` (+3) |
 | `ig_get_scroll` | `cb_reveal.rec` | `figure_test_canvas`, `figure_test_forms` |

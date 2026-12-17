@@ -37,11 +37,11 @@ private
 public :: sdl_atomic_int, sdl_path_info, sdl_date_time, c_tm, c_pollfd, c_timeval
 public :: os_fail, os_cstr, os_from_c, os_sdl_error, os_errno, os_strerror, os_wake, os_begin_thread, os_end_thread
 public :: os_c_text, os_sdl_error_text
-public :: SDL_GetError, SDL_free, SDL_Delay, SDL_GetTicksNS
+public :: SDL_GetVersion, SDL_GetError, SDL_free, SDL_Delay, SDL_GetTicksNS
 public :: SDL_GetPerformanceCounter, SDL_GetPerformanceFrequency, SDL_GetCurrentThreadID
 public :: SDL_CreateProperties, SDL_DestroyProperties, SDL_SetPointerProperty, SDL_SetStringProperty
 public :: SDL_SetNumberProperty, SDL_SetBooleanProperty, SDL_GetNumberProperty
-public :: SDL_CreateEnvironment, SDL_SetEnvironmentVariable, SDL_GetEnvironmentVariable
+public :: SDL_CreateEnvironment, SDL_GetEnvironment, SDL_SetEnvironmentVariable, SDL_GetEnvironmentVariable
 public :: SDL_GetEnvironmentVariables, SDL_DestroyEnvironment
 public :: SDL_CreateProcessWithProperties, SDL_GetProcessProperties, SDL_GetProcessOutput, SDL_WaitProcess
 public :: SDL_KillProcess, SDL_DestroyProcess
@@ -374,12 +374,26 @@ interface
    type(c_ptr)        :: vars !< char**.
    endfunction SDL_GetEnvironmentVariables
 
+   function SDL_GetEnvironment() result(env) bind(C, name='SDL_GetEnvironment')
+   !< The program's environment, as SDL read it at its first use (not to be destroyed).
+   import :: c_ptr
+   implicit none
+   type(c_ptr) :: env !< SDL_Environment.
+   endfunction SDL_GetEnvironment
+
    subroutine SDL_DestroyEnvironment(env) bind(C, name='SDL_DestroyEnvironment')
    !< Destroy an environment.
    import :: c_ptr
    implicit none
    type(c_ptr), value :: env !< SDL_Environment.
    endsubroutine SDL_DestroyEnvironment
+
+   function SDL_GetVersion() result(v) bind(C, name='SDL_GetVersion')
+   !< The version of the SDL linked: 1000000 major + 1000 minor + micro.
+   import :: c_int
+   implicit none
+   integer(c_int) :: v !< Version.
+   endfunction SDL_GetVersion
 
    ! ---- SDL: processes -----------------------------------------------------------------------------------------------
    function SDL_CreateProcessWithProperties(props) result(p) bind(C, name='SDL_CreateProcessWithProperties')

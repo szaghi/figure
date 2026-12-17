@@ -268,8 +268,8 @@ fobis build --mode tests-gnu --varset system-sdl3     # any mode; the native rul
 ```
 
 The native build then builds no SDL3 (`scripts/build_native.sh --system-sdl3`, CMake option `FIGURE_SYSTEM_SDL3`, in
-its own directory `build/native-system-sdl3`): it finds SDL3 by pkg-config and stops unless it is at least the
-version pinned for the default build (`FIGURE_SDL_TAG`, the one FIGURE is tested with), then writes
+its own directory `build/native-system-sdl3`): it finds SDL3 by pkg-config and stops unless it is 3.2.0 or
+newer (SDL3's first stable release, `FIGURE_SDL3_MIN`; Debian 13's package is enough), then writes
 `lib/libfigure_sdl3.so`, a linker script naming the libraries `pkg-config --libs sdl3` gives, which the varset links
 in place of `SDL3`. The two builds keep their own directories, so switching between them rebuilds neither. An SDL3
 installed in a prefix of your own is found through `PKG_CONFIG_PATH`; its programs then run with that prefix's `lib`
@@ -281,7 +281,8 @@ fobis build --mode tests-gnu --varset system-sdl3 && bash scripts/run_tests.sh
 ```
 
 The varset is Linux's (the linker script is GNU ld's); macOS and Windows build SDL3 from source. The `Checks` workflow
-builds SDL3 as a shared library into a prefix, then the tests with this varset, and runs them. The
+builds SDL 3.2.0 as a shared library into a prefix, then the tests with this varset, and runs them: FIGURE is tested with
+the oldest SDL3 it accepts and with the default build's pin. The
 [fpm package](#figure-as-an-fpm-dependency) always takes the system's SDL3.
 
 ### The Fortran library with fpm
