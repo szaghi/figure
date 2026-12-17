@@ -44,7 +44,10 @@ if (test_passed(4)) test_passed(4) = tokens(3)%chars() == 'c'
 nullify(buffer)
 call dev_alloc(fptr_dev=buffer, ubounds=[4_I4P], ierr=ierr, init_value=1._R8P)
 test_passed(5) = ierr == 0 .and. associated(buffer)
+#if !defined DEV_OAC
+! the device is the host (FUNDAL's CPU mode): its memory is read here; under OpenACC it is the GPU's
 if (test_passed(5)) test_passed(5) = all(buffer == 1._R8P)
+#endif
 call dev_free(buffer)
 
 test_passed(6) = fixed(1.25_R8P, 2_I4P) == '1.25' .and. fixed(-0.5_R8P, 1_I4P) == '-0.5'

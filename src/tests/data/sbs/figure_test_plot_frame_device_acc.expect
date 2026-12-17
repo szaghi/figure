@@ -1,0 +1,10 @@
+# figure_test_plot_frame_device_acc: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+case 1 kept#1	28339
+case 1 picture#1	figure_test_plot_frame_device_acc.1.png
+case 2 kept#1	18800
+case 2 picture#1	figure_test_plot_frame_device_acc.2.png
+case 3 kept#1	18800
+case 3 picture#1	figure_test_plot_frame_device_acc.3.png
+case 4 kept#1	26984
+case 4 picture#1	figure_test_plot_frame_device_acc.4.png
+checks	8

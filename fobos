@@ -36,7 +36,7 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
         tests-nvf examples-nvf tests-nvf-acc
         tests-ifx examples-ifx
         figure-static-gnu figure-static-nvf figure-static-ifx
-        bench-data-gnu bench-data-gnu-debug bench-data-nvf bench-data-nvf-acc bench-data-ifx
+        bench-data-gnu bench-data-gnu-debug bench-data-nvf bench-data-ifx
 
 # The native layer (libfigure_native.a + libSDL3.a in lib/) is built by `fobis rule --ex native` (CMake), run
 # automatically before every build (pre_build): a no-op once built. Linking it needs platform libraries: one varset per
@@ -169,8 +169,10 @@ dependon  = fobos:bench-data-nvf
 # its compute capability). No OpenMP: FUNDAL's macros name OpenMP directives only in its OpenMP and CPU modes. The
 # other modes build FUNDAL's CPU mode, where the device is the host. figure_test_plot_frame_device (a recorded test,
 # src/tests/recorded: here 10**8 device points drawn by the frame's `pf_line_device`, its data of their own) is built
-# by every test mode. figure_test_sibling_libs fails in it by construction (it reads FUNDAL's device memory from
-# the host, as its CPU mode allows); figure_test_tasks can (nvfortran's I/O is thread-safe with -mp only)
+# by every test mode. figure_test_tasks and figure_test_hub_leaves_paths can crash in it (their tasks write to strings,
+# and nvfortran's I/O is thread-safe in code compiled with -mp only). The
+# benchmark's data are tests-nvf's, built without -acc: their archive holds the sibling libraries too, and nvlink takes
+# every member of an archive (device code defined twice), not only those a symbol is missing for, as ld does
 [tests-nvf-acc]
 template  = template-nvf
 cflags    = $CNVF -O2 -Mnofma $NVF_INLINE -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
@@ -178,7 +180,7 @@ lflags    = $NATIVE_LFLAGS -Munixlogical -acc -gpu=cc89
 build_dir = exe
 src       = src/lib/ src/tests/
 exclude   = $EXCLUDE $BENCH_DATA
-dependon  = fobos:bench-data-nvf-acc
+dependon  = fobos:bench-data-nvf
 
 [examples-nvf]
 template  = template-nvf
@@ -270,12 +272,6 @@ compiler  = nvfortran
 cflags    = $CNVF -O2
 openmp    = True
 build_dir = exe/bench-nvf
-
-[bench-data-nvf-acc]
-template  = template-bench-data
-compiler  = nvfortran
-cflags    = $CNVF -O2 -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
-build_dir = exe/bench-nvf-acc
 
 [bench-data-ifx]
 template  = template-bench-data

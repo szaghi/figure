@@ -83,7 +83,6 @@ BENCH_DATA_FLAGS = {
     "gnu": ("gnu", "$CGNU -O2", ""),
     "gnu-debug": ("gnu", "$CGNU $CGNU_DEBUG", ""),
     "nvf": ("nvfortran", "$CNVF -O2", "True"),
-    "nvf-acc": ("nvfortran", "$CNVF -O2 -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF", ""),
     "ifx": ("intel_nextgen", "$CIFX -O2", ""),
 }
 FORTRAN_SUFFIXES = (".f90", ".F90", ".inc")
