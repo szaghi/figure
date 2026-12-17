@@ -8,15 +8,15 @@ The plan of each release is tracked step by step in an issue: v0.1.0 in [#1](htt
 [#2](https://github.com/szaghi/figure/issues/2), v0.3.0 in [#3](https://github.com/szaghi/figure/issues/3), v0.3.1 in [#5](https://github.com/szaghi/figure/issues/5),
 v0.4.0 in [#6](https://github.com/szaghi/figure/issues/6), v0.5.0 in [#7](https://github.com/szaghi/figure/issues/7), v0.6.0 in
 [#10](https://github.com/szaghi/figure/issues/10), v0.7.0 in [#12](https://github.com/szaghi/figure/issues/12), v0.8.0 in
-[#13](https://github.com/szaghi/figure/issues/13); each step with its tasks, its checks, the documentation and the pictures it updates,
-and a log of the work. This page gives what comes next and what is planned, deferred or not planned, then the log of
-each release, summarised from its issue; the [changelog](changelog) lists the commits.
+[#13](https://github.com/szaghi/figure/issues/13), v0.9.0 and v0.10.0 in [#15](https://github.com/szaghi/figure/issues/15); each
+step with its tasks, its checks, the documentation and the pictures it updates, and a log of the work. This page gives
+what comes next and what is planned, deferred or not planned, then the log of each release, summarised from its issue; the [changelog](changelog) lists the commits.
 
 ## Next
 
 - **The Fortran stack** ([#15](https://github.com/szaghi/figure/issues/15)): FIGURE rebuilt from Fortran, SDL3 and
   OpenGL 3, layer by layer, each block behind a gate of pictures, behaviour and speed. v0.9.0 made it the default
-  build ([its log](#release-logs)); P27, after it, deleted the Dear ImGui build and the C++: FIGURE's build needs no
+  build; v0.10.0 deletes the Dear ImGui build and the C++ ([their logs](#release-logs)): FIGURE's build needs no
   C++ compiler, and CMake only for SDL3 from source. Its goal and decisions are recorded in
   [ADR 0001: the Fortran stack](../adr/0001-fortran-stack).
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
@@ -596,3 +596,14 @@ meets is in the [migration notes](changelog#migration-to-v0-9-0).
 - **The platform** (P25): processes, files, tasks, the file browser and the remote mode in Fortran over SDL3 and libc.
 - **The switch** (P26): the default build modes, `figure-static-*`, the installer and the fpm package build the Fortran
   path; the Dear ImGui build stays one release as the `-imgui` modes; layouts of v0.8.0 reset once.
+
+## v0.10.0 — in progress
+
+The last step of [#15](https://github.com/szaghi/figure/issues/15), P27: one implementation and no C++; what a v0.9.0
+program meets is in the [migration notes](changelog#migration-to-v0-10-0).
+
+- **The Dear ImGui build deleted:** Dear ImGui, ImPlot, ImPlot3D and the libraries above them, their C++ glue, the raw
+  modules and their generators, the `-imgui` build modes and the installer's `--imgui`. The native layer is C only
+  (SDL3, stb, md4c, miniz); no C++ compiler is looked for and no C++ runtime is linked.
+- **One source tree:** every Fortran source of the library is under `src/lib`, compiled as it is by FoBiS and fpm.
+- **Nothing else changes:** the public API, the pictures and the speed are those of v0.9.0.
