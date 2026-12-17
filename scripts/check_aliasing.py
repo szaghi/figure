@@ -7,7 +7,7 @@ f(doc, doc%n)``), or the same variable twice, breaks the rule whenever the proce
 either dummy: compilers assume it does not, and gfortran -O0 read ``doc%n`` after ``doc`` had incremented it (commit
 b507c2b, figure_test_editor under fpm).
 
-The check reads ``src/lib`` and ``src/paths/fortran`` (the library and the Fortran path), every call statement and
+The check reads the library, ``src/lib`` with its subdirectories, every call statement and
 every reference of a procedure of those sources (a function, a type-bound or a procedure-pointer call, its passed
 object included). Two actual arguments overlap when they are variables with the same base (associate names and
 pointers assigned in the caller are expanded to their targets), one designator a prefix of the other, unless the
@@ -39,7 +39,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-DEFAULT_DIRS = ("src/lib", "src/paths/fortran")
+DEFAULT_DIRS = ("src/lib",)
 ACCEPT = re.compile(r"!\s*alias-ok\b", re.I)
 PROC = re.compile(
     r"^(?:(?:pure|impure|elemental|recursive|non_recursive|module|simple)\s+|"

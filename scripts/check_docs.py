@@ -99,12 +99,11 @@ def strip_comment(line: str) -> str:
         elif ch == "!":
             return line[:i]
     return line
-PATHS = ROOT / "src" / "paths" / "fortran"  # the default build's seams and core, outside src/lib (#15 §2, P26)
 
 
 def library_files() -> list[Path]:
-    """The library's sources in the default build: src/lib and the Fortran path (implementation B)."""
-    return sorted([*LIB.glob("*.F90"), *PATHS.rglob("*.F90")])
+    """The library's sources: src/lib and its subdirectories."""
+    return sorted(LIB.rglob("*.F90"))
 
 
 def module_file(module: str) -> Path:
@@ -303,9 +302,9 @@ TAG = re.compile(r"</?[A-Za-z][\w.:-]*(?:\s[^<>]*)?/?>")  # an HTML-like tag, as
 
 
 def check_tags() -> list[str]:
-    """Doc comments of the library (src/lib, src/paths: both paths) with a bare tag outside backticks."""
+    """Doc comments of the library with a bare tag outside backticks."""
     missing: list[str] = []
-    for path in sorted([*LIB.rglob("*.F90"), *(ROOT / "src" / "paths").rglob("*.F90")]):
+    for path in sorted(LIB.rglob("*.F90")):
         for n, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
             at = line.find("!<")
             if at < 0:

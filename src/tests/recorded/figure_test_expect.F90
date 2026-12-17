@@ -870,7 +870,7 @@ contains
       allocate(character(len=max(2_int64 * len(out, kind=int64), nout + n)) :: grown)
       grown(1:nout) = out(1:nout)
       out = grown ! not move_alloc: nvfortran 26.9 gives a text allocated by a typed ALLOCATE a wrong length when
-                  ! moved (src/paths/fortran/core/figure_ui_textedit.F90's header)
+                  ! moved (src/lib/core/figure_ui_textedit.F90's header)
    endif
    out(nout + 1_int64:nout + n) = key // TAB // text // achar(10)
    nout = nout + n

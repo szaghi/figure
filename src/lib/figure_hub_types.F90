@@ -2,8 +2,8 @@
 module figure_hub_types
 !< figure_hub_types, what the two paths' hub leaves share: the theme as data, the window frame's geometry, the tables.
 !<
-!< szaghi/figure#15 G3 (the hub map's H1). The seam `figure_hub_leaves` (src/paths/imgui/hub/: the native layer's C++;
-!< src/paths/fortran/hub/: Fortran) parses themes into a `theme_def`, native/figure_theme.h's `theme_t` field by field,
+!< szaghi/figure#15 G3 (the hub map's H1). The seam `figure_hub_leaves` (v0.9.0's src/paths/imgui/hub/: the native layer's C++;
+!< src/lib/hub/: Fortran) parses themes into a `theme_def`, native/figure_theme.h's `theme_t` field by field,
 !< and answers the window frame's hit test for a geometry packed as native/figure_native.cpp's (`FRAME_GEOM_FLOATS`
 !< reals). A theme crosses the C boundary, in either direction, as a sequence of puts (native/figure_native.h's
 !< `fig_theme_put_fn`: a field `THEME_PUT_*`, an index, a text, numbers): `theme_emit` writes a theme's, `theme_put` is

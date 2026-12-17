@@ -4,7 +4,7 @@ program figure_test_font_registry_paths
 !< figure_test_font_registry_paths, the Fortran path's font registry (figure_font_registry), recorded where it equalled
 !< native/figure_native.cpp's.
 !<
-!< szaghi/figure#15 G3, the hub map's H3 (src/paths/fortran/hub/figure_font_registry.F90), P27 (K12). Each operation
+!< szaghi/figure#15 G3, the hub map's H3 (src/lib/hub/figure_font_registry.F90), P27 (K12). Each operation
 !< runs through the Fortran registry (its procedures) on B's core, checked against the values recorded from B where the
 !< registry equalled the hub's C++ one (`fig_set_font`, `fig_add_fallback_font`, `fig_push_font`, `fig_pop_font`,
 !< `fig_style_font`, `fig_test_glyph`, `fig_markdown_fonts` with the registry hooks NULL, run side by side on one Dear

@@ -2,7 +2,7 @@
 program figure_test_style_engine_paths
 !< figure_test_style_engine_paths, the Fortran path's style engine (figure_style_engine) against recorded values.
 !<
-!< szaghi/figure#15 G3, the hub map's H3 (src/paths/fortran/hub/figure_style_engine.F90), and P27 (K12). Once a
+!< szaghi/figure#15 G3, the hub map's H3 (src/lib/hub/figure_style_engine.F90), and P27 (K12). Once a
 !< side-by-side test of the Fortran engine against native/figure_native.cpp's (each operation run by both from the same
 !< state, compared to the bit, their saved styles to the byte); since K12 the Fortran engine runs alone, on the Fortran
 !< path's loop, and its values are checked against those recorded from it where it equalled the C++ (figure_test_expect,

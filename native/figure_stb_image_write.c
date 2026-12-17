@@ -3,7 +3,7 @@
  *
  * The remote mode sends a changing image as a baseline JPEG at quality 75 (message 8 of the remote protocol), and the
  * image files (fig_image_write's PNG and JPEG: test_compare_image's pictures) are written by the same encoders. The
- * Fortran server (src/paths/fortran/remote/) and the Fortran image files (src/paths/fortran/image/) encode with
+ * Fortran server (src/lib/remote/) and the Fortran image files (src/lib/image/) encode with
  * stb_image_write (third_party/stb), compiled here as C, static (no stbi_write_ symbol is exported, so a program
  * linking its own stb_image_write does not clash), without stdio, its settings (PNG compression level 8, the filter
  * chosen per row, no vertical flip) left at their defaults. The Fortran side calls fig_stbiw_jpg and

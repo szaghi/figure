@@ -1,4 +1,4 @@
-"""Generate ``src/paths/fortran/remote/figure_remote_page.F90``: the remote mode's client page, for the Fortran server.
+"""Generate ``src/lib/remote/figure_remote_page.F90``: the remote mode's client page, for the Fortran server.
 
 The page is ``native/figure_remote_client.html``, byte for byte: the Fortran server (szaghi/figure#15 P25) writes it
 with ``remote_page()``: one named constant per line of the page (a line longer than 100 characters continued in pieces),
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path("native") / "figure_remote_client.html"
-OUT = Path("src") / "paths" / "fortran" / "remote" / "figure_remote_page.F90"
+OUT = Path("src") / "lib" / "remote" / "figure_remote_page.F90"
 PIECE = 100  # characters of a piece's literal per source line (quotes doubled)
 LINE_MAX = 132  # the -ffree-line-length of fobos
 

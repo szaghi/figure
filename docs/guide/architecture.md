@@ -11,7 +11,7 @@ flowchart TD
     FIG --> IG["figure_imgui<br/>ig_* widgets"]
     FIG --> IP["figure_implot, figure_implot3d<br/>ip_*, ip3_* plots"]
     FIG --> MORE["figure_dock, figure_style, figure_texture, ...<br/>docking, styles and fonts, textures"]
-    APP --> SEAMS["the seams, src/paths/fortran/*/<br/>app, canvas, editor, markdown, plot, hub, os, remote, ..."]
+    APP --> SEAMS["the seams, src/lib/*/<br/>app, canvas, editor, markdown, plot, hub, os, remote, ..."]
     IG --> SEAMS
     IP --> SEAMS
     MORE --> SEAMS
@@ -28,11 +28,11 @@ flowchart TD
 
 Since v0.9.0 FIGURE draws with its own Fortran core ([szaghi/figure#15](https://github.com/szaghi/figure/issues/15)):
 the public API over Fortran ports of Dear ImGui, ImPlot, ImPlot3D, ImGuizmo, the code editor and the Markdown
-renderer (`src/paths/fortran/`), on SDL3 and OpenGL 3 through `bind(C)` interfaces, with C only for stb, md4c and
+renderer, on SDL3 and OpenGL 3 through `bind(C)` interfaces, with C only for stb, md4c and
 miniz; its frame loop, renderers, remote server, processes and tasks are Fortran too. The Dear ImGui build, kept for
 v0.9 as a fallback, has been removed, and with it every line of C++ (#15 P27): building FIGURE needs a Fortran and a
-C compiler, and CMake for SDL3 ([Installation](install)). Each module outside `src/lib` sits in the directory of its
-seam (`src/paths/fortran/<seam>/`, [Contributing](contributing)).
+C compiler, and CMake for SDL3 ([Installation](install)). The public modules are in `src/lib`, the core and each seam
+in a directory of its own below it (`src/lib/<seam>/`, [Contributing](contributing)).
 
 ## Layers
 
@@ -41,13 +41,13 @@ seam (`src/paths/fortran/<seam>/`, [Contributing](contributing)).
   generic interfaces. The flag and enumerator constants keep Dear ImGui's and ImPlot's names and values
   (`ImGuiWindowFlags_*`, `ImPlotFlags_*`, ...): they live in FIGURE's own frozen modules `figure_cimgui_enums`,
   `figure_cimplot_enums` and `figure_cimplot3d_enums`.
-- **Seams** (`src/paths/fortran/<seam>/`): the application layer, the canvas, the plots and 3-D plots, the gizmos, the
+- **Seams** (`src/lib/<seam>/`): the application layer, the canvas, the plots and 3-D plots, the gizmos, the
   code editor, the Markdown renderer, the file browser, the operating system's processes, tasks and files, the image
   files, the scope record, the 3-D views' rasterizer, the remote server, and the hub.
-- **The core** (`figure_core`, over `src/paths/fortran/core/figure_ui_*`): what Dear ImGui does for FIGURE, in
+- **The core** (`figure_core`, over `src/lib/core/figure_ui_*`): what Dear ImGui does for FIGURE, in
   Fortran: windows, layout, widgets, tables, docking, navigation, the font atlas and the draw lists. Its structure is
   FIGURE's (integer handles, structures of arrays, no allocation per item per frame).
-- **The hub** (`src/paths/fortran/hub/`): the frame loop in every mode, the input, the window's frame, the themes and
+- **The hub** (`src/lib/hub/`): the frame loop in every mode, the input, the window's frame, the themes and
   the style engine, the pictures and the capture.
 - **Platform**: SDL3 (window, input, display scale, OpenGL context, threads, processes) through `bind(C)` interfaces
   to its C API, and OpenGL 3 loaded at run time through SDL. Headless and remote modes open no window and do not start
@@ -68,10 +68,10 @@ The program draws the same way in the three modes; what differs is who turns the
 
 FIGURE has two CPU rasterizers, which do different work:
 
-- **The CPU renderer** (`src/paths/fortran/render/figure_render_cpu.F90`) draws a frame's draw data, the whole
+- **The CPU renderer** (`src/lib/render/figure_render_cpu.F90`) draws a frame's draw data, the whole
   interface, as the OpenGL 3 renderer asks a GPU to; it runs only for a picture of headless or remote mode
   ([Screenshots and videos](capture#three-modes-two-renderers)).
-- **The 3-D views' rasterizer** (`src/paths/fortran/view3d/`) draws a `view3d_object`'s meshes into an RGBA image, in
+- **The 3-D views' rasterizer** (`src/lib/view3d/`) draws a `view3d_object`'s meshes into an RGBA image, in
   every mode, window included; the image is then one texture in the draw data, which the GPU, the browser or the CPU
   renderer draws like any other ([Why a software renderer](view3d#why-a-software-renderer)).
 

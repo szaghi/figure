@@ -126,7 +126,7 @@ of its manifest: [In fpm.toml](#in-fpm-toml)). A plain `fpm build` then compiles
 compiler; only SDL3 comes from the system.
 
 fpm has no build hooks, so it cannot run CMake. `scripts/fpm_package.py` writes FIGURE as a **self-contained fpm
-package** instead: the Fortran library (`src/lib` and `src/paths/fortran`), the C libraries it calls (stb_truetype and
+package** instead: the Fortran library (`src/lib`), the C libraries it calls (stb_truetype and
 stb_rect_pack in Dear ImGui's copies, stb_image, stb_image_write, md4c, miniz) with FIGURE's three small C files over
 them, the bundled fonts' data file CMake generates, and the sources of the Fortran libraries FIGURE builds with (PENF,
 FACE, StringiFor, FUNDAL, foresight and the others of fobos' `[dependencies]`:

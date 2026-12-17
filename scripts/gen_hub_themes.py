@@ -1,4 +1,4 @@
-"""Generate ``src/paths/fortran/hub/figure_hub_themes.F90``: the bundled themes, looks and palettes (Fortran path).
+"""Generate ``src/lib/hub/figure_hub_themes.F90``: the bundled themes, looks and palettes (Fortran path).
 
 The sources are ``themes/*.toml`` (the built-in themes), ``themes/looks/*.toml`` and ``themes/palettes/*.toml``, byte
 for byte: the hub leaves (szaghi/figure#15 G3, H1: ``figure_hub_leaves``) read them through this module. Each kind is
@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = (Path("themes"), Path("themes") / "looks", Path("themes") / "palettes")  # kind 0, 1, 2
 KIND_NAMES = ("themes", "looks", "palettes")
-OUT = Path("src") / "paths" / "fortran" / "hub" / "figure_hub_themes.F90"
+OUT = Path("src") / "lib" / "hub" / "figure_hub_themes.F90"
 PIECE = 100  # characters of a piece's literal per source line (quotes doubled)
 LINE_MAX = 120  # the house style's line length
 

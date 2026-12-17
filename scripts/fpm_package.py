@@ -3,8 +3,7 @@
 The package builds FIGURE's own Fortran core and its C leaves: no C++ (szaghi/figure#15 P27). fpm
 has no build hooks, so it cannot run CMake; this script lays out, in OUTDIR, everything fpm compiles:
 
-- ``src/fortran/``: the Fortran library: src/lib and the Fortran path's seams (src/paths/fortran/, szaghi/figure#15 §2;
-  the fobos variable ``$PATH_FORTRAN``), assembled in one directory as scripts/fpm.sh assembles them;
+- ``src/fortran/``: the Fortran library: src/lib and its subdirectories, in one directory;
 - ``src/<Library>/`` (``src/PENF/``, ``src/FACE/``, ``src/StringiFor/``, ``src/FUNDAL/``, ``src/foresight/``, ...): the owner's
   Fortran libraries of fobos ``[dependencies]`` (szaghi/figure#15 §6), source-passed: the sources FIGURE's fobos modes
   compile (each one's ``src=`` directories, fobos' ``$EXCLUDE`` left out: FUNDAL's MPI handler), copied from where
@@ -284,10 +283,10 @@ def write(a: argparse.Namespace, deps: Path, libraries: dict[str, tuple[Path, li
             elif p.exists():
                 p.unlink()
     src = out / "src"
-    sources = check_sync().path_sources("fortran")  # src/lib and the Fortran path's seams (#15 §2), one directory
+    sources = check_sync().figure_sources()
     clash = sorted({f.name for f in sources if sum(g.name == f.name for g in sources) > 1})
     if clash:
-        msg = f"fpm_package: the Fortran path has files of the same name: {', '.join(clash)}"
+        msg = f"fpm_package: the library has files of the same name: {', '.join(clash)}"
         raise SystemExit(msg)
     for f in sources:
         copy(f, src / "fortran" / f.name)  # *.inc: figure_icons_public.inc, included by figure.F90

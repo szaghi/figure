@@ -135,7 +135,7 @@ program figure_test_os_paths
 !< figure_test_os_paths, the Fortran path's operating-system layer: processes, tasks and files, recorded.
 !<
 !< szaghi/figure#15 P25, P27 (K12): the processes, tasks and file operations of the Fortran path (figure_os_process,
-!< figure_os_task, figure_os_files, src/paths/fortran/os/). Once a side-by-side test against the native layer's C++
+!< figure_os_task, figure_os_files, src/lib/os/). Once a side-by-side test against the native layer's C++
 !< (native/figure_process.cpp, figure_task.cpp, figure_files.cpp), to the byte; since P27 the Fortran path runs alone
 !< and its results are compared with those recorded from it where it equalled the C++ (figure_test_expect,
 !< src/tests/data/sbs): the bytes a child printed (count and digest, line ends as LF), its exit code, killed and

@@ -29,7 +29,7 @@ figure_test_canaries):
     are right; assign the character to a ``character(len=1)`` local, or into a fixed-length buffer, first.
 
 Two more patterns are not wrong code but a heap allocation per execution (szaghi/figure#16 S5, C4; measured with a
-malloc counter, gfortran and ifx make none), checked in the library and the paths only (``src/lib``, ``src/paths``):
+malloc counter, gfortran and ifx make none), checked in the library only (``src/lib``):
 
   - ``temp-actual``: an array-valued expression as an actual argument: an operator, a type conversion or an elemental
     function (``real(v, real64)``, ``abs(v)``, ``-v``, ``p + q``, ``merge(p, q, p > q)``) applied to a whole array or a
@@ -54,7 +54,6 @@ from pathlib import Path
 
 DEFAULT_DIRS = (
     "src/lib",
-    "src/paths",
     "src/tests",
     "src/examples",
     "docs/examples/src",
@@ -95,7 +94,7 @@ ELEMENTAL_SAFE = {
 }
 APPEND = re.compile(r"^\s*([A-Za-z_][\w%]*)\s*=\s*\[(.*)\]\s*$", re.I)
 # temp-actual, temp-overlap: where they are checked, and what the expressions' names are
-HOT_DIRS = ("src/lib/", "src/paths/")
+HOT_DIRS = ("src/lib/",)
 NAME_REF = re.compile(r"([A-Za-z_][\w%]*)\s*\(")
 # intrinsics whose result is not an array temporary of the expression (inquiries, reductions, scalar character work)
 SCALAR_RESULT = {

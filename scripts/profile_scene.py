@@ -223,7 +223,7 @@ def self_test() -> int:
 IndexerIdx<double> > > >(ImPlot::RendererRectC<> const&, ImDrawList&, ImRect const&) [/x/bench]
 
 --------------------------------------------------------------------------------
--- Auto-annotated source: src/paths/fortran/plot/figure_plot_items.F90
+-- Auto-annotated source: src/lib/plot/figure_plot_items.F90
 --------------------------------------------------------------------------------
 12,345,678 ( 0.83%)     do idx = 0_int32, rows * cols - 1_int32
 """

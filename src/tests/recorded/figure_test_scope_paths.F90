@@ -38,7 +38,7 @@ endmodule figure_test_scope_paths_work
 program figure_test_scope_paths
 !< figure_test_scope_paths, the usage checks and the scope record: figure_scope_record's answers, errors and reports.
 !<
-!< szaghi/figure#15 G3, the scope record's seam (src/paths/fortran/scope/), P27 (K12). Once a side-by-side test (the
+!< szaghi/figure#15 G3, the scope record's seam (src/lib/scope/), P27 (K12). Once a side-by-side test (the
 !< same script through native/figure_scope.cpp's record and the Fortran one, their logs compared line by line); since
 !< K12 the Fortran record (the seam's `sc_*`, called by the Fortran path's frame loop at each frame's end and begin) runs
 !< alone, around the core's begins and ends as the wrappers make them (implementation B's `ui_*`, FIGURE's style pushes

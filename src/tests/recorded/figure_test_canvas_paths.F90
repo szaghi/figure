@@ -2,7 +2,7 @@
 program figure_test_canvas_paths
 !< figure_test_canvas_paths, the canvas on the Fortran path (figure_canvas_layer), checked against recorded values.
 !<
-!< szaghi/figure#15 G3, the canvas's seam (src/paths/fortran/canvas/), and P27 (K12). Once a side-by-side test of the
+!< szaghi/figure#15 G3, the canvas's seam (src/lib/canvas/), and P27 (K12). Once a side-by-side test of the
 !< seam's `cv_*` against native/figure_canvas.cpp's `fig_*` over Dear ImGui, to the bit; since K12 the Fortran
 !< implementation runs alone and its values are checked against those recorded from it where it equalled the C++
 !< (figure_test_expect, src/tests/data/sbs). One headless program runs the same scripted scenario of NF frames three

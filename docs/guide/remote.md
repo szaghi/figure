@@ -238,7 +238,7 @@ rectangle, texture, index range and vertex offset, so a window may hold more tha
 line does), unless they equal the last ones sent, deflated when compression is on; on connection, and when the
 [style](styles) changes, it also sends the background colour. The page draws them with WebGL, exactly as the OpenGL
 backend draws a window, and sends input events back as short text messages. The protocol is described at the top of
-`src/paths/fortran/remote/figure_remote_server.F90`; its client is `native/figure_remote_client.html`.
+`src/lib/remote/figure_remote_server.F90`; its client is `native/figure_remote_client.html`.
 
 `src/tests/figure_test_remote.F90` tests it end to end without a browser: it serves on a free port and runs
 `scripts/remote_client.py`, a WebSocket client that checks the page and the refusal of a missing or wrong token, the

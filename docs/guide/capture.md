@@ -23,7 +23,7 @@ convert shot_00000.ppm hello.png                                                
 | headless (`app%init_headless`) | FIGURE's CPU renderer: the frame's draw data rasterized on the CPU |
 | remote (`app%init_remote`) | FIGURE's CPU renderer, on the program's side (whatever the browser shows) |
 
-The CPU renderer (`figure_render_cpu`, in `src/paths/fortran/render/`) draws the core's draw data as the OpenGL 3
+The CPU renderer (`figure_render_cpu`, in `src/lib/render/`) draws the core's draw data as the OpenGL 3
 renderer asks a GPU to:
 the same triangles, scissor rectangles, texture filters (linear, or a texture's own nearest filter around its image),
 blending and 8-bit frame buffer. It needs no GPU, no display, no Mesa and no library beyond FIGURE's own, so the same

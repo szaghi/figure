@@ -1,7 +1,7 @@
 """Record the screenshots and animations of the documentation from the real programs.
 
 Each docs/media/<name>.rec is one recording: a header of "#!" lines, then the input script that the native layer
-replays (see FIGURE_CAPTURE_INPUT in src/paths/fortran/hub/figure_hub_capture.F90):
+replays (see FIGURE_CAPTURE_INPUT in src/lib/hub/figure_hub_capture.F90):
 
     #! program build/docs-examples/bin/tut02_widgets   the program, from the repository root (required)
     #! args    --flag value                            its arguments
@@ -84,7 +84,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RECS = ROOT / "docs" / "media"
 OUT = ROOT / "docs" / "public" / "media"
 STYLE = "seal"  # FIGURE's own style: the documentation's pictures match its pages
-BACKGROUND = {  # the window background of each style (apply_style in src/paths/fortran/hub/figure_style_engine.F90)
+BACKGROUND = {  # the window background of each style (apply_style in src/lib/hub/figure_style_engine.F90)
     "dark": "#1a1a1c",
     "classic": "#1a1a1c",
     "light": "#cccccc",
@@ -144,7 +144,7 @@ def parse(rec: Path) -> tuple[dict[str, str], str]:
 def overlays(script: str, frames: int, first: int) -> list[tuple[tuple[float, float] | None, bool, str]]:
     """For each recorded frame: the pointer [pixels] (None before the script moves it), whether a button is held,
     and the key caption shown ('' none). The pointer replays the capture's glide (apply_input in
-    src/paths/fortran/hub/figure_hub_capture.F90): a move to (x, y) over n frames covers 1/n of the way left on each
+    src/lib/hub/figure_hub_capture.F90): a move to (x, y) over n frames covers 1/n of the way left on each
     frame."""
     events: list[tuple[int, list[str]]] = []
     for line in script.splitlines():

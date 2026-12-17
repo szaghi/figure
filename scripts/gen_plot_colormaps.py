@@ -1,9 +1,9 @@
 """Generate the Fortran plot frame's table of FIGURE's bundled colormaps from ``third_party/colormaps/<name>.csv``.
 
-The Fortran path's plot frame (``src/paths/fortran/plot/``, szaghi/figure#15 P10 step 7) registers the bundled maps
+The Fortran path's plot frame (``src/lib/plot/``, szaghi/figure#15 P10 step 7) registers the bundled maps
 without the native layer: this script writes their 256 RGB samples, as the CSV files give them (decimal text, read by
 the compiler as ``real(real64)`` literals: correctly rounded, as the native layer's ``strtod``), into the module
-``figure_plot_colormaps_bundled`` (``src/paths/fortran/plot/figure_plot_colormaps_bundled.F90``). The maps are listed
+``figure_plot_colormaps_bundled`` (``src/lib/plot/figure_plot_colormaps_bundled.F90``). The maps are listed
 in the order of their file names (as the native build's ``file(GLOB)``).
 
 Usage::
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "third_party" / "colormaps"
-OUT = ROOT / "src" / "paths" / "fortran" / "plot" / "figure_plot_colormaps_bundled.F90"
+OUT = ROOT / "src" / "lib" / "plot" / "figure_plot_colormaps_bundled.F90"
 SAMPLES = 256
 WIDTH = 120
 

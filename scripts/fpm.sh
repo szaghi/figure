@@ -8,11 +8,8 @@ if [[ ! -f "$root/lib/libfigure_native.a" ]]; then
    echo "fpm.sh: lib/libfigure_native.a missing: run scripts/build_native.sh first" >&2
    exit 1
 fi
-# the library's sources: src/lib and the Fortran path's seams (src/paths/fortran/, szaghi/figure#15 §2, P26) in one
-# directory, build/fpm-lib, fpm.toml's library source-dir (fpm takes one source directory)
-python3 "$root/scripts/check_sync.py" --fpm-tree
 # the platform's macro (fobos' $OS_DEFINES: -D__APPLE__ on macOS, -D_WIN32 on Windows, none on Linux), by which the
-# Fortran path's sources choose their system calls: gfortran predefines none. fpm adds FPM_FFLAGS to its own flags; a
+# library's sources choose their system calls: gfortran predefines none. fpm adds FPM_FFLAGS to its own flags; a
 # --flag on the command line replaces FPM_FFLAGS (nvfortran and ifx, which predefine the macros, need none)
 os_defines="$(python3 "$root/scripts/check_sync.py" --os-defines)"
 # and, as fobos' $CGNU, no contraction of a*b + c into an FMA (gfortran contracts by default where the target has

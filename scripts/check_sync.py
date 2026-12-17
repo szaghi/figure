@@ -9,9 +9,9 @@ Checked:
   - every program under src/examples/, src/tests/, src/tests/bench/ (the benchmark and its scene data, its fpm
     source-dir) and src/tests/recorded/ (with figure_test_expect and the harnesses, its fpm source-dir) is declared in
     fpm.toml (fobos discovers them by itself);
-  - the library's sources (szaghi/figure#15 §2): every mode of fobos builds the library from ``src/lib`` and the seam
-    implementations ``$PATH_FORTRAN``, which define every module once; fpm.toml's library is their assembled tree
-    (``[library] source-dir`` is ``build/fpm-lib``, written by ``--fpm-tree``);
+  - the library's sources: every mode of fobos builds the library from ``src/lib``, its subdirectories included (the
+    core and the seams, szaghi/figure#15 P27), and so does fpm.toml (``[library] source-dir``); they define every module
+    once, and no two files have the same name (the fpm package puts them in one directory, scripts/fpm_package.py);
   - every program declared in fpm.toml exists;
   - the benchmark's per-frame scene data (``$BENCH_DATA``, szaghi/figure#16 C7): each ``bench-data-<m>`` mode builds it
     with the compiler and flags of ``BENCH_DATA_FLAGS`` (the test modes' up to v0.8, so that the scene data, and the
@@ -20,9 +20,9 @@ Checked:
   - the static-library modes (``figure-static-*``) build from ``src/lib/figure_library.F90``, which uses every public
     module (``figure``, ``figure_testing``): FoBiS archives a target and what it uses, so a module left out of that
     root is missing from ``lib/libfigure.a`` and ``lib/mod`` (what ``fobis fetch`` gives a downstream project).
-  - the Fortran path's remote page (``src/paths/fortran/remote/figure_remote_page.F90``, scripts/gen_remote_page.py) is
+  - the remote mode's page (``src/lib/remote/figure_remote_page.F90``, scripts/gen_remote_page.py) is
     native/figure_remote_client.html's (szaghi/figure#15 P25);
-  - the Fortran path's bundled themes, looks and palettes (``src/paths/fortran/hub/figure_hub_themes.F90``,
+  - the bundled themes, looks and palettes (``src/lib/hub/figure_hub_themes.F90``,
     scripts/gen_hub_themes.py) are themes/'s (szaghi/figure#15 G3);
   - the Fortran libraries (szaghi/figure#15 §6): fobos ``[dependencies]`` and fpm.toml ``[dependencies]`` name the same
     set, each on the same branch and never pinned to a tag or commit; and the set is closed: every module a listed
@@ -30,9 +30,7 @@ Checked:
     the macros no mode defines, ``LIB_GUARD_MACROS``, left out) comes from a listed library or the compiler (checked
     only when the libraries are fetched: ``fobis fetch``).
 
-``--fpm-tree`` writes the library, ``src/lib`` and ``$PATH_FORTRAN`` in one directory (``build/fpm-lib``, the
-source-dir of fpm.toml's library: fpm takes one directory and scans it recursively), for scripts/fpm.sh;
-``--path-sources fortran`` prints the library sources, one per line, for docs/examples/build.sh.
+``--library-sources`` prints the library sources, one per line, for docs/examples/build.sh.
 
 ``--os-defines [PLATFORM]`` prints the platform varset's ``$OS_DEFINES`` (the preprocessor macro gfortran needs:
 ``-D__APPLE__``, ``-D_WIN32``; nothing on Linux), for scripts/fpm.sh and docs/examples/build.sh.
@@ -75,12 +73,7 @@ COMPILER_MODULES = {
 # are not compiled and their `use`s do not count (VTKFortran's bindings to a parallel HDF5: mpi_f08)
 LIB_GUARD_MACROS = ("VTKFORTRAN_USE_MPI",)
 LIB_SOURCE_SUFFIXES = (".f90", ".F90", ".inc", ".INC", ".h", ".H")  # sources and the files they include
-# the library's seam implementations outside src/lib (szaghi/figure#15 §2): the fobos variable naming them, and the fpm
-# tree
-PATH_VARIABLES = {"fortran": "$PATH_FORTRAN"}
-# the directories a path leaves out of its variable's: fobos variables (none since #15 P27)
-PATH_EXCLUDES: dict[str, str] = {}
-FPM_TREE = "build/fpm-lib"
+LIBRARY_DIR = "src/lib"  # the library, its subdirectories included: fobos' modes and fpm.toml's
 PROGRAM_DIRS = ("src/tests", "src/examples")  # what a mode's `src` adds to the library: programs (and their modules)
 # the benchmark's per-frame scene data (szaghi/figure#16 C7): the fobos variable naming its source, its modes' prefix
 BENCH_DATA = "$BENCH_DATA"
@@ -352,7 +345,7 @@ def remote_page() -> list[str]:
 
 
 def hub_themes() -> list[str]:
-    """Check the Fortran path's bundled themes, looks and palettes against themes/ (szaghi/figure#15 G3, H1).
+    """Check the bundled themes, looks and palettes against themes/ (szaghi/figure#15 G3, H1).
 
     Returns
     -------
@@ -545,17 +538,6 @@ def mode_options(parser: configparser.ConfigParser, mode: str) -> dict[str, str]
     return options
 
 
-def mode_path(mode: str) -> str:  # noqa: ARG001 (one path since szaghi/figure#15 P27)
-    """Return the path a mode builds: ``fortran``, the only one."""
-    return "fortran"
-
-
-def path_dirs(path: str) -> list[str]:
-    """Return the library directories of a path (a key of PATH_VARIABLES): ``src/lib`` and the path's seams."""
-    variables = fobos_variables(fobos_parser())
-    return ["src/lib", *(d.rstrip("/") for d in expand(PATH_VARIABLES[path], variables))]
-
-
 def sources_under(dirs: list[str], excluded: list[str] | None = None) -> list[Path]:
     """Return the Fortran sources and include files under ``dirs`` (recursively), those under ``excluded`` left out."""
     found: list[Path] = []
@@ -567,17 +549,9 @@ def sources_under(dirs: list[str], excluded: list[str] | None = None) -> list[Pa
     return found
 
 
-def path_excluded(path: str) -> list[str]:
-    """Return the directories a path leaves out of its own (PATH_EXCLUDES; none for most)."""
-    if path not in PATH_EXCLUDES:
-        return []
-    variables = fobos_variables(fobos_parser())
-    return [d.rstrip("/") for d in expand(PATH_EXCLUDES[path], variables)]
-
-
-def path_sources(path: str) -> list[Path]:
-    """Return the library sources of a path (``fortran``, the only one)."""
-    return sources_under(path_dirs(path), path_excluded(path))
+def figure_sources() -> list[Path]:
+    """Return the library's sources and include files."""
+    return sources_under([LIBRARY_DIR])
 
 
 def duplicated_modules(files: list[Path]) -> dict[str, list[str]]:
@@ -589,8 +563,8 @@ def duplicated_modules(files: list[Path]) -> dict[str, list[str]]:
     return {m: fs for m, fs in where.items() if len(fs) > 1}
 
 
-def paths() -> list[str]:
-    """Check the library's sources: each mode's is src/lib and the seams, defining each module once; fpm's the same.
+def library() -> list[str]:
+    """Check the library's sources: each mode's, and fpm's, is src/lib, defining each module once, no file name twice.
 
     Returns
     -------
@@ -600,42 +574,30 @@ def paths() -> list[str]:
     errors: list[str] = []
     parser = fobos_parser()
     variables = fobos_variables(parser)
-    missing = [v for v in [*PATH_VARIABLES.values(), *PATH_EXCLUDES.values()] if v not in variables]
-    if missing:
-        return [f"fobos [common-variables] lacks {', '.join(missing)} (the paths, #15 §2)"]
-    sets = {path: set(path_dirs(path)) for path in PATH_VARIABLES}
     modes = parser.get("modes", "modes", fallback="").split() if parser.has_section("modes") else []
     for mode in modes:
         if mode.startswith(BENCH_DATA_MODE):  # no library: the benchmark's scene data (bench_data)
             continue
         options = mode_options(parser, mode)
         src = [d.rstrip("/") for d in expand(options.get("src", ""), variables)]
-        library = {d for d in src if not d.startswith(PROGRAM_DIRS)}
-        path = mode_path(mode)
-        if library != sets[path]:
-            errors.append(
-                f"fobos [{mode}]: its library is {' '.join(sorted(library))}, not src/lib and "
-                f"{PATH_VARIABLES[path]} ({' '.join(sorted(sets[path] - {'src/lib'}))})"
-            )
+        own = sorted(d for d in src if not d.startswith(PROGRAM_DIRS))
+        if own != [LIBRARY_DIR]:
+            errors.append(f"fobos [{mode}]: its library is {' '.join(own)}, not {LIBRARY_DIR}")
         excluded = [x.rstrip("/") for x in expand(options.get("exclude_dirs", ""), variables)]
-        left = [d for d in path_excluded(path) if d not in excluded]
-        if left:
-            errors.append(f"fobos [{mode}]: must leave out {' '.join(left)} (exclude_dirs: {PATH_EXCLUDES[path]})")
-        files = sources_under(src, excluded)
-        for module, where in sorted(duplicated_modules(files).items()):
+        for module, where in sorted(duplicated_modules(sources_under(src, excluded)).items()):
             errors.append(f"fobos [{mode}]: module {module} defined {len(where)} times: {', '.join(where)}")
-    for path in PATH_VARIABLES:
-        names: dict[str, list[str]] = {}
-        for f in path_sources(path):
-            names.setdefault(f.name, []).append(f.relative_to(ROOT).as_posix())
-        errors.extend(
-            f"the {path} path has two files named {n} (an assembled tree is flat): {', '.join(fs)}"
-            for n, fs in sorted(names.items()) if len(fs) > 1
-        )  # fmt: skip
+    names: dict[str, list[str]] = {}
+    for f in figure_sources():
+        names.setdefault(f.name, []).append(f.relative_to(ROOT).as_posix())
+    errors.extend(
+        f"the library has two files named {n} (the fpm package is flat): {', '.join(fs)}"
+        for n, fs in sorted(names.items()) if len(fs) > 1
+    )  # fmt: skip
     manifest = tomllib.loads((ROOT / "fpm.toml").read_text(encoding="utf-8"))
-    source_dir = manifest.get("library", {}).get("source-dir")
-    if source_dir != FPM_TREE:
-        errors.append(f"fpm.toml [library] source-dir must be {FPM_TREE} (the library's tree), it is {source_dir}")
+    for key in ("source-dir", "include-dir"):
+        value = manifest.get("library", {}).get(key)
+        if value != LIBRARY_DIR:
+            errors.append(f"fpm.toml [library] {key} must be {LIBRARY_DIR}, it is {value}")
     return errors
 
 
@@ -700,33 +662,6 @@ def bench_data() -> list[str]:
     return errors
 
 
-def fpm_tree() -> int:
-    """Write the library in one directory (``FPM_TREE``), the source-dir of fpm.toml's library.
-
-    The files are copied (not linked: Windows), each only when it changed; files no longer in the path are removed.
-
-    Returns
-    -------
-    int
-        Exit status: 0, or 1 when the path has two files of the same name.
-    """
-    tree = ROOT / FPM_TREE
-    sources = {f.name: f for f in path_sources("fortran")}
-    if len(sources) != len(path_sources("fortran")):
-        print("check_sync: the library has two files of the same name: run check_sync.py", file=sys.stderr)
-        return 1
-    tree.mkdir(parents=True, exist_ok=True)
-    for old in tree.iterdir():
-        if old.name not in sources:
-            old.unlink()
-    for name, f in sources.items():
-        dst = tree / name
-        data = f.read_bytes()
-        if not dst.is_file() or dst.read_bytes() != data:
-            dst.write_bytes(data)
-    return 0
-
-
 def check() -> int:
     """Run the checks.
 
@@ -782,7 +717,7 @@ def check() -> int:
 
     errors.extend(package_sources())
     errors.extend(library_root())
-    errors.extend(paths())
+    errors.extend(library())
     errors.extend(bench_data())
     errors.extend(remote_page())
     errors.extend(hub_themes())
@@ -821,14 +756,9 @@ def main(argv: list[str]) -> int:
         help="print the native link line of a platform varset (default: the current platform)",
     )
     parser.add_argument(
-        "--fpm-tree",
+        "--library-sources",
         action="store_true",
-        help=f"write the library sources into {FPM_TREE} (fpm.toml's library) for scripts/fpm.sh",
-    )
-    parser.add_argument(
-        "--path-sources",
-        choices=sorted(PATH_VARIABLES),
-        help="print the library sources of a path, one per line",
+        help="print the library sources, one per line",
     )
     parser.add_argument(
         "--os-defines",
@@ -843,10 +773,8 @@ def main(argv: list[str]) -> int:
         help="write lib/libfigure_platform.a if needed and print the --link-flag value for fpm (current platform)",
     )
     args = parser.parse_args(argv)
-    if args.fpm_tree:
-        return fpm_tree()
-    if args.path_sources:
-        print("\n".join(f.relative_to(ROOT).as_posix() for f in path_sources(args.path_sources)))
+    if args.library_sources:
+        print("\n".join(f.relative_to(ROOT).as_posix() for f in figure_sources()))
         return 0
     if args.fpm_link:
         return fpm_link(current_platform())

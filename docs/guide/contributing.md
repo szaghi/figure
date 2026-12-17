@@ -54,11 +54,12 @@ the repository. The same rule run locally writes them into `docs/guide`.
   and `figure_cimplot3d_enums.F90` hold the public constants with Dear ImGui's and ImPlot's names and values, and
   `src/lib/figure_im_types.F90` the layout types (`im_vec2`, `im_texture_ref`, `im_plot_rect`, ...): once generated,
   FIGURE's own source since #15 P27. A constant is added or changed by hand, never renumbered: programs store them.
-- **Seams** ([#15](https://github.com/szaghi/figure/issues/15) §2). The implementation of a seam (the core, the
-  renderer, the plots, ...) lives outside `src/lib`, in `src/paths/fortran/<seam>/` (fobos' `$PATH_FORTRAN`); the core
-  is `src/paths/fortran/core/` (the seam modules in its `seam/` directory, over the Fortran core's `figure_ui_*`). The
-  fpm builds assemble `src/lib` and `src/paths/fortran` in one directory (`scripts/fpm.sh` passes gfortran the
-  platform's macro, fobos' `$OS_DEFINES`). `scripts/check_sync.py` fails when a mode would compile a module twice.
+- **Seams** ([#15](https://github.com/szaghi/figure/issues/15) §2). `src/lib` holds the public modules and
+  what they share; the implementation of a seam (the core, the renderer, the plots, ...) lives in `src/lib/<seam>/`,
+  the core in `src/lib/core/` (the seam modules in its `seam/` directory, over the Fortran core's `figure_ui_*`). fobos
+  and fpm compile `src/lib` with its subdirectories (`scripts/fpm.sh` passes gfortran the platform's macro, fobos'
+  `$OS_DEFINES`); the fpm package puts them in one directory, so `scripts/check_sync.py` fails when two files have the
+  same name, as when two define the same module.
 - **Recorded tests.** The tests of `src/tests/recorded/` check the core's internals against values and pictures
   recorded from it (`src/tests/recorded/figure_test_expect.F90`; the data in `src/tests/data/sbs/`), recorded on the last
   commit where they matched Dear ImGui and its C++ extensions to the bit. A change that alters a recorded value
@@ -70,7 +71,7 @@ the repository. The same rule run locally writes them into `docs/guide`.
 
 ## Fortran style
 
-- One module per file under `src/lib` (and `src/paths`), `.F90`.
+- One module per file under `src/lib`, `.F90`.
 - `!<` documentation comments (formal and FORD `docmark`), on the entity and on every dummy argument and local.
 - Kinds from `iso_fortran_env` and `iso_c_binding` only (`int32`, `real64`, `c_int`, ...); literals with their kind
   (`1.0_real64`).

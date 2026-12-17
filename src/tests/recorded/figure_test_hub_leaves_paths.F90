@@ -78,7 +78,7 @@ endmodule figure_test_hub_leaves_paths_work
 program figure_test_hub_leaves_paths
 !< figure_test_hub_leaves_paths, the hub's leaves: figure_hub_leaves' themes, keys, frame hit test, clock, last error.
 !<
-!< szaghi/figure#15 G3, the hub map's H1 (src/paths/fortran/hub/), P27 (K12). Once a side-by-side test (the same
+!< szaghi/figure#15 G3, the hub map's H1 (src/lib/hub/), P27 (K12). Once a side-by-side test (the same
 !< inputs through native/figure_theme.cpp's and native/figure_native.cpp's leaves and through figure_hub_leaves, the
 !< results compared to the byte); since K12 the Fortran path's leaves run alone and their results are checked against
 !< those recorded where they equalled the C++'s (figure_test_expect, src/tests/data/sbs; a text of over 200 bytes and

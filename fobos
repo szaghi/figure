@@ -46,7 +46,7 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
 # SDL3's Objective-C needs and gfortran's driver does not link. fpm.toml [build] link holds only figure_native and SDL3 (scripts/fpm.sh adds the rest).
 # $OS_DEFINES: the platform's preprocessor macro for gfortran's modes (szaghi/figure#15 P25): gfortran predefines no
 # target macro at all (not __linux__, __APPLE__ nor _WIN32), and the sources choose their system calls by `_WIN32`,
-# `__APPLE__`, neither for Linux (src/paths/fortran/os, remote, hub, browser, core); nvfortran and ifx predefine them.
+# `__APPLE__`, neither for Linux (src/lib/os, remote, hub, browser, core); nvfortran and ifx predefine them.
 # scripts/fpm.sh and docs/examples/build.sh read it too (scripts/check_sync.py --os-defines, the varset)
 # $NATIVE_ARGS: the native rule's options (scripts/build_native.sh). The varset system-sdl3 (Linux, an opt-in: `--varset
 # system-sdl3`) builds no SDL3 and links the system's shared one, found by pkg-config, at least the version the native
@@ -91,11 +91,6 @@ $CGNU_DEBUG  = -Og -g3 -fcheck=all -fbacktrace -Wall -Wimplicit-interface -Wimpl
 $CNVF        = -c -Mstandard -Mfree -Munixlogical
 $CIFX        = -c -stand f18 -free -fpscomp logicals
 $EXCLUDE     = src/third_party/FUNDAL/src/lib/fundal_mpih_object.F90
-# $PATH_FORTRAN: the library's implementation outside src/lib (szaghi/figure#15 §2, P26), one directory per seam
-# (src/paths/fortran/<seam>/), the core in src/paths/fortran/core/ (the seam modules in its seam/ directory, over the
-# Fortran core's figure_ui_*). The fpm builds use the same set, assembled into one tree (scripts/fpm.sh,
-# scripts/fpm_package.py); scripts/check_sync.py checks it: one implementation of each module
-$PATH_FORTRAN   = src/paths/fortran/
 # the benchmark's per-frame scene data (figure_bench_data, next to the benchmark figure_bench_scenes; szaghi/figure#16
 # C7): left out of the test modes' sources (the templates' exclude) and linked from bench-data-<mode> (below), the same
 # build for every program measured
@@ -115,7 +110,7 @@ $BENCH_DATA   = src/tests/bench/figure_bench_data.F90
 $NVF_INLINE  = -Minline=put_rect_fill,put_rect_line,put_fan,pixel_block,run_next,im_min,im_max,overlaps,finite_value_r32,finite_value_r64,put_vtx,put_tri,dl_vtx_current,truncated,same_bits,stroke_pos,alpha,as_u32,byte_sat,im_round,has_flag,rect_overlaps
 
 # main modes: the tests build into exe/ (scripts/run_tests.sh runs every program there), the examples into exe/examples/
-# (with their own mod/ and obj/), which run_tests.sh does not enter. They build src/lib and $PATH_FORTRAN, every seam in
+# (with their own mod/ and obj/), which run_tests.sh does not enter. They build src/lib and, every seam in
 # Fortran over FIGURE's own core (szaghi/figure#15 P26, P27). gfortran takes the platform's macro ($OS_DEFINES, the
 # varsets). With ifx the build is value-safe (-fp-model precise): the CPU renderer's picture is the goldens' to the bit
 # only without the default fast model's reassociation (as the native layer is built with -ffp-contract=off); with
@@ -125,7 +120,7 @@ $NVF_INLINE  = -Minline=put_rect_fill,put_rect_line,put_fan,pixel_block,run_next
 template  = template-gnu
 cflags    = $CGNU -O2 $OS_DEFINES
 build_dir = exe
-src       = src/lib/ $PATH_FORTRAN src/tests/
+src       = src/lib/ src/tests/
 exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-gnu
 
@@ -133,7 +128,7 @@ dependon  = fobos:bench-data-gnu
 template  = template-gnu
 cflags    = $CGNU $CGNU_DEBUG $OS_DEFINES
 build_dir = exe
-src       = src/lib/ $PATH_FORTRAN src/tests/
+src       = src/lib/ src/tests/
 exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-gnu-debug
 
@@ -142,7 +137,7 @@ template  = template-gnu
 cflags    = $CGNU -O2 $OS_DEFINES
 openmp    = True
 build_dir = exe/examples
-src       = src/lib/ $PATH_FORTRAN src/examples/
+src       = src/lib/ src/examples/
 
 # examples-gnu-traps: the examples with gfortran's floating-point traps, run in a window by the Platforms workflow
 # (window_check.py, its Windows job: Mesa's llvmpipe): the window layer holds the FP environment around the GL driver
@@ -154,7 +149,7 @@ openmp    = True
 build_dir = exe/examples-traps
 obj_dir   = obj-traps
 mod_dir   = mod-traps
-src       = src/lib/ $PATH_FORTRAN src/examples/
+src       = src/lib/ src/examples/
 
 # nvfortran: -Munixlogical ($CNVF) makes .true. the C value 1 (the default is -1, not a C bool), as ifx's -fpscomp logicals;
 # it is also a link flag (template-nvf's lflags): it selects the run-time library's logical values, and code compiled
@@ -165,7 +160,7 @@ template  = template-nvf
 cflags    = $CNVF -O2 -Mnofma $NVF_INLINE
 openmp    = True
 build_dir = exe
-src       = src/lib/ $PATH_FORTRAN src/tests/
+src       = src/lib/ src/tests/
 exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-nvf
 
@@ -181,7 +176,7 @@ template  = template-nvf
 cflags    = $CNVF -O2 -Mnofma $NVF_INLINE -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
 lflags    = $NATIVE_LFLAGS -Munixlogical -acc -gpu=cc89
 build_dir = exe
-src       = src/lib/ $PATH_FORTRAN src/tests/
+src       = src/lib/ src/tests/
 exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-nvf-acc
 
@@ -190,7 +185,7 @@ template  = template-nvf
 cflags    = $CNVF -O2 -Mnofma $NVF_INLINE
 openmp    = True
 build_dir = exe/examples
-src       = src/lib/ $PATH_FORTRAN src/examples/
+src       = src/lib/ src/examples/
 
 # ifx (Intel oneAPI): -fpscomp logicals makes .true. the C value 1 (the default is -1, which is not a C bool); its
 # I/O runtime is thread-safe with no flag (ifx links libifcoremt by default), so tests-ifx needs no openmp
@@ -198,7 +193,7 @@ src       = src/lib/ $PATH_FORTRAN src/examples/
 template  = template-ifx
 cflags    = $CIFX -O2 -fp-model precise
 build_dir = exe
-src       = src/lib/ $PATH_FORTRAN src/tests/
+src       = src/lib/ src/tests/
 exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-ifx
 
@@ -207,14 +202,14 @@ template  = template-ifx
 cflags    = $CIFX -O2 -fp-model precise
 openmp    = True
 build_dir = exe/examples
-src       = src/lib/ $PATH_FORTRAN src/examples/
+src       = src/lib/ src/examples/
 
 # the static library (scripts/install.sh, a downstream project's fobos `mode=figure-static-gnu`), with the tests' flags
 [figure-static-gnu]
 template  = template-gnu
 cflags    = $CGNU -O2 $OS_DEFINES
 build_dir = lib
-src       = src/lib/ $PATH_FORTRAN
+src       = src/lib/
 target    = src/lib/figure_library.F90
 output    = libfigure.a
 mklib     = static
@@ -223,7 +218,7 @@ mklib     = static
 template  = template-nvf
 cflags    = $CNVF -O2 -Mnofma $NVF_INLINE
 build_dir = lib
-src       = src/lib/ $PATH_FORTRAN
+src       = src/lib/
 target    = src/lib/figure_library.F90
 output    = libfigure.a
 mklib     = static
@@ -232,7 +227,7 @@ mklib     = static
 template  = template-ifx
 cflags    = $CIFX -O2 -fp-model precise
 build_dir = lib
-src       = src/lib/ $PATH_FORTRAN
+src       = src/lib/
 target    = src/lib/figure_library.F90
 output    = libfigure.a
 mklib     = static

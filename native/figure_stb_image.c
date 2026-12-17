@@ -1,6 +1,6 @@
 /* figure_stb_image.c, stb_image's PNG and JPEG decoders for the Fortran path's image files (szaghi/figure#15 G3, K1).
  *
- * fig_read_image and tex%load read a file on the Fortran path through src/paths/fortran/image/ (figure_image_files):
+ * fig_read_image and tex%load read a file on the Fortran path through src/lib/image/ (figure_image_files):
  * the file is read with SDL_LoadFile and decoded here by stb_image (third_party/stb), compiled as C: the PNG and JPEG
  * decoders only, no stdio (the file is read by the caller, decoded from memory), no HDR or linear-float paths, the
  * short failure messages (STBI_FAILURE_USERMSG), every function static (no stbi_ symbol is exported, so a program

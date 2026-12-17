@@ -384,7 +384,7 @@ endmodule figure_test_app_paths_lib
 program figure_test_app_paths
 !< figure_test_app_paths, the application layer (figure_app_layer) against the values recorded from it.
 !<
-!< szaghi/figure#15 G3, P27 (K12). Once a side-by-side test of the application layer's seam (src/paths/fortran/app/)
+!< szaghi/figure#15 G3, P27 (K12). Once a side-by-side test of the application layer's seam (src/lib/app/)
 !< against native/figure_app.cpp, each implementation on its own loop, the two logs compared line by line; the C++
 !< layer goes with the C++ hub (P27), so the values are recorded from the Fortran layer where it equalled the C++ one
 !< (figure_test_expect, src/tests/data/sbs) and the test replays them. A headless script, from `init_headless` to

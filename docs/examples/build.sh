@@ -18,15 +18,15 @@
 # output file, which is written all the same, and exits with status 1. Nothing a failed run printed reaches the pages
 # unnoticed.
 #
-# The library is compiled from src/lib/ (and its seams, src/paths/fortran/) by FoBiS command-line options, not
+# The library is compiled from src/lib/ (its subdirectories included) by FoBiS command-line options, not
 # by a fobos mode: the modes of fobos run the native build (pre_build) every time, while here the native layer must already
 # be in lib/ (scripts/build_native.sh).
 #
 # Usage: bash docs/examples/build.sh [--varset linux|macos|windows] [--compiler gnu|nvf|ifx]
 #   (FC=... for another gfortran; build products in build/docs-examples). The varset of fobos gives the native link line
 #   ($NATIVE_LIBS, $NATIVE_LFLAGS), as for the fobos modes: linux by default; with gfortran also its $OS_DEFINES (the
-#   platform's macro, which gfortran does not predefine). The library is src/lib and its seams (fobos' $PATH_FORTRAN, as
-#   the modes). --compiler nvf or ifx builds them with nvfortran or ifx and the flags of fobos' tests-nvf / tests-ifx
+#   platform's macro, which gfortran does not predefine). The library is src/lib, as the
+#   modes'. --compiler nvf or ifx builds them with nvfortran or ifx and the flags of fobos' tests-nvf / tests-ifx
 #   modes (-Mnofma and $NVF_INLINE, -fp-model precise), FC naming the compiler's binary (default nvfortran, ifx). A build
 #   other than the default one (gnu) writes the snippets and the runs' outputs under build/docs-examples/pages, not into
 #   docs/examples/: the pages show the default build's, and the runs still fail the build on a bad status.
@@ -112,9 +112,8 @@ for lib in $native_libs; do ext_libs+=(--ext-libs "$lib"); done
 lflags=()
 native_lflags="$native_lflags${extra_lflags:+ $extra_lflags}"
 [[ -n ${native_lflags// /} ]] && lflags=(--lflags "$native_lflags")
-# the library: src/lib and its seams (szaghi/figure#15 §2, src/paths/fortran/, as fpm's tree); the .inc: included by
-# figure.F90
-lib_sources=$(python3 "$root/scripts/check_sync.py" --path-sources fortran)
+# the library, in one directory with the examples; the .inc: included by its sources
+lib_sources=$(python3 "$root/scripts/check_sync.py" --library-sources)
 while IFS= read -r f; do cp "$root/${f%$'\r'}" "$build/src/"; done <<< "$lib_sources"
 cp "$ex"/src/*.F90 "$build/src/"
 # nvfortran 26.9 has no F2018 `stop, quiet=`: the copies stop without it (the run's floating-point note printed)

@@ -91,7 +91,8 @@ switch; the Fortran path grows beside it on `main`. There is no long-lived branc
   earlier versions reset once (K8).
 - At P27 the `-imgui` and `-fortran-a` modes, `src/paths/imgui/`, `src/paths/core_a/` and the C++ libraries went; the
   side-by-side tests were recorded from the Fortran path on the last commit where they matched Dear ImGui to the bit,
-  and replay those records since (`src/tests/recorded/`).
+  and replay those records since (`src/tests/recorded/`). With one implementation per seam left, `src/paths/fortran/`
+  moved into `src/lib/` (`src/lib/<seam>/`), which fobos and fpm compile as it is: no assembled tree, no `$PATH_*`.
 
 ## The oracle
 
@@ -185,7 +186,7 @@ counter; gfortran and ifx make none):
   decimation's insertion of a candidate made 38,600 allocations a frame on the 10^6 to 10^8 point lines.
 
 The move_alloc, size, append and typed-constructor defects, the strided expression and the two temporaries (in
-`src/lib` and `src/paths`, a cold line accepted with `! nvf-ok: <reason>`) are checked in the sources by
+`src/lib`, a cold line accepted with `! nvf-ok: <reason>`) are checked in the sources by
 `scripts/check_nvf_patterns.py` (Checks), because a test catches them only on the paths it runs: the audits of
 2026-11-21 and 2026-11-22 found none in FIGURE's sources, and the check keeps the layers to come so.
 

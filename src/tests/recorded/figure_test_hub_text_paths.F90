@@ -188,7 +188,7 @@ endmodule figure_test_hub_text_paths_lib
 program figure_test_hub_text_paths
 !< figure_test_hub_text_paths, the hub's text buffers on the Fortran path (figure_hub_text), recorded.
 !<
-!< szaghi/figure#15 G3, the hub map's H4 (the text buffers' seam, src/paths/fortran/hub/figure_hub_text.F90), P27 (K12).
+!< szaghi/figure#15 G3, the hub map's H4 (the text buffers' seam, src/lib/hub/figure_hub_text.F90), P27 (K12).
 !< Once a side-by-side test of the C++ store (native/figure_native.cpp's `fig_text_*`, its field
 !< `fig_widget_input_text_multiline`) and the Fortran one, their logs compared line by line; the C++ hub goes at P27,
 !< so each line of the Fortran store's log is now checked against the value recorded from it where it equalled the

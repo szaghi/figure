@@ -3,7 +3,7 @@ program figure_test_os_browser
 !< figure_test_os_browser, the Fortran path's file browser: its frames and texts against the values recorded from it.
 !<
 !< szaghi/figure#15 P25, P27 (K12). Once a side-by-side test of the Fortran path's browser (os_file_browser,
-!< src/paths/fortran/browser/) against the native layer's C++ browser (native/figure_files.cpp), every frame equal to
+!< src/lib/browser/) against the native layer's C++ browser (native/figure_files.cpp), every frame equal to
 !< the bit; the C++ browser goes with the C++ hub (P27), so the values are recorded from the Fortran browser where it
 !< equalled the C++ one (figure_test_expect, src/tests/data/sbs) and the test replays them. A headless program on a
 !< folder it writes (its times set) runs a scripted session, driven by clicks, keys and typed text at the parts the

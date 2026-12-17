@@ -53,7 +53,7 @@ endmodule figure_test_image_paths_work
 program figure_test_image_paths
 !< figure_test_image_paths, PNG and JPEG files read and written by the Fortran path, recorded (figure_test_expect).
 !<
-!< szaghi/figure#15 G3, the image files' seam (src/paths/fortran/image/: SDL3's file reads and writes, stb_image and
+!< szaghi/figure#15 G3, the image files' seam (src/lib/image/: SDL3's file reads and writes, stb_image and
 !< stb_image_write). Once a side-by-side test against native/figure_image.cpp (to the byte); since P27 (K12) the seam
 !< runs alone and its results are compared with those recorded from it where it equalled the C++ (src/tests/data/sbs):
 !<
