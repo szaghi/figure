@@ -597,7 +597,7 @@ meets is in the [migration notes](changelog#migration-to-v0-9-0).
 - **The switch** (P26): the default build modes, `figure-static-*`, the installer and the fpm package build the Fortran
   path; the Dear ImGui build stays one release as the `-imgui` modes; layouts of v0.8.0 reset once.
 
-## v0.10.0 — in progress
+## v0.10.0 — released 2026-12-17
 
 The last step of [#15](https://github.com/szaghi/figure/issues/15), P27: one implementation and no C++; what a v0.9.0
 program meets is in the [migration notes](changelog#migration-to-v0-10-0).

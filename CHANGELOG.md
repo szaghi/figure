@@ -4,6 +4,25 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.10.0] — 2026-12-17
+### Changed
+- **lib**: Src/paths/fortran collapses into src/lib
+
+
+### Documentation
+- **changelog**: v0.9.0's migration notes no longer call it unreleased
+
+- **paths**: The build without C++, one implementation of every seam
+
+- **src**: Comments no longer call the deleted build "the current path"
+
+- **roadmap**: The section of v0.10.0
+
+
+### build
+- **paths**: The Dear ImGui fallback deleted, the build without C++ ⚠ BREAKING CHANGE
+
+
 ## [0.9.0] — 2026-12-16
 ### Added
 - **scripts**: oracle_coverage.py, the oracle's coverage matrix

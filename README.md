@@ -90,7 +90,7 @@ the native layer; only SDL3 comes from the system):
 
 ```toml
 [dependencies]
-figure = { git = "https://github.com/szaghi/figure", tag = "v0.9.0-fpm" }
+figure = { git = "https://github.com/szaghi/figure", tag = "v0.10.0-fpm" }
 ```
 
 A window, a slider and a plot that follows it (`docs/examples/src/readme.F90`):
@@ -138,7 +138,7 @@ procedure, the [API](https://szaghi.github.io/figure/api/) every argument.
 
 ## Status
 
-**Status:** v0.9.0, released 2026-12-16 ([changelog](CHANGELOG.md), [roadmap](https://szaghi.github.io/figure/guide/roadmap)); the API can still
+**Status:** v0.10.0, released 2026-12-17 ([changelog](CHANGELOG.md), [roadmap](https://szaghi.github.io/figure/guide/roadmap)); the API can still
 change before v1.0. CI runs on Linux, macOS and Windows with gfortran and on Linux with nvfortran and Intel ifx, and
 opens a real window on the three systems. Every picture of the documentation is recorded from the program it
 describes.

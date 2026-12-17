@@ -10,7 +10,7 @@ regenerates it for each release).
 
 ## Migration to v0.10.0
 
-What a program written for v0.9.0 meets in v0.10.0 (not released yet: the notes grow with the release). The Dear
+What a program written for v0.9.0 meets in v0.10.0. The Dear
 ImGui build that v0.9.0 kept as a fallback is removed, and with it every line of C++ in FIGURE
 ([#15](https://github.com/szaghi/figure/issues/15) P27): the build needs a Fortran and a C compiler, and CMake only to
 build SDL3 from source ([Installation](install#requirements)). A program of v0.9.0's default build changes nothing:
