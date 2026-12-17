@@ -26,7 +26,7 @@ program figure_test_themes
 !<
 !< Dear ImGui's own styles (dark, light, classic) are measured and reported, not held to a target.
 use, intrinsic :: iso_fortran_env, only : error_unit, int32, output_unit, real32, real64
-use figure, only : app_object, FIG_ERR_ARGUMENT, figure_last_error, ig_get_style_color, ig_get_style_var, &
+use figure, only : app_object, FIG_ERR_ARGUMENT, figure_last_error, ig_font_size, ig_get_style_color, ig_get_style_var, &
                    ig_set_style_color, ig_set_style_var, ip_colormap, ip_get_style_color, ip_get_style_var, &
                    ip_set_style_var
 use figure_testing, only : test_system_theme
@@ -97,7 +97,7 @@ logical                     :: golden_passed(NT)                   !< Per-theme 
 logical                     :: contrast_passed(NT)                 !< Per-theme outcome, contrast.
 logical                     :: palette_passed(NP)                  !< Per-palette outcome.
 logical                     :: look_passed(NL)                     !< Per-look outcome.
-logical                     :: other_passed(5)                     !< Round trips, refusals, auto, roles, padded names.
+logical                     :: other_passed(6)                     !< Round trips, refusals, auto, roles, padded names, font size.
 integer(int32)              :: t                                   !< Theme.
 integer(int32)              :: stat                                !< Status.
 
@@ -137,13 +137,14 @@ other_passed(2) = refusal_check()
 other_passed(3) = auto_check()
 other_passed(4) = roles_check()
 other_passed(5) = padded_names_check()
+other_passed(6) = font_size_check()
 call app%destroy()
 
 write(output_unit, '(A,7L2)') 'figure_test_themes golden:  ', golden_passed
 write(output_unit, '(A,7L2)') 'figure_test_themes contrast:', contrast_passed
 write(output_unit, '(A,14L2)') 'figure_test_themes palettes:', palette_passed
 write(output_unit, '(A,4L2)') 'figure_test_themes looks:   ', look_passed
-write(output_unit, '(A,5L2)') 'figure_test_themes save/load, refusals, auto, roles, padded names:', other_passed
+write(output_unit, '(A,6L2)') 'figure_test_themes save/load, refusals, auto, roles, padded names, font size:', other_passed
 write(output_unit, '(A,L1)') 'Are all tests passed? ', all(golden_passed) .and. all(contrast_passed) .and. &
                              all(palette_passed) .and. all(look_passed) .and. all(other_passed)
 if (.not. (all(golden_passed) .and. all(contrast_passed) .and. all(palette_passed) .and. all(look_passed) .and. &
@@ -430,6 +431,64 @@ contains
    call app%set_font('plex-sans')
    if (.not. passed) write(error_unit, '(A,11(I0,1X),A,L1)') 'padded names: statuses ', stat, 'saved ', saved
    endfunction padded_names_check
+
+   function font_size_check() result(passed)
+   !< A theme file's `font_size` is the size of the next frame's text; a style that names none keeps it, and
+   !< `app%save_style` writes it (the default, 15, is not written).
+   logical                     :: passed   !< Outcome.
+   real(real64)                :: size(4)  !< Text sizes: default, loaded, kept, back.
+   logical                     :: named(2) !< The saved file names the size: at 14, at 15.
+   integer(int32)              :: u        !< Unit.
+   integer(int32)              :: stat     !< Status.
+   character(len=*), parameter :: FILE = 'figure_test_themes.size.toml' !< Theme file.
+
+   call app%set_style('seal')
+   size(1) = text_size()
+   open(newunit=u, file=FILE, status='replace', action='write')
+   write(u, '(A)') 'base = "dark"'
+   write(u, '(A)') 'font_size = 14'
+   close(u)
+   call app%load_style(FILE, stat=stat)
+   size(2) = text_size()
+   call app%set_style('paper', look='fluent')
+   size(3) = text_size()
+   named(1) = saved_line('font_size = 14')
+   call app%set_font('plex-sans', 15.0_real64)
+   size(4) = text_size()
+   named(2) = saved_line('font_size = 15')
+   open(newunit=u, file=FILE, status='old')
+   close(u, status='delete')
+   passed = stat == 0_int32 .and. all(size == [15.0_real64, 14.0_real64, 14.0_real64, 15.0_real64]) .and. &
+            named(1) .and. .not. named(2)
+   if (.not. passed) write(error_unit, '(A,I0,4(1X,F0.2),2L2)') 'figure_test_themes: font_size: ', stat, size, named
+   endfunction font_size_check
+
+   function text_size() result(size)
+   !< The text's size in the next frame [pixels].
+   real(real64) :: size !< Size.
+
+   size = -1.0_real64
+   if (app%next_frame()) size = ig_font_size()
+   endfunction text_size
+
+   function saved_line(text) result(found)
+   !< The style saved by `app%save_style` has the line `text`.
+   character(len=*), intent(in) :: text  !< Line.
+   logical                      :: found !< Found.
+   character(len=1024)          :: line  !< A line of the file.
+   integer(int32)               :: u     !< Unit.
+   integer(int32)               :: ios   !< I/O status.
+
+   found = .false.
+   call app%save_style(SAVED)
+   open(newunit=u, file=SAVED, status='old', action='read')
+   do
+      read(u, '(A)', iostat=ios) line
+      if (ios /= 0_int32) exit
+      if (trim(line) == text) found = .true.
+   enddo
+   close(u, status='delete')
+   endfunction saved_line
 
    function round_trip_check() result(passed)
    !< A look and palette pair, with a colour and a variable changed by name, saved and loaded back: the same style;
