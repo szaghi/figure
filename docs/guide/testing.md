@@ -369,7 +369,7 @@ jobs:
 
 A failed comparison leaves its `.new.png` and `.diff.png` beside the golden; the last step keeps them as an artifact.
 gfortran predefines no platform macro, and FIGURE's sources choose macOS's system calls by `__APPLE__` (Windows':
-`_WIN32`), hence `FPM_FFLAGS`; the package has no C++ since v0.9.0, so no C++ compiler is named.
+`_WIN32`), hence `FPM_FFLAGS`; the package has no C++, so no C++ compiler is named.
 On Linux SDL3 comes from the distribution (`libsdl3-dev` from Debian 13 and Ubuntu 25.04 on; GitHub's
 `ubuntu-24.04` runner has none: [the SDL3 table](install#figure-as-an-fpm-dependency)).
 
@@ -377,8 +377,7 @@ On Linux SDL3 comes from the distribution (`libsdl3-dev` from Debian 13 and Ubun
 
 `src/tests/figure_test_headless.F90` drives every widget and plot type through `figure_testing` (clicks, a drag, typing
 into a field), checks docking, styles, themes and fonts, headless; `src/tests/figure_test_themes.F90` measures the
-contrast of every built-in style; `figure_test_layout` checks that the Fortran mirrors of Dear ImGui's structures
-match the C++ ones (in the `-imgui` build), `figure_test_layout_reset` that the layouts of v0.8.0 and earlier reset once
+contrast of every built-in style; `figure_test_layout_reset` checks that the layouts of v0.8.0 and earlier reset once
 ([Layouts of earlier versions](docking#layouts-of-earlier-versions)), `figure_test_remote` drives the remote mode end to end through a WebSocket client
 ([Remote mode](remote#how-it-works)), and `figure_test_files` drives the file browser on a folder it writes (clicks,
 double-clicks, typed names and paths, Tab, Escape); `figure_test_tables` scrolls a table with a frozen header by the

@@ -23,7 +23,7 @@ module figure_canvas_layer
 !<
 !< The C++ computes in single precision: the sizes (a size <= 0 is max(1, room + size)), the mouse and drag
 !< differences, the canvas's size; so does this module (`real32`), and the results are its to the bit
-!< (src/tests/fortran/figure_test_canvas_paths.F90). Main thread only, inside a frame (figure_canvas refuses the rest).
+!< (src/tests/recorded/figure_test_canvas_paths.F90). Main thread only, inside a frame (figure_canvas refuses the rest).
 use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_status, only : FIG_ERR_STATE, FIG_OK, fig_canvas_event

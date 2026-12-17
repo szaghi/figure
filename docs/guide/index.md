@@ -9,8 +9,8 @@ graphical user interfaces: control panels for a computation, live plots of its d
 widgets and plots are those of [Dear ImGui](https://github.com/ocornut/imgui), [ImPlot](https://github.com/epezent/implot)
 and [ImPlot3D](https://github.com/brenocq/implot3d), ported to Fortran in FIGURE's own core since v0.9.0, on
 [SDL3](https://github.com/libsdl-org/SDL) and OpenGL 3; up to v0.8.0 FIGURE bound the C++ libraries through their C
-APIs ([cimgui](https://github.com/cimgui/cimgui), [cimplot](https://github.com/cimgui/cimplot)), and that build stays
-one release as a fallback ([Architecture](architecture#two-builds)).
+APIs ([cimgui](https://github.com/cimgui/cimgui), [cimplot](https://github.com/cimgui/cimplot)); that build was kept
+one release as a fallback, and FIGURE has no C++ since ([Architecture](architecture#one-build)).
 
 A FIGURE program is one loop. Every iteration declares the whole interface; each widget call draws the widget and
 returns what the user did with it during that frame:
@@ -67,9 +67,8 @@ The [feature map](features) lists every public procedure.
   FIGURE runs is a [task](processes#tasks)'s work, on a thread of its own.
 - **No multi-viewports:** [docking](docking) is on, but a window cannot be dragged out of the main window into a
   window of its own ([Known issues](known-issues#no-multi-viewports)).
-- **Not every Dear ImGui widget is wrapped,** and the generated raw layer (`figure_cimgui`, `figure_cimplot`,
-  `figure_cimplot3d` and their `_enums`) is internal: programs call the wrappers, and a Dear ImGui or ImPlot function
-  without one is listed as "raw only" in [Dear ImGui names](imgui-names).
+- **Not every Dear ImGui widget has a FIGURE procedure,** and there is no raw binding to Dear ImGui or ImPlot:
+  FIGURE's core is its own Fortran, so a widget it lacks is one to ask for.
 
 The other limits, by subject, are in [Known issues](known-issues); what comes next is in the [roadmap](roadmap).
 
@@ -85,7 +84,7 @@ The other limits, by subject, are in [Known issues](known-issues); what comes ne
 
 FIGURE is released under the [MIT licence](https://github.com/szaghi/figure/blob/main/LICENSE.mit.md). A program
 built with it links SDL3 (zlib), stb, md4c and miniz (MIT), its Fortran core is a port of Dear ImGui, ImPlot and
-ImPlot3D (MIT), which its native libraries also compile for the Dear ImGui build, and it embeds the IBM Plex Sans font
+ImPlot3D (MIT), and it embeds the IBM Plex Sans font
 (OFL-1.1) and the Lucide icons (ISC);
 [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md) lists them, with what a program built
 with FIGURE must carry when it is distributed (the MIT notices; the native build installs them under

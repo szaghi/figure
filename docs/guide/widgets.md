@@ -136,7 +136,7 @@ does ([Headless testing](testing#synthetic-input)), and the documentation's buil
 | `ig_text_colored(text, color)` | Text in `color`, `[r, g, b]` or `[r, g, b, a]` in [0, 1]. Pair the colour with a mark or a word (`[!!]`), so that the meaning does not rest on colour alone. The size is not checked: fewer than three components draw white text, components after the fourth are ignored. |
 | `ig_separator()` | A horizontal line. |
 | `ig_item_rect(xmin, ymin, xmax, ymax)` | Screen rectangle of the last item, in pixels: for tests and custom layout. |
-| `ig_show_demo_window([open])` | The Dear ImGui demo, a live catalogue of every Dear ImGui widget (most are not bound yet), in the `-imgui` build only. |
+| `ig_show_demo_window([open])` | A window in place of the Dear ImGui demo, which FIGURE does not have, that says so. |
 
 A label level with its field, a field at a fixed distance from the left edge, a hint, a warning that carries a mark
 besides its colour, two buttons of one width (the widest label's), and a paragraph of help:
@@ -145,10 +145,9 @@ besides its colour, two buttons of one width (the widest label's), and a paragra
 
 `ig_text` draws its text as it is, `ig_text_wrapped` wraps it, `ig_text_disabled` dims it and `ig_text_colored` colours
 it; `ig_separator` draws a line between two parts of a window. `ig_align_text_to_frame_padding` lowers the text that
-follows on the line to the level of a field's text, for a label before a field. `ig_show_demo_window` opens Dear ImGui's
-own demo window, a live catalogue of its widgets, bound or not, in the Dear ImGui build kept for one release (the
-`-imgui` build modes, [Installation](install)); the default build, on FIGURE's own core since v0.9.0, has no Dear ImGui
-and opens a window of the demo's title, place and size that says so. Gaps, groups, alignment, widths and sizes that follow
+follows on the line to the level of a field's text, for a label before a field. `ig_show_demo_window` opened Dear
+ImGui's own demo window up to v0.8.0 (and in v0.9.0's fallback build); FIGURE, on its own core since v0.9.0, has no
+Dear ImGui and opens a window of the demo's title, place and size that says so. Gaps, groups, alignment, widths and sizes that follow
 the font: [Layout](#layout).
 
 ## Layout
@@ -663,8 +662,7 @@ the user does not touch keeps all its digits.
 - **Threads:** the frame loop's thread only; a task is refused (`FIG_ERR_STATE`).
 - **What they do not do:** no bounds per component (one `vmin` and `vmax` for the whole vector); no unit conversion
   (the format shows a unit; the value is in the unit the program keeps); no unsigned or 8- and 16-bit integers, no
-  vertical sliders, no wrap-around drags, no colour markers on the components (raw `igDragScalar`, `igVSliderScalar`
-  with the `ImGuiDataType_*` and `ImGuiSliderFlags_*` constants, [Raw bindings](raw-bindings)); `ig_input` does not
+  vertical sliders, no wrap-around drags, no colour markers on the components; `ig_input` does not
   round what is typed; `ig_slider_angle` is single precision while it is dragged.
 
 ::: warning Changed in v0.4.0
@@ -1218,6 +1216,5 @@ A recipe for this: [Select many rows at once](/manual/cookbook#select-many-rows-
 
 ## Not bound yet
 
-The Dear ImGui functions without a wrapper are listed as "raw only" in [Dear ImGui names](imgui-names). The generated
-raw layer (`figure_cimgui`, `figure_cimplot`, `figure_cimplot3d` and their `_enums`) is internal ([Raw
-bindings](raw-bindings)): programs call the wrappers. Menus are on their own page, [Menus and shortcuts](menus).
+Dear ImGui's functions are reached through FIGURE's procedures only: FIGURE's core is its own Fortran, and a widget it
+lacks is one to ask for. Menus are on their own page, [Menus and shortcuts](menus).

@@ -33,7 +33,7 @@ module figure_ui_hub
 !< Statuses are the hub's (`UI_FIG_OK`, `UI_FIG_ERR_STATE`, `UI_FIG_ERR_ARGUMENT`, `UI_FIG_ERR_FAILED`: figure_c_native's
 !< `FIG_OK`, `FIG_ERR_*` values), without its messages (the core's caller sets them). The entries the hub implements as
 !< plain calls of Dear ImGui have B's general procedures as counterparts and are not repeated here (src/paths/fortran/
-!< core/README.md lists them). Side by side with the hub on Dear ImGui: src/tests/fortran/figure_test_ui_hub.F90.
+!< core/README.md lists them). Side by side with the hub on Dear ImGui: src/tests/recorded/figure_test_ui_hub.F90.
 use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int, c_int32_t, c_int8_t
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use figure_cimgui_enums, only : ImGuiSortDirection_Descending, ImGuiTableBgTarget_CellBg, ImGuiTableBgTarget_RowBg1, &

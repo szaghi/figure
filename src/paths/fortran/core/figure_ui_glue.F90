@@ -27,7 +27,7 @@ module figure_ui_glue
 !<
 !< Each takes B's context; the windows are the current one as the C++ reads it (`GetCurrentWindowRead`, or
 !< `GetCurrentWindow` where the C++ draws or asks an ID: the window marked as written to). Values in the C++ order, to
-!< the bit: side by side with the C++ on Dear ImGui in src/tests/fortran/figure_test_ui_glue.F90.
+!< the bit: side by side with the C++ on Dear ImGui in src/tests/recorded/figure_test_ui_glue.F90.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int32_t, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64
 use figure_cimgui_enums, only : ImGuiCol_NavCursor, ImGuiConfigFlags_DockingEnable, ImGuiConfigFlags_NavEnableKeyboard, &

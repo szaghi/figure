@@ -39,8 +39,7 @@ Everything is polled, as every FIGURE widget: `ed%draw` returns `.true.` on the 
 
 The fork's names, where FIGURE's differ: `draw` is `TextEditor::Render`, `mark` is `AddMarker`, `find` is
 `SelectNextOccurrenceOf`, `replace` is `SelectAllOccurrencesOf` then `ReplaceTextInAllCursors`, `set_completions` is
-`SetAutoCompleteConfig` with FIGURE's matcher as its callback, `code_diff` is `TextDiff::Render`. None of them is in
-the [name map](imgui-names), which covers Dear ImGui and ImPlot.
+`SetAutoCompleteConfig` with FIGURE's matcher as its callback, `code_diff` is `TextDiff::Render`.
 
 **Rules.**
 - `ed%init` after `app%init*`; `ed%draw` and `code_diff` inside a frame, in a window (a child region of their own,

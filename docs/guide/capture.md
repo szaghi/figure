@@ -23,7 +23,8 @@ convert shot_00000.ppm hello.png                                                
 | headless (`app%init_headless`) | FIGURE's CPU renderer: the frame's draw data rasterized on the CPU |
 | remote (`app%init_remote`) | FIGURE's CPU renderer, on the program's side (whatever the browser shows) |
 
-The CPU renderer (`native/figure_swrast.cpp`) draws Dear ImGui's draw data as the OpenGL 3 backend asks a GPU to:
+The CPU renderer (`figure_render_cpu`, in `src/paths/fortran/render/`) draws the core's draw data as the OpenGL 3
+renderer asks a GPU to:
 the same triangles, scissor rectangles, texture filters (linear, or a texture's own nearest filter around its image),
 blending and 8-bit frame buffer. It needs no GPU, no display, no Mesa and no library beyond FIGURE's own, so the same
 program records its frames on a laptop, a CI runner or a cluster node, in any of the three modes. The same applies to
@@ -59,9 +60,7 @@ The renderer was measured against an RTX 4070 (through Mesa's d3d12 driver) on t
   it, and its pictures differ from the GPU's by one row of pixels where an edge falls on a pixel centre (heatmap
   cells, the first row of an image drawn with nearest filtering). A native OpenGL driver on a GPU may do either; that
   was not measured.
-- **Not drawn:** a program's own draw callback (`ImDrawList::AddCallback` through the raw bindings) runs on the GPU in
-  a window and is skipped by the CPU renderer. FIGURE's own callbacks only set the texture filter, which the renderer
-  follows.
+- **Callbacks:** FIGURE's draw callbacks only set the texture filter, which the renderer follows.
 - **Speed:** a frame of 1400 x 860 pixels of the documentation's scenes takes 0.7 to 1.7 ms on 8 threads (median of
   30 frames), 0.8 to 6.7 ms on one: about 1 ns a pixel drawn, more for a large texture sampled on every pixel.
   `FIGURE_RENDER_THREADS=<n>` sets the threads (default: the machine's, at most 8); the picture does not depend on it.
@@ -228,9 +227,8 @@ the wall time itself (a run's duration, a clock) is left out with `#! mask`.
 **A process's output, line by line.** A program that draws a process's output while it runs (the tutorial's studio:
 its log, the residual in its status bar) would draw in each frame the lines that happened to arrive since the last
 one, as many as the machine's speed gave: the same end, but other texts on the way, so the glyphs would be baked into
-the font atlas in another order (on the `-imgui` fallback a glyph placed at the atlas's left or top edge, with no
-padding there, is drawn a few levels differently; FIGURE's CPU and OpenGL renderers sample the atlas with a transparent
-border, so on the Fortran path a glyph draws the same pixels wherever it is placed). So, while capturing, once `p%poll`
+the font atlas in another order (FIGURE's CPU and OpenGL renderers sample the atlas with a transparent border, so a
+glyph draws the same pixels wherever it is placed). So, while capturing, once `p%poll`
 finds output of a captured [process](processes#processes) that has not exited, each poll gives one line, the oldest,
 to the end of its output, and `p%running()` stays `.true.` until the program has polled them all: the frames show the
 output line by line, in the same order on any machine. A process whose output is first found after it exited (after a

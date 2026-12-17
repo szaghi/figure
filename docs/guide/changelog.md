@@ -8,12 +8,28 @@ Every release, and what is done since the last one (Unreleased). The state of th
 The list is generated from the commit messages by git-cliff (`git cliff -o CHANGELOG.md`; `scripts/release.sh`
 regenerates it for each release).
 
+## Migration to v0.10.0
+
+What a program written for v0.9.0 meets in v0.10.0 (not released yet: the notes grow with the release). The Dear
+ImGui build that v0.9.0 kept as a fallback is removed, and with it every line of C++ in FIGURE
+([#15](https://github.com/szaghi/figure/issues/15) P27): the build needs a Fortran and a C compiler, and CMake only to
+build SDL3 from source ([Installation](install#requirements)). A program of v0.9.0's default build changes nothing:
+the public API (`ig_*`, `ip_*`, `ip3_*`, the objects, `figure_testing`, the `ImGui*` and `ImPlot*` constants) and the
+pictures are those of v0.9.0.
+
+| Change | What to do |
+|---|---|
+| The `-imgui` build modes (`tests-gnu-imgui`, `examples-gnu-imgui`, `figure-static-gnu-imgui`, their `-nvf-` and `-ifx-` twins) and the installer's `--imgui` are gone | a downstream `mode=figure-static-gnu-imgui` takes `mode=figure-static-gnu`; an install made with `--imgui` is replaced by installing again without it |
+| [Build](install#the-native-layer): the native layer is C only (SDL3, stb, md4c, miniz); no C++ compiler is looked for, and no C++ runtime is linked: the link line loses `stdc++` (Linux, Windows) and `c++` (macOS; `figure_clang_rt` stays, SDL3's Objective-C needs it) | a program linked by hand, or a fobos of its own, drops `stdc++` or `c++` from its libraries (`python3 scripts/check_sync.py --link-flags` prints the new line); `pkg-config` and the CMake package give it already |
+| The raw modules `figure_cimgui`, `figure_cimgui_core`, `figure_cimplot`, `figure_cimplot3d` and `figure_c_native` are deleted (v0.9.0's default build could not run them); the constant modules `figure_cimgui_enums`, `figure_cimplot_enums`, `figure_cimplot3d_enums` stay, with `figure_im_types` (the layout types) and `figure_status` (`FIG_OK`, `FIG_ERR_*`) | a program that used a raw module for a constant or a type uses `figure` (or the module named here); one that called Dear ImGui or ImPlot through it asks for the procedure on the issue tracker |
+| The pages "Raw bindings" and "Dear ImGui names" are removed: the name map described the Dear ImGui build | the [feature map](features) lists every procedure |
+
 ## Migration to v0.9.0
 
 What a program written for v0.8.0 meets in v0.9.0. FIGURE now draws with its own Fortran core
 ([#15](https://github.com/szaghi/figure/issues/15)): the behaviour of Dear ImGui, ImPlot, ImPlot3D, ImGuizmo, the code
 editor and the Markdown renderer ported to Fortran, on SDL3 and OpenGL 3, with C only for stb, md4c and miniz
-([Architecture](architecture#two-builds)). The public API (`ig_*`, `ip_*`, `ip3_*`, the objects, `figure_testing`) is
+([Architecture](architecture#one-build)). The public API (`ig_*`, `ip_*`, `ip3_*`, the objects, `figure_testing`) is
 unchanged, and the pictures are the same within the tolerance of FIGURE's tests. The Dear ImGui build of v0.8.0 is
 kept for one release, as the `-imgui` build modes.
 
@@ -23,7 +39,7 @@ kept for one release, as the `-imgui` build modes.
 | [Docking](docking#what-docking-does-not-do) is a tiling tree: splits, tabs, drags into a split or a node's tabs, splitters, the dock builder and the saved layout as before; a window dragged out is an ordinary floating window, a window dropped on a floating window stays floating (no floating nodes of several tabs); dragging a node's window-menu button undocks the window shown; a `DockId` naming no node leaves the window floating | nothing for a layout built with `ig_dock_split` and `ig_dock_window`; a user who kept tabs in a floating node docks them into the dock space |
 | [`ig_show_demo_window`](widgets#text-and-layout) shows Dear ImGui's demo in the `-imgui` build only; the default build opens a window of its title, place and size that says so | the `-imgui` build, for one release, to browse Dear ImGui's widgets |
 | [`ig_show_style_editor`](styles#load-tune-and-save) shows FIGURE's editor: the style's parts, the file and Save, every size and colour by name with a filter, the plots' editor; not the reference style, the style selector, the export as code, the alpha-preview modes or ImPlot's Colormaps tab | nothing; `app%save_style` writes the style as before |
-| [The raw bindings](raw-bindings) (`figure_cimgui`, `figure_cimplot`, `figure_cimplot3d`) work in the `-imgui` build only: they call Dear ImGui, ImPlot and ImPlot3D, which the default build does not run | a program that called one (they were internal) asks for a wrapper, or builds with the `-imgui` modes for this release |
+| The raw bindings (`figure_cimgui`, `figure_cimplot`, `figure_cimplot3d`) work in the `-imgui` build only: they call Dear ImGui, ImPlot and ImPlot3D, which the default build does not run | a program that called one (they were internal) asks for a wrapper, or builds with the `-imgui` modes for this release |
 | [Plots](plots#grouped-bars-and-digital-signals), [3-D plots](plots#_3-d-plots), [gizmos](view3d#gizmos), the [code editor](editor) and [Markdown](widgets#markdown) are FIGURE's Fortran ports, the known issues of the libraries they come from kept (ImPlot3D's depth order, the gizmos' single precision: [Known issues](known-issues)); the code editor has no features FIGURE never enabled (folding, wrapping, squiggles, a mini-map) | nothing |
 | [Build](install): the default modes (`tests-gnu`, `examples-gnu`, ..., `figure-static-gnu`, `figure-static-nvf`, `figure-static-ifx`), the installer and the fpm package build the Fortran core; the `-fortran` modes are gone (they are the defaults); nvfortran builds use `-Mnofma` and ifx builds `-fp-model precise`, so that the pictures are equal to the bit; the fpm package has no C++ (macOS: no `FPM_CXXFLAGS`, no `--cxx-compiler`); a FoBiS build still needs CMake and a C++ compiler for the native layer until #15 P27; gfortran on macOS and Windows needs the platform's macro, `-D__APPLE__` or `-D_WIN32` (fobos' varsets pass it) | nothing with fobos and the installer; a downstream `mode=figure-static-gnu` now builds the Fortran core; an fpm build with gfortran on macOS or Windows passes the macro (`FPM_FFLAGS`) |
 | [Processes](processes) on Windows: `p%kill()` without `force`, and the end of a captured process's object, close the child's windows, and end at once a child without windows; v0.8.0 sent it a console break, which could end the calling program and its shell too | nothing; a console program that saved its work on a break is asked to stop by its own means before `kill` |
@@ -66,7 +82,7 @@ What a program written for v0.5.0 meets in v0.6.0, with a link to the section th
 | [Tables](widgets#tables): FIGURE patches Dear ImGui's 0 / 0 in a `SizingStretchProp` table's first frame (ocornut/imgui#8718); the columns start equal there. A program built with `-ffpe-trap=invalid` no longer stops at its own such table, and Markdown is drawn with the traps as the program set them (v0.5.0 held them) | nothing to change; a program that held the traps itself around such a table can stop doing so |
 | [Finding items by path](testing#finding-items-by-path): the items are recorded in every mode from the first frame; v0.5.0 recorded window and remote programs only from their first path call, which found nothing | nothing; a program that called `test_record_items(.true.)` for that first call can drop it. A window program that never finds items by path pays about 0.02 µs per item and frame; `test_record_items(.false.)` before `app%init` gives it back |
 | Dear ImGui at the docking branch's head (1.93.1 WIP, cf53467; v0.5.0 had 1.93.0): every arrow (tree nodes, combos, collapsing headers) is a stroked chevron, and the dark style's window, popup and child backgrounds are darker. The style has two more variables, `SymbolArrowSizeFactor` and `SymbolArrowThicknessFactor` ([Styles](styles)) | a program's own golden pictures (`test_compare_image`) of its windows are recorded again, once |
-| [Raw bindings](raw-bindings): `igTreeNodeGetOpen` takes a second argument, `flags` (cimgui's generated API at the new Dear ImGui); FIGURE's own procedures are unchanged | a program calling `igTreeNodeGetOpen(id)` from `figure_cimgui` passes `flags` too (`0_c_int` for none) |
+| Raw bindings: `igTreeNodeGetOpen` takes a second argument, `flags` (cimgui's generated API at the new Dear ImGui); FIGURE's own procedures are unchanged | a program calling `igTreeNodeGetOpen(id)` from `figure_cimgui` passes `flags` too (`0_c_int` for none) |
 | [3-D views](view3d#how-a-view-is-rendered): while the user drags or turns the wheel (`fast_moves`), the half-size renders leave out the meshes' grid lines (`edges`); the render at the end of the move draws them. `threads` takes up to 16 (was 4); the vertex caches are freed once the view rests (`render_info(cache_bytes=)`) | nothing; a program that wants more speed on a fine grid can pass more threads |
 
 ## Migration to v0.5.0

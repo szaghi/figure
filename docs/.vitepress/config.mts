@@ -82,8 +82,6 @@ const docs = [
       { text: 'Headless testing',        link: '/guide/testing' },
       { text: 'Screenshots and videos',  link: '/guide/capture' },
       { text: 'Architecture',            link: '/guide/architecture' },
-      { text: 'Raw bindings',            link: '/guide/raw-bindings' },
-      { text: 'Dear ImGui names',        link: '/guide/imgui-names' },
       { text: 'Known issues',            link: '/guide/known-issues' },
     ],
   },

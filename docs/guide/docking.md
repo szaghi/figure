@@ -134,9 +134,6 @@ carried over whole. Each place resets once:
   builds the layout again (`ig_dock_layout_begin` is `.true.`), and the next save writes the arrangement in FIGURE's
   INI.
 
-The Dear ImGui build kept for one release ([Installation](install), the `-imgui` modes) reads only Dear ImGui's text:
-a program switched between the two builds starts from its own layout at each switch.
-
 ## Windows and layouts
 
 A tool's windows are the same from one run to the next: a case, its residuals, a log. FIGURE keeps a registry of them,
@@ -236,7 +233,7 @@ windows that are not docked by the builder keep their place across a reset.
 
 FIGURE's docking ([#15](https://github.com/szaghi/figure/issues/15) K2, v0.9.0) is a tiling tree: splits, tabs, a
 tab or a window dragged into a split or into a node's tabs, resizable splitters, the dock builder above and the saved
-layout. Where Dear ImGui (v0.8.0, and the `-imgui` build) did more:
+layout. Where Dear ImGui (v0.8.0) did more:
 
 - a window dragged out of a node becomes an ordinary floating window; a window dropped on a floating window stays
   floating: there are no floating nodes with several tabs;

@@ -39,7 +39,7 @@ In a clone of the repository, after `scripts/build_native.sh` and from its root 
 
 ```bash
 fobis build --mode figure-static-gnu
-gfortran -I lib/mod docs/examples/src/tut01_window.F90 lib/libfigure.a -L lib -lfigure_native -lSDL3 -lstdc++ -ldl \
+gfortran -I lib/mod docs/examples/src/tut01_window.F90 lib/libfigure.a -L lib -lfigure_native -lSDL3 -ldl \
          -lpthread -lm -o tut01_window
 ```
 

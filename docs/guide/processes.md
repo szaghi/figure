@@ -212,8 +212,7 @@ costs the main thread one call, about 1.5 ns. The application's procedures that 
 refuse too: `app%init*` and `app%destroy`, the style (`set_style`, `set_font`, `load_style`, `save_style`,
 `palette_color`), `set_docking`, `set_icon`, `set_title` and `title`, the layouts, `save_image` and
 `image_result`, `file_dialog_result` and `notifications`. A task may call the ones that only set or read a flag:
-[below](#calling-the-application-from-a-task). Not checked: the raw bindings (`figure_cimgui`, `figure_cimplot`), Dear
-ImGui's and ImPlot's own functions, which a task must not call ([known issues](known-issues#tasks)).
+[below](#calling-the-application-from-a-task).
 
 ### Calling the application from a task
 
@@ -239,8 +238,8 @@ that does not go through the report, such as a file the task has written
 ([cookbook](/manual/cookbook#redraw-when-a-worker-has-news)).
 
 Before v0.3.1 these flags were plain fields: `quit` and `request_frames` from a task raced with the main thread
-(undefined behaviour in C++: `scripts/tsan_check.sh` gave 16 ThreadSanitizer reports, at 8 lines of the native layer;
-none since), and a request
+(undefined behaviour in the C++ of that time: ThreadSanitizer gave 16 reports, at 8 lines of the native layer; none
+after the fix), and a request
 from a task waited for the loop's next input or `max_wait` (0.5 s by default) before its frame.
 
 ### Reports and failures

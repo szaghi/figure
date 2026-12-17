@@ -7,7 +7,7 @@ module figure_remote_sha1
 !< only proves the server speaks WebSocket). The 32-bit words are held in 64-bit integers below 2**32, the sums masked
 !< to 32 bits (Fortran's integers are signed, their overflow undefined), the rotations `ishftc` over the low 32 bits.
 !< Checked against FIPS 180's and RFC 3174's test vectors and RFC 6455's handshake example
-!< (src/tests/fortran/figure_test_remote_sha1.F90).
+!< (src/tests/figure_test_remote_sha1.F90).
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64
 
 implicit none

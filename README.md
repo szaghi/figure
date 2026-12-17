@@ -13,7 +13,7 @@
 > Interactive windows, widgets and plots for Fortran programs, on Linux, macOS and Windows, with gfortran, nvfortran
 > and Intel ifx. No widget objects, handles or callbacks: the interface is declared every frame, and its state is the
 > program's own variables. Since v0.9.0 FIGURE draws with its own Fortran core on SDL3 and OpenGL 3, Dear ImGui's,
-> ImPlot's and ImPlot3D's behaviour ported to Fortran; the Dear ImGui build stays one release as a fallback.
+> ImPlot's and ImPlot3D's behaviour ported to Fortran: building it needs a Fortran and a C compiler, no C++.
 
 [![Version](https://img.shields.io/github/v/release/szaghi/figure?label=version)](https://github.com/szaghi/figure/releases)
 [![CI](https://github.com/szaghi/figure/actions/workflows/ci.yml/badge.svg)](https://github.com/szaghi/figure/actions/workflows/ci.yml)
@@ -40,7 +40,7 @@
 </tr>
 <tr>
 <td><b>✅ Headless tests</b><br><sub><code>app%init_headless</code> creates the contexts without a window or a GPU; the <code>figure_testing</code> module clicks, drags and types frame by frame, so the interface's logic is tested in CI as it is. FIGURE's CPU renderer draws the pictures, compared with goldens. <a href="https://szaghi.github.io/figure/guide/testing">Headless testing</a></sub></td>
-<td><b>📦 FoBiS and fpm</b><br><sub>Fortran calls C only, through <code>bind(C)</code>: SDL3, stb, md4c and miniz. The native layer is built by CMake for FoBiS, or compiled by fpm itself from the package each release publishes (<code>vX.Y.Z-fpm</code>, no C++ in it); the installer puts the library behind <code>pkg-config</code> and CMake. <a href="https://szaghi.github.io/figure/guide/install">Installation</a></sub></td>
+<td><b>📦 FoBiS and fpm</b><br><sub>Fortran calls C only, through <code>bind(C)</code>: SDL3, stb, md4c and miniz. The native layer is built by CMake for FoBiS, or compiled by fpm itself from the package each release publishes (<code>vX.Y.Z-fpm</code>); there is no C++ anywhere; the installer puts the library behind <code>pkg-config</code> and CMake. <a href="https://szaghi.github.io/figure/guide/install">Installation</a></sub></td>
 </tr>
 </table>
 </div>
@@ -157,8 +157,8 @@ FIGURE is available under the following license:
 | MIT | `MIT` | [LICENSE.mit.md](LICENSE.mit.md) |
 
 A program built with FIGURE links SDL3 (zlib), stb, md4c and miniz (MIT), and embeds the IBM Plex Sans font
-(OFL-1.1) and the Lucide icons (ISC); its Fortran core is a port of Dear ImGui, ImPlot and ImPlot3D (MIT), which the
-native layer also compiles for the Dear ImGui build: see [THIRD_PARTY.md](THIRD_PARTY.md) for what a program built
+(OFL-1.1) and the Lucide icons (ISC); its Fortran core is a port of Dear ImGui, ImPlot and ImPlot3D (MIT): see
+[THIRD_PARTY.md](THIRD_PARTY.md) for what a program built
 with FIGURE must carry when it is distributed.
 
 © [Stefano Zaghi](https://github.com/szaghi)

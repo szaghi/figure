@@ -1,18 +1,18 @@
 # The Fortran core (szaghi/figure#15 block E)
 
-Implementation B of the core: what Dear ImGui does for FIGURE, written in Fortran. It is built beside Dear ImGui and
-checked against it piece by piece: every module here has a Fortran-only test in `src/tests/fortran/figure_test_ui_*.F90`
-that runs the same calls on Dear ImGui (linked in every test program, through cimgui) and on this core in the same
-program, and compares the results. Where Dear ImGui's numbers are stored or drawn (IDs, glyph bitmaps, vertices,
-indices, values) the comparison is to the bit; the pictures are compared through the CPU renderer of P9
-(`figure_render_cpu`) at the defaults of #15 §4 (0 pixels over threshold 2). Dear ImGui's behaviour is the reference;
-its structure is not (#15 §5: integer handles, structure of arrays, no allocation per item per frame).
+Implementation B of the core: what Dear ImGui does for FIGURE, written in Fortran. It was built beside Dear ImGui and
+checked against it piece by piece up to v0.9: every module had a side-by-side test that ran the same calls on Dear ImGui
+and on this core in the same program, and compared the results. Where Dear ImGui's numbers are stored or drawn (IDs,
+glyph bitmaps, vertices, indices, values) the comparison was to the bit; the pictures were compared through the CPU
+renderer of P9 (`figure_render_cpu`) at the defaults of #15 §4 (0 pixels over threshold 2). Since szaghi/figure#15 P27
+those checks are recorded expectations (src/tests/recorded/, through the shared module figure_test_expect): this core's
+outputs, recorded on the last commit where the side-by-side suite was green on gnu, nvf and ifx, then replayed and
+compared to the bit. Dear ImGui's behaviour was the reference; its structure is not (#15 §5: integer handles, structure
+of arrays, no allocation per item per frame).
 
-The default modes build every program on this core (#15 G3 H9, the default since P26; the `-imgui` modes build the
-Dear ImGui fallback, implementation A on the current path): `seam/` holds the core's seam, the modules
-`figure_core*` with the names and interfaces of implementation A's (`src/paths/imgui/core/`, `src/paths/core_a/`, over
-Dear ImGui), each over these modules on the one context of `figure_core_state` (`cs_ctx`). The `-fortran-a` modes
-compile this core beside implementation A, its seam left out (fobos' `$SEAM_B`), for the side-by-side tests.
+Every program is built on this core (#15 G3 H9: the default since P26, the only build since P27): `seam/` holds the
+core's seam, the modules `figure_core*` with the names and interfaces implementation A had over Dear ImGui up to v0.9,
+each over these modules on the one context of `figure_core_state` (`cs_ctx`).
 
 Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figure/issues/15) (P17 onwards), not here.
 
@@ -20,12 +20,11 @@ Progress, and what is left, are tracked on [#15](https://github.com/szaghi/figur
 
 Foundations (P17):
 - `figure_ui_hash`: the ID hash (ImHashStr, ImHashData), bit-exact; `figure_ui_idstack`: the ID stack.
-- `figure_ui_io`: the IO state and the input event queue (the trickle rule), the derived mouse and key state; the mouse's
-  drag delta (`io_get_mouse_drag_delta`, `io_reset_mouse_drag_delta`: `GetMouseDragDelta`, `ResetMouseDragDelta`);
-  macOS's behaviours (`io%config_mac_osx_behaviors`, `io.ConfigMacOSXBehaviors`, true when built with `__APPLE__`): Cmd
-  and Ctrl swapped as the key events arrive, Ctrl+click as a right click, Alt's word moves and Cmd's line ends in the
-  text fields, no shift+wheel axis swap; side by side with Dear ImGui's, the flag set on both:
-  `src/tests/fortran/figure_test_ui_macos.F90`.
+- `figure_ui_io`: the IO state and the input event queue (the trickle rule), the derived mouse and key state; the
+  mouse's drag delta (`io_get_mouse_drag_delta`, `io_reset_mouse_drag_delta`: `GetMouseDragDelta`,
+  `ResetMouseDragDelta`); macOS's behaviours (`io%config_mac_osx_behaviors`, `io.ConfigMacOSXBehaviors`, true when built
+  with `__APPLE__`): Cmd and Ctrl swapped as the key events arrive, Ctrl+click as a right click, Alt's word moves and
+  Cmd's line ends in the text fields, no shift+wheel axis swap.
 - `figure_ui_sdl3`: the SDL3 platform backend (Dear ImGui's `imgui_impl_sdl3.cpp`, single viewport): `SDL_Event`s
   through bind(C) types into `figure_ui_io`'s queue, the display size, framebuffer scale and time step of a new frame,
   the mouse leaving the window, the capture and the OS cursor.
@@ -119,7 +118,7 @@ Multi-selection (P21):
   selectables and tree nodes (a tree node spanning a table's columns too).
 - `figure_ui_multiselect`: `BeginMultiSelect`, `EndMultiSelect`, the box-selection (`BeginBoxSelect`, `EndBoxSelect`:
   drawn, scrolling its window; figure_ui_clipper submits its rows), the requests applied to one flag per item and
-  FIGURE's glue of `native/figure_select.cpp` (`ui_fig_multi_select_begin`, `_end`, `_item`).
+  FIGURE's multi-selection glue, `native/figure_select.cpp`'s in Fortran (`ui_fig_multi_select_begin`, `_end`, `_item`).
 
 Popups, menus, tooltips, modals, drag and drop (P22):
 - `figure_ui_popup`: besides the popups, the modals (`BeginPopupModal`: centred, a title bar and its close button, the
@@ -198,54 +197,51 @@ Item paths (G3 H8):
   check boxes, radio buttons, text links, sliders and drags, inputs, tree nodes, selectables, menus and menu items,
   tabs, table headers); the status those calls add, `UI_ISF_OPENABLE`, `UI_ISF_OPENED`, `UI_ISF_CHECKABLE`,
   `UI_ISF_CHECKED`, `UI_ISF_INPUTABLE` (as Dear ImGui, never kept in `last_item_status`).
-- `figure_ui_items`: FIGURE's table of the items drawn (`native/figure_items.cpp`) over those hooks: the records of
-  a frame, the last frame's text read from its draw data (glyph quads matched to the atlas), the tree of windows,
-  items and ID-stack seeds; the queries of figure_testing's paths (`ui_item_find`, `ui_item_value`,
+- `figure_ui_items`: FIGURE's table of the items drawn (`native/figure_items.cpp`'s, in Fortran) over those hooks: the
+  records of a frame, the last frame's text read from its draw data (glyph quads matched to the atlas), the tree of
+  windows, items and ID-stack seeds; the queries of figure_testing's paths (`ui_item_find`, `ui_item_value`,
   `ui_items_list`), the name and the tooltip of the last item (`ui_items_name`, `ui_items_name_last`, called by
-  `ui_fig_tool_button`, `ui_items_tooltip_last`), recording on or off
-  (`ui_items_record`, `ui_items_reset`, `ui_items_frame_begin` between `ui_render` and `ui_new_frame`).
+  `ui_fig_tool_button`, `ui_items_tooltip_last`), recording on or off (`ui_items_record`, `ui_items_reset`,
+  `ui_items_frame_begin` between `ui_render` and `ui_new_frame`).
 
 The hub's own logic (G3 H2):
-- `figure_ui_hub`: the entries of `native/figure_native.cpp` that add logic of their own over Dear ImGui's calls,
-  over B's procedures, as the counterparts of the core's seam (`src/paths/imgui/core/`: figure_core_widgets,
-  figure_core_query, figure_core_dock, whose implementation A calls the hub's entries): the clipper as the hub hands
-  it out (`ui_fig_clipper_step`: rows from 1 and the measured height; `ui_fig_clipper_end`: `End` when left early);
-  the current table's queries with the hub's codes (`ui_fig_table_sort`, `ui_fig_table_row_color`,
-  `ui_fig_table_column_enabled`, `ui_fig_table_hovered_column`); the last item's status in one call
-  (`ui_fig_last_item`) and marked edited; the multi-line field over a text the caller owns, a text set while it is
+- `figure_ui_hub`: the entries of `native/figure_native.cpp` that added logic of their own over Dear ImGui's calls, in
+  Fortran over B's procedures, for the core's seam (figure_core_widgets, figure_core_query, figure_core_dock): the
+  clipper as the hub hands it out (`ui_fig_clipper_step`: rows from 1 and the measured height; `ui_fig_clipper_end`:
+  `End` when left early); the current table's queries with the hub's codes (`ui_fig_table_sort`,
+  `ui_fig_table_row_color`, `ui_fig_table_column_enabled`, `ui_fig_table_hovered_column`); the last item's status in one
+  call (`ui_fig_last_item`) and marked edited; the multi-line field over a text the caller owns, a text set while it is
   edited reloaded keeping the selection (`ui_fig_input_text_multiline`); the tests' queries (`ui_fig_popup_rect`,
   `ui_fig_window_rect`, `ui_fig_drawn_extent`, `ui_fig_test_glyph` with its FNV-1a hash); layouts with the program's
   comment lines and the section check in K8's format (`ui_fig_save_layout`, `ui_fig_load_layout`,
   `ui_fig_apply_layout`). The seam's other procedures are plain calls on B's side: `core_set_docking`
   (`ui_dock_enable`), `core_dock_id` (figure_ui_hash's `ImHashStr`), `core_dock_space` and `core_dock_layout_begin`
-  (`ui_fig_dock_space`, `ui_fig_dock_layout_begin`), `core_dock_split`, `core_dock_window`, `core_dock_layout_end`
-  (the dock builder's), `core_window_dock` (`ui_get_window_dock_id`, `ui_is_window_docked`), `core_begin_side_bar`
+  (`ui_fig_dock_space`, `ui_fig_dock_layout_begin`), `core_dock_split`, `core_dock_window`, `core_dock_layout_end` (the
+  dock builder's), `core_window_dock` (`ui_get_window_dock_id`, `ui_is_window_docked`), `core_begin_side_bar`
   (`ui_begin_viewport_side_bar`), `core_set_ini_file` (`ui_settings_set_file`), `core_clipper_begin` and
   `core_clipper_include` (figure_ui_clipper's), `core_shortcut`, `core_set_next_item_shortcut` (`ui_fig_shortcut`,
   `ui_fig_set_next_item_shortcut`), `core_drag_range`, `core_list_box`, `core_tool_button`, `core_align_*`
   (figure_ui_widgets_figure's `ui_fig_*`), `core_input_text` (`ui_input_text`, `ui_input_text_with_hint`),
-  `core_set_clipboard`, `core_get_clipboard` (`ui_set_clipboard_text`, `ui_get_clipboard_text`),
-  `core_image_sampling` (`ui_fig_texture_sampling`). Side by side with the hub on Dear ImGui:
-  `src/tests/fortran/figure_test_ui_hub.F90`.
+  `core_set_clipboard`, `core_get_clipboard` (`ui_set_clipboard_text`, `ui_get_clipboard_text`), `core_image_sampling`
+  (`ui_fig_texture_sampling`).
 
 The Markdown renderer's and the code editor's glue (G3 H9):
-- `figure_ui_glue`: the C++ that implementation A of `figure_core_layout` and `figure_core_text` calls where Dear
-  ImGui's C API gives nothing (`native/figure_markdown.cpp`'s `fig_core_*`, `native/figure_core_text.cpp`'s
+- `figure_ui_glue`: the C++ that implementation A of `figure_core_layout` and `figure_core_text` called where Dear
+  ImGui's C API gave nothing (`native/figure_markdown.cpp`'s `fig_core_*`, `native/figure_core_text.cpp`'s
   `fig_core_text_*`), over B's context as `ui_fig_core_*`: the font scale of a pushed size, the line left open, the
   window's, the style's, the input's and the editor's reads, the window's list's vertices counted and shifted, the
   vertical scroll bar's rect, imgui_rich_md's find field (`InputTextWithHint` and its callback), the characters typed
   (taken), a run of glyphs, the input method's place, the editor's navigation cursor of a child window, TextDiff's
   horizontal scroll bar (`ui_scrollbar_ex`, figure_ui_window's `ScrollbarEx` on any frame of the current window, the
   windows' own bars through it) and the vertical bar's reads. `IsRectVisible` is figure_ui_layout's
-  `ui_is_rect_visible`. Side by side with the C++ on Dear ImGui: `src/tests/fortran/figure_test_ui_glue.F90`.
+  `ui_is_rect_visible`.
 
-The hub's font registry (G3 H3): the core's seam module `figure_core_fonts` (`src/paths/imgui/core/`, implementation A
-over cimgui) is what the Fortran path's registry (`src/paths/fortran/hub/figure_font_registry.F90`) asks of the font
-atlas. B's counterparts are figure_ui_atlas's: `core_font_add_ttf` (`atlas_add_font` with a `font_config` carrying
-`name`, `size_pixels`, `merge_mode` and `dst_font` for a further source, `glyph_offset(2)`, `glyph_max_advance_x`; the
-bytes not owned: B copies them into its `font_source`), `core_font_add_default_bitmap`
-(`atlas_add_font_default_bitmap` with `size_pixels` and `glyph_max_advance_x`), `core_font_sources`,
-`core_font_source` and `core_font_source_set` (a `font_face`'s sources: their `size_pixels`, bytes,
-`glyph_max_advance_x` and `name`), `core_font_default` and `core_font_set_default` (the context's default font). The
-pushes are figure_core_layout's `cl_push_font` and `cl_pop_font` (`ui_push_font`, `ui_pop_font`). The configurations
-both atlases build from the same sources are compared by `src/tests/fortran/figure_test_ui_font.F90`.
+The hub's font registry (G3 H3): the core's seam module `figure_core_fonts` (`seam/`) is what the registry
+(`src/paths/fortran/hub/figure_font_registry.F90`) asks of the font atlas. Its procedures are figure_ui_atlas's:
+`core_font_add_ttf` (`atlas_add_font` with a `font_config` carrying `name`, `size_pixels`, `merge_mode` and `dst_font`
+for a further source, `glyph_offset(2)`, `glyph_max_advance_x`; the bytes not owned: B copies them into its
+`font_source`), `core_font_add_default_bitmap` (`atlas_add_font_default_bitmap` with `size_pixels` and
+`glyph_max_advance_x`), `core_font_sources`, `core_font_source` and `core_font_source_set` (a `font_face`'s sources:
+their `size_pixels`, bytes, `glyph_max_advance_x` and `name`), `core_font_default` and `core_font_set_default` (the
+context's default font). The pushes are figure_core_layout's `cl_push_font` and `cl_pop_font` (`ui_push_font`,
+`ui_pop_font`).

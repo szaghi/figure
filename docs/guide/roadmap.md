@@ -15,30 +15,28 @@ each release, summarised from its issue; the [changelog](changelog) lists the co
 ## Next
 
 - **The Fortran stack** ([#15](https://github.com/szaghi/figure/issues/15)): FIGURE rebuilt from Fortran, SDL3 and
-  OpenGL 3, layer by layer, each block behind a gate of pictures, behaviour and speed. v0.9.0 makes it the default
-  build ([its log](#release-logs)); P27, after it, deletes the Dear ImGui build and the C++ (no C++ compiler, no
-  CMake for FIGURE's own build). Its goal and decisions are recorded in
+  OpenGL 3, layer by layer, each block behind a gate of pictures, behaviour and speed. v0.9.0 made it the default
+  build ([its log](#release-logs)); P27, after it, deleted the Dear ImGui build and the C++: FIGURE's build needs no
+  C++ compiler, and CMake only for SDL3 from source. Its goal and decisions are recorded in
   [ADR 0001: the Fortran stack](../adr/0001-fortran-stack).
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
-  with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) go
-  with the Dear ImGui build in #15 P27, whichever comes first.
+  with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) went
+  with the Dear ImGui build in #15 P27; FIGURE's ports keep their fixes.
 
 ## Planned, deferred, not planned
 
 | Item | Status | Why, or until when |
 |---|---|---|
-| The Fortran stack: no C++ in FIGURE's build | on [#15](https://github.com/szaghi/figure/issues/15) | Its plan and progress are tracked there only; the decisions in [ADR 0001](../adr/0001-fortran-stack) |
+| The Fortran stack, its remaining steps | on [#15](https://github.com/szaghi/figure/issues/15) | Its plan and progress are tracked there only; the decisions in [ADR 0001](../adr/0001-fortran-stack) |
 | The upstream reports of [Next](#next) | the owner's | Tracked in [#4](https://github.com/szaghi/figure/issues/4), [#8](https://github.com/szaghi/figure/issues/8), [#9](https://github.com/szaghi/figure/issues/9), [#11](https://github.com/szaghi/figure/issues/11) |
-| The functions listed "raw only" in [Dear ImGui names](imgui-names) wrapped | deferred | Until an application asks |
+| A Dear ImGui or ImPlot function FIGURE does not offer, ported | deferred | Until an application asks |
 | The whole application compiled to WebAssembly | deferred | An experiment: a patched flang and Emscripten SDL3, no OpenMP and no MPI there |
 | The 3-D view rendered on the GPU in a window | deferred | Until an application draws more than about 10⁶ triangles in a window ([why](view3d#why-a-software-renderer)) |
 | A depth buffer in ImPlot3D's plots | deferred | Until brenocq/implot3d#151 merges ([Known issues](known-issues#implot3d)) |
 | The showcase's run checker recorded headless | deferred | After v0.8.0: it needs `figure_time` on the capture's clock and a command run at a frame of a recording, two capture features for one picture ([Showcase](showcase)) |
 | Multi-viewports: windows dragged out of the main window | deferred | Until an application asks: window mode only, remote and headless modes cannot have them ([Known issues](known-issues#no-multi-viewports)) |
 | A WebGL renderer of the 3-D view in the browser | not planned | A third renderer, and no pixels on the program's side for tests and captures ([why](view3d#why-a-software-renderer)) |
-| Dear ImGui's context thread-local | not planned | A crash in place of a race, not a refusal ([Known issues](known-issues#tasks)) |
 | Callbacks into Fortran: custom axis scales and tick formatters | not planned | FIGURE calls no Fortran from C; formats, ticks and fixed scales cover them as data ([Plots](plots#not-bound-yet)) |
-| The raw bindings called by applications | not planned | The generated layer is internal ([Raw bindings](raw-bindings)) |
 
 ## Release logs
 
@@ -61,7 +59,7 @@ The milestones before v0.1.0, then one section per release, oldest first.
 
 - `scripts/gen_bindings.py` generates the `bind(C)` interfaces and the enumeration parameters from cimgui's and
   cimplot's metadata (`definitions.json`, `structs_and_enums.json`) and classifies every public function as direct,
-  glue or skipped ([Raw bindings](raw-bindings)). Enumeration values are generated, never copied by hand.
+  glue or skipped (the raw layer, removed in #15 P27 with the Dear ImGui build). Enumeration values are generated, never copied by hand.
 - The output is committed; CI checks it for drift and checks that every bound function is defined in the native
   library (`fobis rule --ex makecoverage`).
 - The C++ glue for the functions that pass structs by value (above all the ImPlot items, `ImPlotSpec`) is generated
@@ -337,7 +335,7 @@ step by step, is [issue #6](https://github.com/szaghi/figure/issues/6):
 - **The documentation, complete and checked:** `scripts/check_docs.py` fails on a public entity, a public component or
   a dummy argument without a `!<` doc comment, a feature-map row whose section has no compiled example (and, for the
   rows marked visual, no picture or video), and a hand-written Fortran block; `--names` checks the name map and
-  `--media` a page's media (under 5 MB); CI runs them with the examples' build. The [name map](imgui-names), generated
+  `--media` a page's media (under 5 MB); CI runs them with the examples' build. The name map (removed in #15 P27), generated
   by `scripts/gen_names.py`: every Dear ImGui and ImPlot function, linked to its header line at the vendored commit,
   with the FIGURE call that reaches it, or "raw only". The recorder draws the pointer in videos and, with `#! keys`,
   captions each key chord ([Screenshots and videos](capture#the-documentation-s-recordings)); the v0.4.0 videos
@@ -470,7 +468,7 @@ Math), an unrouted shortcut scope, plot data in place under nvfortran and a mono
   mandelbrot recording masks its line of timings. The name map covers the extensions: the
   functions of ImGuiColorTextEdit, ImGuizmo, ImGradient and imgui_rich_md that FIGURE calls reach, by FIGURE call,
   and the native glue bound outside `figure_c_native` (the 3-D view, the editor, Markdown) is followed too
-  ([Dear ImGui and ImPlot names](imgui-names#extensions)). Tutorial part three grows by three chapters: the studio's
+  (the name map's extensions). Tutorial part three grows by three chapters: the studio's
   windows registered, a View menu and layouts, its settings kept (23); its input in the code editor with the mistakes
   marked, its help in Markdown (24); a clip plane placed with a gizmo, a view cube, and a picture test of its main
   window by paths (25) ([Tutorial](/manual/)). A fresh reader's pass on the pages of v0.5.0, and the check modes
@@ -508,7 +506,7 @@ between. The plan, step by step, is [issue #10](https://github.com/szaghi/figure
   ([Pictures without a GPU](known-issues#pictures-without-a-gpu)); a windowed run with floating-point traps on Windows:
   done.
 - **The name map follows FIGURE's native glue** (S12), and tells what FIGURE uses internally
-  ([Dear ImGui names](imgui-names)): done.
+  (the name map): done.
 - **From xall_figure's round 4:** a program built with floating-point traps opens its window (the native layer holds
   the floating-point environment around the driver); a fresh code editor's first frames are finite under traps; 3-D
   views share their render out by blocks of rows among up to 16 threads, leave the grid lines out while the camera

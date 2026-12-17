@@ -1,11 +1,10 @@
 # The Fortran path's 3-D view (szaghi/figure#15 G3, step 05)
 
-The seam is one module, `figure_view3d_native`, what `view3d_object` (src/lib/figure_view3d.F90) and the gizmos'
-glue (src/paths/fortran/gizmo/figure_gizmo.F90) call: the 22 entry points `fig_view3d_*` of the native layer
+The seam is one module, `figure_view3d_native`, what `view3d_object` (src/lib/figure_view3d.F90) and the gizmos' glue
+(src/paths/fortran/gizmo/figure_gizmo.F90) call: the 22 entry points `fig_view3d_*` of the native layer
 (native/figure_view3d.h) but the gizmos' two (`fig_view3d_cube`, `fig_view3d_gizmo`, the sibling seam
-figure_view3d_gizmos), under the same names, arguments, statuses and messages. The current path's module
-(src/paths/imgui/view3d/) binds the C++ as it is (native/figure_view3d.cpp); the Fortran path's is here, and gives the
-same pixels to the bit.
+figure_view3d_gizmos), under the same names, arguments, statuses and messages. It is native/figure_view3d.cpp (the
+native layer's C++ up to v0.9) in Fortran, and gives the same pixels to the bit.
 
 ## Modules
 
@@ -24,9 +23,9 @@ same pixels to the bit.
   render when something changed (half resolution while moving), the texture (FIGURE's `fig_texture_*`, path
   independent) and the image, the hovered and clicked picks.
 
-The arithmetic follows the C++'s order of operations (it is built with `-ffp-contract=off`; the Fortran path's modes
-build without fused multiply-adds: `-Mnofma`, `-fp-model precise`); `std::min`/`std::max`/`std::clamp` are written out
-where their NaN behaviour matters.
+The arithmetic follows the C++'s order of operations (it was built with `-ffp-contract=off`; the modes build without
+fused multiply-adds: `-Mnofma`, `-fp-model precise`); `std::min`/`std::max`/`std::clamp` are written out where their NaN
+behaviour matters.
 
 ## Threads
 
@@ -57,14 +56,14 @@ empty-ID assertion). Progress, and what is left, are tracked on
 
 The widget needs from figure_core, beside what it had: `core_has_context`, `core_window_id`, `core_item_deactivated`,
 `core_set_item_key_owner`, `core_invisible_button`'s optional button flags and `core_mouse_drag_delta`'s optional lock
-threshold (implementation A: src/paths/imgui/core/figure_core.F90; implementation B will provide them).
+threshold (../core/seam/figure_core.F90).
 
 ## Tests
 
-`src/tests/recorded/figure_test_view3d_paths.F90` runs scenes, calls and synthetic input through the Fortran
-implementation and checks on every frame, against the values recorded from it where it equalled the C++ one to the bit
-(szaghi/figure#15 P27, K12; docs/guide/testing.md, "Recorded tests"): the image, the render's
-count, size and resolution, the caches' bytes, the camera and the matrices, the widget's rectangle, the hovered,
-clicked and 24 picks, the window's draw data; and the refusals' statuses and messages. The gizmos' side-by-side tests
-(`figure_test_gizmo_cube`, `figure_test_gizmo_manipulate`) run ImGuizmo on a C++ view and figure_gizmo on the Fortran
-one. The public tests (`figure_test_view3d`, `figure_test_view3d_camera`, `figure_test_gizmo`) run on both paths.
+Up to v0.9 a side-by-side test compared this seam with the C++ view (the same scenes, calls and synthetic input, on
+every frame: the image, the render's count, size and resolution, the caches' bytes, the camera and the matrices, the
+widget's rectangle, the picks, the window's draw data; and the refusals' statuses and messages) in one program, to the
+bit. Since szaghi/figure#15 P27 its checks are recorded expectations (src/tests/recorded/, through the shared module
+figure_test_expect): this implementation's outputs, recorded on the last commit where the side-by-side suite was green
+on gnu, nvf and ifx, then replayed and compared to the bit. The public tests (`figure_test_view3d`,
+`figure_test_view3d_camera`, `figure_test_gizmo`) are in the default suite.

@@ -178,9 +178,8 @@ build):
 - **No retained scene:** nothing is stored; a drawing of thousands of primitives costs that many calls every frame.
   For a field use a [heatmap or an image](images); for many points, a [plot](plots).
 - **No transforms, gradients, dashes or rounded corners:** coordinates go as given; a dashed line is segments; a
-  transform is the program's mapping. Rounded rectangles, Bézier curves and gradients are in Dear ImGui's draw list,
-  which neither the primitives nor the [raw bindings](raw-bindings) reach: cimgui's `ImDrawList_*` C functions need a
-  `bind(C)` interface written by the program (`igGetWindowDrawList` gives the list).
+  transform is the program's mapping. Rounded rectangles, Bézier curves and gradients are in the core's draw lists,
+  which the primitives do not reach.
 - **No font size per call:** text is drawn in the current font ([Fonts](styles#fonts)).
 - **Plot layer limits:** the radius and the thickness stay in pixels; a point farther than 10⁷ pixels from the
   display's origin (a strong zoom) is drawn at that distance, which bends a line from a point in view to it; on a

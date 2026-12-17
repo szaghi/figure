@@ -20,5 +20,5 @@ coloured_edges: true
 graph_maxdepth: 6
 ---
 
-Fortran Immediate-mode GUI for User interfaces, Rendering and Exploration: Fortran bindings to Dear ImGui and ImPlot,
-through the C APIs of cimgui and cimplot, on SDL3 and OpenGL 3, over a C ABI only.
+Fortran Immediate-mode GUI for User interfaces, Rendering and Exploration: Dear ImGui's, ImPlot's and ImPlot3D's
+widgets and plots ported to Fortran, on SDL3 and OpenGL 3, over a C ABI only (no C++).

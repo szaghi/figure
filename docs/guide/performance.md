@@ -264,11 +264,11 @@ per thread: a few milliseconds for a whole window, paid only on the frame that s
   UI's own time. `--write LABEL` records a baseline in `docs/data/bench-scenes.json` (a label is never overwritten),
   `--compare LABEL` compares a run with one. `--against PROGRAM` compares two builds in one session instead: the
   runs alternate between `--program` and PROGRAM scene by scene, and a scene fails when its median's ratio exceeds 1
-  plus the spread of the paired runs' ratios (at least 5%). Use it to compare the default build with the Dear ImGui build
-  (`tests-<compiler>` and `tests-<compiler>-imgui`, one copied aside: the modes share `exe/`), or a change with the
-  commit before it.
-  The data the heatmap, field and surface scenes recompute every frame (`src/tests/bench/figure_bench_data.F90`) are compiled with the
-  default mode's flags in both builds, so the comparison measures the paths alone.
+  plus the spread of the paired runs' ratios (at least 5%). Use it to compare a change with the commit before it, or
+  the build with the previous release's, built the same day in a worktree of its tag (the speed reference since the
+  Dear ImGui build was removed).
+  The data the heatmap, field and surface scenes recompute every frame (`src/tests/bench/figure_bench_data.F90`) are
+  compiled with fixed flags (fobos' `bench-data-*` modes) in both builds, so the comparison measures the library alone.
   `--pin auto|none|CPUS` sets the CPUs both programs run on. `auto`, the default, pins to the performance cores when
   the topology in `/sys` shows them: a hybrid CPU's P-cores (`/sys/devices/cpu_core/cpus`), or the CPUs of the
   largest `cpu_capacity`. If every CPU looks alike, `auto` pins nothing. That is the case under WSL 2, where the

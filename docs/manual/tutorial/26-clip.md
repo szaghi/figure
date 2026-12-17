@@ -101,5 +101,4 @@ picture, with masks for what is not the program's. Reference: [Gizmos](/guide/vi
 <!-- run: end -->
 
 This is the end of part three. The [Cookbook](../cookbook) answers one task per recipe, the
-[Reference](/guide/features) lists every procedure, and the [name map](/guide/imgui-names) gives the FIGURE call of a
-Dear ImGui, ImPlot or ImPlot3D function, and of the extensions'.
+[Reference](/guide/features) lists every procedure.

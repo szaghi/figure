@@ -38,10 +38,9 @@ For a Fortran binding this removes:
 - `target` requirements: a value is passed for the duration of the call and written back before it returns (see
   [Widgets](widgets#values-are-your-variables)).
 
-The C++ ABI problem is removed by the boundary: Fortran calls only C functions, those of cimgui and cimplot and
-those of FIGURE's own glue ([Architecture](architecture)). The `bind(C)` interfaces and every enumeration value
-are generated from cimgui's and cimplot's metadata, never copied by hand, and CI checks them for drift
-([Raw bindings](raw-bindings)).
+There is no C++ ABI problem: FIGURE has no C++. Its immediate-mode core, plots and widgets are Fortran, and Fortran
+calls only C functions, SDL3's and those of a few C libraries (stb, md4c, miniz), through `bind(C)` interfaces
+([Architecture](architecture)).
 
 ## Costs
 

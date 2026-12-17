@@ -97,10 +97,9 @@ colour the plot's next line colour, or `colormap`'s `i`-th (an id of [`ip_colorm
 output, a valve open), held from one abscissa to
 the next, in a band at the bottom of the plot that the y axis does not scale: it sits under a residual whatever the
 residual's range. Its x values take part in fitting x, its y values in nothing; `spec`'s `size` is the band's height.
-`x` and `y` are real, read in place with any stride ([Data in place](#data-in-place)). ImPlot draws the band with
-FIGURE's one-line patch (`native/patches/implot-0001-digital-rect-order.patch`): unpatched, ImPlot 1.2 WIP gives each
-rectangle its top below its bottom, which Dear ImGui 1.93 draws as nothing
-([THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md)).
+`x` and `y` are real, read in place with any stride ([Data in place](#data-in-place)). FIGURE's port draws the band
+with FIGURE's fix of ImPlot (a one-line patch of its C++ up to v0.9): unpatched, ImPlot 1.2 WIP gives each rectangle
+its top below its bottom, which Dear ImGui 1.93 draws as nothing.
 
 <<< @/examples/snippets/cb_bar_groups-digital.F90{fortran}
 
@@ -294,7 +293,7 @@ with the properties you pass overridden. Build it once, outside the loop, or inl
 | `flags` | `integer(int32)` | `ImPlotItemFlags_NoLegend`, `_NoFit`, and the item's own: `ImPlotLineFlags_Segments`, `_Loop`, `_SkipNaN`, `_NoClip`, `_Shaded`; `ImPlotScatterFlags_NoClip`; `ImPlotBarsFlags_Horizontal`; `ImPlotStairsFlags_PreStep`, `_Shaded`; `ImPlotStemsFlags_Horizontal`; `ImPlotInfLinesFlags_Horizontal`; `ImPlotHistogramFlags_*` ([Histograms](#histograms)); combine with `ior` |
 | `stat` | `integer(int32)`, out | `FIG_ERR_ARGUMENT` when a colour does not have 4 values |
 
-The constants are ImPlot's own names, exported by `figure`; their values are generated from the cimplot metadata.
+The constants are ImPlot's own names and values, exported by `figure` (`figure_cimplot_enums`, FIGURE's own copy).
 `plot_spec_object` has no public components: a spec always starts from ImPlot's defaults, never from zeros (a
 zero line weight would draw nothing).
 

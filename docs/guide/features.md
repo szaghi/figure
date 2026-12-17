@@ -5,7 +5,9 @@ title: Feature map
 # Feature map
 
 `use figure` exports everything below except the testing procedures (`use figure_testing`). The modules it re-exports
-([the modules](architecture#the-modules)) can also be used directly; `figure_c_native` and the generated raw layer (`figure_cimgui`, `figure_cimplot`, `figure_cimplot3d` and their `_enums`) is internal: programs call the wrappers, and a Dear ImGui or ImPlot function without one is listed as "raw only" in [Dear ImGui names](imgui-names) ([Raw bindings](raw-bindings)).
+([the modules](architecture#the-modules)) can also be used directly. The constants keep Dear ImGui's and ImPlot's names
+(`ImGuiWindowFlags_*`, `ImPlotFlags_*`, ...); their functions are reached through FIGURE's procedures only (there is
+no raw binding: FIGURE has no Dear ImGui or ImPlot inside).
 A few names are public in their module for FIGURE's other modules only, not API, and `figure` does not re-export them:
 `plot_copies`, `plot_stride` and the `series_*` helpers of `figure_implot` (for `figure_implot3d`, and for
 `test_plot_copies` and `test_plot_stride`), and `texture_ref` of `figure_texture` (for the modules that draw a
@@ -13,8 +15,8 @@ texture).
 
 How to read a row: the call, its optional arguments in brackets (`→` gives a function's result); what it is for;
 and, in parentheses, the section that documents it, with its statuses and an example. All kinds are those of `iso_fortran_env`: `int32`, `real32`, `real64`. Optional arguments are in brackets.
-A name of Dear ImGui's or ImPlot's documentation (`SetScrollHereY`, `PlotLine`) is found in the
-[name map](imgui-names), with the FIGURE call that exposes it.
+A name of Dear ImGui's or ImPlot's documentation is found by its subject in the rows below (`SetScrollHereY` is
+`ig_set_scroll`, `PlotLine` is `ip_line`).
 
 ## Application: `app_object`
 
@@ -101,7 +103,7 @@ Grouped as [Widgets](widgets) is, in its order; menus, popups and shortcuts last
 | `ig_align_text_to_frame_padding()` | the text that follows on the line is level with the text of fields and buttons ([Text and layout](widgets#text-and-layout)) |
 | `ig_text_size(text)` → `real(real64)(2)` | width and height of a text in the current font [pixels] (a label: the part before `##`) ([Text and layout](widgets#text-and-layout)) |
 | `ig_separator()` | horizontal separator ([Text and layout](widgets#text-and-layout)) |
-| `ig_show_demo_window([open])` | the Dear ImGui demo window, in the `-imgui` build; a window that says so otherwise ([Text and layout](widgets#text-and-layout)) |
+| `ig_show_demo_window([open])` | a window in place of Dear ImGui's demo, which FIGURE does not have, that says so ([Text and layout](widgets#text-and-layout)) |
 
 ### Layout
 
@@ -291,7 +293,7 @@ Details: [Docking](docking).
 | `ig_get_style_color(name, rgba [, stat])`, `ip_get_style_color(...)` | a colour by name ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
 | `ig_set_style_var(name, value [, stat])`, `ip_set_style_var(...)` | a style variable by name (number, pair, logical, integer) ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
 | `ig_get_style_var(name, values, n [, stat])`, `ip_get_style_var(...)` | a style variable by name ([Styles](styles#colours-and-variables-by-name)) <!-- visual --> |
-| `ig_show_style_editor([open] [, stat])` | FIGURE's style editor, in a window; Dear ImGui's and ImPlot's in the `-imgui` build ([Styles](styles#load-tune-and-save)) <!-- visual --> |
+| `ig_show_style_editor([open] [, stat])` | FIGURE's style editor, in a window ([Styles](styles#load-tune-and-save)) <!-- visual --> |
 | `ig_push_font(font [, size] [, stat])`, `ig_pop_font([stat])` | another font (`'plex-mono'` for columns that line up) or size for a block of widgets ([Fonts](styles#fonts)) |
 | `ig_push_style_color(name, color [, stat])`, `ig_pop_style_color([n] [, stat])` | a colour for a block of widgets ([Styles](styles#changes-for-a-block)) <!-- visual --> |
 | `ip_push_style_color(name, color [, stat])`, `ip_pop_style_color([n] [, stat])` | a colour for a block of plots ([Styles](styles#changes-for-a-block)) <!-- visual --> |

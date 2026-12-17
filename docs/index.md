@@ -215,8 +215,8 @@ are the program's own back buffer, captured with `FIGURE_CAPTURE` and driven by 
 FIGURE v0.9.0 is released (2026-12-16). It is used by tools for a CFD solver ([showcase](./guide/showcase)): forms,
 menus and dialogs, docking layouts, icons and workspace toolbars, plots for live checks. CI runs on Linux, macOS and
 Windows with gfortran and on Linux with nvfortran and Intel ifx, and opens a real window on the three systems. FIGURE
-is not a retained-mode toolkit, has no windows outside the main one (multi-viewports), and its raw C bindings are
-internal ([what it is not](./guide/#what-it-is-not)). The API can still change before v1.0 ([roadmap](./guide/roadmap)).
+is not a retained-mode toolkit, has no windows outside the main one (multi-viewports), and offers no raw binding to
+Dear ImGui or ImPlot ([what it is not](./guide/#what-it-is-not)). The API can still change before v1.0 ([roadmap](./guide/roadmap)).
 
 ## Authors
 
@@ -233,8 +233,7 @@ FIGURE is available under the following license:
 | MIT | `MIT` | [LICENSE.mit.md](https://github.com/szaghi/figure/blob/main/LICENSE.mit.md) |
 
 A program built with FIGURE links SDL3 (zlib), stb, md4c and miniz (MIT), and embeds the IBM Plex Sans font
-(OFL-1.1) and the Lucide icons (ISC); its Fortran core is a port of Dear ImGui, ImPlot and ImPlot3D (MIT), which the
-native layer also compiles for the Dear ImGui build: see
+(OFL-1.1) and the Lucide icons (ISC); its Fortran core is a port of Dear ImGui, ImPlot and ImPlot3D (MIT): see
 [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md) for what a program built with FIGURE must
 carry when it is distributed.
 

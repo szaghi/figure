@@ -35,11 +35,9 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | Docking | [Windows cannot be dragged out of the main window](#no-multi-viewports) | None | v0.1.0 |
 | Docking | [No floating nodes of several tabs; a node's menu button undocks one window; a `DockId` naming no node leaves the window floating](#docking-a-tiling-tree) | Dock the windows into the dock space's nodes | v0.9.0 |
 | Layouts | [Layouts saved by v0.8.0 or earlier (`ini_file`, `save_layout`, the preferences' arrangements) are not read](#layouts-of-earlier-versions) | Arrange and save again, once | v0.9.0 |
-| Raw bindings | [`figure_cimgui`, `figure_cimplot` and `figure_cimplot3d` work only in the Dear ImGui build](#raw-bindings-in-the-default-build) | A wrapper (ask for one); the `-imgui` build modes, for one release | v0.9.0 |
-| Demo, style editor | [`ig_show_demo_window` shows Dear ImGui's demo only in the Dear ImGui build; FIGURE's style editor has fewer parts than Dear ImGui's and ImPlot's](#the-demo-window-and-the-style-editor) | The `-imgui` build modes, for one release | v0.9.0 |
+| Demo, style editor | [`ig_show_demo_window` shows no demo; FIGURE's style editor has fewer parts than Dear ImGui's and ImPlot's](#the-demo-window-and-the-style-editor) | None | v0.9.0 |
 | Text | [A `character` field cuts the text at its length; the multi-line field has no line numbers, highlighting or search](#text-input) | `text_buffer_object`; a log view for a growing log | v0.2.0 |
 | Plots | [`ip_field_image` does not see values rewritten in place](#a-field-changed-in-place) | `changed=.true.` on that frame | v0.4.0 |
-| Plots | [ImPlot's digital bars drew nothing with Dear ImGui 1.93](#implot-s-digital-signals) | Patched by FIGURE (the `-imgui` build; FIGURE's own plots draw them) | v0.7.0 |
 | 3-D plots | [No depth buffer (crossing surfaces drawn in the wrong order), no lighting, picking only on linear axes, every vertex sent in remote mode](#implot3d) | `view3d_object` for meshes that cross | v0.5.0 |
 | 3-D views | [JPEG artefacts in remote mode while the camera moves; above a million triangles a render takes tens of milliseconds](#_3-d-views) | `init_remote(lossy=.false.)` | v0.3.0 |
 | Gizmos | [Coarse drags at grazing angles, single precision, the mouse taken one frame late, no undo](#gizmos) | Turn the camera so the axis lies across the screen | v0.5.0 |
@@ -50,12 +48,12 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | File browser | [No desktop integration; a folder read on the main thread; one list of recent folders for every program](#the-file-browser) | None | v0.3.0 |
 | File browser | [On Windows a non-ASCII name it returns may not open with gfortran's `open`](#file-names-on-windows) | ASCII names | v0.3.0 |
 | Processes | [`p%kill` leaves the child's own children; a detached child's exit code is unknown; a crashed program cannot kill its children](#processes) | `force=.true.` on Windows; `p%killed()` | v0.3.0 |
-| Tasks | [nvfortran's I/O is thread-safe only with `-mp`; the raw bindings are not checked from a task; no preemption](#tasks) | `-mp`; `recursive` procedures; `h%cancelled()` | v0.3.0 |
+| Tasks | [nvfortran's I/O is thread-safe only with `-mp`; no preemption](#tasks) | `-mp`; `recursive` procedures; `h%cancelled()` | v0.3.0 |
 | Code editor | [Fallback symbols off the grid; deleting text in a marked line removes its mark; one mark per line](#the-code-editor) | Mark again after each change | v0.5.0 |
 | Markdown | [No LaTeX, images from URLs, Mermaid, highlighting or footnotes; `_text_` is underlined; the whole text parsed every frame](#markdown) | `*text*` for italic; a long manual in several documents | v0.5.0 |
 | fortplot | [fortplot's procedure `figure` and the module `figure` in one scope](#a-name-shared-with-fortplot) | Rename on import | v0.1.0 |
 | Installer | [Not on Windows; gfortran, nvfortran and ifx only; packages for apt-get, dnf and Homebrew only](#the-one-line-installer) | MSYS2 UCRT64 by hand; packages by hand | v0.3.0 |
-| Build | [The first native build downloads SDL3, cimplot, cimplot3d and miniz](#first-build-needs-the-network) | The release's sources archive (since v0.7.0) | v0.1.0 |
+| Build | [The first native build downloads SDL3 and miniz](#first-build-needs-the-network) | The release's sources archive (since v0.7.0) | v0.1.0 |
 
 ## Compilers
 
@@ -188,7 +186,7 @@ the case in a child process (#4 Bug B), not on Windows: there such a child can h
 
 A component of an allocatable array of derived type (`runs%cl`), passed to a `bind(C)` procedure's assumed-shape dummy
 (a C descriptor), corrupts the caller's array descriptor with gfortran 15.2 and 16.2 (#4, Bug C). FIGURE is not
-affected: its calls pass no such dummies, and its raw bindings are internal. A program that writes its own `bind(C)`
+affected: its calls pass no such dummies. A program that writes its own `bind(C)`
 interfaces beside FIGURE's, with assumed-shape dummies, should pass a contiguous copy of such a component. No canary:
 FIGURE has no workaround to remove.
 
@@ -335,7 +333,7 @@ trailing blanks included: pass `trim(...)` of a fixed-length buffer.
 
 FIGURE's own core (v0.9.0, [#15](https://github.com/szaghi/figure/issues/15) K2) docks windows in a tiling tree:
 splits, tabs, a tab or a window dragged into a split or into a node's tabs, resizable splitters, the dock builder and
-the saved layout, as Dear ImGui did. What Dear ImGui (v0.8.0, and the `-imgui` build) did and it does not: a window
+the saved layout, as Dear ImGui did. What Dear ImGui (v0.8.0) did and it does not: a window
 dropped on a floating window stays floating (Dear ImGui made a floating node of two tabs); dragging a node's
 window-menu button undocks the window shown, not the node; a `DockId` that names no node leaves the window floating
 ([What docking does not do](docking#what-docking-does-not-do)).
@@ -346,25 +344,16 @@ Since v0.9.0 the layouts are FIGURE's own INI (`[figure] format = 1`, [#15](http
 K8); Dear ImGui's settings text, which v0.8.0 and earlier wrote, is not read and not converted. The `ini_file` of
 `app%init` and the arrangements kept by the preferences reset once: the program starts from its own layout, and the
 next save writes the new format. `app%load_layout` of an old file returns `FIG_ERR_ARGUMENT`, the layout in effect
-kept. The `-imgui` build reads only Dear ImGui's text, so switching between the builds resets the layout each time
-([Layouts of earlier versions](docking#layouts-of-earlier-versions)). `src/tests/figure_test_layout_reset.F90` checks
+kept ([Layouts of earlier versions](docking#layouts-of-earlier-versions)). `src/tests/figure_test_layout_reset.F90` checks
 the three cases.
-
-### The raw bindings in the default build {#raw-bindings-in-the-default-build}
-
-The generated modules `figure_cimgui`, `figure_cimplot`, `figure_cimplot3d` and their `_enums` compile in every build,
-but their procedures call Dear ImGui, ImPlot and ImPlot3D, which the default build (FIGURE's own core, v0.9.0) does
-not run: a program that calls one links Dear ImGui and fails. They were internal before ([Raw bindings](raw-bindings));
-the `-imgui` build modes keep them working for one release. A function FIGURE does not wrap is a wrapper to ask for.
 
 ### The demo window and the style editor {#the-demo-window-and-the-style-editor}
 
-`ig_show_demo_window` is Dear ImGui's own demo, its code Dear ImGui's: the default build has no Dear ImGui and shows,
-in its place, a window of the same title, place and size that says so. `ig_show_style_editor` shows FIGURE's own
+`ig_show_demo_window` was Dear ImGui's own demo, its code Dear ImGui's: FIGURE has no Dear ImGui and shows, in its
+place, a window of the same title, place and size that says so. `ig_show_style_editor` shows FIGURE's own
 editor: the style's parts, the file, every size and colour by name with a filter, and the plots' editor; Dear ImGui's
 and ImPlot's had a reference style to save and revert to, the style selector, the export as code, the alpha-preview
-modes and ImPlot's Colormaps tab ([Load, tune and save](styles#load-tune-and-save)). Both are in the `-imgui` build for
-one release.
+modes and ImPlot's Colormaps tab ([Load, tune and save](styles#load-tune-and-save)).
 
 ### Text fields: a `character` field cuts at its length; the multi-line field is plain {#text-input}
 
@@ -382,16 +371,6 @@ find out. A program that rewrites the array in place (a time step) passes `chang
 ([Fields](plots#fields)); without it the plot keeps the old colours. A strided section passed as the field is copied
 by the compiler into a temporary at every call: its address may change from call to call, and the field is then
 coloured on every frame (correct, but slower): pass a contiguous array.
-
-### Digital signals draw only through FIGURE's patch of ImPlot {#implot-s-digital-signals}
-
-FIGURE patches one line of ImPlot (`native/patches/implot-0001-digital-rect-order.patch`): `PlotDigital` gives
-`AddRectFilled` its corners with the top below the bottom, and Dear ImGui 1.93's anti-aliased `AddRectFilled` returns
-at once for a negative height, so every digital bar was missing (`ip_digital`, [Grouped bars and digital
-signals](plots#grouped-bars-and-digital-signals)). The patch orders the corners. Found and checked 2026-11-16
-(ImPlot `72de278`, Dear ImGui `cf53467`); `src/tests/figure_test_plot_links.F90` fails without it. A program on the
-raw layer (`ImPlot_PlotDigital_*`) gets the fix too. The report for ImPlot is the owner's to file (#8). FIGURE's own
-plots (v0.9.0, the default build) port the patched function: the patch matters to the `-imgui` build only.
 
 ### 3-D plots: no depth buffer, no lighting, heavy in remote mode {#implot3d}
 
@@ -416,9 +395,9 @@ The [3-D plots](plots#_3-d-plots) are ImPlot3D's, which draws every primitive as
   its outline: give it edges (`line_color`) or a translucent fill.
 - **Cost.** Every frame ImPlot3D projects and sorts every primitive on the CPU: a surface of 200 × 200 is 40 000
   quads to sort per frame.
-- **FIGURE patches ImPlot3D** in one place (`third_party/implot3d/patches/0001-no-mouse-position.patch`): with no
-  mouse position (headless and remote modes before the first move, a window the pointer has left) its input handling
-  tested the position against the box and overflowed, a trap under `-ffpe-trap=invalid,overflow`.
+- **FIGURE's port carries one fix of ImPlot3D** (FIGURE's patch of its C++ up to v0.9): with no mouse position
+  (headless and remote modes before the first move, a window the pointer has left) its input handling tested the
+  position against the box and overflowed, a trap under `-ffpe-trap=invalid,overflow`.
 
 ### 3-D views: JPEG while the camera moves in remote mode; large meshes render slowly {#_3-d-views}
 
@@ -472,7 +451,7 @@ its ImGradient, with FIGURE's glue:
 - **The gradient editor:** a stop moves by the mouse's motion over the row's whole width (ImGradient's rule), a
   little faster than its square, which spans the width less one square; stops may cross each other (the map takes
   them by position); two editors of one map edit the same stops, each with its own selection.
-- **FIGURE patches ImGuizmo** in three places (`third_party/ImGuizmo/patches/`): `BeginFrameState` (the per-frame
+- **FIGURE's port carries three fixes of ImGuizmo** (FIGURE's patches of its C++ up to v0.9): `BeginFrameState` (the per-frame
   state of `BeginFrame` without the full-screen window it opens, which would have been a window of every program);
   the view cube's last frame of a turn landing on its target (it stopped 1.3·10⁻⁴ short); ImGradient's selection and
   moved point kept per editor and its press taken by an item (they were statics shared by every editor, and a drag
@@ -502,7 +481,6 @@ renderer ([Screenshots and videos](capture#three-modes-two-renderers)):
 - **Programs that wait on the wall clock:** a recording made headless (`FIGURE_CAPTURE_HEADLESS`) draws its frames
   faster than a window does, so what a task or a process has produced by a given frame differs: a progress bar, a
   log, a plot fitted to data that arrived later. Such a recording is deterministic in each mode, not across them.
-- **Draw callbacks:** a program's own `ImDrawList` callback (raw bindings) is not run by the CPU renderer.
 - **Other platforms:** the CPU renderer draws the same pixels on macOS (arm64, Apple clang, gfortran 16) and Windows
   (MSYS2 UCRT64, gfortran) as on Linux (on CI, run 43868894311, 2026-11-16: of the documentation's 101 recordings,
   2 skipped everywhere, 91 pass on macOS with its overrides and 8 more skipped there, all 99 others on Windows with
@@ -594,7 +572,7 @@ POSIX):
   `/proc`). Found 2026-11-16: it hung the documentation's CI job on `tut17_tested`; `figure_test_process` runs the
   case as PID 1 of a new namespace (`unshare -rpf`, where the system allows it).
 
-### Tasks: nvfortran's I/O needs `-mp`; the raw bindings are not checked {#tasks}
+### Tasks: nvfortran's I/O needs `-mp`; no preemption {#tasks}
 
 [Tasks](processes#tasks) run Fortran procedures on SDL threads:
 
@@ -604,30 +582,10 @@ POSIX):
   `openmp = True`). Measured with nvfortran 26.9: 8 tasks writing to strings fail in most runs without `-mp`, in none
   with it. gfortran's I/O is thread-safe with no flag.
 - **Drawing from a task** is refused at every drawing procedure of FIGURE: containers, widgets, plot items, styles,
-  menus, tables, the 3-D view (the rule and its statuses are in [Tasks](processes#tasks)). The raw bindings
-  (`figure_cimgui`, `figure_cimplot`: Dear ImGui's and ImPlot's own functions) are not checked: one called from a
-  task races with the main thread. Before v0.3.0 a widget outside any container was not checked either: in a test
-  (`ig_text` from a task, gfortran 16.2, Linux) the worker failed an assertion of Dear ImGui's font rasterizer
-  (SIGABRT) in four runs of five and hit a segmentation fault in the fifth.
-- **Why Dear ImGui's context is not thread-local** (studied for v0.3.0, not adopted). Dear ImGui and ImPlot reach
-  their context through one global pointer each (`GImGui`, `GImPlot`); both can be made `thread_local` through
-  Dear ImGui's configuration header, so that a worker thread has no context at all. Measured on Linux (gfortran 16.2,
-  GCC's C++, the native layer rebuilt so): the test suite passes, and a frame of 300 text lines and a plot of 4000
-  points costs 0.130 to 0.134 ms against 0.129 to 0.131 ms (within the noise; every access becomes a TLS access,
-  `__tls_get_addr` at 579 call sites of `imgui.cpp` alone in the static library). It does not make the failure
-  clean:
-  - Dear ImGui dereferences the context without a check in 642 places (`ImGuiContext& g = *GImGui`) and ImPlot in
-    113; only a few entry points assert it (`GetIO`, `GetStyle`, `NewFrame`). A widget called from a worker is then
-    a null-pointer access: in the same test, a segmentation fault in the worker in five runs of five, after which the
-    task never ended. A crash in place of a race, not FIGURE's refusal with `FIG_ERR_STATE`.
-  - FIGURE cannot turn it into its refusal where it matters: its widget procedures call cimgui directly, and so do
-    the raw bindings (`figure_cimgui`, `figure_cimplot`). A refusal needs a check in every one of them, which FIGURE
-    can do without a thread-local context: it already knows a worker thread (the check of its container entry points).
-  - The cost on the other platforms is not measured: MinGW's GCC implements `thread_local` by emulation (a function
-    call, `__emutls_get_address`, at each access), and Apple's clang through a thread-local variable thunk; FIGURE's
-    CI builds there but cannot be measured from Linux.
-
-  FIGURE therefore checks in each of its drawing procedures (since v0.3.0): a call that reads a thread-local marker
+  menus, tables, the 3-D view (the rule and its statuses are in [Tasks](processes#tasks)). Before v0.3.0 a widget
+  outside any container was not checked: in a test (`ig_text` from a task, gfortran 16.2, Linux) the worker failed an
+  assertion of Dear ImGui's font rasterizer (SIGABRT) in four runs of five and hit a segmentation fault in the fifth.
+  FIGURE checks in each of its drawing procedures (since v0.3.0): a call that reads a thread-local marker
   of the worker threads, about 1.5 ns on the main thread (gfortran 16.2, Linux); a frame of 300 text lines and a plot
   takes 0.128 to 0.130 ms with the checks, as without them.
 - **`recursive` procedures:** two tasks may run the same procedure at the same time; a procedure not declared
@@ -635,8 +593,8 @@ POSIX):
   procedures `recursive`. FIGURE's entry points that refuse a task's drawing calls are `recursive` themselves, so the
   refusal happens in such a build too.
 - **No preemption:** a task with no safe point (`h%cancelled()`) cannot be stopped; its object's end waits for it.
-- **ThreadSanitizer** (`scripts/tsan_check.sh`, in CI) checks the calls a task may make in the `-imgui` build's C++
-  only; FIGURE's own tasks, processes and remote server (v0.9.0, the default build) have no such check yet.
+- **No ThreadSanitizer check:** FIGURE's tasks, processes and remote server have none (the check of v0.9 covered the
+  C++ of the Dear ImGui build only, and went with it).
 
 ### Code editor: fallback symbols off the grid; a deletion removes a line's mark {#the-code-editor}
 
@@ -649,10 +607,10 @@ The [code editor](editor) is ImGuiColorTextEdit (the goossens fork) with FIGURE'
   on `ed%draw`'s result does. Typing in the line keeps it.
 - **A mark per line.** A second mark on a line joins the messages and keeps the gravest severity.
 - **The fork's options not exposed:** word wrap, line folding, the minimap, several cursors made by the program,
-  squiggles under part of a line, a context menu of the program's. They are reached through FIGURE's glue when a
-  program needs one.
-- **FIGURE patches the fork in two places** (`third_party/ImGuiColorTextEdit/patches/`, re-applied at the fork's
-  head 9f812a0 in v0.6.0; checked 2026-11-15):
+  squiggles under part of a line, a context menu of the program's. They can be added to FIGURE's port when a program
+  needs one.
+- **FIGURE's port carries two fixes of the fork** (FIGURE's patches of its C++ up to v0.9, made at the fork's head
+  9f812a0; checked 2026-11-15):
   - its marker list, renumbered after a deletion, stored the new numbers in a `bool`, so the third mark and those
     after it took the second one's colour once any character was deleted;
   - `cursorWidth` had no initial value, and a fresh editor's first frame sized itself from whatever the heap held: a
@@ -681,12 +639,10 @@ The [code editor](editor) is ImGuiColorTextEdit (the goossens fork) with FIGURE'
   search.
 - **A table sized by its content** (`SizingStretchProp`, imgui_rich_md's tables) computes 0 / 0 in Dear ImGui on its first
   frame, before its columns have widths ([ocornut/imgui#8718](https://github.com/ocornut/imgui/issues/8718), open).
-  FIGURE patches that line (`native/patches/imgui-0001-stretch-weight-zero-sum.patch`, [THIRD_PARTY.md](https://github.com/szaghi/figure/blob/main/THIRD_PARTY.md)):
-  each column then starts with the same weight, and a program built with `-ffpe-trap=invalid` does not stop, in
-  Markdown or in its own `ig_begin_table(..., flags=ImGuiTableFlags_SizingStretchProp)`. Since v0.6.0; v0.5.0 held the
-  traps while Markdown was drawn, and a program's own table stopped.
-- **FIGURE patches imgui_rich_md** in one line (`third_party/imgui_rich_md/patches/0001-figure-stb-image.patch`): its
-  images are decoded by FIGURE's copy of stb_image, not by a second one of its own.
+  FIGURE's core carries FIGURE's fix (a patch of Dear ImGui up to v0.9): each column then starts with the same weight,
+  and a program built with `-ffpe-trap=invalid` does not stop, in Markdown or in its own `ig_begin_table(...,
+  flags=ImGuiTableFlags_SizingStretchProp)`. Since v0.6.0; v0.5.0 held the traps while Markdown was drawn, and a
+  program's own table stopped.
 
 ### fortplot's procedure `figure` clashes with the module `figure` {#a-name-shared-with-fortplot}
 
@@ -717,7 +673,7 @@ What [the installer](install#the-one-line-installer) does not cover:
 
 ### The first native build needs the network {#first-build-needs-the-network}
 
-The native build downloads SDL3, cimplot, cimplot3d and miniz (CMake `FetchContent`) the first time (Dear ImGui and
-cimgui are in the repository), and every FoBiS mode runs it first (a few seconds when nothing changed). A machine with
+The native build downloads SDL3 and miniz (CMake `FetchContent`) the first time (stb and md4c are in the
+repository), and every FoBiS mode runs it first (a few seconds when nothing changed). A machine with
 no network builds from the release's sources archive instead, which holds them all
 ([Building without network](install#building-without-network), since v0.7.0).

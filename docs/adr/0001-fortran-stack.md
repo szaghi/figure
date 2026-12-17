@@ -5,7 +5,9 @@ title: "ADR 0001: the Fortran stack"
 # ADR 0001: the Fortran stack
 
 - **Status:** accepted, 2026-11-20 (decisions K1–K9 taken by the owner that day). The switch is v0.9.0 (#15 P26):
-  the Fortran path is the default build; the current path is kept one release as the `-imgui` fallback.
+  the Fortran path is the default build; the current path is kept one release as the `-imgui` fallback. P27 (after
+  v0.9.0) deleted the current path and every line of C++: the build needs no C++ compiler and links no C++ runtime;
+  the side-by-side tests became tests against values recorded from the Fortran path (#15 K12).
 - **Plan:** [szaghi/figure#15](https://github.com/szaghi/figure/issues/15), its steps, gates and logs. This record keeps
   what the plan decided; the issue keeps how each step went.
 
@@ -87,6 +89,9 @@ switch; the Fortran path grows beside it on `main`. There is no long-lived branc
   `examples-gnu-imgui`, `figure-static-gnu-imgui`, ...) for one release, and the `-fortran` modes are gone (no
   aliases); the `-fortran-a` modes keep the side-by-side tests on implementation A until P27. The layouts saved by
   earlier versions reset once (K8).
+- At P27 the `-imgui` and `-fortran-a` modes, `src/paths/imgui/`, `src/paths/core_a/` and the C++ libraries went; the
+  side-by-side tests were recorded from the Fortran path on the last commit where they matched Dear ImGui to the bit,
+  and replay those records since (`src/tests/recorded/`).
 
 ## The oracle
 

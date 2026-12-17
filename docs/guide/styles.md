@@ -494,7 +494,7 @@ The built-in styles' theme files: [`seal`](https://github.com/szaghi/figure/blob
 |---|---|
 | `app%load_style(file [, stat])` | apply a theme file; `FIG_ERR_FAILED` if it cannot be read, `FIG_ERR_ARGUMENT` if it is malformed (the message gives file and line) |
 | `app%save_style(file [, stat])` | write the style in effect as a theme file: its look and palette (or its base), background and line colours, and every colour and variable that differs from what they give, including the changes made by name or in the style editor |
-| `ig_show_style_editor([open] [, stat])` | a style editor in a window, "Style editor": every colour and size, live (FIGURE's editor; Dear ImGui's and ImPlot's in the `-imgui` build); inside a frame (outside one: `FIG_ERR_STATE`) |
+| `ig_show_style_editor([open] [, stat])` | a style editor in a window, "Style editor": every colour and size, live (FIGURE's editor); inside a frame (outside one: `FIG_ERR_STATE`) |
 
 `ig_show_style_editor` opens FIGURE's style editor in a window of its own: every colour and size changes the interface
 live, and `app%save_style` keeps the result as a theme file that `app%load_style` reads back.
@@ -506,9 +506,8 @@ ImGui", a "Filter" (any part of a name, in either case) and two tabs: "Sizes", e
 as a drag, and "Colors", every `ImGuiCol_` colour as a colour edit with its alpha, by the names of
 [Colours and variables by name](#colours-and-variables-by-name). Under "ImPlot", the plots' style editor.
 
-Up to v0.8.0, and in the Dear ImGui build kept for one release (the `-imgui` build modes, [Installation](install)),
-the window holds Dear ImGui's and ImPlot's own editors instead, with the same arguments and statuses. They have what
-FIGURE's has not: a reference style to save to and revert to, the style selector, the export of the style as code,
+Up to v0.8.0 (and in the Dear ImGui build v0.9.0 kept as a fallback) the window held Dear ImGui's and ImPlot's own
+editors instead, with the same arguments and statuses. They had what FIGURE's has not: a reference style to save to and revert to, the style selector, the export of the style as code,
 the alpha-preview modes and ImPlot's Colormaps tab.
 
 `FIGURE_STYLE` also takes a file: a value with a `/` or ending in `.toml` is loaded as a theme
