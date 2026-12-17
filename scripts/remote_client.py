@@ -1,4 +1,4 @@
-"""A FIGURE remote-mode client for tests: speaks the protocol of native/figure_remote.cpp without a browser.
+"""A FIGURE remote-mode client for tests: speaks the remote mode's protocol without a browser.
 
 Run by src/tests/figure_test_remote.F90 against the program's server. Checks, in order:
   - GET /?token=TOKEN serves the client page; without the token or with a wrong one, the page and the WebSocket are

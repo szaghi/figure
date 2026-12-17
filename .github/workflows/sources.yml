@@ -1,5 +1,5 @@
 # The sources archive (scripts/source_archive.sh): FIGURE's files and every source the native build downloads (SDL3,
-# cimplot, cimplot3d, miniz), for machines with no network (#12 S1). Each run builds the archive, unpacks it and builds
+# miniz), for machines with no network (#12 S1). Each run builds the archive, unpacks it and builds
 # its native layer with the network cut (a network namespace with no interface but lo), so an archive that would still
 # download something fails here:
 #   - push (when the native build or the archive's script changes) and a dispatch with no tag: this commit, checked;

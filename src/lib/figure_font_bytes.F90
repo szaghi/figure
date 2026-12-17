@@ -7,7 +7,7 @@ module figure_font_bytes
 !< native/figure_font_data.h). Its two arrays, each font's first byte and its size, are bound here as `bind(C)`
 !< variables. gfortran, nvfortran and ifx emit such a variable as a common symbol, which the C file's definition
 !< resolves: the linker takes the file's archive member for it, and the C file aligns its arrays to 64 bytes (ifx's
-!< commons ask 32). The hub (native/figure_native.cpp) hands Dear ImGui the same bytes, so both read one copy.
+!< commons ask 32).
 use, intrinsic :: iso_c_binding, only : c_f_pointer, c_int, c_int8_t, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32
 

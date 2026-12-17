@@ -2,8 +2,7 @@
 # Linux with nvfortran and with Intel ifx. Each job builds the native layer, checks the platform's fobos varset against
 # the static link line SDL reports for it (scripts/check_sync.py), builds and runs the headless tests with FoBiS and
 # with fpm, builds the examples, and builds FIGURE as a plain fpm dependency of another project
-# (scripts/fpm_consumer.sh). What they build is the Fortran path, the default since v0.9.0 (#15 P26); the nvfortran and
-# ifx jobs also run the tests of the Dear ImGui fallback (fobos' -imgui modes, one release). Headless tests need no
+# (scripts/fpm_consumer.sh). The native layer is C only (#15 P27): no job needs a C++ compiler. Headless tests need no
 # display and no GPU. The macOS, Windows and nvfortran jobs also run an example in a real window
 # (scripts/window_check.py: frames captured and checked, kept as the window-frames-* artifacts), Linux under Xvfb,
 # Windows on Mesa's software OpenGL (the runner's own is OpenGL 1.1).
@@ -56,14 +55,13 @@ jobs:
         fpm-version: v0.14.0
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
-    # setup-fortran exports CC=gcc/CXX=g++ (Homebrew GCC): SDL needs clang on Apple (-fobjc-arc), and the link line
-    # uses libc++, so the native layer is built with Apple clang (CMake caches the choice for later pre_build runs)
+    # setup-fortran exports CC=gcc (Homebrew GCC): SDL needs clang on Apple (-fobjc-arc), so the native layer is built
+    # with Apple clang (CMake caches the choice for later pre_build runs)
     - name: Native layer
       env:
         CC: clang
-        CXX: clang++
       run: |
-        ${FC} --version && clang++ --version && cmake --version
+        ${FC} --version && clang --version && cmake --version
         scripts/build_native.sh
         cat lib/pkgconfig/sdl3.pc
 
@@ -189,8 +187,8 @@ jobs:
 
     - name: Native layer
       run: |
-        gfortran --version && g++ --version && cmake --version
-        CC=gcc CXX=g++ scripts/build_native.sh
+        gfortran --version && gcc --version && cmake --version
+        CC=gcc scripts/build_native.sh
         cat lib/pkgconfig/sdl3.pc
 
     # the Fortran libraries of fobos [dependencies], into src/third_party (figure_test_sibling_libs uses them; check_sync.py
@@ -329,8 +327,8 @@ jobs:
 
     - name: Native layer
       run: |
-        nvfortran --version && g++ --version
-        CC=gcc CXX=g++ scripts/build_native.sh
+        nvfortran --version && gcc --version
+        CC=gcc scripts/build_native.sh
 
     # the Fortran libraries of fobos [dependencies], into src/third_party (figure_test_sibling_libs uses them; check_sync.py
     # checks their closure)
@@ -343,14 +341,6 @@ jobs:
     - name: Tests (FoBiS)
       run: |
         fobis build --mode tests-nvf
-        bash scripts/run_tests.sh
-
-    # the Dear ImGui fallback (#15 P26, one release): its modes build into exe/ as the defaults, so the tree is cleared
-    # first
-    - name: Tests, the Dear ImGui fallback (FoBiS)
-      run: |
-        rm -rf exe
-        fobis build --mode tests-nvf-imgui
         bash scripts/run_tests.sh
 
     - name: Examples (FoBiS)
@@ -415,11 +405,12 @@ jobs:
           libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev
         python -m pip install FoBiS.py
 
-    # the native layer with gcc/g++, as for nvfortran: ifx links libstdc++
+    # the native layer with gcc, as for nvfortran (setup-fortran exports CC=icx, whose default floating-point model is
+    # a fast one: the glyphs' rasterization would not be the goldens')
     - name: Native layer
       run: |
-        ifx --version && g++ --version
-        CC=gcc CXX=g++ scripts/build_native.sh
+        ifx --version && gcc --version
+        CC=gcc scripts/build_native.sh
 
     # the Fortran libraries of fobos [dependencies], into src/third_party (figure_test_sibling_libs uses them; check_sync.py
     # checks their closure)
@@ -432,14 +423,6 @@ jobs:
     - name: Tests (FoBiS)
       run: |
         fobis build --mode tests-ifx
-        bash scripts/run_tests.sh
-
-    # the Dear ImGui fallback (#15 P26, one release): its modes build into exe/ as the defaults, so the tree is cleared
-    # first
-    - name: Tests, the Dear ImGui fallback (FoBiS)
-      run: |
-        rm -rf exe
-        fobis build --mode tests-ifx-imgui
         bash scripts/run_tests.sh
 
     - name: Static library (FoBiS)

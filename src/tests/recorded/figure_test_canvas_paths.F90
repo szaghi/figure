@@ -28,7 +28,7 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, real64, output_unit
 use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_set_next_window, ig_push_style_var, &
                    ig_pop_style_var, texture_object, ImGuiWindowFlags_NoDecoration
 use figure_testing, only : test_key, test_mouse_button, test_mouse_move, test_wheel
-use figure_c_native, only : fig_canvas_event
+use figure_status, only : fig_canvas_event
 use figure_canvas_layer, only : cv_canvas, cv_cursor_screen_pos, cv_draw, cv_drawn_extent_layer, cv_invisible_button
 use figure_core_render, only : core_render_frame
 use figure_render, only : RENDER_DRAW, render_frame

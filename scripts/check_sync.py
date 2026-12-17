@@ -9,43 +9,33 @@ Checked:
   - every program under src/examples/, src/tests/, src/tests/bench/ (the benchmark and its scene data, its fpm
     source-dir) and src/tests/recorded/ (with figure_test_expect and the harnesses, its fpm source-dir) is declared in
     fpm.toml (fobos discovers them by itself);
-  - the two paths (szaghi/figure#15 §2): every mode of fobos builds the library from ``src/lib`` and one path's set of
-    seam implementations, ``$PATH_FORTRAN`` (the Fortran path, its core implementation B: the default modes, #15 P26)
-    or, for the ``-imgui`` modes, ``$PATH_IMGUI`` (the fallback, drawn by Dear ImGui) or, for the ``-fortran-a``
-    modes, ``$PATH_FORTRAN_A`` (the Fortran path over implementation A of the core, the side-by-side tests' build,
-    szaghi/figure#15 G3 H9), less the directories the path leaves out (``$SEAM_B``, B's seam, for ``-fortran-a``: its
-    modes' ``exclude_dirs``); each set defines every module once (one implementation of each seam); fpm.toml's library
-    is the assembled tree of the Fortran path (``[library] source-dir`` is ``build/fpm-lib``, written by
-    ``--fpm-tree``);
+  - the library's sources (szaghi/figure#15 §2): every mode of fobos builds the library from ``src/lib`` and the seam
+    implementations ``$PATH_FORTRAN``, which define every module once; fpm.toml's library is their assembled tree
+    (``[library] source-dir`` is ``build/fpm-lib``, written by ``--fpm-tree``);
   - every program declared in fpm.toml exists;
   - the benchmark's per-frame scene data (``$BENCH_DATA``, szaghi/figure#16 C7): each ``bench-data-<m>`` mode builds it
-    with the compiler and flags of the test mode ``tests-<m>-imgui`` (``tests-<m>`` if fobos has no such mode); every
-    mode that compiles src/tests leaves it out and depends on one ``bench-data-*`` mode of its compiler, a mode
-    templated on a test mode (``-imgui``, ``-fortran-a``) on its template's, so the paths' benchmarks compute their
-    scenes with the same code;
-  - each test mode leaves out the other path's tests: ``$IMGUI_ONLY`` all but the ``-imgui`` modes,
-    ``$FORTRAN_PATH_ONLY`` (files, ``exclude``) and ``$RECORDED`` (the tests recorded from the Fortran path,
-    szaghi/figure#15 P27 K12: a directory, ``exclude_dirs``) the ``-imgui`` and ``-fortran-a`` modes;
+    with the compiler and flags of ``BENCH_DATA_FLAGS`` (the test modes' up to v0.8, so that the scene data, and the
+    benchmark's numbers, stay those of every build measured against); every mode that compiles src/tests leaves it out
+    and depends on one ``bench-data-*`` mode of its compiler;
   - the static-library modes (``figure-static-*``) build from ``src/lib/figure_library.F90``, which uses every public
     module (``figure``, ``figure_testing``): FoBiS archives a target and what it uses, so a module left out of that
     root is missing from ``lib/libfigure.a`` and ``lib/mod`` (what ``fobis fetch`` gives a downstream project).
   - the Fortran path's remote page (``src/paths/fortran/remote/figure_remote_page.F90``, scripts/gen_remote_page.py) is
     native/figure_remote_client.html's (szaghi/figure#15 P25);
   - the Fortran path's bundled themes, looks and palettes (``src/paths/fortran/hub/figure_hub_themes.F90``,
-    scripts/gen_hub_themes.py) are themes/'s, the texts figure_theme.cpp embeds (szaghi/figure#15 G3);
+    scripts/gen_hub_themes.py) are themes/'s (szaghi/figure#15 G3);
   - the Fortran libraries (szaghi/figure#15 §6): fobos ``[dependencies]`` and fpm.toml ``[dependencies]`` name the same
     set, each on the same branch and never pinned to a tag or commit; and the set is closed: every module a listed
     library ``use``s (its sources fetched in fobos' ``deps_dir``, the files of fobos' ``$EXCLUDE`` and the blocks of
     the macros no mode defines, ``LIB_GUARD_MACROS``, left out) comes from a listed library or the compiler (checked
     only when the libraries are fetched: ``fobis fetch``).
 
-``--fpm-tree`` writes the Fortran path's library, ``src/lib`` and ``$PATH_FORTRAN`` in one directory (``build/fpm-lib``,
-the source-dir of fpm.toml's library: fpm takes one directory and scans it recursively), for scripts/fpm.sh;
-``--path-sources PATH`` prints the library sources of a path (``fortran``, ``imgui`` or ``fortran_a``), one per line,
-for docs/examples/build.sh.
+``--fpm-tree`` writes the library, ``src/lib`` and ``$PATH_FORTRAN`` in one directory (``build/fpm-lib``, the
+source-dir of fpm.toml's library: fpm takes one directory and scans it recursively), for scripts/fpm.sh;
+``--path-sources fortran`` prints the library sources, one per line, for docs/examples/build.sh.
 
-``--os-defines [PLATFORM]`` prints the platform varset's ``$OS_DEFINES`` (the preprocessor macro gfortran needs on the
-Fortran path: ``-D__APPLE__``, ``-D_WIN32``; nothing on Linux), for scripts/fpm.sh and docs/examples/build.sh.
+``--os-defines [PLATFORM]`` prints the platform varset's ``$OS_DEFINES`` (the preprocessor macro gfortran needs:
+``-D__APPLE__``, ``-D_WIN32``; nothing on Linux), for scripts/fpm.sh and docs/examples/build.sh.
 PLATFORM defaults to the current one.
 
 ``--link-flags [PLATFORM]`` prints instead the platform's native link line: the varset's ``$NATIVE_LIBS`` as ``-l``
@@ -85,16 +75,24 @@ COMPILER_MODULES = {
 # are not compiled and their `use`s do not count (VTKFortran's bindings to a parallel HDF5: mpi_f08)
 LIB_GUARD_MACROS = ("VTKFORTRAN_USE_MPI",)
 LIB_SOURCE_SUFFIXES = (".f90", ".F90", ".inc", ".INC", ".h", ".H")  # sources and the files they include
-# the two paths (szaghi/figure#15 §2): the fobos variable naming each path's seam implementations, and the fpm tree
-PATH_VARIABLES = {"imgui": "$PATH_IMGUI", "fortran": "$PATH_FORTRAN", "fortran_a": "$PATH_FORTRAN_A"}
-# the directories a path leaves out of its variable's (szaghi/figure#15 G3 H9: B's seam out of the A build, whose
-# modes exclude it): fobos variables
-PATH_EXCLUDES = {"fortran_a": "$SEAM_B"}
+# the library's seam implementations outside src/lib (szaghi/figure#15 §2): the fobos variable naming them, and the fpm
+# tree
+PATH_VARIABLES = {"fortran": "$PATH_FORTRAN"}
+# the directories a path leaves out of its variable's: fobos variables (none since #15 P27)
+PATH_EXCLUDES: dict[str, str] = {}
 FPM_TREE = "build/fpm-lib"
 PROGRAM_DIRS = ("src/tests", "src/examples")  # what a mode's `src` adds to the library: programs (and their modules)
 # the benchmark's per-frame scene data (szaghi/figure#16 C7): the fobos variable naming its source, its modes' prefix
 BENCH_DATA = "$BENCH_DATA"
 BENCH_DATA_MODE = "bench-data-"
+# each bench-data-<m> mode's compiler, cflags and OpenMP setting: the test modes' up to v0.8 (szaghi/figure#15 P26, P27)
+BENCH_DATA_FLAGS = {
+    "gnu": ("gnu", "$CGNU -O2", ""),
+    "gnu-debug": ("gnu", "$CGNU $CGNU_DEBUG", ""),
+    "nvf": ("nvfortran", "$CNVF -O2", "True"),
+    "nvf-acc": ("nvfortran", "$CNVF -O2 -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF", ""),
+    "ifx": ("intel_nextgen", "$CIFX -O2", ""),
+}
 FORTRAN_SUFFIXES = (".f90", ".F90", ".inc")
 
 
@@ -269,8 +267,8 @@ def fpm_link(platform: str) -> int:
     """Prepare fpm's link: write ``lib/libfigure_platform.a`` where needed and print the ``--link-flag`` value.
 
     fpm places ``--link-flag`` before the object files and its ``[build] link`` libraries after them; GNU ld scans
-    each archive once, left to right, so archives given before the objects (the C++ runtime and Windows' import
-    libraries) resolve nothing. fpm.toml therefore links ``figure_platform`` last, and with GNU ld (Linux, Windows)
+    each archive once, left to right, so archives given before the objects (Windows' import libraries) resolve
+    nothing. fpm.toml therefore links ``figure_platform`` last, and with GNU ld (Linux, Windows)
     ``lib/libfigure_platform.a`` is an implicit linker script, ``INPUT(-l...)``, adding the platform's libraries
     there. ld64 (macOS) reads no linker scripts but does not depend on order: there the native build installs a
     real ``libfigure_platform.a`` and the platform's libraries and frameworks go in ``--link-flag``.
@@ -311,8 +309,8 @@ def fpm_link(platform: str) -> int:
 def package_sources() -> list[str]:
     """Differences between the C sources CMake compiles into figure_native and those scripts/fpm_package.py ships.
 
-    The package builds the Fortran path (szaghi/figure#15 P26): no C++, only the C leaves of the native layer, which
-    figure_native compiles too (its ``.c`` sources, and the generated figure_font_data.c).
+    The package compiles the C leaves of the native layer (its ``.c`` sources, and the generated figure_font_data.c),
+    as figure_native does.
 
     Returns
     -------
@@ -332,24 +330,6 @@ def package_sources() -> list[str]:
     compiled |= set(re.findall(r"target_sources\(figure_native PRIVATE \S*?([\w.]+\.c)\)", cmake))
     return [f"compiled by CMake, not shipped by scripts/fpm_package.py: {f}" for f in sorted(compiled - shipped)] + [
         f"shipped by scripts/fpm_package.py, not compiled by CMake: {f}" for f in sorted(shipped - compiled)
-    ]
-
-
-def implot_ref() -> list[str]:
-    """Check the side-by-side tests' reference modules: the -imgui path's plot modules renamed (gen_implot_ref.py).
-
-    Returns
-    -------
-    list[str]
-        The discrepancy, if any.
-    """
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import gen_implot_ref  # noqa: PLC0415 (a sibling script)
-
-    return [
-        f"{target.relative_to(ROOT).as_posix()} is not current: run python3 scripts/gen_implot_ref.py"
-        for module, target in gen_implot_ref.TARGETS.items()
-        if not target.is_file() or target.read_text(encoding="utf-8") != gen_implot_ref.generate(module)
     ]
 
 
@@ -402,7 +382,7 @@ def library_root() -> list[str]:
     if not modes:
         errors.append("fobos has no figure-static-* mode")
     for mode in modes:
-        target = mode_options(cfg, mode).get("target", "")  # its own or its template's (the -imgui modes)
+        target = mode_options(cfg, mode).get("target", "")  # its own or its template's
         if target != LIBRARY_ROOT:
             errors.append(f"fobos [{mode}] target must be {LIBRARY_ROOT} (the library root), it is {target!r}")
     root = ROOT / LIBRARY_ROOT
@@ -565,11 +545,9 @@ def mode_options(parser: configparser.ConfigParser, mode: str) -> dict[str, str]
     return options
 
 
-def mode_path(mode: str) -> str:
-    """Return the path a mode builds, by its suffix: ``imgui`` (-imgui), ``fortran_a`` (-fortran-a), else ``fortran``."""
-    if mode.endswith("-imgui"):
-        return "imgui"
-    return "fortran_a" if mode.endswith("-fortran-a") else "fortran"
+def mode_path(mode: str) -> str:  # noqa: ARG001 (one path since szaghi/figure#15 P27)
+    """Return the path a mode builds: ``fortran``, the only one."""
+    return "fortran"
 
 
 def path_dirs(path: str) -> list[str]:
@@ -598,7 +576,7 @@ def path_excluded(path: str) -> list[str]:
 
 
 def path_sources(path: str) -> list[Path]:
-    """Return the library sources of a path (``fortran``: the default one; ``imgui``; ``fortran_a``)."""
+    """Return the library sources of a path (``fortran``, the only one)."""
     return sources_under(path_dirs(path), path_excluded(path))
 
 
@@ -612,7 +590,7 @@ def duplicated_modules(files: list[Path]) -> dict[str, list[str]]:
 
 
 def paths() -> list[str]:
-    """Check the paths: each mode's library is one path's set, defining each module once; fpm's is the Fortran path.
+    """Check the library's sources: each mode's is src/lib and the seams, defining each module once; fpm's the same.
 
     Returns
     -------
@@ -657,19 +635,18 @@ def paths() -> list[str]:
     manifest = tomllib.loads((ROOT / "fpm.toml").read_text(encoding="utf-8"))
     source_dir = manifest.get("library", {}).get("source-dir")
     if source_dir != FPM_TREE:
-        errors.append(f"fpm.toml [library] source-dir must be {FPM_TREE} (the Fortran path's tree), it is {source_dir}")
+        errors.append(f"fpm.toml [library] source-dir must be {FPM_TREE} (the library's tree), it is {source_dir}")
     return errors
 
 
 def bench_data() -> list[str]:
-    """Check that the two paths' benchmarks build their per-frame scene data with the same flags (szaghi/figure#16 C7).
+    """Check that the benchmarks build their per-frame scene data with fixed flags (szaghi/figure#16 C7).
 
     Each ``bench-data-<m>`` mode builds ``$BENCH_DATA`` (its target), with the compiler, cflags and OpenMP setting of
-    the test mode ``tests-<m>-imgui`` (szaghi/figure#15 P26: the flags the default modes had up to v0.8, so that the
-    scene data, and the benchmark's numbers, do not change with the switch of path; ``tests-<m>`` when fobos has no
-    -imgui mode). Every mode that compiles src/tests excludes ``$BENCH_DATA`` (``exclude``) and depends (``dependon``)
-    on one ``bench-data-*`` mode of its own compiler; a mode templated on another test mode (an ``-imgui`` or
-    ``-fortran-a`` mode, on its default mode) on the same one as its template.
+    ``BENCH_DATA_FLAGS`` (the flags the test modes had up to v0.8, so that the scene data, and the benchmark's numbers,
+    are those of the build measured against, the previous release's). Every mode that compiles src/tests excludes
+    ``$BENCH_DATA`` (``exclude``) and depends (``dependon``) on one ``bench-data-*`` mode of its own compiler; a mode
+    templated on another test mode on the same one as its template.
 
     Returns
     -------
@@ -692,16 +669,14 @@ def bench_data() -> list[str]:
 
     for build in builds:
         own = mode_options(parser, build)
-        reference = "tests-" + build.removeprefix(BENCH_DATA_MODE)
-        if f"{reference}-imgui" in modes:
-            reference = f"{reference}-imgui"
-        if reference not in modes:
-            errors.append(f"fobos [{build}]: no test mode {reference} to take the flags of")
+        suffix = build.removeprefix(BENCH_DATA_MODE)
+        if suffix not in BENCH_DATA_FLAGS:
+            errors.append(f"fobos [{build}]: no flags of reference for it (check_sync.py BENCH_DATA_FLAGS)")
             continue
-        ref = mode_options(parser, reference)
+        ref = dict(zip(("compiler", "cflags", "openmp"), BENCH_DATA_FLAGS[suffix], strict=True))
         for key in ("compiler", "cflags", "openmp"):
             if words(own, key) != words(ref, key):
-                errors.append(f"fobos [{build}]: its {key} must be [{reference}]'s, {ref.get(key, '')!r}")
+                errors.append(f"fobos [{build}]: its {key} must be {ref[key]!r} (BENCH_DATA_FLAGS)")
         if words(own, "target") != [data]:
             errors.append(f"fobos [{build}]: its target must be {BENCH_DATA} ({data})")
     for mode in modes:
@@ -725,47 +700,8 @@ def bench_data() -> list[str]:
     return errors
 
 
-def path_only_tests() -> list[str]:
-    """Check that each test mode leaves out the tests of the other path (szaghi/figure#15 P26).
-
-    ``$IMGUI_ONLY`` (the tests of Dear ImGui's bindings) is built by the ``-imgui`` modes only, ``$FORTRAN_PATH_ONLY``
-    (the tests of what the Fortran path alone does, e.g. K8's layouts reset once) by the default modes only: the
-    ``-fortran-a`` modes (the app on A) leave out both. ``$RECORDED`` (the directory of the tests recorded from the
-    Fortran path, #15 P27 K12) is built by the default modes only: the others leave it out by ``exclude_dirs``.
-
-    Returns
-    -------
-    list[str]
-        The discrepancies.
-    """
-    parser = fobos_parser()
-    variables = fobos_variables(parser)
-    only = {"$IMGUI_ONLY": ("fortran", "fortran_a"), "$FORTRAN_PATH_ONLY": ("imgui", "fortran_a")}
-    only_dirs = {"$RECORDED": ("imgui", "fortran_a")}
-    errors = [f"fobos [common-variables] lacks {v} (#15 P26, P27)" for v in [*only, *only_dirs] if v not in variables]
-    if errors:
-        return errors
-    modes = parser.get("modes", "modes", fallback="").split() if parser.has_section("modes") else []
-    for mode in modes:
-        options = mode_options(parser, mode)
-        if mode.startswith(BENCH_DATA_MODE) or "src/tests" not in [w.rstrip("/") for w in expand(options.get("src", ""), variables)]:
-            continue
-        excluded = set(expand(options.get("exclude", ""), variables))
-        for name, paths_out in only.items():
-            if mode_path(mode) in paths_out and not set(expand(name, variables)) <= excluded:
-                errors.append(f"fobos [{mode}]: must exclude {name} (the other path's tests)")
-        excluded_dirs = {x.rstrip("/") for x in expand(options.get("exclude_dirs", ""), variables)}
-        for name, paths_out in only_dirs.items():
-            dirs = {x.rstrip("/") for x in expand(name, variables)}
-            if mode_path(mode) in paths_out and not dirs <= excluded_dirs:
-                errors.append(f"fobos [{mode}]: must leave out {name} (exclude_dirs: the Fortran path's tests)")
-            if mode_path(mode) not in paths_out and dirs & excluded_dirs:
-                errors.append(f"fobos [{mode}]: must build {name} (not in its exclude_dirs)")
-    return errors
-
-
 def fpm_tree() -> int:
-    """Write the Fortran path's library in one directory (``FPM_TREE``), the source-dir of fpm.toml's library.
+    """Write the library in one directory (``FPM_TREE``), the source-dir of fpm.toml's library.
 
     The files are copied (not linked: Windows), each only when it changed; files no longer in the path are removed.
 
@@ -777,7 +713,7 @@ def fpm_tree() -> int:
     tree = ROOT / FPM_TREE
     sources = {f.name: f for f in path_sources("fortran")}
     if len(sources) != len(path_sources("fortran")):
-        print("check_sync: the Fortran path has two files of the same name: run check_sync.py", file=sys.stderr)
+        print("check_sync: the library has two files of the same name: run check_sync.py", file=sys.stderr)
         return 1
     tree.mkdir(parents=True, exist_ok=True)
     for old in tree.iterdir():
@@ -848,8 +784,6 @@ def check() -> int:
     errors.extend(library_root())
     errors.extend(paths())
     errors.extend(bench_data())
-    errors.extend(path_only_tests())
-    errors.extend(implot_ref())
     errors.extend(remote_page())
     errors.extend(hub_themes())
     errors.extend(fortran_libraries())
@@ -889,7 +823,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--fpm-tree",
         action="store_true",
-        help=f"write the Fortran path's library sources into {FPM_TREE} (fpm.toml's library) for scripts/fpm.sh",
+        help=f"write the library sources into {FPM_TREE} (fpm.toml's library) for scripts/fpm.sh",
     )
     parser.add_argument(
         "--path-sources",

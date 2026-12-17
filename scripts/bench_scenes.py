@@ -5,7 +5,7 @@ prints the time of every measured frame and of the scene's own calls in it (the 
 reduces them to the scene's statistics:
 
 - per run: the median and the 99th percentile of the frame time and of the UI time [ms] (the rest of a frame is
-  ``next_frame``'s: Dear ImGui's render, the rasterization in a window, the swap);
+  ``next_frame``'s: the core's render, the rasterization in a window, the swap);
 - over the runs (``--runs``, default 5): the median of those, and the spread, the largest minus the smallest.
 
 ``--mode window`` runs the scenes in a window (vsync and lazy redraw off); ``headless`` (the default) without one: no
@@ -31,9 +31,9 @@ under a ``--label`` such as ``wsl-gnu-window``):
   (``FRAMES``) records ``p99_valid: false`` and a ``p99_note``: its ``_p99`` values are about the largest frame time.
 
 ``--against PROGRAM`` compares two programs in one session instead (szaghi/figure#16 §5.1): ``--program`` is the
-candidate (e.g. the Fortran path's, ``tests-gnu``) and PROGRAM the reference (the -imgui fallback's,
-``tests-gnu-imgui``, built the same day; the modes share exe/, so one of the two is a copy kept aside). Every scene's runs
-alternate between the two, in the order AB, BA, AB, ... (a slow minute of the machine hits both, and neither always
+candidate (``tests-gnu``'s, say) and PROGRAM the reference: the previous release's build of the same mode, made the
+same day in a worktree of its tag (szaghi/figure#15 P27: the -imgui build it was compared with up to v0.9 is gone).
+Every scene's runs alternate between the two, in the order AB, BA, AB, ... (a slow minute of the machine hits both, and neither always
 runs first), and each pair gives the ratios candidate / reference of the frame median and of the UI median. The gate
 is on the ratio of the medians over the runs: a scene fails when it exceeds 1 + the spread of its pairs' ratios (the
 largest minus the smallest), taken at least ``--floor-rel`` (default 0.05), and the difference of the medians exceeds

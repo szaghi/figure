@@ -26,7 +26,6 @@ runs:
         sudo apt install -y \
           gcc-${{ inputs.gcc-version }} \
           gfortran-${{ inputs.gcc-version }} \
-          g++-${{ inputs.gcc-version }} \
           cmake \
           ninja-build \
           libxext-dev \

@@ -2,8 +2,8 @@
 module figure_remote_server
 !< figure_remote_server, the remote mode's HTTP and WebSocket server on the Fortran path: the UI in a web browser.
 !<
-!< szaghi/figure#15 P25: native/figure_remote.cpp in Fortran, the same protocol to the byte (its header documents the
-!< messages; native/figure_remote_client.html is the client). One client at a time: `GET /` answers the client page,
+!< szaghi/figure#15 P25: native/figure_remote.cpp in Fortran, the same protocol to the byte (below;
+!< native/figure_remote_client.html is the client). One client at a time: `GET /` answers the client page,
 !< `GET /ws` upgrades to a WebSocket (RFC 6455: `Sec-WebSocket-Accept`, the base64 by BeFoR64 of the SHA-1 of the key
 !< and the protocol's GUID), both refused (403) without the access token in their address. Server to client: binary
 !< messages, little-endian (a frame of draw lists, textures, a texture destroyed, the background, a frame unchanged, the
@@ -21,6 +21,41 @@ module figure_remote_server
 !< depends on it), their pixels moved, never copied, when the table grows or shrinks, so `texture_pixels` stays valid
 !< until the texture itself changes. The messages are built in buffers kept from frame to frame. The HTTP request's
 !< headers are read with StringiFor. Times are SDL's monotonic clock.
+!<
+!< The protocol (the header of native/figure_remote.cpp, the C++ server up to v0.9, kept here with it):
+!< One client at a time. GET / answers the client page; GET /ws upgrades to a WebSocket. Server to client: binary
+!< messages, little-endian (the client is JavaScript on little-endian hardware):
+!<   1 frame:    u8 1, f32 display_w, display_h, u32 lists; per list: u32 vtx_count, idx_count, cmd_count, flags,
+!<               the vertices: if flags bit 0, compact, vtx_count x (i16 x, y in 1/4 pixel, u16 u, v in 1/65535,
+!<               u32 rgba) = 12 bytes, else vtx_count x ImDrawVert (f32 x, y, u, v, u32 rgba) = 20 bytes (a list
+!<               with a position beyond +-8191 pixels or a uv outside [0, 1]); idx_count x u16 (padded to 4 bytes),
+!<               cmd_count x (f32 clip x1, y1, x2, y2, u32 texture, idx_offset, elem_count, vtx_offset): each
+!<               command draws elem_count indices from idx_offset, every index counted from vertex vtx_offset (a
+!<               list may hold more than 65536 vertices: the core then starts a new vertex range, the 16-bit
+!<               indices are relative to it)
+!<   2 texture:  u8 2, u32 id, width, height, flags (bit 0: linear filtering, else nearest), then width x height x 4
+!<               RGBA bytes (created or replaced)
+!<   3 destroy:  u8 3, u32 id
+!<   4 background: u8 4, f32 r, g, b (0 to 1): the colour behind the windows (sent on connection and on change)
+!<   6 deflated: u8 6, then a zlib stream (RFC 1950) holding one message of the kinds above: frames and textures
+!<               are deflated when compression is on (always, or in auto mode while the client is the bottleneck)
+!<   5 unchanged: u8 5: the frame equals the last one sent, which is not sent again; at most once per second, so the
+!<               client knows the program is alive (an idle interface sends nothing else)
+!<   7 clipboard: u8 7, then UTF-8 text: the program copied it (Dear ImGui's copy, ig_set_clipboard); the page writes it
+!<               to the browser's clipboard where the browser allows it (a secure context, such as localhost)
+!<   8 JPEG texture: u8 8, u32 id, width, height, flags (as kind 2), then a baseline JPEG (JFIF) of width x height
+!<               pixels, alpha 255: a user texture that is changing (updated in two consecutive frames, the 3-D view
+!<               while the camera moves), sent lossy at quality 75 while it changes; a lossless texture (kind 2)
+!<               replaces it once it is still (not updated for 150 ms) and drawn, with a frame or on its own. Never
+!<               deflated
+!<   9 open URL: u8 9, then the UTF-8 URL of a link the user clicked (ig_text_link_url); the page opens it in a new tab
+!< Textures go out with the frames, before the frame that draws them: an update kept while frames are skipped for a
+!< slow client is sent once, its latest pixels, with the next frame that goes.
+!< Access: unless the token is disabled, GET / and GET /ws need `?token=<token>` in their target, else 403. The token is
+!< 32 hex digits (128 bits from the system's cryptographic generator) made at start, or the program's own.
+!< Client to server: text messages, one event each: "m:x,y" mouse position, "b:button,down", "w:dx,dy" wheel,
+!< "k:down,code" key (KeyboardEvent.code), "c:text" typed characters, "s:width,height" canvas size, "p:text" the
+!< browser's clipboard (sent on a paste, before the key that pastes).
 use, intrinsic :: iso_c_binding, only : c_associated, c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, &
                                         c_long, c_long_long, c_loc, c_null_char, c_null_ptr, c_ptr, c_short
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64

@@ -2,8 +2,8 @@
 module figure_render_gl3
 !< figure_render_gl3, the OpenGL 3 renderer: a frame's triangles drawn by the GPU, as imgui_impl_opengl3.cpp draws them.
 !<
-!< szaghi/figure#15 P9 (K3): Dear ImGui's OpenGL 3 backend in Fortran, for the Fortran path's windows (the C++ backend
-!< stays the current path's renderer until P27). The GL functions are loaded through `SDL_GL_GetProcAddress` and
+!< szaghi/figure#15 P9 (K3): Dear ImGui's OpenGL 3 backend in Fortran, for the windows (the C++ backend it replaced
+!< went with the C++ layer, P27). The GL functions are loaded through `SDL_GL_GetProcAddress` and
 !< called through procedure pointers (`c_f_procpointer`), from the context the native layer made current. What the
 !< backend does, in its order, so that a window's picture is the C++ backend's on the same driver:
 !<

@@ -4,8 +4,8 @@ module figure_im_types
 !<
 !< Each type is `bind(C)` with the binary layout of the C struct named in its comment (Dear ImGui's `ImVec2`, `ImVec4`,
 !< `ImTextureRef`, `ImRect`; ImPlot's `ImPlotPoint`, `ImPlotRange`, `ImPlotRect`), zero-initialized: the core, the
-!< plots and the tests pass them as plain values. figure_cimgui and figure_cimplot re-export them for the Dear ImGui
-!< build, and scripts/gen_bindings.py checks each against the C metadata; the layouts must not change.
+!< plots and the tests pass them as plain values. The layouts were checked against the C metadata while FIGURE linked
+!< those libraries (up to v0.9); they must not change.
 use, intrinsic :: iso_c_binding, only : c_double, c_float, c_long_long, c_null_ptr, c_ptr
 
 implicit none

@@ -208,8 +208,8 @@ NO_BEHAVIOUR: tuple[tuple[str, str], ...] = (
     ("task_work", "the abstract interface of a task's procedure: a program writes one, it never calls the interface"),
     ("app%init", "it opens a window: the tests run headless (app%init_headless); the window is pictured by the "
      "recordings' programs and opened by scripts/window_check.py in the Platforms workflow"),
-    ("ig_show_demo_window|ig_show_style_editor", "Dear ImGui's own demo and style editor, shown for exploration: their "
-     "picture is checked, their behaviour is Dear ImGui's"),
+    ("ig_show_demo_window|ig_show_style_editor", "the demo window and the style editor (Dear ImGui's, ported), shown for "
+     "exploration: their picture is checked, their behaviour is the tools' own"),
 )
 
 

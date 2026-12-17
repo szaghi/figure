@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and install FIGURE's native layer (ImGui, ImPlot, cimgui, cimplot, SDL3, glue) into <prefix>/lib.
+# Build and install FIGURE's native layer (SDL3 and the C leaves: stb, md4c, miniz, the fonts' data) into <prefix>/lib.
 #
 # Usage: scripts/build_native.sh [--prefix DIR] [--build-type Release|Debug] [--system-sdl3] [--clean]
 #                                [-- EXTRA_CMAKE_ARGS...]
@@ -8,9 +8,8 @@
 # native/CMakeLists.txt pins (FIGURE_SYSTEM_SDL3), in a build directory of its own (build/native-system-sdl3); fobos'
 # varset system-sdl3 runs it and links it.
 # Offline: a tree with third_party/fetched/ (the release's figure-<version>-sources.tar.gz, scripts/source_archive.sh)
-# builds from those sources (SDL3, cimplot, cimplot3d, miniz) and downloads nothing.
-# The C/C++ compilers are CMake's defaults; override with CC/CXX (they must match the C++ runtime the Fortran link
-# line uses: libstdc++ with gfortran/nvfortran on Linux, MinGW's on Windows, libc++ on macOS).
+# builds from those sources (SDL3, miniz) and downloads nothing.
+# C only (no C++ compiler is needed): the C compiler is CMake's default; override it with CC.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,7 +25,7 @@ while [[ $# -gt 0 ]]; do
       --system-sdl3) system_sdl3=1; shift ;;
       --clean) clean=1; shift ;;
       --) shift; extra=("$@"); break ;;
-      -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+      -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
       *) echo "build_native.sh: unknown option $1" >&2; exit 2 ;;
    esac
 done
@@ -43,7 +42,7 @@ command -v ninja > /dev/null && generator=(-G Ninja)
 offline=()
 fetched="$root/third_party/fetched"
 if [[ -d "$fetched" ]]; then # the sources archive: every fetched dependency is here, no download
-   for dep in sdl3:SDL3 cimplot:CIMPLOT cimplot3d:CIMPLOT3D miniz:MINIZ; do
+   for dep in sdl3:SDL3 miniz:MINIZ; do
       dir="$fetched/${dep%%:*}"
       [[ -d "$dir" ]] || { echo "build_native.sh: $dir missing (third_party/fetched/ is incomplete)" >&2; exit 1; }
       offline+=("-DFETCHCONTENT_SOURCE_DIR_${dep##*:}=$dir")

@@ -2,8 +2,8 @@
 module figure_status
 !< figure_status, the status codes FIGURE's procedures return and the event records of the canvas and of the last item.
 !<
-!< The values and the `bind(C)` layouts are native/figure_native.h's: they must match it. figure_c_native re-exports
-!< them for the Dear ImGui build.
+!< The values and the `bind(C)` layouts are those of the C header of the native layer up to v0.9 (native/figure_native.h,
+!< removed with the C++ layer, szaghi/figure#15 P27): they do not change.
 use, intrinsic :: iso_c_binding, only : c_double, c_int
 
 implicit none
@@ -11,15 +11,15 @@ private
 public :: FIG_OK, FIG_ERR_STATE, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_EXCEPTION
 public :: fig_item_status, fig_canvas_event
 
-! Status codes: must match native/figure_native.h.
+! Status codes (the values of the native layer's C header up to v0.9).
 integer(c_int), parameter :: FIG_OK            = 0_c_int !< Success.
 integer(c_int), parameter :: FIG_ERR_STATE     = 1_c_int !< Call not allowed in the current state.
 integer(c_int), parameter :: FIG_ERR_ARGUMENT  = 2_c_int !< Invalid argument.
 integer(c_int), parameter :: FIG_ERR_FAILED    = 3_c_int !< The platform (SDL, OpenGL) reported a failure.
-integer(c_int), parameter :: FIG_ERR_EXCEPTION = 4_c_int !< A C++ exception was caught at the boundary.
+integer(c_int), parameter :: FIG_ERR_EXCEPTION = 4_c_int !< A C++ exception caught at the boundary: never returned since v0.10.
 
 type, bind(C) :: fig_item_status
-   !< The status of the item drawn last, as native/figure_native.h's `fig_item_status`: 1 or 0 each.
+   !< The status of the item drawn last, with the layout of the C struct `fig_item_status`: 1 or 0 each.
    integer(c_int) :: hovered = 0_c_int                !< IsItemHovered.
    integer(c_int) :: active = 0_c_int                 !< IsItemActive.
    integer(c_int) :: focused = 0_c_int                !< IsItemFocused.
@@ -35,7 +35,7 @@ type, bind(C) :: fig_item_status
 endtype fig_item_status
 
 type, bind(C) :: fig_canvas_event
-   !< The event of a canvas in a frame, as native/figure_native.h's `fig_canvas_event`: flags 1 or 0, per button (left,
+   !< The event of a canvas in a frame, with the layout of the C struct `fig_canvas_event`: flags 1 or 0, per button (left,
    !< right, middle).
    integer(c_int) :: hovered = 0_c_int           !< The pointer is over it.
    integer(c_int) :: active = 0_c_int            !< A button pressed over it is held.

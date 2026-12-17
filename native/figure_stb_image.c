@@ -1,11 +1,10 @@
 /* figure_stb_image.c, stb_image's PNG and JPEG decoders for the Fortran path's image files (szaghi/figure#15 G3, K1).
  *
  * fig_read_image and tex%load read a file on the Fortran path through src/paths/fortran/image/ (figure_image_files):
- * the file is read with SDL_LoadFile and decoded here, by the same leaf as figure_image.cpp, stb_image from the same
- * copy (third_party/stb), compiled here as C with the same configuration: the PNG and JPEG decoders only, no stdio (the
- * file is read by the caller, decoded from memory), no HDR or linear-float paths, the short failure messages
- * (STBI_FAILURE_USERMSG), every function static (as figure_image.cpp does: no stbi_ symbol is exported, so a program
- * linking its own stb_image does not clash, nor does figure_image.cpp's own static copy). stb_image keeps its failure
+ * the file is read with SDL_LoadFile and decoded here by stb_image (third_party/stb), compiled as C: the PNG and JPEG
+ * decoders only, no stdio (the file is read by the caller, decoded from memory), no HDR or linear-float paths, the
+ * short failure messages (STBI_FAILURE_USERMSG), every function static (no stbi_ symbol is exported, so a program
+ * linking its own stb_image does not clash). stb_image keeps its failure
  * reason per thread (_Thread_local in C11, __declspec(thread) on MSVC): a task may decode while the main thread does.
  * The Fortran side calls the fig_stbi_ functions below. */
 #define STB_IMAGE_IMPLEMENTATION

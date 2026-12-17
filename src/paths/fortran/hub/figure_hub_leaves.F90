@@ -16,8 +16,8 @@ module figure_hub_leaves
 !< - the window frame's hit test (`frame_hit`, a pure function of the geometry) and the key names (`key_by_name`,
 !<   `parse_chord` and its messages).
 !<
-!< The hub (native/figure_native.cpp, still C++ and still running every frame) reaches these through hooks that
-!< `hub_attach` registers (`fig_set_hub_hooks`, `fig_set_theme_hooks`; current-path C++ that P27 deletes): from
+!< The C++ hub (native/figure_native.cpp, up to v0.9) reached these through hooks that `hub_attach` registers
+!< (`fig_set_hub_hooks`, `fig_set_theme_hooks`, now figure_core_refloop's no-op stubs: the C++ went with P27): from
 !< `app%init*`, and at the first use of the last error from any thread (what a C++ failure left before then, on the
 !< calling thread, is carried over). With them the hub's failures and fig_last_error are this store, its clock is this
 !< one (one origin), its window frame and shortcuts use these tables, and its style engine parses and checks with

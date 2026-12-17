@@ -1,7 +1,7 @@
 """Record the screenshots and animations of the documentation from the real programs.
 
 Each docs/media/<name>.rec is one recording: a header of "#!" lines, then the input script that the native layer
-replays (see FIGURE_CAPTURE_INPUT in native/figure_native.cpp):
+replays (see FIGURE_CAPTURE_INPUT in src/paths/fortran/hub/figure_hub_capture.F90):
 
     #! program build/docs-examples/bin/tut02_widgets   the program, from the repository root (required)
     #! args    --flag value                            its arguments
@@ -62,12 +62,9 @@ Usage: python3 scripts/docs_media.py [name ...]          (default: every docs/me
 --check writes no committed file. CI runs it on every push (.github/workflows/checks.yml): every committed poster is
 the CPU renderer's (--headless), since the documentation pass of v0.5.0 (#7 S9) recorded them all again with it;
 remote recordings (a browser's picture) are not checked.
-FIGURE_MEDIA_EXE=DIR reads a '#! program' under exe/ (the fobos modes' build) under DIR instead: exe-a for the programs
-of the -fortran-a modes (szaghi/figure#15 G3 H9: the Fortran path over implementation A of the core;
-examples-gnu-fortran-a builds exe-a/examples/; the other programs come from bash docs/examples/build.sh --path
-fortran_a).
-Needs: the programs built (bash docs/examples/build.sh; fobis build --mode examples-gnu: the Fortran path, the default
-since szaghi/figure#15 P26; the -imgui fallback's with --path imgui and examples-gnu-imgui), ffmpeg and ImageMagick
+FIGURE_MEDIA_EXE=DIR reads a '#! program' under exe/ (the fobos modes' build) under DIR instead (a build of its own,
+another compiler's for instance).
+Needs: the programs built (bash docs/examples/build.sh; fobis build --mode examples-gnu), ffmpeg and ImageMagick
 (--check: ImageMagick only). Without --headless a recording runs in a window, on the GPU: on WSLg set
 GALLIUM_DRIVER=d3d12 (the default, llvmpipe, works too, slower); the site's pictures are recorded --headless.
 """
@@ -87,7 +84,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RECS = ROOT / "docs" / "media"
 OUT = ROOT / "docs" / "public" / "media"
 STYLE = "seal"  # FIGURE's own style: the documentation's pictures match its pages
-BACKGROUND = {  # the window background of each style (apply_style in native/figure_native.cpp)
+BACKGROUND = {  # the window background of each style (apply_style in src/paths/fortran/hub/figure_style_engine.F90)
     "dark": "#1a1a1c",
     "classic": "#1a1a1c",
     "light": "#cccccc",
@@ -146,8 +143,9 @@ def parse(rec: Path) -> tuple[dict[str, str], str]:
 
 def overlays(script: str, frames: int, first: int) -> list[tuple[tuple[float, float] | None, bool, str]]:
     """For each recorded frame: the pointer [pixels] (None before the script moves it), whether a button is held,
-    and the key caption shown ('' none). The pointer replays the native layer's glide (capture_apply_input in
-    native/figure_native.cpp): a move to (x, y) over n frames covers 1/n of the way left on each frame."""
+    and the key caption shown ('' none). The pointer replays the capture's glide (apply_input in
+    src/paths/fortran/hub/figure_hub_capture.F90): a move to (x, y) over n frames covers 1/n of the way left on each
+    frame."""
     events: list[tuple[int, list[str]]] = []
     for line in script.splitlines():
         words = line.split()

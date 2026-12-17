@@ -7,7 +7,7 @@
 #                    exhausting the memory fails instead of swamping the machine (default: no cap). MPI
 #                    runtimes reserve much virtual memory: give MPI tests a generous cap.
 #   -t, --timeout S  Stop every test after S seconds (`timeout`: exit status 124, a failure; default: none).
-#   DIR              The directory of the test programs (default: exe; exe-a for the -fortran-a modes).
+#   DIR              The directory of the test programs (default: exe).
 #
 # Execution by binary name:
 #   DIR/*mpi*     — MPI test: run under `mpirun -np N` (N from --np, default 2).

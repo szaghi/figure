@@ -6,13 +6,11 @@
 # Usage: install.sh (--gnu | --nvidia | --intel | --fc FC) [options]
 #        install.sh --uninstall [--gnu | --nvidia | --intel | --fc FC] [--prefix DIR]
 #
-#   --gnu             gfortran, with the gcc and g++ beside it (Apple clang on macOS)
-#   --nvidia          nvfortran, with gcc and g++ (the C++ runtime is libstdc++)
-#   --intel           ifx (Linux; Intel ships no ifx for macOS), with gcc and g++; its programs compile with
+#   --gnu             gfortran, with the gcc beside it (Apple clang on macOS)
+#   --nvidia          nvfortran, with gcc
+#   --intel           ifx (Linux; Intel ships no ifx for macOS), with gcc; its programs compile with
 #                     -fpscomp logicals, which the .pc and the CMake target carry
 #   --fc FC           a Fortran compiler by name or path (gfortran or nvfortran, any version)
-#   --imgui           install the Dear ImGui build (the fallback of this release, fobos' -imgui modes) instead of the
-#                     default, FIGURE's own Fortran core; for the same compiler the last install replaces the other
 #   --prefix DIR      where to install (default: ~/.local)
 #   --tag TAG         the release to build (default: the latest)
 #   --source DIR      build a local FIGURE tree instead of downloading a release
@@ -25,9 +23,9 @@
 #
 # Stages: 1 toolchain; 2 system packages (SDL's X11, Wayland, libdecor and DBus headers on Linux); 3 download and
 # build (the native layer with CMake, the Fortran libraries with `fobis fetch` unless the tree has them, libfigure.a
-# with FoBiS, installed in a private virtual environment when missing); 4 install into the prefix, with a manifest per compiler; 5 a test program compiled with pkg-config and
-# run headless. The native layer still needs a C++ compiler: CMake builds Dear ImGui and its extensions with it for
-# the fallback. Installed, for a compiler TAG such as gnu-16.2.0 (the default build or the fallback: the .pc's `path`):
+# with FoBiS, installed in a private virtual environment when missing); 4 install into the prefix, with a manifest per
+# compiler; 5 a test program compiled with pkg-config and run headless. The native layer is C (SDL3 and the C
+# libraries FIGURE calls): no C++ compiler is needed. Installed, for a compiler TAG such as gnu-16.2.0:
 #   lib/figure/TAG/          libfigure.a, libfigure_native.a, libSDL3.a (static)
 #   include/figure/TAG/      the .mod files
 #   lib/pkgconfig/figure-TAG.pc, and figure.pc (a copy of the last one installed)
@@ -53,7 +51,6 @@ usage() { sed -n '2,/^# Bash 3.2/{s/^# \{0,1\}//;p;}' "$0" 2> /dev/null || echo 
 
 # ---- arguments -----------------------------------------------------------------------------------------------------
 family=""      # gnu or nvidia
-path="fortran" # the build installed: fortran (FIGURE's Fortran core, the default) or imgui (the Dear ImGui fallback)
 fc_arg=""      # --fc value
 prefix="$HOME/.local"
 tag="latest"
@@ -69,7 +66,6 @@ while [[ $# -gt 0 ]]; do
       --nvidia)    family="nvidia"; fc_arg=""; shift ;;
       --intel)     family="intel"; fc_arg=""; shift ;;
       --fc)        [[ $# -ge 2 ]] || die "--fc needs a compiler"; family=""; fc_arg="$2"; shift 2 ;;
-      --imgui)     path="imgui"; shift ;;
       --prefix)    [[ $# -ge 2 ]] || die "--prefix needs a directory"; prefix="$2"; shift 2 ;;
       --tag)       [[ $# -ge 2 ]] || die "--tag needs a tag"; tag="$2"; shift 2 ;;
       --source)    [[ $# -ge 2 ]] || die "--source needs a directory"; source_dir="$2"; shift 2 ;;
@@ -126,7 +122,7 @@ fail_build() {
 }
 
 # ---- stage 1: toolchain --------------------------------------------------------------------------------------------
-# Sets fc, fc_family (gnu|nvidia|intel), fc_version, cc, cxx, compiler_tag. Missing tools are collected into the
+# Sets fc, fc_family (gnu|nvidia|intel), fc_version, cc, compiler_tag. Missing tools are collected into the
 # package lists (pkgs_apt, pkgs_dnf, pkgs_brew) for stage 2.
 pkgs_apt=""; pkgs_dnf=""; pkgs_brew=""; missing=""
 need_pkg() { # need_pkg WHAT APT DNF BREW
@@ -185,22 +181,20 @@ find_compiler() {
    compiler_tag="$fc_family-$fc_version"
 }
 
-find_c_compilers() {
+find_c_compiler() {
    local dir suffix base
-   if [[ -n "${CC:-}" && -n "${CXX:-}" ]]; then
-      cc="$CC"; cxx="$CXX"
+   if [[ -n "${CC:-}" ]]; then
+      cc="$CC"
    elif [[ "$platform" == "macos" ]]; then
-      cc="clang"; cxx="clang++" # SDL needs clang on Apple, and the link line uses libc++
-      have clang++ || die "Apple clang not found: install the command line tools (xcode-select --install)"
-   elif [[ "$fc_family" == "gnu" ]]; then # the gcc and g++ of the same installation as gfortran
+      cc="clang" # SDL needs clang on Apple (its Objective-C)
+      have clang || die "Apple clang not found: install the command line tools (xcode-select --install)"
+   elif [[ "$fc_family" == "gnu" ]]; then # the gcc of the same installation as gfortran
       dir="$(dirname "$fc")"; base="$(basename "$fc")"; suffix="${base#gfortran}"
-      if [[ -x "$dir/gcc$suffix" && -x "$dir/g++$suffix" ]]; then cc="$dir/gcc$suffix"; cxx="$dir/g++$suffix"
-      else cc="gcc"; cxx="g++"; fi
+      if [[ -x "$dir/gcc$suffix" ]]; then cc="$dir/gcc$suffix"; else cc="gcc"; fi
    else
-      cc="gcc"; cxx="g++" # nvfortran and ifx link libstdc++
+      cc="gcc" # nvfortran and ifx: the native layer's C built by gcc, as CI does
    fi
    have "$cc" || need_pkg "$cc" gcc gcc ""
-   have "$cxx" || need_pkg "$cxx" g++ gcc-c++ ""
 }
 
 check_toolchain() {
@@ -210,7 +204,7 @@ check_toolchain() {
       need_pkg gfortran gfortran gcc-gfortran gcc
       fc_family="gnu"; fc_version="?"; compiler_tag="gnu"
    fi
-   find_c_compilers
+   find_c_compiler
    have cmake || need_pkg cmake cmake cmake cmake
    have pkg-config || need_pkg pkg-config pkg-config pkgconf-pkg-config pkg-config
    if [[ -z "$source_dir" ]] && ! have curl && ! have git; then need_pkg curl curl curl curl; fi
@@ -232,7 +226,6 @@ check_toolchain() {
    fi
    if [[ -n "$fc" ]]; then info "Fortran: $fc ($("$fc" --version 2>&1 | sed -n '/[0-9]/{p;q;}'))"; fi
    if have "$cc"; then info "C:       $(command -v "$cc") ($("$cc" --version 2>&1 | head -n 1))"; fi
-   if have "$cxx"; then info "C++:     $(command -v "$cxx") ($("$cxx" --version 2>&1 | head -n 1))"; fi
    if have cmake; then
       info "CMake:   $(cmake --version | head -n 1)"
       version_ge "$(cmake --version | sed -n 's/^cmake version \([0-9.]*\).*/\1/p')" 3.24 || die "CMake 3.24 or newer is needed"
@@ -401,12 +394,11 @@ build() {
    local mode="figure-static-gnu" varset=()
    [[ "$fc_family" == "nvidia" ]] && mode="figure-static-nvf"
    [[ "$fc_family" == "intel" ]] && mode="figure-static-ifx"
-   [[ "$path" == "imgui" ]] && mode="$mode-imgui" # the fallback's modes (szaghi/figure#15 P26)
    [[ "$platform" == "macos" ]] && varset=(--varset macos)
    # not in a subshell: a failure must reach this shell, which keeps the build directory
    cd "$tree"
-   export CC="$cc" CXX="$cxx"
-   run_logged "native layer (CMake: SDL3, the C libraries of FIGURE's core, Dear ImGui and its extensions for the fallback; the first build downloads SDL3, cimplot, cimplot3d and miniz)" \
+   export CC="$cc"
+   run_logged "native layer (CMake: SDL3 and the C libraries FIGURE calls; the first build downloads SDL3 and miniz)" \
       bash scripts/build_native.sh
    if ! deps_present; then # a sources archive or a fetched tree brings them: no network then
       run_logged "Fortran libraries (fobis fetch: PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, VecFor, FiNeR, BARUCH, VTKFortran, FoXy)" "$fobis_cmd" fetch
@@ -487,7 +479,7 @@ write_cmake_config() { # write_cmake_config LIBS
    libs_list="$(printf '%s;' -lfigure $1)"
    record_dirs "$cm_rel"
    cat > "$prefix/$cm_rel/figure-config.cmake" << EOF
-# FIGURE ${version#v} for $t ($fc, path $path), written by install.sh: the imported target figure::figure
+# FIGURE ${version#v} for $t ($fc), written by install.sh: the imported target figure::figure
 get_filename_component(_figure_prefix "\${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 if(NOT TARGET figure::figure)
    add_library(figure::figure INTERFACE IMPORTED)
@@ -498,7 +490,6 @@ if(NOT TARGET figure::figure)
       INTERFACE_COMPILE_OPTIONS "$fflags_cmake")
 endif()
 set(figure_COMPILER "$t")
-set(figure_PATH "$path")
 unset(_figure_prefix)
 EOF
    cat > "$prefix/$cm_rel/figure-config-version.cmake" << EOF
@@ -523,16 +514,12 @@ EOF
 
 install_files() {
    stage "4. Install into $prefix"
-   local t="$compiler_tag" libs pc_rel lib_rel inc_rel share_rel f fflags_pc="" built previous
+   local t="$compiler_tag" libs pc_rel lib_rel inc_rel share_rel f fflags_pc="" built
    [[ "$fc_family" == "intel" ]] && fflags_pc=" -fpscomp logicals" # ifx: .true. passed to C must be 1
    lib_rel="lib/figure/$t"; inc_rel="include/figure/$t"; share_rel="share/figure/$t"; pc_rel="lib/pkgconfig/figure-$t.pc"
    built="FIGURE's Fortran core, SDL3/OpenGL"
-   [[ "$path" == "imgui" ]] && built="the Dear ImGui fallback: Dear ImGui, ImPlot, SDL3/OpenGL"
-   if [[ -f "$prefix/$(manifest_rel "$t")" ]]; then
-      # one install per compiler: the default build and the fallback share the tag (their .mod files have the same
-      # names), so the last one installed replaces the other
-      previous="$(sed -n 's/^path=//p' "$prefix/$pc_rel" 2> /dev/null || true)"
-      info "replacing the previous $t install${previous:+ (path ${previous})}"
+   if [[ -f "$prefix/$(manifest_rel "$t")" ]]; then # one install per compiler: the last one replaces the previous
+      info "replacing the previous $t install"
       uninstall_tag "$t"
    fi
    manifest_tmp="$work/manifest"
@@ -559,7 +546,6 @@ prefix=$prefix
 libdir=\${prefix}/$lib_rel
 includedir=\${prefix}/$inc_rel
 compiler=$t
-path=$path
 
 Name: figure
 Description: FIGURE, Fortran Immediate-mode GUI ($built); modules of $t: $fc
@@ -603,8 +589,8 @@ EOF
    (cd "$dir" && "$fc" figure_proof.F90 $flags -o figure_proof) >> "$log" 2>&1 || fail_build "compiling the proof program"
    "$dir/figure_proof" || fail_build "running the proof program"
    ok "compiled and run"
-   printf '\n%sFIGURE %s (%s) is installed for %s in %s.%s Compile a program with:\n\n' "$bold" "$version" \
-      "$([[ "$path" == "imgui" ]] && echo "the Dear ImGui fallback" || echo "FIGURE's Fortran core")" "$compiler_tag" "$prefix" "$reset"
+   printf '\n%sFIGURE %s is installed for %s in %s.%s Compile a program with:\n\n' "$bold" "$version" \
+      "$compiler_tag" "$prefix" "$reset"
    # shellcheck disable=SC2016 # printed for the user to run, not expanded here
    if ! pkg-config --exists figure 2> /dev/null || [[ "$(pkg-config --variable=prefix figure 2> /dev/null)" != "$prefix" ]]; then
       printf '   export PKG_CONFIG_PATH=%s/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}\n' "$prefix"

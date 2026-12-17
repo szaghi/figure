@@ -75,8 +75,7 @@ program figure_test_layout_reset
 !< replaced at the first save. The settings file of the session (`app%init`'s `ini_file`, set here headless by the
 !< core's `core_set_ini_file`), a layout file (`app%load_layout`) and an arrangement kept by the preferences
 !< (`app%open_prefs`), each holding Dear ImGui's text: the program starts from its own places once, then reads what it
-!< wrote. The Fortran path's test: the Dear ImGui build (the `-imgui` modes, and the Fortran path over core A) reads
-!< these files, so it leaves this test out.
+!< wrote.
 use, intrinsic :: iso_fortran_env, only : int32, real64, output_unit
 use figure, only : app_object, FIG_OK, FIG_ERR_ARGUMENT, figure_last_error
 use figure_core_dock, only : core_set_ini_file

@@ -15,7 +15,7 @@ program figure_test_ui_idx16
 !< holds since it was set): the open batch started in channel 0's indices, at a place past the other channels' indices,
 !< which the room given back must not reach (it set the count past the channel's array, read out of bounds at the
 !< merge). Both draw data hold exactly the vertices and indices of the quads kept. The oracle is B's own 32-bit path, no
-!< Dear ImGui: in $FORTRAN_ONLY because B's core is compiled there alongside A.
+!< Dear ImGui.
 use, intrinsic :: iso_c_binding, only : c_float, c_int, c_int16_t, c_int32_t
 use, intrinsic :: iso_fortran_env, only : int32, output_unit
 use figure_drawlist, only : dl_reserve

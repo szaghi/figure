@@ -1,8 +1,8 @@
 """Generate FIGURE's bundled colormaps, ``third_party/colormaps/<name>.csv``, from their upstream data files.
 
 Every map is a table of 256 RGB samples in [0, 1], one ``r,g,b`` row each, after a few ``#`` comment lines naming its
-category, its source and its licence. The native build embeds the tables (``native/CMakeLists.txt``, and
-``scripts/fpm_package.py`` for fpm) and ``ip_colormap`` registers each one with ImPlot at its first use. The licence
+category, its source and its licence. ``scripts/gen_plot_colormaps.py`` writes the tables into the plots' Fortran
+module, and ``ip_colormap`` registers each one at its first use. The licence
 files are written next to the tables (``LICENSE-<project>.txt``) and installed under ``share/licenses/<project>/``.
 
 The sources are pinned below (URL and SHA-256). Downloaded data is parsed as text, never executed: the Python files

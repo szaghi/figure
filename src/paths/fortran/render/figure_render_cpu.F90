@@ -2,8 +2,8 @@
 module figure_render_cpu
 !< figure_render_cpu, the CPU renderer: a frame's triangles drawn as the OpenGL 3 backend draws them on a GPU.
 !<
-!< szaghi/figure#15 P9: native/figure_swrast.cpp in Fortran, the same picture to the bit (the C++ stays the current
-!< path's renderer until P27). What imgui_impl_opengl3.cpp asks of a GPU:
+!< szaghi/figure#15 P9: native/figure_swrast.cpp in Fortran, the same picture to the bit (the C++ went with the C++
+!< layer, P27). What imgui_impl_opengl3.cpp asks of a GPU:
 !<
 !< - triangles from the index buffer, placed by the backend's orthographic projection and the viewport, no culling;
 !< - the scissor rectangle of each command as the backend computes it for glScissor (its corner and size truncated);

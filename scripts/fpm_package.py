@@ -1,6 +1,6 @@
 """Write FIGURE as a self-contained fpm package: a plain ``fpm build`` compiles everything but SDL3.
 
-The package builds the Fortran path (szaghi/figure#15 P26): FIGURE's own Fortran core, no Dear ImGui and no C++. fpm
+The package builds FIGURE's own Fortran core and its C leaves: no C++ (szaghi/figure#15 P27). fpm
 has no build hooks, so it cannot run CMake; this script lays out, in OUTDIR, everything fpm compiles:
 
 - ``src/fortran/``: the Fortran library: src/lib and the Fortran path's seams (src/paths/fortran/, szaghi/figure#15 §2;
@@ -15,15 +15,14 @@ has no build hooks, so it cannot run CMake; this script lays out, in OUTDIR, eve
   ``native/CMakeLists.txt`` compiles them with ``-ffp-contract=off``: the copies here start with the same setting as
   pragmas, so no compiler flag is needed;
 - ``src/stb/``: ``stb_image.h`` and ``stb_image_write.h``, and Dear ImGui's copies of stb_truetype and stb_rect_pack,
-  ``imstb_truetype.h`` and ``imstb_rectpack.h`` (all vendored, third_party/stb): figure_stb_truetype.c rasterizes
-  with the same copies as Dear ImGui's atlas, so a glyph is the same bytes on both paths;
+  ``imstb_truetype.h`` and ``imstb_rectpack.h`` (all vendored, third_party/stb), the copies figure_stb_truetype.c
+  rasterizes with in every build;
 - ``src/md4c/``: md4c, the Markdown parser (vendored, third_party/md4c);
 - ``src/miniz/``: miniz (deflate, the remote mode), from CMake's fetched tree (build/native/_deps, so run
   scripts/build_native.sh first, or use ``--fetch``), compiled through a small wrapper that sets its options;
-- the licences (``LICENSES/``): FIGURE's, those of everything copied, and those of the libraries the Fortran path
+- the licences (``LICENSES/``): FIGURE's, those of everything copied, and those of the libraries FIGURE's core
   ports (Dear ImGui with its font ProggyClean, ImPlot, ImPlot3D, ImGuizmo, ImGuiColorTextEdit with dtl, imgui_rich_md
-  with imgui_md: third_party/licenses) or whose bindings src/lib carries (cimgui, cimplot, cimplot3d): their notices
-  go with every copy of a translation; and ``fpm.toml``.
+  with imgui_md: third_party/licenses): their notices go with every copy of a translation; and ``fpm.toml``.
 
 SDL3 comes from the system (a package: libsdl3-dev, Homebrew's sdl3, MSYS2's SDL3), found by the linker like any
 system library (on macOS with Homebrew: ``LIBRARY_PATH`` set to its prefix). The Fortran path calls SDL3 through its
@@ -41,8 +40,7 @@ Usage::
     python3 scripts/fpm_package.py OUTDIR [--version X.Y.Z] [--fetch [CACHE]] [--os-features]
 
 ``--fetch`` takes the fetched sources from the network instead of CMake's tree: the pins (miniz's archive and
-SHA-256; cimplot's and cimplot3d's git tags, for the licences of ImPlot, cimplot and cimplot3d) are read from
-native/CMakeLists.txt, so both builds use the same versions, and CACHE (default: a temporary directory) keeps the
+SHA-256) are read from native/CMakeLists.txt, so both builds use the same versions, and CACHE (default: a temporary directory) keeps the
 downloads. Publishing needs no CMake and no SDL build that way. The Fortran libraries are then cloned too, from the URL
 and branch of fobos ``[dependencies]`` (their default branches), instead of being taken from ``fobis fetch``'s
 directory.
@@ -159,12 +157,9 @@ def copy(src: Path, dst: Path, prefix: str = "") -> None:
 
 
 def pins() -> dict[str, str]:
-    """The third-party pins of native/CMakeLists.txt: cimplot and cimplot3d tags, miniz URL and SHA-256 (cimgui is
-    vendored: third_party/cimgui)."""
+    """The third-party pins of native/CMakeLists.txt that this script fetches: miniz's URL and SHA-256."""
     cmake = (ROOT / "native" / "CMakeLists.txt").read_text()
     found = {
-        "cimplot": re.search(r'set\(FIGURE_CIMPLOT_TAG\s+"([^"]+)"', cmake),
-        "cimplot3d": re.search(r'set\(FIGURE_CIMPLOT3D_TAG\s+"([^"]+)"', cmake),
         "miniz_url": re.search(r"FetchContent_Declare\(miniz\s+URL\s+(\S+)", cmake),
         "miniz_sha256": re.search(r"URL_HASH\s+SHA256=([0-9a-f]{64})", cmake),
     }
@@ -176,25 +171,8 @@ def pins() -> dict[str, str]:
 
 
 def fetch(cache: Path) -> Path:
-    """Download the pinned sources into cache/{cimplot,cimplot3d,miniz}-src, as CMake lays them out (cimplot3d
-    without its submodule: ImPlot3D is vendored). Of cimplot (with ImPlot) and cimplot3d only the licences are used."""
+    """Download the pinned sources into cache/miniz-src, as CMake lays them out."""
     p = pins()
-    dst = cache / "cimplot-src"
-    if not (dst / "cimplot.cpp").is_file():
-        shutil.rmtree(dst, ignore_errors=True)
-        subprocess.run(
-            ["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--branch", p["cimplot"],
-             "--recurse-submodules", "--shallow-submodules", "https://github.com/cimgui/cimplot", str(dst)],
-            check=True,
-        )  # fmt: skip
-    dst = cache / "cimplot3d-src"
-    if not (dst / "cimplot3d.cpp").is_file():
-        shutil.rmtree(dst, ignore_errors=True)
-        subprocess.run(
-            ["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--branch", p["cimplot3d"],
-             "https://github.com/cimgui/cimplot3d", str(dst)],
-            check=True,
-        )  # fmt: skip
     dst = cache / "miniz-src"
     if not (dst / "miniz.c").is_file():
         with urllib.request.urlopen(p["miniz_url"], timeout=120) as r:  # noqa: S310 (a pinned https URL)
@@ -336,11 +314,8 @@ def write(a: argparse.Namespace, deps: Path, libraries: dict[str, tuple[Path, li
     ported = ROOT / "third_party" / "licenses"  # the projects the Fortran path ports (LICENSE-<project>.txt)
     copy(ported / "LICENSE-imgui.txt", licences / "imgui.txt")  # imstb_*.h, and the core's translation of Dear ImGui
     copy(ported / "LICENSE-proggyclean.txt", licences / "proggyclean.txt")  # the core's embedded font
-    copy(ROOT / "third_party" / "cimgui" / "LICENSE", licences / "cimgui.txt")  # the bindings of src/lib
     copy(ported / "LICENSE-implot.txt", licences / "implot.txt")  # the plots' translation of ImPlot
-    copy(deps / "cimplot-src" / "LICENSE", licences / "cimplot.txt")
     copy(ported / "LICENSE-implot3d.txt", licences / "implot3d.txt")  # the 3-D plots' translation
-    copy(deps / "cimplot3d-src" / "LICENSE", licences / "cimplot3d.txt")
     copy(miniz / "LICENSE", licences / "miniz.txt")
     copy(ROOT / "third_party" / "stb" / "LICENSE-stb.txt", licences / "stb.txt")
     copy(ported / "LICENSE-imguicolortextedit.txt", licences / "imguicolortextedit.txt")  # the code editor's translation

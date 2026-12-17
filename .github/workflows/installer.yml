@@ -91,7 +91,8 @@ jobs:
         if [ -n "$left" ]; then echo "left in the prefix:"; echo "$left"; exit 1; fi
 
   # ifx (--intel, Linux): oneAPI from Intel's apt repository through setup-fortran, which exports CC=icx and CXX=icpx;
-  # FIGURE's native layer is built with gcc and g++ (ifx links libstdc++), so they are unset for the installer
+  # FIGURE's native layer is built with gcc (icx's default floating-point model is a fast one), so CC is unset for the
+  # installer, which then takes gcc
   install-ifx:
     name: install (ubuntu-latest, ifx)
     runs-on: ubuntu-latest
@@ -108,7 +109,7 @@ jobs:
         version: "2026.1"
 
     - name: Install this commit with ifx (--intel --source)
-      run: env -u CC -u CXX bash scripts/install.sh --intel --deps --source "$GITHUB_WORKSPACE" --prefix "$PREFIX"
+      run: env -u CC bash scripts/install.sh --intel --deps --source "$GITHUB_WORKSPACE" --prefix "$PREFIX"
 
     - name: figure.pc carries -fpscomp logicals
       run: |

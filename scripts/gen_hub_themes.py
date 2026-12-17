@@ -1,11 +1,9 @@
 """Generate ``src/paths/fortran/hub/figure_hub_themes.F90``: the bundled themes, looks and palettes (Fortran path).
 
 The sources are ``themes/*.toml`` (the built-in themes), ``themes/looks/*.toml`` and ``themes/palettes/*.toml``, byte
-for byte: native/CMakeLists.txt embeds them in figure_theme.cpp (``figure_themes.inc``, C++ raw strings), and the
-Fortran path's hub leaves (szaghi/figure#15 G3, H1: ``figure_hub_leaves``) read them through this module. Each kind is
-in the order CMake gives (the file names sorted), each name the file's without its extension (CMake's ``NAME_WE``):
-``themes_count(kind)``, ``themes_name(kind, i)`` and ``themes_text(kind, i)``, kind 0 themes, 1 looks, 2 palettes, i
-from 0 as the C++ tables. A text is a function, one statement per line of the file (a line longer than the pieces'
+for byte: the hub leaves (szaghi/figure#15 G3, H1: ``figure_hub_leaves``) read them through this module. Each kind is
+in the order of its file names sorted, each name the file's without its extension: ``themes_count(kind)``,
+``themes_name(kind, i)`` and ``themes_text(kind, i)``, kind 0 themes, 1 looks, 2 palettes, i from 0. A text is a function, one statement per line of the file (a line longer than the pieces'
 width continued), each written into its place with its line feed (ifx refuses a character constant over 7198
 characters). Quotes are doubled and a "/*" cut in two (the C preprocessor runs on .F90); the files are ASCII without
 tabs, carriage returns and backslashes (the generator refuses anything else). Run after every change of a theme, look
@@ -110,7 +108,7 @@ def module(root: Path) -> str:
         head,
         "!<",
         "!< szaghi/figure#15 G3 (H1). The files of themes/, themes/looks/ and themes/palettes/ byte for byte (the",
-        "!< texts figure_theme.cpp embeds), in CMake's order: `themes_count(kind)`, `themes_name(kind, i)`,",
+        "!< file names sorted), in that order: `themes_count(kind)`, `themes_name(kind, i)`,",
         "!< `themes_text(kind, i)`, kind 0 themes, 1 looks, 2 palettes, i from 0. The Fortran path's hub leaves",
         "!< (figure_hub_leaves) parse them.",
         "use, intrinsic :: iso_fortran_env, only : int32",

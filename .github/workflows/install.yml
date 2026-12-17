@@ -70,5 +70,5 @@ jobs:
         WORKDIR=$(mktemp -d)
         cd "$WORKDIR"
         git clone --depth 1 --branch "$TAG" https://github.com/$GITHUB_REPOSITORY ./
-        CC=gcc CXX=g++ scripts/build_native.sh
+        CC=gcc scripts/build_native.sh
         scripts/fpm_consumer.sh --sdl-prefix . --git "https://github.com/$GITHUB_REPOSITORY" --tag "${TAG}-fpm"

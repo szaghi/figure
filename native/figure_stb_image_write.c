@@ -1,13 +1,12 @@
 /* figure_stb_image_write.c, stb_image_write's PNG and JPEG encoders for the Fortran path (szaghi/figure#15 P25, G3,
  * K1).
  *
- * The remote mode sends a changing image as a baseline JPEG at quality 75 (message 8 of figure_remote.cpp's protocol),
- * and the image files (fig_image_write's PNG and JPEG: test_compare_image's pictures) are written by the same
- * encoders. The Fortran server (src/paths/fortran/remote/) and the Fortran image files (src/paths/fortran/image/)
- * encode with the same leaf as figure_remote.cpp and figure_image.cpp, stb_image_write from the same copy
- * (third_party/stb), compiled here as C, static (as figure_image.cpp does: no stbi_write_ symbol is exported, so a
- * program linking its own stb_image_write does not clash), without stdio, its settings (PNG compression level 8, the
- * filter chosen per row, no vertical flip) left at their defaults, as there. The Fortran side calls fig_stbiw_jpg and
+ * The remote mode sends a changing image as a baseline JPEG at quality 75 (message 8 of the remote protocol), and the
+ * image files (fig_image_write's PNG and JPEG: test_compare_image's pictures) are written by the same encoders. The
+ * Fortran server (src/paths/fortran/remote/) and the Fortran image files (src/paths/fortran/image/) encode with
+ * stb_image_write (third_party/stb), compiled here as C, static (no stbi_write_ symbol is exported, so a program
+ * linking its own stb_image_write does not clash), without stdio, its settings (PNG compression level 8, the filter
+ * chosen per row, no vertical flip) left at their defaults. The Fortran side calls fig_stbiw_jpg and
  * fig_stbiw_png below, which hand the encoded bytes to their callback in pieces, as stbi_write_*_to_func do. */
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_STATIC

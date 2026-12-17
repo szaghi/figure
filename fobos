@@ -36,24 +36,18 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
         tests-nvf examples-nvf tests-nvf-acc
         tests-ifx examples-ifx
         figure-static-gnu figure-static-nvf figure-static-ifx
-        tests-gnu-imgui tests-gnu-debug-imgui examples-gnu-imgui examples-gnu-traps-imgui
-        tests-nvf-imgui examples-nvf-imgui tests-nvf-acc-imgui
-        tests-ifx-imgui examples-ifx-imgui
-        figure-static-gnu-imgui figure-static-nvf-imgui figure-static-ifx-imgui
-        tests-gnu-fortran-a examples-gnu-fortran-a tests-nvf-fortran-a examples-nvf-fortran-a tests-nvf-acc-fortran-a
-        tests-ifx-fortran-a examples-ifx-fortran-a
         bench-data-gnu bench-data-gnu-debug bench-data-nvf bench-data-nvf-acc bench-data-ifx
 
 # The native layer (libfigure_native.a + libSDL3.a in lib/) is built by `fobis rule --ex native` (CMake), run
 # automatically before every build (pre_build): a no-op once built. Linking it needs platform libraries: one varset per
 # platform (`--varset macos`, `--varset windows`; linux by default). Each must cover the static link line SDL reports
-# for that platform (lib/pkgconfig/sdl3.pc), plus the C++ runtime: scripts/check_sync.py checks the varset of the
-# platform it runs on. fpm.toml [build] link holds only figure_native and SDL3 (scripts/fpm.sh adds the rest).
-# $OS_DEFINES: the platform's preprocessor macro for gfortran's modes of the Fortran path (szaghi/figure#15 P25): gfortran
-# predefines no target macro at all (not __linux__, __APPLE__ nor _WIN32), and the Fortran path's sources choose their
-# system calls by `_WIN32`, `__APPLE__`, neither for Linux (src/paths/fortran/os, remote, hub, browser, core); nvfortran
-# and ifx predefine them. The -imgui modes do not take it (their sources read no such macro). scripts/fpm.sh and
-# docs/examples/build.sh read it too (scripts/check_sync.py --os-defines, the varset)
+# for that platform (lib/pkgconfig/sdl3.pc): scripts/check_sync.py checks the varset of the platform it runs on. No C++
+# runtime: the native layer is C (szaghi/figure#15 P27). figure_clang_rt (macOS) is clang's builtins library, which
+# SDL3's Objective-C needs and gfortran's driver does not link. fpm.toml [build] link holds only figure_native and SDL3 (scripts/fpm.sh adds the rest).
+# $OS_DEFINES: the platform's preprocessor macro for gfortran's modes (szaghi/figure#15 P25): gfortran predefines no
+# target macro at all (not __linux__, __APPLE__ nor _WIN32), and the sources choose their system calls by `_WIN32`,
+# `__APPLE__`, neither for Linux (src/paths/fortran/os, remote, hub, browser, core); nvfortran and ifx predefine them.
+# scripts/fpm.sh and docs/examples/build.sh read it too (scripts/check_sync.py --os-defines, the varset)
 # $NATIVE_ARGS: the native rule's options (scripts/build_native.sh). The varset system-sdl3 (Linux, an opt-in: `--varset
 # system-sdl3`) builds no SDL3 and links the system's shared one, found by pkg-config, at least the version the native
 # build pins (native/CMakeLists.txt, FIGURE_SYSTEM_SDL3): figure_sdl3 is lib/libfigure_sdl3.so, a linker script the
@@ -63,19 +57,19 @@ modes = tests-gnu tests-gnu-debug examples-gnu examples-gnu-traps
 default = linux
 
 [varset:linux]
-$NATIVE_LIBS   = figure_native SDL3 stdc++ dl pthread m
+$NATIVE_LIBS   = figure_native SDL3 dl pthread m
 $NATIVE_LFLAGS =
 $OS_DEFINES    =
 $NATIVE_ARGS   =
 
 [varset:system-sdl3]
-$NATIVE_LIBS   = figure_native figure_sdl3 stdc++ dl pthread m
+$NATIVE_LIBS   = figure_native figure_sdl3 dl pthread m
 $NATIVE_LFLAGS =
 $OS_DEFINES    =
 $NATIVE_ARGS   = --system-sdl3
 
 [varset:macos]
-$NATIVE_LIBS   = figure_native SDL3 figure_clang_rt c++ objc iconv pthread m
+$NATIVE_LIBS   = figure_native SDL3 figure_clang_rt objc iconv pthread m
 $NATIVE_LFLAGS = -framework Cocoa -framework Carbon -framework Foundation -framework CoreVideo -framework CoreMedia
                  -framework IOKit -framework Metal -framework QuartzCore -framework UniformTypeIdentifiers
                  -framework AVFoundation
@@ -83,7 +77,7 @@ $OS_DEFINES    = -D__APPLE__
 $NATIVE_ARGS   =
 
 [varset:windows]
-$NATIVE_LIBS   = figure_native SDL3 stdc++ pthread m ws2_32 kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid
+$NATIVE_LIBS   = figure_native SDL3 pthread m ws2_32 kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid
                  advapi32 setupapi shell32
 $NATIVE_LFLAGS =
 $OS_DEFINES    = -D_WIN32
@@ -97,43 +91,16 @@ $CGNU_DEBUG  = -Og -g3 -fcheck=all -fbacktrace -Wall -Wimplicit-interface -Wimpl
 $CNVF        = -c -Mstandard -Mfree -Munixlogical
 $CIFX        = -c -stand f18 -free -fpscomp logicals
 $EXCLUDE     = src/third_party/FUNDAL/src/lib/fundal_mpih_object.F90
-# the two paths (szaghi/figure#15 §2): each seam's implementations in sibling directories outside src/lib, under the same
-# module names, one directory per seam (src/paths/imgui/<seam>/ and src/paths/fortran/<seam>/); a mode picks one
-# implementation of each seam through its `src`, with no preprocessor macro. $PATH_FORTRAN is the Fortran path, the
-# default modes' (szaghi/figure#15 P26): every seam in Fortran, the core implementation B (#15 G3 H9:
-# src/paths/fortran/core/, the seam modules in its seam/ directory, $SEAM_B, over the Fortran core's figure_ui_*);
-# $PATH_IMGUI the -imgui fallback's, the default up to v0.8 (every seam over Dear ImGui). $PATH_FORTRAN_A is the
-# Fortran path over implementation A of the core (src/paths/imgui/core/, over Dear ImGui, with the A seam modules the
-# Fortran path alone needs and the Dear ImGui bridges, src/paths/core_a/), B's core compiled alongside and B's seam left
-# out (the -fortran-a modes' exclude_dirs: both define figure_core, ...): the side-by-side tests' build, Dear ImGui
-# their oracle. The fpm builds use the same sets, assembled into one tree
-# (scripts/fpm.sh, scripts/fpm_package.py); scripts/check_sync.py checks each mode's set: one implementation of each
-# module. $FORTRAN_ONLY: the side-by-side tests, built by the -fortran-a modes only (the templates' exclude_dirs)
-$PATH_IMGUI     = src/paths/imgui/
+# $PATH_FORTRAN: the library's implementation outside src/lib (szaghi/figure#15 §2, P26), one directory per seam
+# (src/paths/fortran/<seam>/), the core in src/paths/fortran/core/ (the seam modules in its seam/ directory, over the
+# Fortran core's figure_ui_*). The fpm builds use the same set, assembled into one tree (scripts/fpm.sh,
+# scripts/fpm_package.py); scripts/check_sync.py checks it: one implementation of each module
 $PATH_FORTRAN   = src/paths/fortran/
-$PATH_FORTRAN_A = src/paths/imgui/core/ src/paths/core_a/ src/paths/fortran/
-$SEAM_B         = src/paths/fortran/core/seam
-$FORTRAN_ONLY   = src/tests/fortran
-# $IMGUI_ONLY: the tests of Dear ImGui's bindings, built by the -imgui modes only (the Fortran path links no Dear ImGui)
-$IMGUI_ONLY     = src/tests/figure_test_layout.F90
-# $FORTRAN_PATH_ONLY: the tests of what the Fortran path alone does (szaghi/figure#15 K8: layouts of Dear ImGui's ini
-# reset once) and of its own modules, with no oracle (#15 P27.0: B's 16-bit index splitter, the gizmos' and the style
-# editors' allocations, the remote's SHA-1, the hub's float format and FP hold, the 3-D frame's arithmetic canary), left
-# out by the -imgui modes, which read that ini and have no such modules, and by the -fortran-a modes (the app on A)
-$FORTRAN_PATH_ONLY = src/tests/figure_test_layout_reset.F90 src/tests/figure_test_ui_idx16.F90
-                     src/tests/figure_test_gizmo_alloc.F90 src/tests/figure_test_style_editor.F90
-                     src/tests/figure_test_plot_style_editor.F90 src/tests/figure_test_remote_sha1.F90
-                     src/tests/figure_test_hub_format.F90 src/tests/figure_test_hub_fp.F90
-                     src/tests/figure_test_plot_frame_3d_canary.F90
-# $RECORDED: the tests recorded from the Fortran path (szaghi/figure#15 P27, K12: once side-by-side tests, their oracle's
-# values recorded from B where B equalled it, src/tests/data/sbs; figure_test_expect there), left out, as
-# $FORTRAN_PATH_ONLY, by the -imgui and -fortran-a modes (their exclude_dirs): they run B's core alone
-$RECORDED = src/tests/recorded
 # the benchmark's per-frame scene data (figure_bench_data, next to the benchmark figure_bench_scenes; szaghi/figure#16
 # C7): left out of the test modes' sources (the templates' exclude) and linked from bench-data-<mode> (below), the same
-# build on both paths
+# build for every program measured
 $BENCH_DATA   = src/tests/bench/figure_bench_data.F90
-# $NVF_INLINE (szaghi/figure#16 S11): nvfortran at -mp inlines no procedure, so the nvf modes of the Fortran path name
+# $NVF_INLINE (szaghi/figure#16 S11): nvfortran at -mp inlines no procedure, so the nvf modes name
 # the plot items' per-primitive helpers to inline (figure_plot_items: the writers, the block mapper, the run's
 # reservation, the cull's ImMin/ImMax/Overlaps); `-Minline` of every procedure broke the code editor's tests (wrong
 # results). Measured: line1e4 and line1e5 0.84, scatter1e6 0.90 of the frame without it, no scene slower; the
@@ -148,20 +115,18 @@ $BENCH_DATA   = src/tests/bench/figure_bench_data.F90
 $NVF_INLINE  = -Minline=put_rect_fill,put_rect_line,put_fan,pixel_block,run_next,im_min,im_max,overlaps,finite_value_r32,finite_value_r64,put_vtx,put_tri,dl_vtx_current,truncated,same_bits,stroke_pos,alpha,as_u32,byte_sat,im_round,has_flag,rect_overlaps
 
 # main modes: the tests build into exe/ (scripts/run_tests.sh runs every program there), the examples into exe/examples/
-# (with their own mod/ and obj/), which run_tests.sh does not enter. They build the Fortran path (szaghi/figure#15 P26:
-# $PATH_FORTRAN, every seam in Fortran over FIGURE's own core, implementation B; no Dear ImGui linked): their tests
-# leave out the tests of Dear ImGui's bindings ($IMGUI_ONLY) and, as the templates do, the side-by-side tests
-# ($FORTRAN_ONLY). gfortran takes the platform's macro ($OS_DEFINES, the varsets). With ifx the Fortran path is
-# value-safe (-fp-model precise): the CPU renderer's picture is figure_swrast's to the bit only without the default fast
-# model's reassociation (as the native layer is built with -ffp-contract=off); with nvfortran it is built without FMA
-# (-Mnofma): nvfortran -O2 fuses `a*b + c`, also inside VecFor's one-line dot and cross products, which ImPlot3D's C++
-# build (the side-by-side tests' oracle) does not (#15 P13). The -imgui modes keep the flags they had as the default
+# (with their own mod/ and obj/), which run_tests.sh does not enter. They build src/lib and $PATH_FORTRAN, every seam in
+# Fortran over FIGURE's own core (szaghi/figure#15 P26, P27). gfortran takes the platform's macro ($OS_DEFINES, the
+# varsets). With ifx the build is value-safe (-fp-model precise): the CPU renderer's picture is the goldens' to the bit
+# only without the default fast model's reassociation (as the native layer is built with -ffp-contract=off); with
+# nvfortran it is built without FMA (-Mnofma): nvfortran -O2 fuses `a*b + c`, also inside VecFor's one-line dot and
+# cross products, which the recorded pictures were not computed with (#15 P13)
 [tests-gnu]
 template  = template-gnu
 cflags    = $CGNU -O2 $OS_DEFINES
 build_dir = exe
 src       = src/lib/ $PATH_FORTRAN src/tests/
-exclude   = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-gnu
 
 [tests-gnu-debug]
@@ -169,7 +134,7 @@ template  = template-gnu
 cflags    = $CGNU $CGNU_DEBUG $OS_DEFINES
 build_dir = exe
 src       = src/lib/ $PATH_FORTRAN src/tests/
-exclude   = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-gnu-debug
 
 [examples-gnu]
@@ -181,8 +146,7 @@ src       = src/lib/ $PATH_FORTRAN src/examples/
 
 # examples-gnu-traps: the examples with gfortran's floating-point traps, run in a window by the Platforms workflow
 # (window_check.py, its Windows job: Mesa's llvmpipe): the window layer holds the FP environment around the GL driver
-# (figure_hub_fp; the C++ hub on the -imgui fallback), so a program built with traps opens its window (Mesa raised them
-# at window creation before)
+# (figure_hub_fp), so a program built with traps opens its window (Mesa raised them at window creation before)
 [examples-gnu-traps]
 template  = template-gnu
 cflags    = $CGNU -O2 -ffpe-trap=invalid,zero,overflow $OS_DEFINES
@@ -202,7 +166,7 @@ cflags    = $CNVF -O2 -Mnofma $NVF_INLINE
 openmp    = True
 build_dir = exe
 src       = src/lib/ $PATH_FORTRAN src/tests/
-exclude   = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-nvf
 
 # tests-nvf-acc: the tests with OpenACC on the GPU (szaghi/figure#15 P6): FUNDAL and figure_decimate_device's kernels
@@ -211,15 +175,14 @@ dependon  = fobos:bench-data-nvf
 # other modes build FUNDAL's CPU mode, where the device is the host. figure_test_plot_frame_device (a recorded test,
 # src/tests/recorded: here 10**8 device points drawn by the frame's `pf_line_device`, its data of their own) is built
 # by every test mode. figure_test_sibling_libs fails in it by construction (it reads FUNDAL's device memory from
-# the host, as its CPU mode allows); figure_test_tasks can (nvfortran's I/O is thread-safe with -mp only), and does in
-# tests-nvf-acc-imgui
+# the host, as its CPU mode allows); figure_test_tasks can (nvfortran's I/O is thread-safe with -mp only)
 [tests-nvf-acc]
 template  = template-nvf
 cflags    = $CNVF -O2 -Mnofma $NVF_INLINE -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
 lflags    = $NATIVE_LFLAGS -Munixlogical -acc -gpu=cc89
 build_dir = exe
 src       = src/lib/ $PATH_FORTRAN src/tests/
-exclude   = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-nvf-acc
 
 [examples-nvf]
@@ -236,7 +199,7 @@ template  = template-ifx
 cflags    = $CIFX -O2 -fp-model precise
 build_dir = exe
 src       = src/lib/ $PATH_FORTRAN src/tests/
-exclude   = $EXCLUDE $BENCH_DATA $IMGUI_ONLY
+exclude   = $EXCLUDE $BENCH_DATA
 dependon  = fobos:bench-data-ifx
 
 [examples-ifx]
@@ -246,8 +209,7 @@ openmp    = True
 build_dir = exe/examples
 src       = src/lib/ $PATH_FORTRAN src/examples/
 
-# the static library (scripts/install.sh, a downstream project's fobos `mode=figure-static-gnu`): the Fortran path, with
-# its tests' flags
+# the static library (scripts/install.sh, a downstream project's fobos `mode=figure-static-gnu`), with the tests' flags
 [figure-static-gnu]
 template  = template-gnu
 cflags    = $CGNU -O2 $OS_DEFINES
@@ -275,144 +237,15 @@ target    = src/lib/figure_library.F90
 output    = libfigure.a
 mklib     = static
 
-# the -imgui fallback (szaghi/figure#15 P26, for one release: P27 removes it): the path drawn by Dear ImGui and ImPlot
-# through the C++ hub ($PATH_IMGUI), the default build up to v0.8. Each takes its default mode as its template and
-# overrides `src`, `cflags` (the flags it had as the default: no -Mnofma, no -fp-model precise, no $OS_DEFINES, which
-# its sources do not read) and, for the tests, `exclude` (figure_test_layout, $IMGUI_ONLY, back in; the Fortran path's
-# own tests, $FORTRAN_PATH_ONLY, out). It builds into the
-# default's directories: switching path, as switching compiler, needs `--force-compile` (or `rm -rf exe`)
-[tests-gnu-imgui]
-template  = tests-gnu
-src       = src/lib/ $PATH_IMGUI src/tests/
-cflags    = $CGNU -O2
-exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
-exclude_dirs = $FORTRAN_ONLY $RECORDED
-
-[tests-gnu-debug-imgui]
-template  = tests-gnu-debug
-src       = src/lib/ $PATH_IMGUI src/tests/
-cflags    = $CGNU $CGNU_DEBUG
-exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
-exclude_dirs = $FORTRAN_ONLY $RECORDED
-
-[examples-gnu-imgui]
-template  = examples-gnu
-src       = src/lib/ $PATH_IMGUI src/examples/
-cflags    = $CGNU -O2
-
-[examples-gnu-traps-imgui]
-template  = examples-gnu-traps
-src       = src/lib/ $PATH_IMGUI src/examples/
-cflags    = $CGNU -O2 -ffpe-trap=invalid,zero,overflow
-
-[tests-nvf-imgui]
-template  = tests-nvf
-src       = src/lib/ $PATH_IMGUI src/tests/
-cflags    = $CNVF -O2
-exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
-exclude_dirs = $FORTRAN_ONLY $RECORDED
-
-[tests-nvf-acc-imgui]
-template  = tests-nvf-acc
-src       = src/lib/ $PATH_IMGUI src/tests/
-cflags    = $CNVF -O2 -acc -gpu=cc89 -DDEV_OAC -DCOMPILER_NVF
-exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
-exclude_dirs = $FORTRAN_ONLY $RECORDED
-
-[examples-nvf-imgui]
-template  = examples-nvf
-src       = src/lib/ $PATH_IMGUI src/examples/
-cflags    = $CNVF -O2
-
-[tests-ifx-imgui]
-template  = tests-ifx
-src       = src/lib/ $PATH_IMGUI src/tests/
-cflags    = $CIFX -O2
-exclude   = $EXCLUDE $BENCH_DATA $FORTRAN_PATH_ONLY
-exclude_dirs = $FORTRAN_ONLY $RECORDED
-
-[examples-ifx-imgui]
-template  = examples-ifx
-src       = src/lib/ $PATH_IMGUI src/examples/
-cflags    = $CIFX -O2
-
-[figure-static-gnu-imgui]
-template  = figure-static-gnu
-src       = src/lib/ $PATH_IMGUI
-cflags    = $CGNU -O2
-
-[figure-static-nvf-imgui]
-template  = figure-static-nvf
-src       = src/lib/ $PATH_IMGUI
-cflags    = $CNVF -O2
-
-[figure-static-ifx-imgui]
-template  = figure-static-ifx
-src       = src/lib/ $PATH_IMGUI
-cflags    = $CIFX -O2
-
-# the Fortran path over implementation A of the core ($PATH_FORTRAN_A, szaghi/figure#15 G3 H9, h9-design.md decision
-# 3): the side-by-side tests ($FORTRAN_ONLY), whose oracle is Dear ImGui, hosted by the app on A only (the K10 tests of
-# B's core, figure_test_ui_*, the tests against ImPlot, ImPlot3D, ImGuizmo, TextEditor, the C++ loop's), with the
-# other tests and the examples on A. Each takes its default mode as its template (every key but `src`, `exclude_dirs`,
-# `build_dir` and, for the tests, `exclude`, which leaves out $FORTRAN_PATH_ONLY too: the Fortran path's flags): B's core compiled alongside, its seam ($SEAM_B: the same module names as
-# A's) left out, into a build directory of its own, exe-a/ (the examples in exe-a/examples/), so that no module or
-# object of a B build is linked into an A program. scripts/run_tests.sh exe-a runs the tests
-[tests-gnu-fortran-a]
-template     = tests-gnu
-src          = src/lib/ $PATH_FORTRAN_A src/tests/
-exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B $RECORDED
-build_dir    = exe-a
-
-[examples-gnu-fortran-a]
-template     = examples-gnu
-src          = src/lib/ $PATH_FORTRAN_A src/examples/
-exclude_dirs = $SEAM_B
-build_dir    = exe-a/examples
-
-[tests-nvf-fortran-a]
-template     = tests-nvf
-src          = src/lib/ $PATH_FORTRAN_A src/tests/
-exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B $RECORDED
-build_dir    = exe-a
-
-[tests-nvf-acc-fortran-a]
-template     = tests-nvf-acc
-src          = src/lib/ $PATH_FORTRAN_A src/tests/
-exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B $RECORDED
-build_dir    = exe-a
-
-[examples-nvf-fortran-a]
-template     = examples-nvf
-src          = src/lib/ $PATH_FORTRAN_A src/examples/
-exclude_dirs = $SEAM_B
-build_dir    = exe-a/examples
-
-[tests-ifx-fortran-a]
-template     = tests-ifx
-src          = src/lib/ $PATH_FORTRAN_A src/tests/
-exclude      = $EXCLUDE $BENCH_DATA $IMGUI_ONLY $FORTRAN_PATH_ONLY
-exclude_dirs = $SEAM_B $RECORDED
-build_dir    = exe-a
-
-[examples-ifx-fortran-a]
-template     = examples-ifx
-src          = src/lib/ $PATH_FORTRAN_A src/examples/
-exclude_dirs = $SEAM_B
-build_dir    = exe-a/examples
-
 # the benchmark's per-frame scene data (szaghi/figure#16 C7): figure_bench_scenes recomputes the heatmaps', fields' and
-# surface's values inside the timed frame, and the two paths' builds of it must compute them with the same code, so that
-# bench_scenes.py --against and profile_scene.py measure the paths alone (the Fortran path's value-safe flags made ifx's
-# loop scalar libm instead of SVML). bench-data-<mode> builds $BENCH_DATA with the compiler and flags of the -imgui test
-# mode tests-<mode>-imgui (the flags the default modes had up to v0.8; scripts/check_sync.py checks them) into a static
+# surface's values inside the timed frame, and every build it is compared with (bench_scenes.py --against: the previous
+# release's build of the same day; profile_scene.py) must compute them with the same code, so that the comparison
+# measures the library alone (the value-safe flags made ifx's loop scalar libm instead of SVML). bench-data-<mode>
+# builds $BENCH_DATA with fixed flags, the test modes' up to v0.8 (scripts/check_sync.py checks them), into a static
 # library of its own, exe/bench-<mode>/, rebuilt when its flags change (cflags_heritage). Every test mode leaves
-# $BENCH_DATA out (the templates' exclude) and builds and links its bench-data-<mode> through `dependon`, which its
-# -imgui and -fortran-a modes inherit: no test mode writes figure_bench_data.mod into the shared exe/mod/ (a module
-# compiled by some modes only would be read stale by the others)
+# $BENCH_DATA out (the templates' exclude) and builds and links its bench-data-<mode> through `dependon`: no test mode
+# writes figure_bench_data.mod into the shared exe/mod/ (a module compiled by some modes only would be read stale by
+# the others)
 [template-bench-data]
 mod_dir         = mod
 obj_dir         = obj
@@ -459,7 +292,6 @@ build_dir = exe/bench-ifx
 [template-gnu]
 compiler  = gnu
 exclude   = $EXCLUDE $BENCH_DATA
-exclude_dirs = $FORTRAN_ONLY
 mod_dir   = mod
 obj_dir   = obj
 lib_dir   = lib
@@ -473,7 +305,6 @@ jobs      = 4
 [template-nvf]
 compiler  = nvfortran
 exclude   = $EXCLUDE $BENCH_DATA
-exclude_dirs = $FORTRAN_ONLY
 mod_dir   = mod
 obj_dir   = obj
 lib_dir   = lib
@@ -487,7 +318,6 @@ jobs      = 4
 [template-ifx]
 compiler  = intel_nextgen
 exclude   = $EXCLUDE $BENCH_DATA
-exclude_dirs = $FORTRAN_ONLY
 mod_dir   = mod
 obj_dir   = obj
 lib_dir   = lib
@@ -500,16 +330,8 @@ jobs      = 4
 
 # rules
 [rule-native]
-help = Build the native layer (SDL3, the C libraries; ImGui, ImPlot, cimgui, cimplot, glue: the -imgui fallback's) into lib/ with CMake
+help = Build the native layer (SDL3 and the C libraries: stb, md4c, miniz, the fonts' data) into lib/ with CMake
 rule = bash scripts/build_native.sh $NATIVE_ARGS
-
-[rule-bindings]
-help = Regenerate the raw cimgui/cimplot layer (Fortran interfaces, C++ glue, layout test, docs page) from the metadata
-rule = python3 scripts/gen_bindings.py
-
-[rule-bindings-check]
-help = Check that the committed generated bindings match the cimgui/cimplot metadata
-rule = python3 scripts/gen_bindings.py --check
 
 [rule-sync]
 help = Check that fobos and fpm.toml describe the same build
@@ -525,15 +347,14 @@ rule_1 = fobis rule --ex delexe
 rule_2 = rm -rf mod/ obj/
 rule_3 = rm -f *.gcov
 
-# rule_4: the coverage is FIGURE's: the run data of the Fortran libraries (src/third_party, compiled for
+# rule_3: the coverage is FIGURE's: the run data of the Fortran libraries (src/third_party, compiled for
 # figure_test_sibling_libs) is removed before compute-coverage.sh and the gcov pages read it
 [rule-makecoverage]
-help   = Perform coverage analysis (and check the generated bindings against the cimgui/cimplot metadata)
+help   = Perform coverage analysis
 rule_1 = fobis build --mode tests-gnu-debug --coverage --force-compile
-rule_2 = python3 scripts/gen_bindings.py --check --check-symbols lib/libfigure_native.a
-rule_3 = bash scripts/run_tests.sh
-rule_4 = bash -c 'for f in src/third_party/*/src/lib/*.[Ff]90; do b="${f##*/}"; rm -f "exe/obj/${b%.*}.gcda"; done'
-rule_5 = ./scripts/compute-coverage.sh
+rule_2 = bash scripts/run_tests.sh
+rule_3 = bash -c 'for f in src/third_party/*/src/lib/*.[Ff]90; do b="${f##*/}"; rm -f "exe/obj/${b%.*}.gcda"; done'
+rule_4 = ./scripts/compute-coverage.sh
 
 [rule-makecoverage-analysis]
 help   = Perform coverage analysis and saving reports in markdown

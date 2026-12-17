@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Write figure-<version>-sources.tar.gz: FIGURE's tracked files, every source its native build would download (SDL3,
-# cimplot, cimplot3d, miniz) under third_party/fetched/, and the Fortran libraries `fobis fetch` put in src/third_party/
+# miniz) under third_party/fetched/, and the Fortran libraries `fobis fetch` put in src/third_party/
 # (with the .deps_config.ini FoBiS reads), so that a machine with no network (a cluster's node) builds it:
 # scripts/build_native.sh finds third_party/fetched/ and downloads nothing, FoBiS finds the libraries and needs no fetch;
 # scripts/install.sh --source <unpacked tree> installs it (FoBiS must be installed there).
@@ -20,7 +20,7 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/$name"
 # the tracked files as they are in the tree (in the Sources archive workflow, the tag's checkout: the tag itself)
 (cd "$root" && git ls-files -z | tar --null -T - -c) | tar -x -C "$work/$name"
-for dep in sdl3 cimplot cimplot3d miniz; do
+for dep in sdl3 miniz; do
    [[ -d "$deps/$dep-src" ]] || { echo "source_archive.sh: $deps/$dep-src missing: run scripts/build_native.sh" >&2; exit 1; }
    mkdir -p "$work/$name/third_party/fetched/$dep"
    (cd "$deps/$dep-src" && tar -c --exclude=.git .) | tar -x -C "$work/$name/third_party/fetched/$dep"

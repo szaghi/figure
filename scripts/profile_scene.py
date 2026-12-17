@@ -1,8 +1,8 @@
 """Profile a benchmark scene on two builds with callgrind: the instructions by role, and their ratios.
 
 szaghi/figure#16 §5.2. Runs ``figure_bench_scenes SCENE`` (src/tests/bench/figure_bench_scenes.F90) under valgrind's
-callgrind on two programs, the candidate (``--program``, e.g. the Fortran path's) and the reference (``--against``, e.g.
-the -imgui fallback's), reads each profile with ``callgrind_annotate`` (self cost per function, every function) and sums
+callgrind on two programs, the candidate (``--program``, or ``--build``) and the reference (``--against``: the previous
+release's build, made the same day in a worktree of its tag, szaghi/figure#15 P27), reads each profile with ``callgrind_annotate`` (self cost per function, every function) and sums
 the instructions executed (Ir) by role, the first matching ``BUCKETS`` entry naming a function's role:
 
 - ``scene``: the scene's own data (libm's sin and cos, the program's procedures): left out of ``render``;
@@ -17,9 +17,9 @@ the instructions executed (Ir) by role, the first matching ``BUCKETS`` entry nam
 Instruction counts are deterministic (the same build and scene give the same count), unlike times, which depend on
 the machine's load: a change's effect on Ir is exact, and #16 asks for both measures to agree in direction (D5).
 
-``--build gnu|nvf|ifx`` builds both programs first (``fobis build --mode tests-<c>`` and ``tests-<c>-imgui``, with
-``--force-compile``: the modes share exe/obj, and an incremental build mixes their objects) and keeps them under
-``--out`` (default build/profile); the compiler must be on PATH. ``--frames`` and ``--warmup`` default to the scene's
+``--build gnu|nvf|ifx`` builds the candidate first (``fobis build --mode tests-<c> --force-compile``) and keeps it under
+``--out`` (default build/profile); the compiler must be on PATH. The reference is built the same way in its own
+worktree (``git worktree add <dir> <tag>``, then ``fobis build --mode tests-<c>`` there) and named by ``--against``. ``--frames`` and ``--warmup`` default to the scene's
 ``FRAMES`` entry (30 after 2, fewer for the largest scenes: callgrind runs about 50 times slower than the program).
 
 ``--net`` subtracts the start-up: each program runs twice, over N and 2N measured frames, and the report is the
@@ -32,7 +32,7 @@ and per function (the 25 largest of each program). ``--self-test`` checks the pa
 
 Usage::
 
-    python3 scripts/profile_scene.py SCENE (--build gnu|nvf|ifx | --program P --against Q) [--frames N]
+    python3 scripts/profile_scene.py SCENE (--build gnu|nvf|ifx | --program P) --against Q [--frames N]
                                      [--warmup N] [--net] [--out DIR] [--json FILE] [--markdown FILE]
     python3 scripts/profile_scene.py --self-test
 
@@ -147,26 +147,24 @@ def net(program: Path, scene: str, frames: int, warmup: int, out: Path, label: s
     return t2 - t1, {k: v for k, v in diff.items() if v != 0}
 
 
-def build(compiler: str, out: Path) -> tuple[Path, Path]:
-    """Both programs of a compiler, built clean and copied under `out`: (Fortran path, -imgui fallback)."""
-    progs = []
-    for mode, tag in ((f"tests-{compiler}", "fortran"), (f"tests-{compiler}-imgui", "imgui")):
-        for f in (ROOT / "exe").glob("*"):
-            if f.is_file():
-                f.unlink()
-        log = out / f"build-{mode}.log"
-        with log.open("w") as fh:
-            rc = subprocess.run(["fobis", "build", "--mode", mode, "--force-compile"], cwd=ROOT, stdout=fh,  # noqa: S607
-                                stderr=subprocess.STDOUT, check=False).returncode
-        src = ROOT / "exe" / "figure_bench_scenes"
-        if rc != 0 or not src.is_file():
-            msg = f"fobis build --mode {mode}: exit status {rc} (see {log})"
-            raise RuntimeError(msg)
-        dst = out / f"{compiler}-{tag}" / "figure_bench_scenes"
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
-        progs.append(dst)
-    return progs[0], progs[1]
+def build(compiler: str, out: Path) -> Path:
+    """The candidate program of a compiler, built clean and copied under `out`."""
+    mode = f"tests-{compiler}"
+    for f in (ROOT / "exe").glob("*"):
+        if f.is_file():
+            f.unlink()
+    log = out / f"build-{mode}.log"
+    with log.open("w") as fh:
+        rc = subprocess.run(["fobis", "build", "--mode", mode, "--force-compile"], cwd=ROOT, stdout=fh,  # noqa: S607
+                            stderr=subprocess.STDOUT, check=False).returncode
+    src = ROOT / "exe" / "figure_bench_scenes"
+    if rc != 0 or not src.is_file():
+        msg = f"fobis build --mode {mode}: exit status {rc} (see {log})"
+        raise RuntimeError(msg)
+    dst = out / f"{compiler}-candidate" / "figure_bench_scenes"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+    return dst
 
 
 def table(scene: str, frames: int, cand: tuple[int, dict[str, int]], ref: tuple[int, dict[str, int]],
@@ -263,19 +261,17 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
-    if not args.scene or not (args.build or (args.program and args.against)):
-        ap.error("a scene and --build, or a scene and --program with --against")
+    if not args.scene or not (args.build or args.program) or not args.against:
+        ap.error("a scene, --build or --program, and --against (the reference program)")
     for tool in ("valgrind", "callgrind_annotate"):
         if shutil.which(tool) is None:
             print(f"profile_scene: {tool} not found", file=sys.stderr)
             return 2
     args.out.mkdir(parents=True, exist_ok=True)
-    if args.build:
-        prog, against = build(args.build, args.out)
-        names = (f"{args.build} Fortran path", f"{args.build} -imgui fallback")
-    else:
-        prog, against = args.program, args.against
-        names = (f"{prog.parent.name}/{prog.name}", f"{against.parent.name}/{against.name}")
+    prog = build(args.build, args.out) if args.build else args.program
+    against = args.against
+    names = (f"{args.build} candidate" if args.build else f"{prog.parent.name}/{prog.name}",
+             f"{against.parent.name}/{against.name}")
     nf, nw = FRAMES.get(args.scene, DEFAULT_FRAMES)
     nf = args.frames or nf
     nw = nw if args.warmup is None else args.warmup

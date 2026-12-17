@@ -7,8 +7,8 @@ module figure_hub_error
 !< included, sets the last error in Fortran (`hub_last_error_set`) instead of through the C++ entry. figure_hub_leaves
 !< re-exports it as `hub_error_set` and `hub_error_get`.
 !<
-!< The hub's C++ (still linked: the glue of implementation A, figure_items, figure_dnd, figure_select, figure_markdown)
-!< reads and sets the same store through the hooks of `fig_set_hub_hooks`. They are registered at this store's first
+!< The hub's C++ (up to v0.9: the glue of implementation A, figure_items, figure_dnd, figure_select, figure_markdown)
+!< read and set the same store through the hooks of `fig_set_hub_hooks` (figure_core_refloop's no-op stub since P27). They are registered at this store's first
 !< use from any thread, with the hub's other leaves NULL (the C++'s own until figure_hub_leaves registers them), and by
 !< figure_hub_leaves' `hub_attach` with all of them (`hub_last_error_attach`); a registration takes over, on the calling
 !< thread, the message the C++ held until then. The two registrations are serialised by a spin lock, so that one with

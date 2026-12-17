@@ -1,4 +1,4 @@
-"""Check that the documentation is complete: the feature map, the doc comments, the examples, the name map, the media.
+"""Check that the documentation is complete: the feature map, the doc comments, the examples, the media.
 
 Default checks (exit 1 and a list of what is missing):
 
@@ -11,7 +11,7 @@ Default checks (exit 1 and a list of what is missing):
   generic interface, a derived type; the specific procedures of a generic and the procedures bound to a public type
   included), every public component of a public type and every dummy argument of those procedures has a ``!<``
   comment on its declaration.
-- **Tags:** no doc comment (``!<``) of the library's sources, both paths, holds a bare HTML-like tag (``<name>``)
+- **Tags:** no doc comment (``!<``) of the library's sources holds a bare HTML-like tag (``<name>``)
   outside backticks: the API pages are generated from them and VitePress reads such a tag as HTML (an unclosed one
   breaks the site's build).
 - **Examples:** every section a feature-map row links to (``[text](page#anchor)``, or a whole page) includes a
@@ -41,7 +41,6 @@ Default checks (exit 1 and a list of what is missing):
 
 Options:
 
-- ``--names``: regenerate the name map (scripts/gen_names.py) in memory and fail if docs/guide/imgui-names.md differs.
 - ``--media``: fail if the media a page shows (``<Media name>``: docs/public/media/<name>.png, .mp4, .gif) weigh more
   than 5 MB in all on that page, or if a ``<Media>`` names a recording that does not exist.
 
@@ -50,7 +49,7 @@ Options:
   check; ``--dry-run`` writes nothing. Fails if a string is not found (a section of the roadmap for the version
   included).
 
-Usage: python3 scripts/check_docs.py [--names] [--media] | --bump vX.Y.Z [--dry-run]. Standard library only; run
+Usage: python3 scripts/check_docs.py [--media] | --bump vX.Y.Z [--dry-run]. Standard library only; run
 from anywhere.
 """
 
@@ -821,22 +820,6 @@ def check_generated() -> list[str]:
     return gen_doc_tables.problems() + stale
 
 
-def check_names() -> list[str]:
-    """The name map regenerated and compared with the committed one."""
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import gen_names  # noqa: PLC0415 (the generator, imported only for this option)
-
-    try:
-        text = gen_names.generate()
-    except gen_names.NamesError as err:
-        return [f"--names: {err}"]
-    page = GUIDE / "imgui-names.md"
-    problems = gen_names.pinned_problems()
-    if not page.is_file() or page.read_text() != text:
-        problems.append("docs/guide/imgui-names.md is not current: run python3 scripts/gen_names.py")
-    return problems
-
-
 def check_media() -> list[str]:
     """Pages whose media weigh more than 5 MB in all, and <Media> tags naming a missing recording."""
     missing: list[str] = []
@@ -856,13 +839,13 @@ def check_media() -> list[str]:
 
 def main(argv: list[str]) -> int:
     """Run the checks asked for; print what is missing."""
-    usage = "usage: check_docs.py [--names] [--media] | --bump vX.Y.Z [--dry-run]"
+    usage = "usage: check_docs.py [--media] | --bump vX.Y.Z [--dry-run]"
     if argv[:1] == ["--bump"]:
         if len(argv) not in (2, 3) or argv[2:] not in ([], ["--dry-run"]):
             print(f"check_docs: {usage}", file=sys.stderr)
             return 2
         return bump_version(argv[1], argv[2:] == ["--dry-run"])
-    unknown = [a for a in argv if a not in ("--names", "--media")]
+    unknown = [a for a in argv if a != "--media"]
     if unknown:
         print(f"check_docs: unknown option {unknown[0]} ({usage})", file=sys.stderr)
         return 2
@@ -875,9 +858,6 @@ def main(argv: list[str]) -> int:
             "every table row has its header's cells", "every internal link and anchor exists",
             "the generated tables are current", "every public name is in a sentence of its page",
             "every public name is called by a docs program", "no bare tag in a doc comment"]
-    if "--names" in argv:
-        missing += check_names()
-        done.append("the name map is current")
     if "--media" in argv:
         missing += check_media()
         done.append("every page's media under 5 MB")

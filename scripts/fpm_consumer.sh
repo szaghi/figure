@@ -9,7 +9,7 @@
 #                     scripts/build_native.sh). Otherwise the system's SDL3.
 #   --os-features     write the package with its operating-system macros in the manifest (fpm_package.py
 #                     --os-features, fpm 0.13 or newer); otherwise, on macOS and Windows, FPM_FFLAGS carries the macro
-# The fetched sources (miniz; the licences of cimplot and cimplot3d) come from build/native/_deps
+# The fetched source (miniz) comes from build/native/_deps
 # (scripts/build_native.sh) or, without it, from the network.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,7 +37,7 @@ if [[ -n "$git_url" ]]; then
    dep="git = \"$git_url\", tag = \"$git_tag\""
 else
    opts=()
-   [[ -d "$root/build/native/_deps/cimplot-src" ]] || opts=(--fetch) # no CMake tree here: download the pinned sources
+   [[ -d "$root/build/native/_deps/miniz-src" ]] || opts=(--fetch) # no CMake tree here: download the pinned sources
    [[ $os_features -eq 0 ]] || opts+=(--os-features)
    python3 "$root/scripts/fpm_package.py" "$work/figure" ${opts[@]+"${opts[@]}"}
    dep="path = \"../figure\"" # fpm wants it relative

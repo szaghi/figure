@@ -254,7 +254,7 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_set_style_color` | `figure_test_style_editor`, `cb_style.rec`, `cb_style_plain.rec` | `figure_test_headless`, `figure_test_style_editor`, `figure_test_themes` |
 | `ig_set_style_var` | `figure_test_style_editor`, `cb_style.rec`, `cb_style_plain.rec` | `figure_test_headless`, `figure_test_style_editor`, `figure_test_themes` |
 | `ig_shortcut` | `cb_layout.rec`, `cb_menu.rec`, `cb_plot_readout.rec` (+20) | `figure_test_forms`, `figure_test_menus` |
-| `ig_show_demo_window` | `hello.rec`, `tut02_widgets.rec` | exempt: Dear ImGui's own demo and style editor, shown for exploration: their picture is checked, their behaviour is Dear ImGui's |
+| `ig_show_demo_window` | `hello.rec`, `tut02_widgets.rec` | exempt: the demo window and the style editor (Dear ImGui's, ported), shown for exploration: their picture is checked, their behaviour is the tools' own |
 | `ig_show_style_editor` | `figure_test_style_editor`, `cb_tune.rec` | `figure_test_plot_style_editor`, `figure_test_style_editor` |
 | `ig_slider` | `figure_test_keyboard_nav`, `figure_test_pixels`, `canvas_primitives.rec` (+44) | `figure_test_headless`, `figure_test_keyboard_nav`, `figure_test_numbers` (+3) |
 | `ig_slider_angle` | `canvas_primitives.rec`, `cb_vector.rec`, `colormaps-jet.rec` (+18) | `figure_test_numbers` |
