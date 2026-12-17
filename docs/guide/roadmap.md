@@ -8,17 +8,12 @@ The plan of each release is tracked step by step in an issue: v0.1.0 in [#1](htt
 [#2](https://github.com/szaghi/figure/issues/2), v0.3.0 in [#3](https://github.com/szaghi/figure/issues/3), v0.3.1 in [#5](https://github.com/szaghi/figure/issues/5),
 v0.4.0 in [#6](https://github.com/szaghi/figure/issues/6), v0.5.0 in [#7](https://github.com/szaghi/figure/issues/7), v0.6.0 in
 [#10](https://github.com/szaghi/figure/issues/10), v0.7.0 in [#12](https://github.com/szaghi/figure/issues/12), v0.8.0 in
-[#13](https://github.com/szaghi/figure/issues/13), v0.9.0 and v0.10.0 in [#15](https://github.com/szaghi/figure/issues/15); each
+[#13](https://github.com/szaghi/figure/issues/13), v0.9.0 to v0.10.1 in [#15](https://github.com/szaghi/figure/issues/15); each
 step with its tasks, its checks, the documentation and the pictures it updates, and a log of the work. This page gives
 what comes next and what is planned, deferred or not planned, then the log of each release, summarised from its issue; the [changelog](changelog) lists the commits.
 
 ## Next
 
-- **The Fortran stack** ([#15](https://github.com/szaghi/figure/issues/15)): FIGURE rebuilt from Fortran, SDL3 and
-  OpenGL 3, layer by layer, each block behind a gate of pictures, behaviour and speed. v0.9.0 made it the default
-  build; v0.10.0 deletes the Dear ImGui build and the C++ ([their logs](#release-logs)): FIGURE's build needs no
-  C++ compiler, and CMake only for SDL3 from source. Its goal and decisions are recorded in
-  [ADR 0001: the Fortran stack](../adr/0001-fortran-stack).
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
   with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) went
   with the Dear ImGui build in #15 P27; FIGURE's ports keep their fixes.
@@ -27,7 +22,6 @@ what comes next and what is planned, deferred or not planned, then the log of ea
 
 | Item | Status | Why, or until when |
 |---|---|---|
-| The Fortran stack, its remaining steps | on [#15](https://github.com/szaghi/figure/issues/15) | Its plan and progress are tracked there only; the decisions in [ADR 0001](../adr/0001-fortran-stack) |
 | The upstream reports of [Next](#next) | the owner's | Tracked in [#4](https://github.com/szaghi/figure/issues/4), [#8](https://github.com/szaghi/figure/issues/8), [#9](https://github.com/szaghi/figure/issues/9), [#11](https://github.com/szaghi/figure/issues/11) |
 | A Dear ImGui or ImPlot function FIGURE does not offer, ported | deferred | Until an application asks |
 | The whole application compiled to WebAssembly | deferred | An experiment: a patched flang and Emscripten SDL3, no OpenMP and no MPI there |
@@ -607,3 +601,19 @@ program meets is in the [migration notes](changelog#migration-to-v0-10-0).
   (SDL3, stb, md4c, miniz); no C++ compiler is looked for and no C++ runtime is linked.
 - **One source tree:** every Fortran source of the library is under `src/lib`, compiled as it is by FoBiS and fpm.
 - **Nothing else changes:** the public API, the pictures and the speed are those of v0.9.0.
+
+## v0.10.1 — in progress
+
+What the Fortran stack left open ([#15](https://github.com/szaghi/figure/issues/15), complete with v0.10.0; its goal and
+decisions are in [ADR 0001](../adr/0001-fortran-stack)), and one defect found on the way. A v0.10.0 program changes
+nothing.
+
+- **A process's folder with the system's SDL3:** SDL before 3.4 ignores `cwd` of `p%start` without an error, so with the
+  fpm package on Debian 13 the child ran in the program's folder. It runs in its own now; on Windows with such an SDL the
+  start fails with the reason ([Processes](processes)).
+- **The system's SDL3 from 3.2.0** for fobos' varset `system-sdl3` (it was 3.4.20), tested by the `Checks` workflow
+  ([Installation](install#the-system-s-sdl3-linux)).
+- **The core's errors:** an End without its Begin is reported again ("Calling End() too many times!").
+- **Documentation and tests:** nvfortran's programs take subnormal numbers as 0
+  ([Known issues](known-issues#nvfortran-subnormal-numbers-are-0)); the OpenACC test mode links again, its GPU recordings
+  are in; the font size of a theme file is tested.
