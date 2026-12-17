@@ -66,8 +66,9 @@ trailing blanks. When a pipeline or a redirection is wanted, the shell is writte
 `['sh', '-c', 'squeue -u $USER | tail -n +2']` (on Windows `['cmd', '/c', '...']`). The program is searched in
 `PATH` when its name has no `/`.
 
-`cwd` sets the working directory of the child (default: the program's). `env` entries are `NAME=value` and are added
-to the program's environment, replacing a variable of the same name.
+`cwd` sets the working directory of the child (default: the program's). With it, name a program outside
+`PATH` by its full path: a relative one is taken from `cwd` on Linux, but not on macOS. `env` entries are `NAME=value`
+and are added to the program's environment, replacing a variable of the same name.
 
 `cwd` needs nothing more with the SDL3 FIGURE builds. With a system's SDL3 older than 3.4 ([the opt-in](install#the-system-s-sdl3-linux),
 or the [fpm package](install#figure-as-an-fpm-dependency)), which cannot start a process in another folder, FIGURE starts the child
