@@ -2,7 +2,7 @@
 module figure_style_engine
 !< figure_style_engine, FIGURE's style engine in Fortran: themes, looks, palettes, files, pushes, names, roles, lines.
 !<
-!< szaghi/figure#15 G3 (the hub map's H3, its style half). The seam's Fortran-path implementation; the current path's
+!< szaghi/figure#15 G3 (the hub map's H3, its style half). The seam's Fortran-path implementation; the Dear ImGui build's
 !< (v0.9.0's src/paths/imgui/hub/) wraps native/figure_native.cpp's entries with the same arguments, results and messages. This
 !< one is figure_native.cpp's style engine (`build_theme`, `palette_colors`, `look_vars`, `apply_look`,
 !< `apply_style_parts`, `commit_style`, `apply_style_file`, `save_style_file`, `system_theme_changed`,

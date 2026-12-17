@@ -255,7 +255,7 @@ contains
    endsubroutine delete_files
 
    function colour(id, index) result(c)
-   !< The index-th colour (from 0) of the colormap id (the registry's: ImPlot's on the current path), rgb.
+   !< The index-th colour (from 0) of the colormap id (the registry's: ImPlot's in the Dear ImGui build), rgb.
    integer(int32), intent(in) :: id    !< Colormap id.
    integer(int32), intent(in) :: index !< Colour index, from 0.
    real(real64)               :: c(3)  !< Colour.

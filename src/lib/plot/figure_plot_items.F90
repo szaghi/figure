@@ -314,10 +314,10 @@ integer(int32), parameter   :: CACHE_SLOTS = 32_int32   !< Caches at most.
 type(series_cache)          :: caches(CACHE_SLOTS)      !< The caches.
 logical                     :: next_cached = .false.    !< The next line-like item uses its cache.
 logical                     :: next_changed = .false.   !< ... its data changed.
-integer(int64)              :: plot_cache_builds = 0_int64 !< Caches built (tests: figure_implot's, as the current path's).
+integer(int64)              :: plot_cache_builds = 0_int64 !< Caches built (tests: figure_implot's, as the Dear ImGui build's).
 integer(int64)              :: plot_cache_hits = 0_int64   !< Caches reused (tests).
 integer(int64)              :: plot_decimated = 0_int64    !< Items decimated so far (tests: figure_implot's, as the
-                                                           !< current path's `plot_decimated`).
+                                                           !< Dear ImGui build's `plot_decimated`).
 integer(int64)              :: plot_kept = 0_int64         !< Points the last decimated item kept (tests).
 logical                     :: pf_last_decimated = .false. !< The last line-like item was decimated (set by its
                                                            !< decimation; figure_implot clears it before an item: the

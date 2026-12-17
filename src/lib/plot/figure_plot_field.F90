@@ -2,7 +2,7 @@
 module figure_plot_field
 !< figure_plot_field, a field coloured through a colormap into a cached texture (`ip_field_image`), in Fortran.
 !<
-!< szaghi/figure#15 P11, group (d). What native/figure_field.cpp does for `ip_field_image` on the current path, for the
+!< szaghi/figure#15 P11, group (d). What native/figure_field.cpp does for `ip_field_image` in the Dear ImGui build, for the
 !< Fortran plot frame: a real32 or real64 matrix coloured into an RGBA texture (FIGURE's own texture API,
 !< figure_hub_textures' `loop_texture_create`/`update`/`destroy`, the frame loop's on either path), cached by the
 !< item's ID and coloured again only when the program says the values changed or the array (address, shape, kind),

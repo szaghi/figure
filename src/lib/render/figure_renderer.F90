@@ -10,7 +10,7 @@ module figure_renderer
 !< (figure_core_render's `core_render_frame`, either core). The Fortran frame loop, which runs every
 !< mode of the path, calls them directly: `renderer_cpu_picture` (headless and remote pictures), `renderer_gl_init`,
 !< `renderer_gl_new_frame`, `renderer_gl_render` and `renderer_gl_shutdown` (a window's frames, H5), so that
-!< `renderer_install` installs nothing, as the current path's (`v0.9.0's src/paths/imgui/render/`). The same renderers as C
+!< `renderer_install` installs nothing, as the Dear ImGui build's (v0.9.0's `src/paths/imgui/render/`). The same renderers as C
 !< callbacks (`renderer_hooks`) are for the side-by-side tests whose oracle is the C++ loop: their reference
 !< (figure_hub_loop_ref's `ref_renderer_install`) gives them to it.
 use, intrinsic :: iso_c_binding, only : c_char, c_f_pointer, c_float, c_funloc, c_funptr, c_int, c_ptr

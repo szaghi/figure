@@ -2,7 +2,7 @@
 module figure_markdown
 !< figure_markdown, Markdown in the window: a text at the cursor (ig_markdown) and documents (markdown_view_object).
 !<
-!< The Fortran path's implementation (szaghi/figure#15 P15; the current path's is v0.9.0's src/paths/imgui/markdown/, over
+!< The Fortran path's implementation (szaghi/figure#15 P15; the Dear ImGui build's was src/paths/imgui/markdown/, over
 !< imgui_rich_md): the same public API, statuses and messages, drawn by the Fortran renderer and documents
 !< (figure_markdown_render, figure_markdown_document: imgui_rich_md's, in Fortran over md4c and figure_core). Text in IBM
 !< Plex Sans (regular, bold, italic, bold italic: headings are larger), code spans and blocks in IBM Plex Mono, with the

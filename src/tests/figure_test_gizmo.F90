@@ -438,7 +438,7 @@ contains
    real(real64)              :: before(4)      !< The field's colour at 0.5 before.
    real(real64)              :: after(4)       !< ... after.
    real(real64)              :: p, wt          !< The green stop's new position, the weight of green at 0.5.
-   real(real32)              :: c(4)           !< The registry's colour at 0.5 (ImPlot's on the current path).
+   real(real32)              :: c(4)           !< The registry's colour at 0.5 (ImPlot's in the Dear ImGui build).
    real(real32)              :: cr(4)          !< ... of the reversed map.
    integer(int32)            :: r_id           !< The reversed map's id.
    real(real64)              :: wx, wy, wx1, wy1 !< The window's rectangle.

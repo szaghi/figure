@@ -283,7 +283,7 @@ contains
       case (2); i = 3; j = 2
       case (3); i = 3; j = 1
       endselect
-      call plot_colormap_sample(id, real(grid_cells(i, j), real32), c) ! the registry's (ImPlot's on the current path)
+      call plot_colormap_sample(id, real(grid_cells(i, j), real32), c) ! the registry's (ImPlot's in the Dear ImGui build)
       ref = nint(c(1:3) * 255.0_real64)
       call cell_pixel(i, j, x, y)
       check_colours = check_colours .and. near(px(3, x, y), ref, 1)

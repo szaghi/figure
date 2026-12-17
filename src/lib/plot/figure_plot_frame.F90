@@ -114,13 +114,13 @@ module figure_plot_frame
 !<   `BeginDragDropTargetPlot`, `...Axis`, `...Legend`): the plot area, an axis's hover rectangle less 3.5 pixels, the
 !<   legend as last drawn; Dear ImGui's target through figure_core's `core_drop_target` (an item without an ID on the
 !<   rectangle and `BeginDragDropTarget`, where ImPlot calls `BeginDragDropTargetCustom` with the plot's or axis's ID);
-!< - the queries FIGURE's current path reads through its native layer (`pf_plot_size`: `GetPlotSize`;
+!< - the queries FIGURE's Dear ImGui build reads through its native layer (`pf_plot_size`: `GetPlotSize`;
 !<   `pf_plot_state`: `fig_plot_state`; `pf_plot_x_transform`: `fig_plot_x_transform`) and the error recovery's ends
 !<   (`pf_open_state`, `pf_open_ids`, `pf_recover_to`: the scope record's `recover_to`, `fig_plot_end` and
 !<   `EndSubplots`, hooked into native/figure_scope.cpp by the Fortran path's `figure_implot`);
 !< - the drag tools are figure_plot_tools' (P12), over this module's hooks (`pf_items_id`, ...).
 !<
-!< Kept from the current path (FIGURE's behaviour over ImPlot, mirrored bit for bit; the owner's decisions on #15):
+!< Kept from the Dear ImGui build (FIGURE's behaviour over ImPlot, mirrored bit for bit; the owner's decisions on #15):
 !< `ip_begin_subplots`' first-draw fit (every axis of the next rows x cols plots begun fits, from a global count: a
 !< subplot that begins fewer cells leaves fits for the plots after it; "first time" keyed here by the subplot's ID,
 !< there by its title); a link group's first frame (its plots fit alone, then the group takes its first plot's
@@ -767,7 +767,7 @@ contains
    !< `ip_setup_axis_constraints`, FIGURE's `fig_plot_axis_constraints`): the range within [`vmin`, `vmax`], its size
    !< within [`zoom_min`, `zoom_max`]; an end not given keeps its bound (none, or the scale's: a log axis above 0).
    !< This frame's: after `pf_setup_axis` (and its `scale`) for that axis, before any item, every frame. Refused (an
-   !< error stop) as the current path refuses: a NaN, `vmin >= vmax`, a negative zoom size, `zoom_min > zoom_max`,
+   !< error stop) as the Dear ImGui build refuses: a NaN, `vmin >= vmax`, a negative zoom size, `zoom_min > zoom_max`,
    !< `vmin <= 0` on a log axis.
    character(len=*), intent(in)           :: axis     !< 'x1', 'x2', 'x3', 'y1', 'y2', 'y3'.
    real(real64),     intent(in), optional :: vmin     !< Lowest value shown [axis units].
@@ -3054,7 +3054,7 @@ contains
    endsubroutine pf_plot_rect
 
    function pf_plot_state(enabled, scale) result(state)
-   !< The open plot's state, as FIGURE's `fig_plot_state` gives ImPlot's (the current path's refusals read it): 0 no
+   !< The open plot's state, as FIGURE's `fig_plot_state` gives ImPlot's (the Dear ImGui build's refusals read it): 0 no
    !< plot, 1 its setup open, 2 its setup over; each axis set up on this frame (X1, X2, X3, Y1, Y2, Y3) and its scale
    !< (ImPlotScale: 0 linear, 1 time, 2 log10, 3 symlog).
    integer(int32), intent(out) :: enabled(AXES) !< Axes set up (1) or not (0).
@@ -3075,7 +3075,7 @@ contains
 
    function pf_plot_x_transform(v, scale) result(state)
    !< The current x axis's transform as the items compute a pixel (`Transformer1`), as FIGURE's `fig_plot_x_transform`
-   !< gives ImPlot's (the decimation of the current path): v = PixelMin, the range's ends, ScaleToPixel, ScaleMin,
+   !< gives ImPlot's (the decimation of the Dear ImGui build): v = PixelMin, the range's ends, ScaleToPixel, ScaleMin,
    !< ScaleMax, the plot area's left and right, io.DisplayFramebufferScale's x; `scale` the ImPlotScale. It ends the
    !< setup; 0 (and zeros) outside a plot.
    real(real64),   intent(out) :: v(9)  !< The transform.

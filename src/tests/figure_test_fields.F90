@@ -200,7 +200,7 @@ write(output_unit, '(A)') 'figure_test_fields: all checks passed'
 
 contains
    function sample(c, t) result(rgba)
-   !< The registry's colour of the colormap `c` at the fraction `t` (ImPlot's on the current path).
+   !< The registry's colour of the colormap `c` at the fraction `t` (ImPlot's in the Dear ImGui build).
    integer(int32), intent(in) :: c       !< Colormap.
    real(real64),   intent(in) :: t       !< Fraction in [0, 1].
    real(real64)               :: rgba(4) !< Colour.

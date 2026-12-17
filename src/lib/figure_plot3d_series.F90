@@ -3,7 +3,7 @@ module figure_plot3d_series
 !< figure_plot3d_series, the 3-D items' argument checks that do not depend on the plot library.
 !<
 !< szaghi/figure#15 P13 (the 3-D seam, as figure_plot_series for the 2-D one): what figure_implot3d (over ImPlot3D, the
-!< current path) and the Fortran 3-D frame (src/lib/plot3d/) both need, moved verbatim from figure_implot3d:
+!< Dear ImGui build) and the Fortran 3-D frame (src/lib/plot3d/) both need, moved verbatim from figure_implot3d:
 !< a surface's colour range (`field_range_r32`, `field_range_r64`), the checks of per-point colours and sizes
 !< (`per_point_ok`), of a grid's shapes (`grid_ok`), of an optional colour (`rgba_ok`), and colours packed as Dear
 !< ImGui packs them (`packed_colors`).

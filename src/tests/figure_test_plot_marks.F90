@@ -485,7 +485,7 @@ contains
    endsubroutine outside_plot
    subroutine top_left(pos)
    !< The top-left corner of the plot area being declared, from the public API: the pixel of the current axes' left
-   !< end and top end (`GetPlotPos`, which the raw bindings give on the current path only).
+   !< end and top end (`GetPlotPos`, which the raw bindings give in the Dear ImGui build only).
    type(im_vec2), intent(out) :: pos    !< Top-left corner [pixels].
    real(real64)               :: l(4)   !< The axes' ranges.
    real(real64)               :: px, py !< A pixel.

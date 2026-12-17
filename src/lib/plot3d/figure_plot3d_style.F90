@@ -4,7 +4,7 @@ module figure_plot3d_style
 !<
 !< szaghi/figure#15 P13, the style. `ImPlot3DStyle` on the Fortran path: its 14 colours (`ImPlot3DCol_*`, automatic until
 !< pushed: `GetAutoColor` derives each from Dear ImGui's style at the time it is read, so a theme reaches the 3-D plots
-!< through Dear ImGui's colours, as on the current path, where FIGURE's themes set no ImPlot3D colour) and the 11
+!< through Dear ImGui's colours, as in the Dear ImGui build, where FIGURE's themes set no ImPlot3D colour) and the 11
 !< variables FIGURE's `ip3_push_style_var` names (`LineWeight`, `MarkerSize`, `FillAlpha`, `PlotDefaultSize`,
 !< `PlotMinSize`, `PlotPadding`, `LabelPadding`, `ViewScaleFactor`, `LegendPadding`, `LegendInnerPadding`,
 !< `LegendSpacing`), with ImPlot3D's defaults. `pf3_push_style_color`, `pf3_pop_style_color`, `pf3_push_style_var`,
@@ -20,7 +20,7 @@ module figure_plot3d_style
 !< FIGURE's ImPlot3D style on the Fortran path (szaghi/figure#15 G2, option A): the native layer's style functions read
 !< this store and every change reaches it (`fig_plot_style_hooks`, registered by figure_plot_hooks'
 !< `plot_native_install`): `ip3_push_style_*` and `ip3_pop_style_*` stay figure_style's, on its one native stack, as
-!< on the current path, each push and pop of the library 2 made here too (`ps3_push_named`, the pops); `ps3_color_named`
+!< in the Dear ImGui build, each push and pop of the library 2 made here too (`ps3_push_named`, the pops); `ps3_color_named`
 !< and `ps3_var_named` give a colour or a variable by name, with a status. `ps3_sync` takes the colours (as stored) and
 !< the variables as `fig_style_color` and `fig_style_var` of the library 2 give them: this store's own (the
 !< side-by-side tests). `ps3_reset`: ImPlot3D's defaults, the stacks emptied (a new context).

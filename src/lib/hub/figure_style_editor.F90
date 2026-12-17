@@ -3,7 +3,7 @@ module figure_style_editor
 !< figure_style_editor, the style editor on the Fortran path: FIGURE's own, over the core and the style engine.
 !<
 !< szaghi/figure#15 G3 (the hub map's H7, its last item; H0 b: a smaller FIGURE editor in place of a port of Dear
-!< ImGui's `ShowStyleEditor`). The seam's Fortran-path implementation; the current path's (v0.9.0's src/paths/imgui/hub/) wraps
+!< ImGui's `ShowStyleEditor`). The seam's Fortran-path implementation; the Dear ImGui build's (v0.9.0's src/paths/imgui/hub/) wraps
 !< native/figure_native.cpp's `fig_show_style_editor`, with the same argument, statuses and messages. The window "Style
 !< editor" shows, top to bottom:
 !<

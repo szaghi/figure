@@ -4,7 +4,7 @@ module figure_canvas_layer
 !<
 !< The seam of `figure_canvas` (`ig_canvas`, `ig_draw_*`, `ig_invisible_button`, `ig_cursor_screen_pos`) and of
 !< figure_testing's `test_drawn_extent` (szaghi/figure#15 §2, G3): the same names, arguments and statuses on both
-!< paths. On the current path (v0.9.0's src/paths/imgui/canvas/) they are native/figure_canvas.cpp's `fig_canvas`, `fig_draw`,
+!< paths. In the Dear ImGui build (v0.9.0's src/paths/imgui/canvas/) they are native/figure_canvas.cpp's `fig_canvas`, `fig_draw`,
 !< `fig_cursor_screen_pos`, `fig_invisible_button`, `fig_drawn_extent_layer`; here the same behaviour in Fortran over
 !< figure_core only (no `fig_*` of figure_canvas.cpp, no cimgui call):
 !<

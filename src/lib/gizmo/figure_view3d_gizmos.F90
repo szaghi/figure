@@ -3,7 +3,7 @@ module figure_view3d_gizmos
 !< figure_view3d_gizmos, the 3-D view's gizmos seam (implementation in Fortran: figure_gizmo).
 !<
 !< szaghi/figure#15 P14. What `view3d_object%view_cube` and `view3d_object%gizmo` (src/lib/figure_view3d.F90) call,
-!< under the names, arguments, statuses and messages of the current path's (v0.9.0's src/paths/imgui/gizmo/: the native
+!< under the names, arguments, statuses and messages of the Dear ImGui build's (v0.9.0's src/paths/imgui/gizmo/: the native
 !< layer's `fig_view3d_cube` and `fig_view3d_gizmo` over ImGuizmo): figure_gizmo's `gz_view_cube` and `gz_view_gizmo`,
 !< ImGuizmo's `ViewManipulate` and `Manipulate` and FIGURE's glue in Fortran on figure_core. Private to the library.
 use, intrinsic :: iso_c_binding, only : c_double, c_int

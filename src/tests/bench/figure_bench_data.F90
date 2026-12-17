@@ -11,7 +11,7 @@ module figure_bench_data
 !< two builds of the benchmark compute the scenes' data with the same code, and comparing them
 !< (`scripts/bench_scenes.py --against`) measures the two paths alone. Before, ifx's `-fp-model precise` turned this
 !< loop's vectorised `sin` and `cos` (SVML) into scalar calls: heatmap256's data took 151 M instructions on the Fortran
-!< path against 61 M on the current path (szaghi/figure#16, C7).
+!< path against 61 M in the Dear ImGui build (szaghi/figure#16, C7).
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 
 implicit none

@@ -18,8 +18,8 @@ module figure_canvas
 !< window, headless and remote mode (draw lists are what all three render).
 !<
 !< The canvas, the primitives of the window, foreground and background layers, the invisible button and the cursor
-!< are the seam figure_canvas_layer's (szaghi/figure#15 G3: native/figure_canvas.cpp on the current path, Fortran over
-!< figure_core on the Fortran one); the `'plot'` layer is figure_plot_hooks'.
+!< are the seam figure_canvas_layer's (szaghi/figure#15 G3, src/lib/canvas/: over figure_core); the `'plot'` layer is
+!< figure_plot_hooks'.
 use, intrinsic :: iso_c_binding, only : c_double, c_int, c_long_long
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use, intrinsic :: iso_fortran_env, only : int32, real32, real64

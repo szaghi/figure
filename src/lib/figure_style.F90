@@ -411,9 +411,9 @@ contains
 
    recursive subroutine ig_show_style_editor(open, stat)
    !< A style editor, in a window titled "Style editor": every colour and size, live; with `open`, the window has a
-   !< close button that sets it false. Keep the result as a theme file with `app%save_style`. The current path shows
-   !< Dear ImGui's and ImPlot's own editors; the Fortran path FIGURE's (the parts as combos, the colours and sizes by
-   !< name, a Save button, and the plots' editor): styles.md, "Load, tune and save".
+   !< close button that sets it false. Keep the result as a theme file with `app%save_style`. FIGURE's
+   !< editor: the parts as combos, the colours and sizes by name, a Save button, and the plots' editor (styles.md, "Load,
+   !< tune and save").
    logical,        intent(inout), optional :: open !< Window open.
    integer(int32), intent(out),   optional :: stat !< Status: `FIG_ERR_STATE` outside a frame.
 

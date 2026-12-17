@@ -3,16 +3,16 @@ module figure_implot3d
 !< figure_implot3d, small 3-D figures with Fortran arrays, on the Fortran path: drawn by the Fortran 3-D plot frame.
 !<
 !< The Fortran path's implementation of the 3-D plot seam (szaghi/figure#15, the 3-D seam's switch): the same module
-!< name, public API (`ip3_*`, `plot3d_spec_object`, ImPlot3D's constants), statuses and messages as the current path's
+!< name, public API (`ip3_*`, `plot3d_spec_object`, ImPlot3D's constants), statuses and messages as the Dear ImGui build's
 !< (v0.9.0's src/paths/imgui/plot3d/figure_implot3d.F90, over ImPlot3D), each procedure checking its arguments as there, in the
 !< same order, then drawing with the Fortran 3-D plot frame (src/lib/plot3d/: figure_plot3d_frame,
 !< figure_plot3d_items, figure_plot3d_style), which reproduces ImPlot3D's pictures and behaviour (README there). What
-!< the current path asks of the native layer is here the frame's: the scope record's 3-D plot (figure_plot_scope's
+!< the Dear ImGui build asks of the native layer is here the frame's: the scope record's 3-D plot (figure_plot_scope's
 !< hooks), `fig_plot3d_state`, `fig_plot3d_axis_format`, `fig_plot3d_mouse_ray` (`pf3_*`); the colormaps
 !< (`fig_plot3d_colormap`: the ids of `ip_colormap` are FIGURE's registry's, figure_plot_colormaps, the frame's own,
 !< szaghi/figure#15 G2); FIGURE's ImPlot3D style
 !< (`ip3_push_style_*`, figure_style's, on its one native stack), the frame's own store (figure_plot3d_style), which
-!< the native layer's hooks keep current. `test_plot_copies` and `test_plot_stride` count what the current path copies
+!< the native layer's hooks keep current. `test_plot_copies` and `test_plot_stride` count what the Dear ImGui build copies
 !< and the stride it gives ImPlot3D (the frame reads every array in place).
 !<
 !< `ip3_begin_plot` returns true when the plot is visible: then declare its axes (`ip3_setup_axes`) and items, and close
@@ -938,7 +938,7 @@ contains
 
    recursive function triangles_ok(triangles, nv, stat) result(ok)
    !< Whether a mesh's triangles are 3 rows of vertices in [1, nv] and a count a C int holds (`FIG_ERR_ARGUMENT`
-   !< otherwise); the current path's copy of their 0-based indices counted (`test_plot_copies`).
+   !< otherwise); the Dear ImGui build's copy of their 0-based indices counted (`test_plot_copies`).
    integer(int32), intent(in)            :: triangles(:,:) !< Vertices of each triangle.
    integer(int64), intent(in)            :: nv             !< Vertices.
    integer(int32), intent(out), optional :: stat           !< Status, on a refusal.
@@ -961,7 +961,7 @@ contains
          return
       endif
    endif
-   plot_copies = plot_copies + 1_int64 ! (the 0-based indices the current path gives ImPlot3D)
+   plot_copies = plot_copies + 1_int64 ! (the 0-based indices the Dear ImGui build gives ImPlot3D)
    ok = .true.
    endfunction triangles_ok
 
@@ -989,7 +989,7 @@ contains
    endif
    endfunction item_spec
 
-   ! test_plot_copies and test_plot_stride: what the current path copies (figure_plot_series' series_lead, series_put,
+   ! test_plot_copies and test_plot_stride: what the Dear ImGui build copies (figure_plot_series' series_lead, series_put,
    ! its place_field) and the stride it gives ImPlot3D, counted without copying
 
    subroutine acct_lead_r32(s, a)

@@ -3,7 +3,7 @@ module figure_view3d_native
 !< figure_view3d_native, the 3-D view's seam (implementation in Fortran: figure_view3d_raster, figure_core).
 !<
 !< szaghi/figure#15 G3 (step 05). What `view3d_object` (src/lib/figure_view3d.F90) and the gizmos (figure_gizmo) call,
-!< under the names, arguments, statuses and messages of the current path's module (v0.9.0's src/paths/imgui/view3d/: the native
+!< under the names, arguments, statuses and messages of the Dear ImGui build's module (v0.9.0's src/paths/imgui/view3d/: the native
 !< layer's `fig_view3d_*`, native/figure_view3d.cpp): the registry of views (integer handles from 1, never reused), the
 !< entry points, and the widget (`fig_view3d_draw`: the item, the mouse, the render when something changed, the image)
 !< drawn through figure_core only. The rasterizer, the camera and picking are figure_view3d_raster's; the colormaps

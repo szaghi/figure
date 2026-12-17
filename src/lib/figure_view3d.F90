@@ -5,9 +5,8 @@ module figure_view3d
 !< A view holds meshes (triangles, quads, structured surfaces, lines), each optionally coloured by a scalar per vertex
 !< or per cell through a colormap (`ip_colormap`'s names), a camera (orbit, pan, zoom, fit, six standard views) and
 !< clipping planes; `v%draw(id, width, height)` draws it as a widget inside any window. The image is rendered on the
-!< CPU (the seam `figure_view3d_native`: native/figure_view3d.cpp on the current path, Fortran on the Fortran path,
-!< the same pixels) into a texture, so window, remote and headless modes show the same pixels; it is rendered again
-!< only when something changed.
+!< CPU (`figure_view3d_native`) into a texture, so window, remote and headless modes show the same pixels; it is
+!< rendered again only when something changed.
 !<
 !<```fortran
 !< type(view3d_object)       :: v
@@ -29,7 +28,7 @@ use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_refused
 use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
 use figure_view3d_gizmos, only : fig_view3d_cube, fig_view3d_gizmo ! the gizmos' seam (szaghi/figure#15 P14)
-! the view's seam (szaghi/figure#15 G3): native/figure_view3d.cpp on the current path, Fortran on the Fortran path
+! the view's seam (szaghi/figure#15 G3), src/lib/view3d/
 use figure_view3d_native, only : fig_view3d_create, fig_view3d_destroy, fig_view3d_mesh, fig_view3d_scalar, &
                                  fig_view3d_style, fig_view3d_remove, fig_view3d_changed, fig_view3d_camera,   &
                                  fig_view3d_fit, fig_view3d_standard, fig_view3d_move, fig_view3d_clip,        &

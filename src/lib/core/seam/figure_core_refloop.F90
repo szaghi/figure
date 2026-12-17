@@ -595,7 +595,7 @@ contains
    endsubroutine ref_set_theme_hooks
 
    recursive subroutine ref_set_font_hooks(get, adopt, fallbacks, clear, style, add_fallback)
-   !< The hub's font registry hooks (current-path-only C++, deleted by P27).
+   !< The hub's font registry hooks (Dear-ImGui-build-only C++, deleted by P27).
    type(c_funptr), value :: get          !< A font by name.
    type(c_funptr), value :: adopt        !< Markdown's font adopted.
    type(c_funptr), value :: fallbacks    !< The fallbacks added inside the last frame, merged.
@@ -644,7 +644,7 @@ contains
    !< The Fortran plot frames' part of the record (szaghi/figure#15, the seam's switch): `state(open)` gives the plot,
    !< subplot and 3-D plot they have open (their indices, 0 none) as the record snapshots ImPlot's; `recover(then)`
    !< ends what is open now and not in a snapshot; `close(kind)` ends one entry of a plot kind (1) or leaves it to
-   !< ImPlot (0). Null pointers: none (the current path).
+   !< ImPlot (0). Null pointers: none (the Dear ImGui build).
    type(c_funptr), value :: state   !< `void state(int open[3])`.
    type(c_funptr), value :: recover !< `void recover(const int then[3])`.
    type(c_funptr), value :: close   !< `int close(int kind)`.

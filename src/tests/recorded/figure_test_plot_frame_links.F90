@@ -14,7 +14,7 @@ program figure_test_plot_frame_links
 !< 2. two plots' Y2 linked (their X1 not): a drag over the second plot's Y2 labels pans both Y2;
 !< 3. a group whose first plot is drawn on the first frame only: the second plot takes its range on the next frame;
 !< 4. two plots linked on X1 and Y2 for four frames, then no longer linked, a pan in the second: X1 apart at once, Y2
-!<    still pushing its range to the group (ImPlot keeps an X2..Y3 link: the current path's behaviour, mirrored).
+!<    still pushing its range to the group (ImPlot keeps an X2..Y3 link: the Dear ImGui build's behaviour, mirrored).
 !<
 !< The captures are `figure_test_plot_frame_links.*.png.tmp`, removed once checked (FIGURE_TEST_KEEP=1 keeps them).
 use, intrinsic :: iso_fortran_env, only : int32, real64

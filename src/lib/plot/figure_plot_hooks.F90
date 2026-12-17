@@ -6,7 +6,7 @@ module figure_plot_hooks
 !< draws on its `'plot'` layer (`plot_layer_draw`: figure_plot_draw's `pf_draw_prim` in the frame's open plot) and what
 !< figure_testing reads of the plots (`plot_tick_label`: `pf_tick_label`; the field textures of `ip_field_image`:
 !< figure_plot_field's counters and colours). Arguments, results, statuses and messages are the native layer's, as the
-!< current path's module of the same name (v0.9.0's src/paths/imgui/plot/) gives them from ImPlot.
+!< Dear ImGui build's module of the same name (v0.9.0's src/paths/imgui/plot/) gives them from ImPlot.
 !<
 !< Also: `plot_native_install`, what the path installs in the native layer before the app's contexts are made
 !< (figure_app), szaghi/figure#15 G2 (option A): the plots' styles (`fig_plot_style_hooks`: the stores of
@@ -14,7 +14,7 @@ module figure_plot_hooks
 !< defaults at each `init`); the 3-D views take their colormaps from FIGURE's registry directly since they are Fortran
 !< on this path (#15 G3, figure_view3d_raster);
 !< and the registry as the tests read it (`plot_colormap_count`, `plot_colormap_size`, `plot_colormap_color`,
-!< `plot_colormap_sample`, as the current path's from ImPlot's).
+!< `plot_colormap_sample`, as the Dear ImGui build's from ImPlot's).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_funloc, c_funptr, c_int, c_long_long
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_base, only : figure_fail
@@ -265,9 +265,9 @@ contains
    endfunction plot_style_color_name
 
    function plot_lines_map(theme) result(id)
-   !< The colormap of the style's line colours (the registry's, named by the colours: `theme` is the current path's
+   !< The colormap of the style's line colours (the registry's, named by the colours: `theme` is the Dear ImGui build's
    !< name of it, not needed here); -1 if the style has none (ImPlot's Deep).
-   character(len=*), intent(in) :: theme !< Theme or line palette name (the current path's map name).
+   character(len=*), intent(in) :: theme !< Theme or line palette name (the Dear ImGui build's map name).
    integer(int32)               :: id    !< Colormap id.
 
    id = -1_int32

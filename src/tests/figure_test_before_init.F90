@@ -9,7 +9,7 @@ program figure_test_before_init
 !< session, as the C++'s `st` keeps them (it is reset only at shutdown): confirm-quit (a quit request reported, the
 !< loop going on), a quit (the first frame ends the loop), the frames asked for (headless: test_run draws them), the
 !< remote access token; and a shutdown without a session forgets them. The expected texts are the C++'s, so that the
-!< current path (where the C++ answers) and the Fortran path (A: the C++ hub answers through figure_core_refloop; B:
+!< Dear ImGui build (where the C++ answers) and the Fortran path (A: the C++ hub answers through figure_core_refloop; B:
 !< the hub's Fortran arms) are held to the same answers.
 use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int, c_loc, c_long_long, c_null_ptr, c_ptr
 use, intrinsic :: iso_fortran_env, only : int8, int32, output_unit

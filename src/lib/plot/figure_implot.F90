@@ -3,11 +3,11 @@ module figure_implot
 !< figure_implot, 2-D plots with Fortran arrays, on the Fortran path: drawn by the Fortran plot frame.
 !<
 !< The Fortran path's implementation of the plot seam (szaghi/figure#15, the seam's switch): the same module name,
-!< public API (`ip_*`, `plot_spec_object`, ImPlot's constants), statuses and messages as the current path's
+!< public API (`ip_*`, `plot_spec_object`, ImPlot's constants), statuses and messages as the Dear ImGui build's
 !< (v0.9.0's src/paths/imgui/plot/figure_implot.F90, over ImPlot), each procedure checking its arguments as there, in the same
 !< order, then drawing with the Fortran plot frame (src/lib/plot/: figure_plot_frame, figure_plot_items,
 !< figure_plot_tools, figure_plot_colorbar, figure_plot_colormaps, figure_plot_style), which reproduces ImPlot's
-!< pictures and behaviour (README there). What the current path asks of the native layer is here the frame's:
+!< pictures and behaviour (README there). What the Dear ImGui build asks of the native layer is here the frame's:
 !<
 !< - the scope record's plot entries (native/figure_scope.cpp): the frame's plots, subplots, aligned groups and legend
 !<   popups are snapshot, recovered and closed through `fig_scope_plot_hooks` (`pf_open_ids`, `pf_recover_to`,
@@ -26,7 +26,7 @@ module figure_implot
 !<   are checked here first, with the native messages);
 !< - figure_canvas's `'plot'` layer and figure_testing's plot queries: figure_plot_hooks (this path's).
 !<
-!< `test_plot_copies` and `test_plot_stride` count what the current path copies and the stride it gives ImPlot
+!< `test_plot_copies` and `test_plot_stride` count what the Dear ImGui build copies and the stride it gives ImPlot
 !< (figure_plot_series' counters, kept as there: the frame itself reads every array in place, any stride), and
 !< `plot_decimated`, `plot_kept`, `plot_cache_builds`, `plot_cache_hits` are the frame's (figure_plot_items).
 !<
@@ -39,7 +39,7 @@ module figure_implot
 !< `ip_end_plot` (only in that case). Items (`ip_line`, `ip_scatter`, `ip_bars`, `ip_shaded`, `ip_error_bars`) take
 !< `real(real32)` or `real(real64)` arrays of any stride (a matrix row `y(i,:)`, `y(::2)`, a component of an array of
 !< derived types `runs%cl`), read in place during the call. Abscissae may be `integer(int32)` or `integer(int64)`
-!< (iteration counters). The items' array dummies are ASYNCHRONOUS, as on the current path.
+!< (iteration counters). The items' array dummies are ASYNCHRONOUS, as in the Dear ImGui build.
 !<
 !< Every item takes an optional `spec`, built by `ip_spec` from ImPlot's defaults (automatic colours, no markers):
 !<
@@ -114,7 +114,7 @@ public :: ip_link_axis, ip_begin_aligned, ip_end_aligned, ip_legend_hovered, ip_
 public :: ip_end_legend_popup, ip_hide_next_item, ip_digital, ip_bar_groups
 public :: ip_set_decimation, ip_cache_next_item, ip_line_device
 public :: ip_drag_rect, ip_tag, ip_inf_lines, ip_text, ip_stairs, ip_stems, ip_histogram, ip_histogram2d
-! the frame's counters, as the current path's module has them (tests: `use figure_implot`)
+! the frame's counters, as the Dear ImGui build's module has them (tests: `use figure_implot`)
 public :: plot_decimated, plot_kept, plot_cache_builds, plot_cache_hits
 ! ImPlot's marker and item-flag constants (values generated from the cimplot metadata), for `ip_spec`
 public :: ImPlotMarker_None, ImPlotMarker_Auto, ImPlotMarker_Circle, ImPlotMarker_Square, ImPlotMarker_Diamond
@@ -2126,7 +2126,7 @@ contains
       endif
    endif
    if (outside_plot('ip_pie_chart', stat)) then
-      if (present(colormap)) call cm_push_left(int(cmap, int32)) ! the current path's: pushed, then refused (notes)
+      if (present(colormap)) call cm_push_left(int(cmap, int32)) ! the Dear ImGui build's: pushed, then refused (notes)
       return
    endif
    if (n > 0_int64) then
@@ -2191,7 +2191,7 @@ contains
       endif
    endif
    if (outside_plot('ip_pie_chart', stat)) then
-      if (present(colormap)) call cm_push_left(int(cmap, int32)) ! the current path's: pushed, then refused (notes)
+      if (present(colormap)) call cm_push_left(int(cmap, int32)) ! the Dear ImGui build's: pushed, then refused (notes)
       return
    endif
    if (n > 0_int64) then
@@ -2232,7 +2232,7 @@ contains
       if (format_refused('ip_heatmap', 'label_format', label_format, FORMAT_REAL, stat)) return
    endif
    if (outside_plot('ip_heatmap', stat)) then
-      call cm_push_left(int(cmap, int32)) ! the current path's: pushed, then refused (notes)
+      call cm_push_left(int(cmap, int32)) ! the Dear ImGui build's: pushed, then refused (notes)
       return
    endif
    call pf_heatmap(label, f, xmin, xmax, ymin, ymax, scale_min, scale_max, label_format, int(cmap, int32), &
@@ -2267,7 +2267,7 @@ contains
       if (format_refused('ip_heatmap', 'label_format', label_format, FORMAT_REAL, stat)) return
    endif
    if (outside_plot('ip_heatmap', stat)) then
-      call cm_push_left(int(cmap, int32)) ! the current path's: pushed, then refused (notes)
+      call cm_push_left(int(cmap, int32)) ! the Dear ImGui build's: pushed, then refused (notes)
       return
    endif
    call pf_heatmap(label, f, xmin, xmax, ymin, ymax, scale_min, scale_max, label_format, int(cmap, int32), &
@@ -2534,7 +2534,7 @@ contains
 
    recursive function field_checked(caller, nx, ny, x0, x1, y0, y1, colormap, vmin, vmax, scale, nan_color, range, &
                                     stat) result(ok)
-   !< `ip_field_image`'s arguments checked (as the current path's, in its order); `range` set to 0 first.
+   !< `ip_field_image`'s arguments checked (as the Dear ImGui build's, in its order); `range` set to 0 first.
    character(len=*), intent(in)            :: caller       !< The procedure, for the messages.
    integer(int64),   intent(in)            :: nx           !< size(f, 1).
    integer(int64),   intent(in)            :: ny           !< size(f, 2).
@@ -4248,7 +4248,7 @@ contains
 
    function registered(id) result(yes)
    !< Whether `id` is a registered colormap (`GetColormapCount`'s range), the style's line colours registered first, as
-   !< the current path's theme registers them at its commit.
+   !< the Dear ImGui build's theme registers them at its commit.
    integer(int32), intent(in) :: id  !< Colormap id.
    logical                    :: yes !< Registered.
 
@@ -4607,7 +4607,7 @@ contains
    if (present(color)) ok = size(color) == 4
    endfunction rgba_ok
 
-   ! the Fortran path's own: its entry, the scope record's hooks, the counters of the current path
+   ! the Fortran path's own: its entry, the scope record's hooks, the counters of the Dear ImGui build
 
    recursive function refused(caller, stat) result(r)
    !< `figure_draw_refused` (a task, no frame open); when not refused, the path made ready (`plot_path_ready`).
@@ -4651,7 +4651,7 @@ contains
    endfunction scale_name
 
    subroutine cm_push_left(cmap)
-   !< The current path's `PushColormap` before a refusal for an item outside a plot (`ip_heatmap`, `ip_pie_chart`):
+   !< The Dear ImGui build's `PushColormap` before a refusal for an item outside a plot (`ip_heatmap`, `ip_pie_chart`):
    !< ImPlot's map stack keeps it, so the program's later items take their colours from it; mirrored (the notes of
    !< the switch).
    integer(int32), intent(in) :: cmap !< Map.
@@ -4659,7 +4659,7 @@ contains
    call cm_push(cmap)
    endsubroutine cm_push_left
 
-   ! test_plot_copies and test_plot_stride: what the current path copies (figure_plot_series' series_lead, series_put)
+   ! test_plot_copies and test_plot_stride: what the Dear ImGui build copies (figure_plot_series' series_lead, series_put)
    ! and the stride it gives ImPlot, counted without copying (the frame reads every array in place)
 
    subroutine acct_lead_r32(s, a)
