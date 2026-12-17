@@ -25,7 +25,7 @@ respect to retained-mode toolkits.
 
 ## Status
 
-FIGURE v0.10.0 is released (2026-12-17), grown from its applications outside this repository, tools and a GUI for a
+FIGURE v0.10.1 is released (2026-12-17), grown from its applications outside this repository, tools and a GUI for a
 CFD solver ([showcase](showcase)). The API can still change before v1.0 ([roadmap](roadmap)).
 
 What exists today:

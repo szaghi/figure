@@ -386,7 +386,7 @@ cmake --build build
 
 ```toml
 [dependencies]
-figure = { git = "https://github.com/szaghi/figure", tag = "v0.10.0-fpm" }
+figure = { git = "https://github.com/szaghi/figure", tag = "v0.10.1-fpm" }
 ```
 
 or the path of a package written by hand ([FIGURE as an fpm dependency](#figure-as-an-fpm-dependency), with the SDL3

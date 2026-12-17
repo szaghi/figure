@@ -212,7 +212,7 @@ are the program's own back buffer, captured with `FIGURE_CAPTURE` and driven by 
 
 ## Status
 
-FIGURE v0.10.0 is released (2026-12-17). It is used by tools for a CFD solver ([showcase](./guide/showcase)): forms,
+FIGURE v0.10.1 is released (2026-12-17). It is used by tools for a CFD solver ([showcase](./guide/showcase)): forms,
 menus and dialogs, docking layouts, icons and workspace toolbars, plots for live checks. CI runs on Linux, macOS and
 Windows with gfortran and on Linux with nvfortran and Intel ifx, and opens a real window on the three systems. FIGURE
 is not a retained-mode toolkit, has no windows outside the main one (multi-viewports), and offers no raw binding to

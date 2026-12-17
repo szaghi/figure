@@ -4,6 +4,25 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.10.1] — 2026-12-17
+### Added
+- **build**: The system's SDL3 from 3.2.0, a child's folder included
+
+
+### Documentation
+- **known-issues**: nvfortran's programs take subnormal numbers as 0
+
+- **roadmap**: The section of v0.10.1, the Fortran stack complete
+
+
+### Fixed
+- **core**: An End without its Begin is reported again
+
+- **test**: figure_test_themes compiles with nvfortran
+
+- **test**: The process folder test names no program by a relative path
+
+
 ## [0.10.0] — 2026-12-17
 ### Changed
 - **lib**: Src/paths/fortran collapses into src/lib

@@ -602,7 +602,7 @@ program meets is in the [migration notes](changelog#migration-to-v0-10-0).
 - **One source tree:** every Fortran source of the library is under `src/lib`, compiled as it is by FoBiS and fpm.
 - **Nothing else changes:** the public API, the pictures and the speed are those of v0.9.0.
 
-## v0.10.1 — in progress
+## v0.10.1 — released 2026-12-17
 
 What the Fortran stack left open ([#15](https://github.com/szaghi/figure/issues/15), complete with v0.10.0; its goal and
 decisions are in [ADR 0001](../adr/0001-fortran-stack)), and one defect found on the way. A v0.10.0 program changes
