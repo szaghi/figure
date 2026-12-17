@@ -20,6 +20,7 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | nvfortran | [With `-mp` at `-O2`, `size` of the host's array, tested in a loop of an internal procedure whose calls reallocate it, is read once](#nvfortran-size-of-a-host-s-array-read-once-in-a-loop) | Test it through a function | nvfortran 26.9 |
 | nvfortran | [`items = [items, x]`, `items` an array of a derived type with allocatable components: the earlier elements' components are wrong](#nvfortran-appending-to-an-array-of-derived-types-with-allocatable-components) | Through a copy: `more = [items, x]`, then `items = more` | nvfortran 26.9 |
 | nvfortran | [`system_clock` reads the wall clock: an interval jumps when the system steps its time](#nvfortran-system-clock-is-the-wall-clock) | `figure_time()` | nvfortran 26.9 |
+| nvfortran | [Values below the smallest normal number (about 1e-38 in `real32`, 2e-308 in `real64`) are 0](#nvfortran-subnormal-numbers-are-0) | `-Mnodaz -Mnoflushz` on the main program | nvfortran 26.9 |
 | gfortran | [A section of a deferred-length character array arrives as other elements (nvfortran: a strided one)](#gfortran-a-section-of-a-deferred-length-character-array) | Copy it into a fixed-length array | gfortran 15.2, nvfortran 26.9 |
 | gfortran | [An array constructor of deferred-length strings with a type-spec writes past its memory](#gfortran-an-array-constructor-of-deferred-length-strings) | Fill a fixed-length array element by element | gfortran 16.2 |
 | gfortran | [A component of an allocatable array, passed to a `bind(C)` assumed-shape dummy, corrupts the caller's descriptor](#gfortran-a-component-passed-to-a-bind-c-assumed-shape-dummy) | A contiguous copy (FIGURE's own calls are not affected) | gfortran 15.2 |
@@ -157,6 +158,16 @@ every 32 s against the monotonic clock), which made FIGURE's own lazy-loop test 
 gfortran's `system_clock` with an `int64` count is monotonic. To time a frame, a wait or a task under any compiler,
 use [`figure_time()`](frame-loop#time) (from v0.5.0): seconds on a monotonic clock, the same under every compiler and
 on every thread; FIGURE's own tests time with it.
+
+### nvfortran: subnormal numbers are 0 {#nvfortran-subnormal-numbers-are-0}
+
+A main program compiled by nvfortran (26.9, at any optimisation level) sets the processor to take subnormal numbers, the
+ones between 0 and the smallest normal number (1.18e-38 in `real32`, 2.2e-308 in `real64`), as 0, in an operand and in a
+result. It holds for the whole program, FIGURE's library included: a label, a tick or a field shows such a value as 0,
+where gfortran's program shows 1e-40. **Workaround:** compile the main program with `-Mnodaz -Mnoflushz`, both: the flags
+matter there only, not on the library nor at the link. FIGURE's modes keep nvfortran's default (arithmetic on
+subnormals is slower on many processors). ifx at `-O2` makes subnormal results 0 too; `-fp-model precise`, which FIGURE's
+modes use, keeps them. Checked 2026-12-17 (nvfortran 26.9 at `-O0` and `-O2`, ifx 2026.2 at `-O2`, gfortran 16.2).
 
 ### gfortran: a section of a deferred-length character array arrives as other elements {#gfortran-a-section-of-a-deferred-length-character-array}
 
