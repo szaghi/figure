@@ -436,39 +436,39 @@ contains
    !< A theme file's `font_size` is the size of the next frame's text; a style that names none keeps it, and
    !< `app%save_style` writes it (the default, 15, is not written).
    logical                     :: passed   !< Outcome.
-   real(real64)                :: size(4)  !< Text sizes: default, loaded, kept, back.
+   real(real64)                :: px(4)    !< Text sizes: default, loaded, kept, back.
    logical                     :: named(2) !< The saved file names the size: at 14, at 15.
    integer(int32)              :: u        !< Unit.
    integer(int32)              :: stat     !< Status.
    character(len=*), parameter :: FILE = 'figure_test_themes.size.toml' !< Theme file.
 
    call app%set_style('seal')
-   size(1) = text_size()
+   px(1) = text_size()
    open(newunit=u, file=FILE, status='replace', action='write')
    write(u, '(A)') 'base = "dark"'
    write(u, '(A)') 'font_size = 14'
    close(u)
    call app%load_style(FILE, stat=stat)
-   size(2) = text_size()
+   px(2) = text_size()
    call app%set_style('paper', look='fluent')
-   size(3) = text_size()
+   px(3) = text_size()
    named(1) = saved_line('font_size = 14')
    call app%set_font('plex-sans', 15.0_real64)
-   size(4) = text_size()
+   px(4) = text_size()
    named(2) = saved_line('font_size = 15')
    open(newunit=u, file=FILE, status='old')
    close(u, status='delete')
-   passed = stat == 0_int32 .and. all(size == [15.0_real64, 14.0_real64, 14.0_real64, 15.0_real64]) .and. &
+   passed = stat == 0_int32 .and. all(px == [15.0_real64, 14.0_real64, 14.0_real64, 15.0_real64]) .and. &
             named(1) .and. .not. named(2)
-   if (.not. passed) write(error_unit, '(A,I0,4(1X,F0.2),2L2)') 'figure_test_themes: font_size: ', stat, size, named
+   if (.not. passed) write(error_unit, '(A,I0,4(1X,F0.2),2L2)') 'figure_test_themes: font_size: ', stat, px, named
    endfunction font_size_check
 
-   function text_size() result(size)
+   function text_size() result(px)
    !< The text's size in the next frame [pixels].
-   real(real64) :: size !< Size.
+   real(real64) :: px !< Size.
 
-   size = -1.0_real64
-   if (app%next_frame()) size = ig_font_size()
+   px = -1.0_real64
+   if (app%next_frame()) px = ig_font_size()
    endfunction text_size
 
    function saved_line(text) result(found)
