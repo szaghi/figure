@@ -1,0 +1,32 @@
+# FIGURE as a self-contained fpm package, written by scripts/fpm_package.py from the repository at 388f7da0369b.
+# Do not edit: regenerate. fpm compiles FIGURE's Fortran path (its own Fortran core: no Dear ImGui, no C++), the C
+# libraries it calls (stb_truetype and stb_rect_pack, stb_image, stb_image_write, md4c, miniz), the bundled fonts' data
+# and the Fortran libraries FIGURE takes (PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, VecFor, FiNeR, BARUCH, VTKFortran, FoXy), all in src/; SDL3 comes from the system.
+# The Fortran path chooses its system calls by _WIN32 and __APPLE__ (neither: Linux), which gfortran does not predefine:
+# with gfortran on macOS or Windows, build with FPM_FFLAGS=-D__APPLE__ (or -D_WIN32), or --flag. nvfortran and ifx
+# predefine them.
+name = "figure"
+version = "0.10.0"
+license = "MIT"
+author = "Stefano Zaghi"
+maintainer = "stefano.zaghi@cnr.it"
+description = "FIGURE, Fortran Immediate-mode GUI for User interfaces, Rendering and Exploration"
+homepage = "https://github.com/szaghi/figure"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+link = ["SDL3"]
+# modules from outside the sources: FUNDAL's backends' (fundal.H: `use :: DEVMODULE` names omp_lib or openacc), the
+# compiler's; mpi_f08, in VTKFortran's blocks of VTKFORTRAN_USE_MPI, never defined here (fpm reads them all the same)
+external-modules = ["devmodule", "omp_lib", "openacc", "mpi_f08"]
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+source-form = "free"
+
+[library]
+source-dir = "src"
+include-dir = ["src/native", "src/stb", "src/md4c", "src/miniz", "src/FUNDAL", "src/VecFor"]
