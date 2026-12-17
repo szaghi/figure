@@ -3420,7 +3420,10 @@ contains
    type(ui_context), intent(inout) :: ctx !< Context.
    integer(int32)                  :: w   !< Window.
 
-   if (ctx%n_stack <= 1_int32 .and. ctx%within_frame_scope_with_implicit_window) return ! End() called too many times
+   if (ctx%n_stack <= 1_int32 .and. ctx%within_frame_scope_with_implicit_window) then
+      call ui_error_log(ctx, 'Calling End() too many times!')
+      return
+   endif
    if (ctx%n_stack <= 0_int32) return
    w = ctx%current_window
    if (iand(ctx%windows(w)%flags, ImGuiWindowFlags_DockNodeHost) == 0_int32) call pop_clip(ctx%windows(w)) ! P24
