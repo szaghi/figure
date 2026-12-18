@@ -354,6 +354,10 @@ jobs:
     - name: NVIDIA HPC SDK and native layer
       uses: ./.github/actions/setup-nvhpc
 
+    # the consumer's package (scripts/fpm_package.py) is made from src/third_party
+    - name: Fortran libraries (fobis fetch)
+      run: fobis fetch
+
     # v0.14.0: its Linux binary builds in parallel (OpenMP, one thread per core); v0.13.0's compiles one file at a time
     # (690 files: 97 minutes with nvfortran)
     - name: fpm
