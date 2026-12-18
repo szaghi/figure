@@ -291,44 +291,17 @@ jobs:
     - name: fpm dependency (system SDL3)
       run: FPM_FFLAGS="-D_WIN32" scripts/fpm_consumer.sh
 
+  # nvfortran compiles FIGURE about ten times slower than gfortran (each file that uses `figure` reads some 220 MB of
+  # module files): its tests, its examples and its fpm build run as three jobs side by side, not one after another
   linux-nvfortran:
     name: Linux (nvfortran)
     runs-on: ubuntu-latest
-    env:
-      NVHPC: "26.9"            # the version of the development machines; NVIDIA's apt repository names it nvhpc-26-9
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Python (scripts need 3.11+, tomllib)
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.12"
-
-    # the full SDK (CUDA math libraries included) does not fit beside the runner's preinstalled toolchains
-    - name: Free disk space
-      run: |
-        df -h /
-        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-        df -h /
-
-    - name: NVIDIA HPC SDK
-      run: |
-        curl -fsSL https://developer.download.nvidia.com/hpc-sdk/ubuntu/DEB-GPG-KEY-NVIDIA-HPC-SDK \
-          | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-hpcsdk-archive-keyring.gpg
-        echo 'deb [signed-by=/usr/share/keyrings/nvidia-hpcsdk-archive-keyring.gpg] https://developer.download.nvidia.com/hpc-sdk/ubuntu/amd64 /' \
-          | sudo tee /etc/apt/sources.list.d/nvhpc.list
-        sudo apt-get update -y
-        sudo apt-get install -y "nvhpc-${NVHPC//./-}" cmake ninja-build libxext-dev libxrandr-dev libxcursor-dev \
-          libxi-dev libxfixes-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev \
-          xvfb libgl1-mesa-dri libglx-mesa0
-        echo "/opt/nvidia/hpc_sdk/Linux_x86_64/${NVHPC}/compilers/bin" >> "$GITHUB_PATH"
-        pip install FoBiS.py
-
-    - name: Native layer
-      run: |
-        nvfortran --version && gcc --version
-        CC=gcc scripts/build_native.sh
+    - name: NVIDIA HPC SDK and native layer
+      uses: ./.github/actions/setup-nvhpc
 
     # the Fortran libraries of fobos [dependencies], into src/third_party (figure_test_sibling_libs uses them; check_sync.py
     # checks their closure)
@@ -343,10 +316,21 @@ jobs:
         fobis build --mode tests-nvf
         bash scripts/run_tests.sh
 
+  linux-nvfortran-examples:
+    name: Linux (nvfortran, examples)
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: NVIDIA HPC SDK and native layer
+      uses: ./.github/actions/setup-nvhpc
+
+    - name: Fortran libraries (fobis fetch)
+      run: fobis fetch
+
     - name: Examples (FoBiS)
-      run: |
-        rm -rf mod obj exe
-        fobis build --mode examples-nvf
+      run: fobis build --mode examples-nvf
 
     # no display on the runner: Xvfb, 24-bit (xvfb-run's default screen is 640 x 480, 8-bit), OpenGL by Mesa (llvmpipe)
     - name: Windowed run under Xvfb (figure_hello, frames checked)
@@ -360,10 +344,22 @@ jobs:
         path: window-frames
         if-no-files-found: warn
 
+  linux-nvfortran-fpm:
+    name: Linux (nvfortran, fpm)
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: NVIDIA HPC SDK and native layer
+      uses: ./.github/actions/setup-nvhpc
+
+    # v0.14.0: its Linux binary builds in parallel (OpenMP, one thread per core); v0.13.0's compiles one file at a time
+    # (690 files: 97 minutes with nvfortran)
     - name: fpm
       uses: fortran-lang/setup-fpm@v9
       with:
-        fpm-version: v0.13.0
+        fpm-version: v0.14.0
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
     # with --flag fpm drops its own nvfortran flags, -Mbackslash among them: given back, with fobos' -Munixlogical
@@ -433,10 +429,11 @@ jobs:
         rm -rf mod obj exe
         fobis build --mode examples-ifx
 
+    # v0.14.0: its Linux binary builds in parallel; v0.13.0's compiles one file at a time
     - name: fpm
       uses: fortran-lang/setup-fpm@v9
       with:
-        fpm-version: v0.13.0
+        fpm-version: v0.14.0
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
     # -fpscomp logicals, as fobos' $CIFX: .true. is 1, the value of a C bool (fpm's ifx flags leave it -1); -fp-model
