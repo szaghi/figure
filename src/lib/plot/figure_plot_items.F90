@@ -72,6 +72,8 @@ module figure_plot_items
 !< temporary.
 use, intrinsic :: iso_c_binding, only : c_double, c_float, c_int16_t, c_intptr_t, c_loc
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
+use figure_plot_spec, only : AUTO_ALPHA, PF_MARKER_NONE, plot_item_spec, plot_cache_builds, plot_cache_hits, &
+                              plot_decimated, plot_kept
 use figure_cimgui_enums, only : ImGuiCol_Text
 use figure_core, only : core_run_reserve, core_run_unreserve, core_run_vtx_current
 use figure_drawlist, only : draw_vert, DL_BATCH_VERTICES
@@ -118,7 +120,6 @@ public :: PF_ITEM_NO_LEGEND, PF_ITEM_NO_FIT, PF_LINE_SEGMENTS, PF_LINE_LOOP, PF_
 public :: PF_LINE_SHADED, PF_SCATTER_NO_CLIP, PF_STAIRS_PRE_STEP, PF_STAIRS_SHADED, PF_STEMS_HORIZONTAL
 
 integer(int32), parameter :: PF_MARKER_INVALID = -3_int32   !< ImPlotMarker_Invalid (BeginItem leaves the marker).
-integer(int32), parameter :: PF_MARKER_NONE = -2_int32      !< ImPlotMarker_None.
 integer(int32), parameter :: PF_MARKER_AUTO = -1_int32      !< ImPlotMarker_Auto.
 integer(int32), parameter :: PF_MARKER_CIRCLE = 0_int32     !< ImPlotMarker_Circle.
 integer(int32), parameter :: PF_MARKER_SQUARE = 1_int32     !< ImPlotMarker_Square.
@@ -162,7 +163,6 @@ integer(int32), parameter :: PF_BIN_SQRT = -1_int32           !< ImPlotBin_Sqrt.
 integer(int32), parameter :: PF_BIN_STURGES = -2_int32        !< ImPlotBin_Sturges.
 integer(int32), parameter :: PF_BIN_RICE = -3_int32           !< ImPlotBin_Rice.
 integer(int32), parameter :: PF_BIN_SCOTT = -4_int32          !< ImPlotBin_Scott.
-real(real32),   parameter :: AUTO_ALPHA = -1.0_real32       !< IMPLOT_AUTO_COL's alpha: an automatic colour.
 real(real32),   parameter :: HIGHLIGHT_LINE_SCALE = 2.0_real32 !< ITEM_HIGHLIGHT_LINE_SCALE.
 real(real32),   parameter :: HIGHLIGHT_MARK_SCALE = 1.25_real32 !< ITEM_HIGHLIGHT_MARK_SCALE.
 real(real32),   parameter :: SQRT_1_2 = 0.70710678118_real32 !< SQRT_1_2 (implot_items.cpp).
@@ -240,20 +240,6 @@ real(real32), parameter :: LINE_VERTICAL(2, 2) = reshape([0.0_real32, -1.0_real3
 real(real32), parameter :: LINE_HORIZONTAL(2, 2) = reshape([-1.0_real32, 0.0_real32, 1.0_real32, 0.0_real32], [2, 2]) !<
                                                            !< Horizontal.
 
-type :: plot_item_spec
-   !< An item's style (`ImPlotSpec`, the fields FIGURE's `ip_spec` sets): ImPlot's defaults; colours RGBA as floats, an
-   !< automatic one with alpha -1 (`IMPLOT_AUTO_COL`). Build it with `pf_spec`.
-   real(real32)   :: line_color(4) = [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA]        !< LineColor.
-   real(real32)   :: line_weight = 1.0_real32                                                 !< LineWeight [pixels].
-   real(real32)   :: fill_color(4) = [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA]        !< FillColor.
-   real(real32)   :: fill_alpha = 1.0_real32                                                  !< FillAlpha.
-   integer(int32) :: marker = PF_MARKER_NONE                                                  !< Marker.
-   real(real32)   :: marker_size = 4.0_real32                                                 !< MarkerSize [pixels].
-   real(real32)   :: marker_line_color(4) = [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA] !< MarkerLineColor.
-   real(real32)   :: marker_fill_color(4) = [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA] !< MarkerFillColor.
-   real(real32)   :: size = 4.0_real32                                                        !< Size [pixels].
-   integer(int32) :: flags = 0_int32                                                          !< Flags.
-endtype plot_item_spec
 
 type :: item_style
    !< `ImPlotNextItemData` after `BeginItem`: the style staged for drawing.
@@ -314,11 +300,6 @@ integer(int32), parameter   :: CACHE_SLOTS = 32_int32   !< Caches at most.
 type(series_cache)          :: caches(CACHE_SLOTS)      !< The caches.
 logical                     :: next_cached = .false.    !< The next line-like item uses its cache.
 logical                     :: next_changed = .false.   !< ... its data changed.
-integer(int64)              :: plot_cache_builds = 0_int64 !< Caches built (tests: figure_implot's, as the Dear ImGui build's).
-integer(int64)              :: plot_cache_hits = 0_int64   !< Caches reused (tests).
-integer(int64)              :: plot_decimated = 0_int64    !< Items decimated so far (tests: figure_implot's, as the
-                                                           !< Dear ImGui build's `plot_decimated`).
-integer(int64)              :: plot_kept = 0_int64         !< Points the last decimated item kept (tests).
 logical                     :: pf_last_decimated = .false. !< The last line-like item was decimated (set by its
                                                            !< decimation; figure_implot clears it before an item: the
                                                            !< stride `test_plot_stride` reports).

@@ -131,8 +131,15 @@ of `use figure` alone read 218 module files, 224 MB, and took 6 seconds to compi
 ([#18](https://github.com/szaghi/figure/issues/18)). A module whose implementation uses much more than its interface
 needs is therefore split: the module keeps its types, its constants and an interface for each procedure, the
 procedures and the modules they use move to a submodule (`<module>_impl`). A use of the module reads its interfaces
-only; a change in the submodule recompiles nothing that uses the module. `figure_app` is so split
-(`src/lib/app/figure_app_impl.F90`): its module file went from 3.9 MB to 85 kB.
+only; a change in the submodule recompiles nothing that uses the module. So split: `figure_app`
+(`src/lib/app/figure_app_impl.F90`), from 3.9 MB to 85 kB; `figure_texture` (`src/lib/image/figure_texture_impl.F90`),
+from 1.5 MB to 22 kB. A table of parameters is written into the module file of its module: the bundled colormaps'
+tables (2.8 MB, read by 72 module files) are in a submodule, `figure_plot_colormaps_bundled_tables`, generated with
+their module by `scripts/gen_plot_colormaps.py`. The types an interface needs come from light modules: an item's style
+and the plots' counters are in `figure_plot_spec`, out of `figure_plot_items`. `figure_implot` is not split yet: with
+its procedures in a submodule, nvfortran 26.9's back end crashes (signal 11) now and then on a test that uses `figure`,
+when it generates code for Intel's Ice Lake servers (`-tp icelake-server`), the processor of some CI runners and of
+the cluster nodes ([#18](https://github.com/szaghi/figure/issues/18)).
 
 The form the three compilers accept, nvfortran 26.9 deciding it:
 
@@ -144,3 +151,6 @@ The form the three compilers accept, nvfortran 26.9 deciding it:
   submodule's closure also has. The bindings, which are the API, keep their names.
 - Procedures included from a file (`figure_finite.inc`) stay in the module with their generic interface: nvfortran
   stops with an internal error on a generic of a submodule that names them.
+- A module's private parameters that its interfaces do not need are the submodule's: nvfortran loses the interfaces of
+  re-exported separate module procedures when their module also holds a character array parameter (found splitting
+  `figure_implot`: `use figure` then called `ip_begin_plot` without one).
