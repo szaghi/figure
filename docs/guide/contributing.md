@@ -66,6 +66,12 @@ the repository. The same rule run locally writes them into `docs/guide`.
   records it again (`FIGURE_EXPECT=record`) in a commit of its own, with the differences examined.
 - **Pinned versions.** SDL3 and miniz are pinned in `native/CMakeLists.txt`; the stb and md4c sources are vendored
   unmodified in `third_party/`.
+- **Build time.** nvfortran reads every module a module uses, its private uses included, so a `use` costs the size of
+  the module files it reaches, about 25 ms per MB ([#18](https://github.com/szaghi/figure/issues/18)).
+  `python3 scripts/mod_cost.py --mods exe/mod` lists, after an nvfortran build, each module's file size, the files and
+  megabytes a `use` of it reads and how many module files list it; `--use NAME --mods exe/mod` times a one-line `use`;
+  `--build MODE` times clean FoBiS builds of a mode (in a copy of the tree: it removes `exe/`), `--fpm COMPILER` clean
+  fpm builds.
 - **Tests grow with bindings.** Every new widget or plot item gets a headless check driven by synthetic input, as in
   `src/tests/figure_test_headless.F90`.
 
