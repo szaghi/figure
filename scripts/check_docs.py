@@ -255,6 +255,10 @@ def parse(path: Path) -> Source:
                     for spec in gm2.group(3).split(","):
                         bindings.append((f"{gm2.group(2).lower()}:{spec.strip().lower()}", spec.strip().lower(), False))
                 k += 1
+            # a generic names bindings, which may bind procedures of other names (`init => app_init`): its specifics
+            # are documented where those procedures are
+            targets = {b[0]: b[1] for b in bindings if ":" not in b[0]}
+            bindings = [(b[0], targets.get(b[1], b[1]), b[2]) if ":" in b[0] else b for b in bindings]
             src.types[name] = (i + 1, documented, bindings)
             src.components[name] = components
             i = k + 1

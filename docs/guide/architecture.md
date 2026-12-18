@@ -122,3 +122,25 @@ libraries; no C++ compiler is looked for. The Fortran library is built by FoBiS 
 `figure_native`, `SDL3` and the platform's libraries (Linux: `dl pthread m`; fpm also links `figure_platform`).
 `scripts/check_sync.py` checks that fobos and `fpm.toml` agree on those libraries and on the programs they build. The
 fpm package compiles the C leaves itself and needs no CMake ([Installation](install)).
+
+### The module files
+
+A Fortran compiler writes a module file for each module, read by every compilation that uses it. nvfortran's lists
+every module the module uses, the private uses included, and the compiler reads them all, recursively: a program made
+of `use figure` alone read 218 module files, 224 MB, and took 6 seconds to compile at any optimization level
+([#18](https://github.com/szaghi/figure/issues/18)). A module whose implementation uses much more than its interface
+needs is therefore split: the module keeps its types, its constants and an interface for each procedure, the
+procedures and the modules they use move to a submodule (`<module>_impl`). A use of the module reads its interfaces
+only; a change in the submodule recompiles nothing that uses the module. `figure_app` is so split
+(`src/lib/app/figure_app_impl.F90`): its module file went from 3.9 MB to 85 kB.
+
+The form the three compilers accept, nvfortran 26.9 deciding it:
+
+- The bodies are written in full, `module subroutine NAME(...)` or `module function NAME(...) result(...)` with the
+  declarations of their dummy arguments; the compiler checks them against the interface. nvfortran returns a wrong
+  deferred-length character result from a body written `module procedure NAME`.
+- The procedures a type binds carry a prefix of their module (`app_init`, bound as `init => app_init`): nvfortran
+  refuses (`S-1056`), or stops with an internal error on, a separate module procedure whose name a module of the
+  submodule's closure also has. The bindings, which are the API, keep their names.
+- Procedures included from a file (`figure_finite.inc`) stay in the module with their generic interface: nvfortran
+  stops with an internal error on a generic of a submodule that names them.
