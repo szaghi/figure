@@ -52,4 +52,5 @@ visible: `ig_begin` returns `.false.` for a collapsed window, so its content can
 ## Alternatives considered
 
 An HTML front end over a C ABI (`webview`) was the second choice, and was set aside for speed: data crosses the
-boundary as JSON. Slint, Flutter, FLTK, Nuklear and raygui were also considered and not retained.
+boundary as JSON. Slint, Flutter, FLTK, Nuklear and raygui were also considered and not retained. How FIGURE compares with the Fortran toolkits
+available today: [FIGURE and other toolkits](compare).
