@@ -16,7 +16,7 @@ what comes next and what is planned, deferred or not planned, then the log of ea
 
 - **foresight in FIGURE**: [foresight](https://github.com/szaghi/foresight)'s figures drawn in FIGURE's windows, zoomed
   and following their data, and FIGURE's plots saved as foresight figures (SVG, PDF, cairolatex) for a paper
-  ([FIGURE and other toolkits](compare)).
+  ([FIGURE and other toolkits](compare)). Plan: [#17](https://github.com/szaghi/figure/issues/17).
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
   with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) went
   with the Dear ImGui build in #15 P27; FIGURE's ports keep their fixes.
