@@ -21,9 +21,15 @@ implicit none
 private
 public :: os_file_exists, os_file_time, os_make_folder, os_remove, os_set_file_time
 
+type :: name_entry
+   !< A folder entry's name. A type of its own, not StringiFor's `string`: with `string` here, nvfortran 26.9 and 26.11
+   !< crash (fort2, signal 11) on programs using `figure` once its plot modules are in submodules (szaghi/figure#20).
+   character(len=:), allocatable :: s !< The name.
+endtype name_entry
+
 type :: name_list
    !< The names of a folder's entries (SDL_EnumerateDirectory's callback appends to it).
-   type(string), allocatable :: names(:)     !< Names (names(1:n)).
+   type(name_entry), allocatable :: names(:) !< Names (names(1:n)).
    integer                   :: n = 0        !< Names collected.
 endtype name_list
 
@@ -241,7 +247,7 @@ contains
                return
             endif
             do k = 1, list%n
-               child = p%chars()//'/'//list%names(k)%chars()
+               child = p%chars()//'/'//list%names(k)%s
                call remove_tree(child, ok)
                if (.not. ok) return
             enddo
@@ -258,7 +264,7 @@ contains
    character(kind=c_char), intent(in) :: fname(*)  !< The entry's name, NUL-terminated.
    integer(c_int)                     :: next      !< SDL_ENUM_CONTINUE.
    type(name_list), pointer           :: list      !< The list.
-   type(string), allocatable          :: grown(:)  !< The list, grown.
+   type(name_entry), allocatable      :: grown(:)  !< The list, grown.
    integer                            :: k         !< Entry.
    integer                            :: n         !< The name's length.
 
@@ -275,7 +281,7 @@ contains
       n = n + 1
    enddo
    list%n = list%n + 1
-   list%names(list%n) = text(fname, int(n, c_int))
+   list%names(list%n)%s = text(fname, int(n, c_int))
    next = SDL_ENUM_CONTINUE
    endfunction collect
 
