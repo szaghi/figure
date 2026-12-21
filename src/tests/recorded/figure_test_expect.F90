@@ -824,6 +824,7 @@ contains
       if (nstems >= size(stem_val, kind=int32)) then
          allocate(grown(2 * size(stem_val)))
          grown(1:nstems) = stem_val(1:nstems)
+         if (allocated(stem_val)) deallocate(stem_val) ! frees the old elements' strings: nvfortran's move_alloc leaks them (#21)
          call move_alloc(grown, stem_val)
       endif
       nstems = nstems + 1_int32
