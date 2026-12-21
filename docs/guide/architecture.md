@@ -138,7 +138,8 @@ tables (2.8 MB, read by 72 module files) are in a submodule, `figure_plot_colorm
 their module by `scripts/gen_plot_colormaps.py`. The types an interface needs come from light modules: an item's style
 and the plots' counters are in `figure_plot_spec`, out of `figure_plot_items`. In `src/lib/plot/`:
 `figure_plot_style_editor` (from 1.5 MB to 3 kB; a use of it read 127 module files, 75 MB) and
-`figure_plot_time_picker` (from 1.6 MB to 25 kB; 130 files, 78 MB), their procedures in `<module>_impl.F90`.
+`figure_plot_time_picker` (from 1.6 MB to 25 kB; 130 files, 78 MB) and `figure_plot_items` (from 2.1 MB to 0.3 MB;
+150 files, 84 MB, now 8 files, 0.6 MB), their procedures in `<module>_impl.F90`.
 
 A split is kept only when nvfortran's front end writes no stale symbol into any program of `src/tests`: fort1 writes
 some pointer types (of allocatable components) more than once in a program's symbol table, and the back end (fort2,

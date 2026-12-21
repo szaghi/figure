@@ -10,8 +10,8 @@ The Fortran frame lives here under its own module names (`figure_plot_frame`, ..
 did, then drawing with the frame) and `figure_plot_hooks`, what figure_canvas's `'plot'` layer and figure_testing's plot
 queries ask of the plots.
 
-`figure_plot_style_editor`'s and `figure_plot_time_picker`'s procedures are in submodules (`<module>_impl.F90`), so
-that a use of the module reads its interfaces only (szaghi/figure#18). The other modules here stay whole: their splits make nvfortran's
+`figure_plot_items`', `figure_plot_style_editor`'s and `figure_plot_time_picker`'s procedures are in submodules
+(`<module>_impl.F90`), so that a use of the module reads its interfaces only (szaghi/figure#18). The other modules here stay whole: their splits make nvfortran's
 front end write stale symbols into the tests ([architecture](../../../docs/guide/architecture.md), #20).
 
 **Ticks (the owner's choice (a), 2026-11-22):** the frame places ticks as ImPlot's `Locator_Default` does (the major
