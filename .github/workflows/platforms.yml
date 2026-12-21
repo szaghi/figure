@@ -5,7 +5,9 @@
 # (scripts/fpm_consumer.sh). The native layer is C only (#15 P27): no job needs a C++ compiler. Headless tests need no
 # display and no GPU. The macOS, Windows and nvfortran jobs also run an example in a real window
 # (scripts/window_check.py: frames captured and checked, kept as the window-frames-* artifacts), Linux under Xvfb,
-# Windows on Mesa's software OpenGL (the runner's own is OpenGL 1.1).
+# Windows on Mesa's software OpenGL (the runner's own is OpenGL 1.1). The Linux jobs run in fortran-toolchains' images
+# (Ubuntu 24.04, the development machines' compilers), through its reusable matrix.yml, their steps in scripts/ci/
+# (szaghi/figure#22); macOS and Windows set up their compilers on the runner.
 name: Platforms
 
 on:
@@ -297,6 +299,7 @@ jobs:
   # (the toolchain id carries no version: the development machines' nvfortran, from fortran-toolchains' versions.env);
   # their steps are scripts/ci/platform-nvf-*.sh
   linux-nvfortran:
+    name: Linux (nvfortran)
     uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
     with:
       toolchains: linux-nvhpc
@@ -306,6 +309,7 @@ jobs:
   # the examples, and figure_hello in a real window under the image's Xvfb, OpenGL by Mesa (llvmpipe): its frames
   # uploaded as window-frames-linux-nvhpc
   linux-nvfortran-examples:
+    name: Linux (nvfortran, examples)
     uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
     with:
       toolchains: linux-nvhpc
@@ -317,6 +321,7 @@ jobs:
   # fpm: the tests, and FIGURE as an fpm dependency of another project built by nvfortran and by the distribution's
   # gfortran (Ubuntu 24.04's 13: a guard on the gfortrans before 16, szaghi/figure#19 G5)
   linux-nvfortran-fpm:
+    name: Linux (nvfortran, fpm)
     uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
     with:
       toolchains: linux-nvhpc
@@ -328,6 +333,7 @@ jobs:
   # by its reusable matrix.yml: the toolchain id carries no version, the image follows fortran-toolchains' versions.env
   # (the development machines' ifx); the steps are scripts/ci/platform-ifx.sh
   linux-ifx:
+    name: Linux (Intel ifx)
     uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
     with:
       toolchains: linux-oneapi
