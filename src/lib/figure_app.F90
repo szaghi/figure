@@ -100,11 +100,6 @@ type :: app_object
       generic :: set_icon => set_icon_image, set_icon_glyph !< The window's icon: an image or an ICON_*.
 endtype app_object
 
-interface finite_value
-   !< Whether a value is finite (figure_finite.inc).
-   module procedure finite_value_r32, finite_value_r64
-endinterface finite_value
-
 interface
    module recursive subroutine app_init(self, title, width, height, vsync, stat, ini_file, decorations, buttons)
    !< Open the window (`width` x `height` logical pixels) and create the ImGui/ImPlot contexts.
@@ -845,6 +840,7 @@ interface
    endsubroutine app_destroy
 endinterface
 
+! a contains part, empty: without one nvfortran 26.9 stops on figure_app_impl with an internal compiler error at the
+! end of its first procedure (gen_funcret, flowgraph; not reduced to a small program)
 contains
-#include "figure_finite.inc"
 endmodule figure_app

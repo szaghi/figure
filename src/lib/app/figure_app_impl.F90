@@ -1124,16 +1124,21 @@ contains
    real(real32)                           :: back_32  !< Read back, 32 bits.
    integer(int32)                         :: d, e, ios, ex !< Digits, the exponent's place, I/O status, exponent.
    logical                                :: flags(size(ieee_all)) !< The floating-point flags on entry.
+   integer(int32), parameter :: EXP_32 = int(z'7F800000', int32)          !< A 32-bit real's exponent bits, all set.
+   integer(int64), parameter :: EXP_64 = int(z'7FF0000000000000', int64)  !< A 64-bit real's.
 
    call ieee_get_flag(ieee_all, flags) ! the trials' flags (an underflow, say) do not reach the caller
    d = 1_int32
    if (present(value_32)) then         ! within 10 % of huge() a shorter trial may round past it: all the digits
-      if (.not. finite_value(value_32)) then ! (apart: no ordered comparison of a NaN)
+      ! not finite: the exponent's bits all set (figure_finite.inc's test, written here: not a private procedure of
+      ! figure_app, which gfortran 13 to 15.2 do not export to a submodule compiled apart, szaghi/figure#19 G5); apart:
+      ! no ordered comparison of a NaN
+      if (iand(transfer(value_32, 0_int32), EXP_32) == EXP_32) then
          d = digits
       elseif (.not. (abs(value_32) < 0.9_real32 * huge(value_32))) then
          d = digits
       endif
-   elseif (.not. finite_value(value)) then
+   elseif (iand(transfer(value, 0_int64), EXP_64) == EXP_64) then
       d = digits
    elseif (.not. (abs(value) < 0.9_real64 * huge(value))) then
       d = digits
