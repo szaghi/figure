@@ -31,7 +31,10 @@ program figure_test_ui_scalar
 !< 5. `ui_data_type_clamp` (each bound optional), `ui_data_type_apply_op` (+, -, near the integer limits) and
 !<    `ui_data_type_compare` (`ops <first>-<last>`);
 !< 6. `ui_scale_value_from_ratio` (as `ScaleValueFromRatioT`): NSCALE positions for each type, linear and
-!<    logarithmic, ranges crossing zero, negative, backwards, dead zones (`scale <first>-<last>`);
+!<    logarithmic, ranges crossing zero, negative, backwards, dead zones (`scale <first>-<last>`), no value NaN; and,
+!<    not as Dear ImGui (NaN there: figure_ui_scalar's note), a logarithmic range from 0 to a negative end written
+!<    backwards equal to the same range written forwards at the opposite position (checks of the test's own). The
+!<    `scale` digests were recorded again with that fix (szaghi/figure#20);
 !< 7. `ui_slider_behavior`'s grab rectangle on an inactive slider (as `SliderBehaviorT`, `ScaleRatioFromValueT`) for
 !<    NGRAB frames, sizes, values, flags (logarithmic, vertical) and styles (`GrabMinSize`, `LogSliderDeadzone`)
 !<    (`grab <first>-<last>`);
@@ -1235,10 +1238,10 @@ contains
    integer                 :: k_hold            !< Exception.
    type(ieee_status_type)  :: env               !< The floating-point environment.
 
-   ! the ranges include degenerate ones (from 0 to a negative end: pow of a negative base, NaN; a zero logarithm's
-   ! quotient): B computes them as Dear ImGui does, with the IEEE exceptions C raises (divide by zero, invalid,
-   ! overflow), on purpose: their halting off for the section (a debug build halts on them), the flags quiet before
-   ! ieee_support_halting (nvfortran's probe halts on a flag raised), the environment restored after
+   ! the ranges include degenerate ones (a zero logarithm's quotient): B computes them as Dear ImGui does, with the
+   ! IEEE exceptions C raises (divide by zero, invalid, overflow), on purpose: their halting off for the section (a
+   ! debug build halts on them), the flags quiet before ieee_support_halting (nvfortran's probe halts on a flag
+   ! raised), the environment restored after
    call ieee_get_status(env)
    call ieee_set_flag(ieee_all, .false.)
    do k_hold = 1, size(ieee_all)
@@ -1269,10 +1272,48 @@ contains
          call dg_start()
       endif
    enddo
-   write(output_unit, '(A,I0,A)') 'section 6: ', nan_b, ' values NaN (a logarithmic range from 0 to a negative end: &
-      &pow of a negative base)'
+   write(output_unit, '(A,I0,A)') 'section 6: ', nan_b, ' values NaN'
+   call tally(6_int32, nan_b == 0_int32, 'a NaN value')
+   call reversed_from_zero()
    call ieee_set_status(env)
    endsubroutine section_scale
+
+   subroutine reversed_from_zero()
+   !< A logarithmic range from 0 to a negative end written backwards ((0 .. -m)) gives at t the value the same range
+   !< written forwards ((-m .. 0)) gives at 1 - t, to the bit, for the four types (Dear ImGui's gave NaN: pow of a
+   !< negative base; szaghi/figure#20); at the middle of (0 .. -16) with epsilon 1, -4.
+   real(real32), parameter :: EPS1 = 1.0_real32 !< Epsilon.
+   real(real32), parameter :: Z = 0.0_real32    !< No dead zone.
+   real(real64)   :: m             !< The range's magnitude.
+   real(real32)   :: t             !< Position.
+   integer(int32) :: j, k          !< Counters.
+   character(len=48) :: what       !< The case.
+
+   call tally(6_int32, ui_scale_value_from_ratio(0.5_real32, 0_int32, -16_int32, EPS1, Z) == -4_int32, &
+              'S32 (0 .. -16) at 0.5: not -4')
+   call tally(6_int32, ui_scale_value_from_ratio(0.5_real32, 0_int64, -16_int64, EPS1, Z) == -4_int64, &
+              'S64 (0 .. -16) at 0.5: not -4')
+   call tally(6_int32, ui_scale_value_from_ratio(0.5_real32, 0.0_real32, -16.0_real32, EPS1, Z) == -4.0_real32, &
+              'Float (0 .. -16) at 0.5: not -4')
+   call tally(6_int32, ui_scale_value_from_ratio(0.5_real32, 0.0_real64, -16.0_real64, EPS1, Z) == -4.0_real64, &
+              'Double (0 .. -16) at 0.5: not -4')
+   do k = 0_int32, 6_int32
+      m = 10.0_real64**k
+      do j = 0_int32, 64_int32
+         t = real(j, real32) / 64.0_real32
+         write(what, '(A,ES9.2,A,F9.6)') '(0 .. -', m, ') at ', t
+         call tally(6_int32, ui_scale_value_from_ratio(t, 0_int32, -int(m, int32), EPS1, Z) == &
+                    ui_scale_value_from_ratio(1.0_real32 - t, -int(m, int32), 0_int32, EPS1, Z), 'S32 '//trim(what))
+         call tally(6_int32, ui_scale_value_from_ratio(t, 0_int64, -int(m, int64), EPS1, Z) == &
+                    ui_scale_value_from_ratio(1.0_real32 - t, -int(m, int64), 0_int64, EPS1, Z), 'S64 '//trim(what))
+         call tally(6_int32, ui_scale_value_from_ratio(t, 0.0_real32, -real(m, real32), EPS1, Z) == &
+                    ui_scale_value_from_ratio(1.0_real32 - t, -real(m, real32), 0.0_real32, EPS1, Z), &
+                    'Float '//trim(what))
+         call tally(6_int32, ui_scale_value_from_ratio(t, 0.0_real64, -m, EPS1, Z) == &
+                    ui_scale_value_from_ratio(1.0_real32 - t, -m, 0.0_real64, EPS1, Z), 'Double '//trim(what))
+      enddo
+   enddo
+   endsubroutine reversed_from_zero
 
    ! 7. the grab of an inactive slider
 

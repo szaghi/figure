@@ -989,6 +989,12 @@ contains
    endfunction clamp_d
 
    ! ScaleValueFromRatioT
+   !
+   ! Not Dear ImGui's on one point: a logarithmic range from 0 to a negative end, written backwards ((0 .. -16)), ends
+   ! at -epsilon as the same range written forwards ((-16 .. 0)) does. Dear ImGui tests only the forward form: the
+   ! backward one kept +epsilon after the swap, and the power of a negative base gave NaN (an integer slider then took
+   ! INT of NaN, a value the standard leaves undefined). The ratios (ScaleRatioFromValueT) swap the range first and
+   ! were right. Reported on szaghi/figure#20.
 
    pure function value_i32(t, v_min, v_max, eps, deadzone) result(r)
    !< `ScaleValueFromRatioT<int, int, float>`.
@@ -1017,7 +1023,7 @@ contains
          fmin = fmax
          fmax = sw
       endif
-      if (v_max == 0_int32 .and. v_min < 0_int32) fmax = -eps
+      if ((v_max == 0_int32 .and. v_min < 0_int32) .or. (v_min == 0_int32 .and. v_max < 0_int32)) fmax = -eps
       tf = t
       if (flipped) tf = 1.0_real32 - t
       if (real(v_min, real32) * real(v_max, real32) < 0.0_real32) then
@@ -1078,7 +1084,8 @@ contains
          fmin = fmax
          fmax = sw
       endif
-      if (v_max == 0_int64 .and. v_min < 0_int64) fmax = real(-eps, real64)
+      if ((v_max == 0_int64 .and. v_min < 0_int64) .or. (v_min == 0_int64 .and. v_max < 0_int64)) &
+         fmax = real(-eps, real64)
       tf = t
       if (flipped) tf = 1.0_real32 - t
       if (real(v_min, real64) * real(v_max, real64) < 0.0_real64) then
@@ -1138,7 +1145,8 @@ contains
          fmin = fmax
          fmax = sw
       endif
-      if (v_max == 0.0_real32 .and. v_min < 0.0_real32) fmax = -eps
+      if ((v_max == 0.0_real32 .and. v_min < 0.0_real32) .or. (v_min == 0.0_real32 .and. v_max < 0.0_real32)) &
+         fmax = -eps
       tf = t
       if (flipped) tf = 1.0_real32 - t
       if (v_min * v_max < 0.0_real32) then
@@ -1198,7 +1206,8 @@ contains
          fmin = fmax
          fmax = sw
       endif
-      if (v_max == 0.0_real64 .and. v_min < 0.0_real64) fmax = real(-eps, real64)
+      if ((v_max == 0.0_real64 .and. v_min < 0.0_real64) .or. (v_min == 0.0_real64 .and. v_max < 0.0_real64)) &
+         fmax = real(-eps, real64)
       tf = t
       if (flipped) tf = 1.0_real32 - t
       if (v_min * v_max < 0.0_real64) then
