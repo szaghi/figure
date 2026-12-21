@@ -179,13 +179,14 @@ contains
    !< Buffer `id` forgotten (an unknown handle: nothing). Its handle is not given again.
    integer(c_int), intent(in) :: id !< Handle.
    type(c_ptr)                :: m  !< The mutex.
+   type(core_text_owned), save :: fresh_text !< A text as its defaults make it (never written).
 
    m = text_mutex()
    call SDL_LockMutex(m)
    if (known(id)) then
       slots(id)%live = .false.
       if (allocated(slots(id)%t%bytes)) deallocate(slots(id)%t%bytes)
-      slots(id)%t = core_text_owned()
+      slots(id)%t = fresh_text ! not the constructor: nvfortran leaks the target's allocated parts (#19 N28)
    endif
    call SDL_UnlockMutex(m)
    endsubroutine text_release
@@ -230,6 +231,7 @@ contains
    integer(c_int), intent(inout) :: id   !< Handle.
    type(text_slot), allocatable  :: more(:) !< The slots, grown.
    integer(c_int)                :: k    !< Slot.
+   type(core_text_owned), save :: fresh_text !< A text as its defaults make it (never written).
 
    if (known(id)) return
    id = next_id
@@ -247,7 +249,7 @@ contains
       call move_alloc(more, slots)
    endif
    slots(id)%live = .true.
-   slots(id)%t = core_text_owned()
+   slots(id)%t = fresh_text ! not the constructor: nvfortran leaks the target's allocated parts (#19 N28)
    allocate(slots(id)%t%bytes(1))
    slots(id)%t%bytes(1) = c_null_char
    endsubroutine slot_of

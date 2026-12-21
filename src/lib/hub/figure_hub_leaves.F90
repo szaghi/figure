@@ -775,6 +775,7 @@ contains
    integer(c_int)                             :: r       !< A role.
    integer(c_int)                             :: list    !< A list.
    character(len=:), allocatable              :: names   !< The roles' names.
+   type(theme_entry), save :: fresh_entry !< An entry as its defaults make it (never written).
 
    call theme_reset(theme)
    err = ''
@@ -937,7 +938,7 @@ contains
          theme%title_bar_height = v%num
          cycle
       endif
-      e = theme_entry()
+      e = fresh_entry ! not the constructor: nvfortran leaks the target's allocated parts (#19 N28)
       e%name = key
       e%line = int(lineno, c_int)
       if (same(section, 'imgui.colors') .or. same(section, 'implot.colors')) then

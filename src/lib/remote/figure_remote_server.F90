@@ -671,6 +671,7 @@ contains
    integer(int32)               :: k        !< Entry.
    type(texture_t), allocatable :: grown(:) !< Larger table.
    integer(int32)               :: j        !< Counter.
+   type(texture_t), save :: fresh_texture !< A texture as its defaults make it (never written).
 
    k = find_texture(id)
    if (k > 0_int32) return
@@ -691,7 +692,8 @@ contains
       call move_texture(textures(j), textures(j + 1_int32))
    enddo
    ntex = ntex + 1_int32
-   textures(k) = texture_t(id=id)
+   textures(k) = fresh_texture ! not the constructor: nvfortran leaks the target's allocated parts (#19 N28)
+   textures(k)%id = id
    endfunction add_texture
 
    subroutine erase_texture(k)

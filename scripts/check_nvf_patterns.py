@@ -70,6 +70,9 @@ Five more are latent nvfortran hazards, checked in the library only:
     iostat=ios)`` before ``close``, and check ``ios``;
   - ``wall-clock``: ``system_clock`` or ``cpu_time``: nvfortran's ``system_clock`` reads ``gettimeofday`` (it steps
     when the system sets its time) and its ``cpu_time`` returns wall time; call ``figure_time`` (a monotonic clock).
+  - ``ctor-assign``: ``x = T(...)``, a structure constructor of a type with allocatable components (directly or in
+    a component) assigned to a variable: nvfortran does not free the variable's allocated components (a leak,
+    szaghi/figure#19 N28); assign a saved, never written, default-initialized variable of the type instead;
 
 The check is syntactic and conservative: a line may carry ``! nvf-ok: <reason>`` to accept it. Exit status 0 when no
 pattern is found, 1 otherwise (each finding printed as ``file:line: pattern: text``). The default directories are
@@ -142,6 +145,7 @@ OPTIONAL_STMT = re.compile(r"^\s*optional\s*(?:::)?\s*([A-Za-z_][\w\s,]*)$", re.
 OPEN = re.compile(r"^\s*(?:if\s*\(.*\)\s*)?open\s*\(", re.I)
 CLOSE = re.compile(r"^\s*(?:if\s*\(.*\)\s*)?close\s*\(", re.I)
 FLUSH = re.compile(r"^\s*(?:if\s*\(.*\)\s*)?(?:call\s+)?flush\s*(\(.*|[A-Za-z_][\w%]*)", re.I)
+CTOR_ASSIGN = re.compile(r"^\s*([A-Za-z_][\w%()]*)\s*=\s*([A-Za-z_]\w*)\s*\(", re.I)
 WALL_CLOCK = re.compile(r"(?<![%\w])(?:system_clock|cpu_time)\s*\(", re.I)
 # temp-actual, temp-overlap: where they are checked, and what the expressions' names are
 HOT_DIRS = ("src/lib/",)
@@ -698,6 +702,7 @@ def check_source(
     lines: list[tuple[int, str, bool]] | None = None,
     types_elsewhere: TypeTable | None = None,
     constructed: frozenset[str] | None = None,
+    owning_types: frozenset[str] = frozenset(),
 ) -> list[tuple[int, str, str]]:
     """Return the findings of one source file: (line, pattern, statement); derived_elsewhere: the components other
     files' type definitions declare ``type(...)`` or ``class(...)``; hot: check the temporaries and the latent hazards
@@ -709,6 +714,19 @@ def check_source(
     if lines is None:
         lines = logical_lines(text)
     type_table: TypeTable = {**(types_elsewhere or {}), **type_definitions(lines)}
+    owning_here = set(owning_types) | owning_types_of([lines])
+    # ctor-assign: the types visible here (defined in the file or imported by name; any, after a use without only)
+    defined_here = set(type_definitions(lines))
+    imported_here: set[str] = set()
+    use_all = False
+    for _, statement, _ in lines:
+        if um := re.match(r"^\s*use\b(?:\s*,\s*(non_)?intrinsic)?\s*(?:::)?\s*\w+\s*(,\s*only\s*:(.*))?$", statement, re.I):
+            if um.group(1) is None and re.search(r"\bintrinsic\b", statement.split("::")[0], re.I):
+                continue
+            if um.group(2):
+                imported_here |= {i.split("=>")[0].strip().lower() for i in um.group(3).split(",") if i.strip()}
+            else:
+                use_all = True
     module_types: dict[str, str] = {}
     findings: list[tuple[int, str, str]] = []
     if hot is None:
@@ -861,6 +879,14 @@ def check_source(
             name in unit.declared and name not in unit.dummies and name != unit.result
         )
 
+    def named_in_scope(unit: Unit | None, name: str) -> bool:
+        """Whether name is declared (or a dummy, the result, a procedure) in unit or one of its hosts."""
+        while unit is not None:
+            if name in unit.declared or name in unit.dummies or name == unit.result or name == unit.name:
+                return True
+            unit = unit.host
+        return False
+
     def host_associated(unit: Unit, name: str) -> bool:
         """Whether name, used in an internal procedure, is its host's (local or dummy)."""
         return (
@@ -994,6 +1020,7 @@ def check_source(
                 if name in unit.optionals and not unit.optionals_ok:
                     findings.append((number, "optional-procedure", text_of[number]))
 
+    procedures_here = {u.name for u in units}  # ctor-assign: a call of one is not a constructor
     loop_depth, loop_lines, loop_start = 0, [], 0
     accepted_lines: set[int] = set()
     streams: dict[str, int] = {}  # stream-close: the units opened for stream writing, not flushed since
@@ -1018,6 +1045,16 @@ def check_source(
                 findings.append((number, "move-alloc-dl", statement))
         if hot:
             code = re.sub(r"'[^']*'|\"[^\"]*\"", "''", statement)
+            # ctor-assign: a structure constructor of a type with allocatable parts assigned to a variable
+            if (
+                (m := CTOR_ASSIGN.match(code))
+                and m.group(2).lower() in owning_here
+                and "::" not in code
+                and not named_in_scope(unit, m.group(2).lower())  # a variable or a function of the scope, not a type
+                and m.group(2).lower() not in procedures_here  # a procedure of the file
+                and (use_all or m.group(2).lower() in defined_here | imported_here)  # a type visible here
+            ):
+                findings.append((number, "ctor-assign", statement))
             # wall-clock
             if WALL_CLOCK.search(code):
                 findings.append((number, "wall-clock", statement))
@@ -1786,6 +1823,38 @@ endsubroutine
         {"append"},
     ),
     (
+        "a structure constructor of a type with an allocatable component, assigned",
+        """module m
+type :: entry_t
+   character(len=:), allocatable :: name
+end type
+contains
+subroutine reset(e)
+type(entry_t), intent(inout) :: e
+e = entry_t()
+endsubroutine
+endmodule
+""",
+        {"ctor-assign"},
+        True,
+    ),
+    (
+        "a structure constructor of a type without allocatable components, assigned (right)",
+        """module m
+type :: point_t
+   real :: x = 0.0
+end type
+contains
+subroutine reset(p)
+type(point_t), intent(inout) :: p
+p = point_t()
+endsubroutine
+endmodule
+""",
+        set(),
+        True,
+    ),
+    (
         "a removal from an array of a derived type, only sections of it (right: figure_test_canaries' append case)",
         """subroutine drop(runs, k)
 type(run_t), allocatable, intent(inout) :: runs(:)
@@ -1834,6 +1903,37 @@ def self_test() -> int:
         failed += status == "FAIL"
         print(f"{status}: {title}: expected {sorted(expected)}, found {sorted(found)}")
     return failed
+
+
+def owning_types_of(all_lines) -> set[str]:
+    """The derived types with an allocatable component, directly or in a component of a derived type (ctor-assign)."""
+    bodies: dict[str, list[str]] = {}
+    for lines in all_lines:
+        name = ""
+        for _, statement, _ in lines:
+            if TYPE_DEF.match(statement):
+                named = re.match(r"^\s*type\s*(?:,[^:]*)?(?:::)?\s*([A-Za-z_]\w*)", statement, re.I)
+                name = named.group(1).lower() if named else ""
+                bodies[name] = []
+            elif END_TYPE.match(statement):
+                name = ""
+            elif name:
+                bodies[name].append(statement)
+    owning: set[str] = set()
+    changed = True
+    while changed:
+        changed = False
+        for name, body in bodies.items():
+            if name in owning:
+                continue
+            for statement in body:
+                head = statement.split("::", 1)[0]
+                inner = re.match(r"^\s*(?:type|class)\s*\(\s*(\w+)\s*\)", head, re.I)
+                if re.search(r"\ballocatable\b", head, re.I) or (inner and inner.group(1).lower() in owning):
+                    owning.add(name)
+                    changed = True
+                    break
+    return owning
 
 
 def constructed_types(all_lines, type_names: set[str]) -> set[str]:
@@ -1911,6 +2011,7 @@ def main() -> int:
             ):  # a module's named constant
                 constants |= declared_names(statement)
                 array_constant_names |= array_constants(statement)
+    owning = owning_types_of(lines_of.values())
     constructed = constructed_types(
         [lines for file, lines in lines_of.items() if any(str(file).startswith(d) for d in HOT_DIRS)], set(types)
     )  # constructors in the library: a test's function named like a type is not one
@@ -1927,6 +2028,7 @@ def main() -> int:
             lines=lines_of[file],
             types_elsewhere=types,
             constructed=frozenset(constructed),
+            owning_types=frozenset(owning),
         ):
             print(f"{file}:{number}: {pattern}: {statement.strip()[:120]}")
             count += 1
