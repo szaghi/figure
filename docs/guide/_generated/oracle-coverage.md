@@ -48,13 +48,13 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `app%file_dialog_result` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_files`, `figure_test_popups` |
 | `app%image_result` | `figure_test_pixels` | `figure_test_headless`, `figure_test_pixels` |
 | `app%init` | `canvas_primitives.rec`, `cb_bar_groups.rec`, `cb_canvas.rec` (+99) | exempt: it opens a window: the tests run headless (app%init_headless); the window is pictured by the recordings' programs and opened by scripts/window_check.py in the Platforms workflow |
-| `app%init_headless` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+45) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+51) |
+| `app%init_headless` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+45) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+52) |
 | `app%init_remote` | `figure_test_pixels`, `cb_menu.rec`, `hello.rec` (+8) | `figure_test_pixels`, `figure_test_remote`, `figure_test_tasks` |
 | `app%layout` | `figure_test_dock_view`, `tut24_windows.rec`, `tut25_editor.rec` (+1) | `figure_test_app`, `figure_test_dock_view`, `figure_test_layout_reset` |
 | `app%load_layout` | `tut09_shell.rec`, `tut10_case.rec`, `tut11_input.rec` (+11) | `figure_test_headless`, `figure_test_layout_reset` |
 | `app%load_style` | `cb_style.rec`, `cb_style_plain.rec` | `figure_test_frame`, `figure_test_headless`, `figure_test_themes` |
 | `app%message_box` | `figure_test_menu_view` | `figure_test_app`, `figure_test_menu_view` |
-| `app%next_frame` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+113) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+52) |
+| `app%next_frame` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+113) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+53) |
 | `app%notifications` | `tut16_robust.rec`, `tut17_tested.rec`, `tut19_checks.rec` (+7) | `figure_test_errors`, `figure_test_tools` |
 | `app%notify` | `cb_status.rec`, `cb_status_end.rec`, `tut06_work.rec` (+16) | `figure_test_tools` |
 | `app%open_file_browser` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_files` |
@@ -127,8 +127,8 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `figure_file_exists` | `tut10_case.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_file_api` |
 | `figure_file_time` | exempt: a clock, a file's time: nothing drawn | `figure_test_file_api` |
 | `figure_last_error` | `figure_test_dock_view`, `figure_test_keyboard_nav`, `figure_test_layout_view` (+26) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+33) |
-| `figure_make_folder` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_file_api` |
-| `figure_remove` | `tut13_field.rec`, `tut14_view3d.rec`, `tut15_task.rec` (+10) | `figure_test_file_api` |
+| `figure_make_folder` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_file_api`, `figure_test_grown_names` |
+| `figure_remove` | `tut13_field.rec`, `tut14_view3d.rec`, `tut15_task.rec` (+10) | `figure_test_file_api`, `figure_test_grown_names` |
 | `figure_set_file_time` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_file_api` |
 | `figure_time` | exempt: a clock, a file's time: nothing drawn | `figure_test_errors`, `figure_test_paths`, `figure_test_remote` (+1) |
 | `h%cancelled` | `cb_task.rec`, `tut06_work.rec`, `tut15_task.rec` (+10) | `figure_test_images`, `figure_test_tasks` |
@@ -141,7 +141,7 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_any_item_active` | `tut13_field.rec`, `tut14_view3d.rec`, `tut15_task.rec` (+10) | `figure_test_forms` |
 | `ig_any_item_hovered` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_forms` |
 | `ig_available` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
-| `ig_begin` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+112) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+46) |
+| `ig_begin` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+112) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+47) |
 | `ig_begin_child` | `figure_test_layout_view`, `cb_drop.rec`, `cb_help.rec` (+18) | `figure_test_app`, `figure_test_canvas`, `figure_test_errors` (+8) |
 | `ig_begin_disabled` | `cb_drop.rec`, `cb_form.rec`, `cb_process.rec` (+20) | `figure_test_errors`, `figure_test_forms` |
 | `ig_begin_group` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
@@ -154,8 +154,8 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_begin_popup_context` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `tut21_tables.rec` (+5) | `figure_test_errors`, `figure_test_paths`, `figure_test_popups` |
 | `ig_begin_popup_modal` | `cb_quit.rec`, `cb_reveal.rec`, `tut08_left.rec` (+18) | `figure_test_forms`, `figure_test_popups` |
 | `ig_begin_side_bar` | `cb_status.rec`, `cb_status_end.rec`, `tut09_shell.rec` (+16) | `figure_test_errors`, `figure_test_headless` |
-| `ig_begin_tab` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` |
-| `ig_begin_tab_bar` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` |
+| `ig_begin_tab` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_grown_names` (+1) |
+| `ig_begin_tab_bar` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_grown_names` (+1) |
 | `ig_begin_table` | `figure_test_table_layout`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` (+2) |
 | `ig_begin_tooltip` | `cb_canvas.rec`, `cb_linked.rec` | `figure_test_errors`, `figure_test_popups` |
 | `ig_button` | `figure_test_keyboard_nav`, `figure_test_layout_view`, `figure_test_pixels` (+66) | `figure_test_app`, `figure_test_dnd`, `figure_test_errors` (+10) |
@@ -188,7 +188,7 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_drop_target` | `cb_dnd.rec` | `figure_test_dnd` |
 | `ig_dummy` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas`, `figure_test_forms` |
 | `ig_em` | `canvas_primitives.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+30) | `figure_test_forms`, `figure_test_player` |
-| `ig_end` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+112) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+46) |
+| `ig_end` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+112) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+47) |
 | `ig_end_child` | `figure_test_layout_view`, `cb_drop.rec`, `cb_help.rec` (+18) | `figure_test_app`, `figure_test_canvas`, `figure_test_errors` (+8) |
 | `ig_end_disabled` | `cb_drop.rec`, `cb_form.rec`, `cb_process.rec` (+20) | `figure_test_errors`, `figure_test_forms` |
 | `ig_end_group` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
@@ -197,8 +197,8 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_end_menu_bar` | `figure_test_menu_view` | `figure_test_errors`, `figure_test_menu_view`, `figure_test_menus` |
 | `ig_end_multi_select` | `cb_select.rec` | `figure_test_select` |
 | `ig_end_popup` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `cb_quit.rec` (+20) | `figure_test_app`, `figure_test_errors`, `figure_test_forms` (+3) |
-| `ig_end_tab` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` |
-| `ig_end_tab_bar` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` |
+| `ig_end_tab` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_grown_names` (+1) |
+| `ig_end_tab_bar` | `cb_form.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_errors`, `figure_test_forms`, `figure_test_grown_names` (+1) |
 | `ig_end_table` | `figure_test_table_layout`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` (+2) |
 | `ig_end_tooltip` | `cb_canvas.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+7) | `figure_test_errors`, `figure_test_popups` |
 | `ig_focus_here` | `cb_reveal.rec`, `tut20_layout.rec`, `tut21_tables.rec` (+5) | `figure_test_forms` |
@@ -248,7 +248,7 @@ Gaps: 0 of the public names' 920 checks, 0 of the interaction classes' 64.
 | `ig_set_next_item_open` | `cb_tree.rec` | `figure_test_forms` |
 | `ig_set_next_item_shortcut` | `cb_shortcuts.rec`, `tut19_checks.rec`, `tut20_layout.rec` (+6) | `figure_test_forms` |
 | `ig_set_next_item_width` | `canvas_primitives.rec`, `cb_form.rec`, `cb_scheme.rec` (+35) | `figure_test_forms`, `figure_test_numbers`, `figure_test_player` |
-| `ig_set_next_window` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+111) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+44) |
+| `ig_set_next_window` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_gizmo` (+111) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+45) |
 | `ig_set_next_window_dock` | `tut16_robust.rec`, `tut17_tested.rec`, `tut19_checks.rec` (+4) | `figure_test_plots` |
 | `ig_set_scroll` | `cb_reveal.rec` | `figure_test_forms` |
 | `ig_set_style_color` | `figure_test_style_editor`, `cb_style.rec`, `cb_style_plain.rec` | `figure_test_headless`, `figure_test_style_editor`, `figure_test_themes` |
