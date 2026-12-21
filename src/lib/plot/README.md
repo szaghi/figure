@@ -3,7 +3,7 @@
 The plot seam is `figure_implot` as a whole: a plot's frame (P10), its items (P11) and its subplots, links and drag
 tools (P12) are drawn by Fortran together, since an item draws into its frame. Up to v0.9 the Dear ImGui build's
 `figure_implot` drew over ImPlot; the part independent of the drawing (where an item's arrays are read, the scratch, the
-decimation's buffers) is `src/lib/figure_plot_series.F90`.
+decimation's buffers) is `src/lib/figure_plot_series.F90`, its procedures in `figure_plot_series_impl.F90`.
 
 The Fortran frame lives here under its own module names (`figure_plot_frame`, ...), with `figure_implot`
 (`figure_implot.F90`: the ImPlot build's public API, statuses and messages, each `ip_*` checking its arguments as it

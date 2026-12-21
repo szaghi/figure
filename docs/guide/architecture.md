@@ -139,7 +139,8 @@ their module by `scripts/gen_plot_colormaps.py`. The types an interface needs co
 and the plots' counters are in `figure_plot_spec`, out of `figure_plot_items`. In `src/lib/plot/`:
 `figure_plot_style_editor` (from 1.5 MB to 3 kB; a use of it read 127 module files, 75 MB) and
 `figure_plot_time_picker` (from 1.6 MB to 25 kB; 130 files, 78 MB) and `figure_plot_items` (from 2.1 MB to 0.3 MB;
-150 files, 84 MB, now 8 files, 0.6 MB), their procedures in `<module>_impl.F90`.
+150 files, 84 MB, now 8 files, 0.6 MB), their procedures in `<module>_impl.F90`; and `figure_plot_series`
+(`src/lib/figure_plot_series_impl.F90`: from 1.5 MB to 30 kB; 107 files, 54 MB, now one).
 
 A split is kept only when nvfortran's front end writes no stale symbol into any program of `src/tests`: fort1 writes
 some pointer types (of allocatable components) more than once in a program's symbol table, and the back end (fort2,
@@ -147,8 +148,9 @@ some pointer types (of allocatable components) more than once in a program's sym
 crashes with signal 11 or not depending on memory ([#20](https://github.com/szaghi/figure/issues/20)): a build that
 passes proves nothing. Which components fall victim depends on the order the program reads its modules, so a split
 anywhere moves them: `figure_plot_colormaps`' split made `figure_process`' log view's lines a victim,
-`figure_plot_style`'s made three components of `figure_os_files`, `figure_os_browser` and StringiFor's regex. Those
-splits are not made, nor is `figure_implot`'s. The check (fort1 on every program, then a scan of each symbol table)
+`figure_plot_style`'s made three components of `figure_os_files`, `figure_os_browser` and StringiFor's regex;
+`figure_plot_field`'s and `figure_plot_hooks`' brought the log view's back. Those splits are not made, nor is
+`figure_implot`'s. The check (fort1 on every program, then a scan of each symbol table)
 is in szaghi/figure#18's phase 2 log.
 
 The form the three compilers accept, nvfortran 26.9 deciding it:
