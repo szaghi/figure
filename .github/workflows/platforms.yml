@@ -292,29 +292,16 @@ jobs:
       run: FPM_FFLAGS="-D_WIN32" scripts/fpm_consumer.sh
 
   # nvfortran compiles FIGURE about ten times slower than gfortran (each file that uses `figure` reads some 220 MB of
-  # module files): its tests, its examples and its fpm build run as three jobs side by side, not one after another
+  # module files): its tests, its examples and its fpm build run as three jobs side by side, not one after another.
+  # They run in fortran-toolchains' linux-nvhpc image (szaghi/figure#22), the gui flavour, by its reusable matrix.yml
+  # (the toolchain id carries no version: the development machines' nvfortran, from fortran-toolchains' versions.env);
+  # their steps are scripts/ci/platform-nvf-*.sh
   linux-nvfortran:
-    name: Linux (nvfortran)
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: NVIDIA HPC SDK and native layer
-      uses: ./.github/actions/setup-nvhpc
-
-    # the Fortran libraries of fobos [dependencies], into src/third_party (figure_test_sibling_libs uses them; check_sync.py
-    # checks their closure)
-    - name: Fortran libraries (fobis fetch)
-      run: fobis fetch
-
-    - name: Link line of this platform (fobos varset vs SDL)
-      run: python3 scripts/check_sync.py
-
-    - name: Tests (FoBiS)
-      run: |
-        fobis build --mode tests-nvf
-        bash scripts/run_tests.sh
+    uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
+    with:
+      toolchains: linux-nvhpc
+      script: scripts/ci/platform-nvf-tests.sh
+      display: true
 
   linux-nvfortran-examples:
     name: Linux (nvfortran, examples)

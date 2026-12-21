@@ -489,9 +489,9 @@ The installer has no option for it.
 
 Linux is verified locally (X11 and Wayland, under WSL2/WSLg). The `Platforms` CI workflow builds the native layer and
 the Fortran library, runs the headless tests with FoBiS and with fpm, builds the examples and builds FIGURE as an fpm
-dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux gfortran and ifx run in their
-[fortran-toolchains](https://github.com/szaghi/fortran-toolchains) images (Ubuntu 24.04, the development machines'
-versions; the ifx job's steps in `scripts/ci/platform-ifx.sh`):
+dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux gfortran, ifx and the nvfortran tests run in
+their [fortran-toolchains](https://github.com/szaghi/fortran-toolchains) images (Ubuntu 24.04, the development
+machines' versions; the jobs' steps in `scripts/ci/`):
 
 | Platform | Fortran | C | fobos varset | A real window |
 |---|---|---|---|---|
