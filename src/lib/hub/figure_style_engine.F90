@@ -126,7 +126,7 @@ type :: pushed
    !< A scoped change (`state_t::saved_t`): Dear ImGui's colour or variable and its value before, or a plot style's.
    integer(c_int) :: lib = 0_c_int            !< 0 Dear ImGui's, 1 ImPlot's, 2 ImPlot3D's (popped in the store).
    integer(int32) :: index = 0_int32          !< Dear ImGui's: the colour (`ImGuiCol_`) or the field (1-74).
-   real(c_double) :: was(4) = 0.0_c_double    !< Its value before.
+   real(c_double) :: was(4) = [0.0_c_double, 0.0_c_double, 0.0_c_double, 0.0_c_double] !< Its value before.
 endtype pushed
 
 abstract interface
@@ -2197,6 +2197,7 @@ contains
       return
    endif
    write(u, iostat=ios) out
+   if (ios == 0_int32) flush(u, iostat=ios) ! nvfortran: a close that cannot write its bytes frees its buffer twice (#21)
    if (ios /= 0_int32) then
       close(u)
       err = 'cannot write '//path

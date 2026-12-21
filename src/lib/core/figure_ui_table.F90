@@ -198,6 +198,7 @@ contains
    integer(int32),   intent(in)    :: id   !< Table ID.
    integer(int32)                  :: t    !< Table (handle).
    type(ui_table), allocatable     :: grown(:) !< Tables grown.
+   type(ui_table), save            :: fresh    !< A table as its defaults make it (never written).
 
    t = ui_table_find_by_id(ctx, id)
    if (t > 0_int32) return
@@ -209,7 +210,8 @@ contains
    endif
    ctx%n_tables = ctx%n_tables + 1_int32
    t = ctx%n_tables
-   ctx%tables(t) = ui_table()
+   ctx%tables(t) = fresh ! not ui_table(): nvfortran resets only the first element of an array component with a scalar
+                         ! default (row_bg_color), and ifx stops on a 0-based one with an array default (#21)
    ctx%tables(t)%id = id
    allocate(ctx%tables(t)%instances(0:3))
    ctx%tables(t)%instances(0) = ui_table_instance(hovered_row_last=0_int32, hovered_row_next=0_int32) ! memset 0

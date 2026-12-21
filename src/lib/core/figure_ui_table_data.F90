@@ -29,6 +29,7 @@ public :: ui_table_column, ui_table_instance, ui_table, ui_table_temp, ui_table_
 public :: TABLE_MAX_COLUMNS, TABLE_COL32_DISABLE
 
 integer(int32), parameter :: TABLE_MAX_COLUMNS = 512_int32     !< IMGUI_TABLE_MAX_COLUMNS.
+real(c_float),  parameter :: ZERO_RECT(4) = 0.0_c_float        !< A rectangle's default (a named array: HDFor#3 B8, #21).
 integer(int32), parameter :: TABLE_COL32_DISABLE = 16777216_int32 !< IM_COL32_DISABLE: IM_COL32(0, 0, 0, 1).
 
 type :: ui_table_column
@@ -42,7 +43,7 @@ type :: ui_table_column
    real(c_float)  :: width_max = 0.0_c_float                  !< WidthMax.
    real(c_float)  :: stretch_weight = -1.0_c_float            !< StretchWeight.
    real(c_float)  :: init_stretch_weight_or_width = 0.0_c_float !< InitStretchWeightOrWidth (TableSetupColumn's).
-   real(c_float)  :: clip_rect(4) = 0.0_c_float               !< ClipRect.
+   real(c_float)  :: clip_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< ClipRect.
    integer(int32) :: id = 0_int32                             !< ID: the label's hash (0: no label).
    integer(int32) :: user_data = 0_int32                      !< UserData.
    real(c_float)  :: work_min_x = 0.0_c_float                 !< WorkMinX.
@@ -157,15 +158,15 @@ type :: ui_table
    real(c_float)  :: ref_scale = 0.0_c_float                 !< RefScale.
    real(c_float)  :: angled_headers_height = 0.0_c_float     !< AngledHeadersHeight (no angled headers: 0).
    real(c_float)  :: angled_headers_slope = 0.0_c_float      !< AngledHeadersSlope.
-   real(c_float)  :: outer_rect(4) = 0.0_c_float             !< OuterRect.
-   real(c_float)  :: inner_rect(4) = 0.0_c_float             !< InnerRect.
-   real(c_float)  :: work_rect(4) = 0.0_c_float              !< WorkRect.
-   real(c_float)  :: inner_clip_rect(4) = 0.0_c_float        !< InnerClipRect.
-   real(c_float)  :: bg_clip_rect(4) = 0.0_c_float           !< BgClipRect.
-   real(c_float)  :: bg0_clip_rect_for_draw_cmd(4) = 0.0_c_float !< Bg0ClipRectForDrawCmd.
-   real(c_float)  :: bg2_clip_rect_for_draw_cmd(4) = 0.0_c_float !< Bg2ClipRectForDrawCmd.
-   real(c_float)  :: host_clip_rect(4) = 0.0_c_float         !< HostClipRect.
-   real(c_float)  :: host_backup_inner_clip_rect(4) = 0.0_c_float !< HostBackupInnerClipRect.
+   real(c_float)  :: outer_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< OuterRect.
+   real(c_float)  :: inner_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< InnerRect.
+   real(c_float)  :: work_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< WorkRect.
+   real(c_float)  :: inner_clip_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< InnerClipRect.
+   real(c_float)  :: bg_clip_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< BgClipRect.
+   real(c_float)  :: bg0_clip_rect_for_draw_cmd(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< Bg0ClipRectForDrawCmd.
+   real(c_float)  :: bg2_clip_rect_for_draw_cmd(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< Bg2ClipRectForDrawCmd.
+   real(c_float)  :: host_clip_rect(4) = [0.0_c_float, 0.0_c_float, 0.0_c_float, 0.0_c_float] !< HostClipRect.
+   real(c_float)  :: host_backup_inner_clip_rect(4) = ZERO_RECT !< HostBackupInnerClipRect.
    integer(int32) :: outer_window = 0_int32                  !< OuterWindow (handle).
    integer(int32) :: inner_window = 0_int32                  !< InnerWindow (handle).
    character(len=:), allocatable :: names                    !< ColumnsNames: the labels one after the other.

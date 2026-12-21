@@ -3027,7 +3027,7 @@ contains
       if (prev > 0_c_int) then
          if (runs(k)%block /= runs(prev)%block) then
             out = out//achar(10)
-            if (present(nsrc)) call src_push(runs(prev)%e, runs(prev)%e)
+            if (present(nsrc)) call text_src_push(src1, src2, nsrc, runs(prev)%e, runs(prev)%e)
          elseif (runs(k)%b > runs(prev)%e .and. len(out) > 0 .and. len(piece) > 0) then
             if (out(len(out):len(out)) /= ' ' .and. out(len(out):len(out)) /= achar(10) .and. piece(1:1) /= ' ') then
                blank = .true.
@@ -3039,7 +3039,7 @@ contains
                enddo
                if (blank) then
                   out = out//' '
-                  if (present(nsrc)) call src_push(runs(prev)%e, runs(prev)%e)
+                  if (present(nsrc)) call text_src_push(src1, src2, nsrc, runs(prev)%e, runs(prev)%e)
                endif
             endif
          endif
@@ -3048,30 +3048,33 @@ contains
       if (present(nsrc)) then
          if (runs(k)%repl /= REPL_NONE) then
             do i = 1_c_int, len(piece, c_int)
-               call src_push(runs(k)%b, runs(k)%e)
+               call text_src_push(src1, src2, nsrc, runs(k)%b, runs(k)%e)
             enddo
          else
             do i = from, to - 1_c_int
-               call src_push(i, i + 1_c_int)
+               call text_src_push(src1, src2, nsrc, i, i + 1_c_int)
             enddo
          endif
       endif
       prev = k
    enddo
-   contains
-      subroutine src_push(a, z)
-      !< A byte's source.
-      integer(c_int), intent(in) :: a, z !< Its range in the fragment.
-
-      if (nsrc == size(src1, kind=c_int)) then
-         call grow_int(src1)
-         call grow_int(src2)
-      endif
-      nsrc = nsrc + 1_c_int
-      src1(nsrc) = a
-      src2(nsrc) = z
-      endsubroutine src_push
    endfunction visible_text
+
+   subroutine text_src_push(src1, src2, nsrc, a, z)
+   !< A byte's source appended to `visible_text`'s sources. A procedure of the module, not an internal one of
+   !< visible_text: nvfortran misreads a host's optional dummies from an internal procedure (#21).
+   integer(c_int), allocatable, intent(inout) :: src1(:), src2(:) !< Sources.
+   integer(c_int),              intent(inout) :: nsrc             !< How many.
+   integer(c_int),              intent(in)    :: a, z             !< Its range in the fragment.
+
+   if (nsrc == size(src1, kind=c_int)) then
+      call grow_int(src1)
+      call grow_int(src2)
+   endif
+   nsrc = nsrc + 1_c_int
+   src1(nsrc) = a
+   src2(nsrc) = z
+   endsubroutine text_src_push
 
    subroutine copy_string(s)
    !< A string to the clipboard.

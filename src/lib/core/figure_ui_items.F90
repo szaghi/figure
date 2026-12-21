@@ -136,7 +136,7 @@ type :: tree_node
    !< A node of the last frame's tree (figure_items.cpp's `node_t`).
    integer(int32) :: key = 0_int32      !< Its key.
    integer(int32) :: parent = 0_int32   !< Its parent's key (0: a root).
-   integer(int32) :: seeds(2) = 0_int32 !< What its children's IDs are hashed from (itself; a popup window it opened).
+   integer(int32) :: seeds(2) = [0_int32, 0_int32] !< What its children's IDs are hashed from (itself; a popup window it opened).
    integer(int32) :: rec = 0_int32      !< Its record (0: a seed of the ID stack only).
    integer(int32) :: dups = 0_int32     !< More records with the same ID (an ID conflict).
    integer(int32) :: first = 0_int32    !< First child.

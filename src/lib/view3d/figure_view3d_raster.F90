@@ -26,7 +26,7 @@ use, intrinsic :: iso_c_binding, only : c_associated, c_bool, c_char, c_double, 
                                         c_int, c_int32_t, c_loc, c_long, c_null_ptr, c_ptr, c_signed_char
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only : ieee_is_finite, ieee_positive_inf, ieee_value
-use figure_base, only : figure_fail
+use figure_base, only : figure_fail, figure_time
 use figure_status, only : FIG_ERR_ARGUMENT, FIG_OK
 use figure_hub_error, only : hub_last_error_set
 use figure_plot_colormaps, only : cm_colormap, cm_generation, cm_sample
@@ -1738,13 +1738,14 @@ contains
    logical,        intent(in)    :: half   !< At half resolution.
    type(frame_t)                 :: fr     !< Frame.
    type(job_t), target           :: job    !< The work shared out over the threads.
-   integer(int64)                :: n, t0, t1, rate !< Pixels, clock.
+   integer(int64)                :: n      !< Pixels.
+   real(real64)                  :: t0     !< Start [s] (figure_time: monotonic; nvfortran's system_clock is not).
    integer(int32)                :: i, nt, rows, nb, base, k !< Counters.
    real(real64)                  :: vm(16), pm(16), f(3), r(3), u(3) !< Matrices, basis.
    integer(int32), allocatable   :: bs(:,:) !< Bases grown.
    logical                       :: binned !< Drawn from bins.
 
-   call system_clock(t0, rate)
+   t0 = figure_time()
    n = int(w, int64) * int(h, int64)
    call size_to(v%rgba, 4_int64 * n)
    if (allocated(v%depth)) then
@@ -1828,8 +1829,7 @@ contains
    call shrink(v%tbins)
    call shrink(v%sbins)
    v%renders = v%renders + 1_int32
-   call system_clock(t1)
-   v%ms = real(t1 - t0, real64) * 1000.0_real64 / real(max(rate, 1_int64), real64)
+   v%ms = (figure_time() - t0) * 1000.0_real64
    contains
       subroutine shrink(bins)
       !< The lists whose capacity passes twice their size by 4096 shrunk.

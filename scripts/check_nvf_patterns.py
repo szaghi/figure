@@ -58,11 +58,11 @@ Five more are latent nvfortran hazards, checked in the library only:
     0.0]``);
   - ``host-optional``: in an internal procedure, a reference to an optional dummy of its host (``present(x)``
     included; a local of the same name is right): nvfortran reads a stale value (foresight bug 27); pass the value, or
-    ``present(x)``, as an argument;
+    ``present(x)``, as an argument; an ``! nvf-ok`` on the host's first line accepts every such reference in it;
   - ``optional-procedure``: a dummy procedure declared ``optional`` (``procedure(...), optional :: f``, an
     ``external`` with ``optional``, or ``optional :: f`` with ``procedure(...) :: f``): an absent one forwarded
     corrupts the hidden length of a character dummy of the call (SELAH); give no optional dummy procedure (a separate
-    entry point, or a ``c_funptr``);
+    entry point, or a ``c_funptr``), or never forward it absent and put ``! nvf-ok`` on the procedure's first line;
   - ``stream-close``: ``close`` of a unit opened in the same procedure with ``access='stream'`` for writing
     (``action='write'`` or ``'readwrite'``, ``status='replace'`` or ``'new'``) with no ``flush`` of the unit in
     between: when the bytes cannot be written (a full disk) the runtime frees its buffer twice (HDFor#3 B3); ``flush(u,
@@ -202,6 +202,7 @@ class Unit:
     deferred: set[str] = field(default_factory=set)
     constants: set[str] = field(default_factory=set)
     optionals: set[str] = field(default_factory=set)
+    optionals_ok: bool = False
     procedures: dict[str, int] = field(default_factory=dict)
     types: dict[str, str] = field(default_factory=dict)
     internals: list[Unit] = field(default_factory=list)
@@ -731,7 +732,7 @@ def check_source(
     in_type = False
 
     current_type = ""
-    for number, statement, _ in lines:
+    for number, statement, declared_ok in lines:
         if TYPE_DEF.match(statement):
             in_type = True
             named = re.match(r"^\s*type\s*(?:,[^:]*)?(?:::)?\s*([A-Za-z_]\w*)", statement, re.I)
@@ -754,6 +755,7 @@ def check_source(
         # optional-procedure: the dummy procedures declared optional in one statement (interface bodies too)
         if (
             hot
+            and not (stack and stack[-1].optionals_ok)  # `! nvf-ok` on the header accepts its optional procedures
             and (PROCEDURE_DECL.match(statement) or re.search(r"\bexternal\b", statement.split("::", 1)[0], re.I))
             and "::" in statement
             and re.search(r"\boptional\b", statement.split("::", 1)[0], re.I)
@@ -788,6 +790,7 @@ def check_source(
             unit = Unit(
                 name, number, dummies, result, host=stack[-1] if stack else None
             )
+            unit.optionals_ok = declared_ok  # `! nvf-ok` on the header: its internal procedures may read its optionals
             if stack:
                 stack[-1].internals.append(unit)
             stack.append(unit)
@@ -987,7 +990,7 @@ def check_source(
         text_of = {number: statement for number, statement, _ in lines}
         for unit in units:
             for name, number in unit.procedures.items():
-                if name in unit.optionals:
+                if name in unit.optionals and not unit.optionals_ok:
                     findings.append((number, "optional-procedure", text_of[number]))
 
     loop_depth, loop_lines, loop_start = 0, [], 0
@@ -1019,7 +1022,10 @@ def check_source(
                 findings.append((number, "wall-clock", statement))
             # host-optional: an internal procedure's reference to its host's optional dummy
             if unit is not None and unit.host is not None and any(
-                name in unit.host.optionals and name in unit.host.dummies and host_associated(unit, name)
+                not unit.host.optionals_ok
+                and name in unit.host.optionals
+                and name in unit.host.dummies
+                and host_associated(unit, name)
                 for name in referenced_names(statement)
             ):
                 findings.append((number, "host-optional", statement))
@@ -1061,7 +1067,8 @@ def check_source(
         if (m := APPEND.match(statement)) and "::" not in m.group(2):
             target = m.group(1).lower()
             items = [i.lower().replace(" ", "") for i in split_arguments(m.group(2))]
-            inserted = any(re.match(rf"{re.escape(target)}\(", i) for i in items)  # x(:k), x(k + 1:)
+            sections = [bool(re.match(rf"{re.escape(target)}\(", i)) for i in items]  # x(:k), x(k + 1:)
+            inserted = any(sections) and not all(sections)  # only sections of x: a removal, shown right
             if (target in items or inserted) and of_derived_type(target, unit):
                 findings.append((number, "append", statement))
         elif (m := REORDER.match(statement)) and (
@@ -1594,6 +1601,21 @@ endsubroutine
         True,
     ),
     (
+        "an internal procedure reading its host's optional dummy, accepted at the host's first line (right)",
+        """subroutine draw(x, label) ! nvf-ok: covered by a test
+real, intent(in) :: x
+character(len=*), intent(in), optional :: label
+call inner()
+contains
+subroutine inner()
+if (present(label)) print *, label, x
+endsubroutine
+endsubroutine
+""",
+        set(),
+        True,
+    ),
+    (
         "an internal procedure: its own optional, a shadowing local, a host's non-optional, a keyword (right)",
         """subroutine draw(x, label, width)
 real, intent(in) :: x
@@ -1763,6 +1785,16 @@ endsubroutine
         {"append"},
     ),
     (
+        "a removal from an array of a derived type, only sections of it (right: figure_test_canaries' append case)",
+        """subroutine drop(runs, k)
+type(run_t), allocatable, intent(inout) :: runs(:)
+integer, intent(in) :: k
+runs = [runs(:k - 1), runs(k + 1:)]
+endsubroutine
+""",
+        set(),
+    ),
+    (
         "an insertion, a vector subscript and a pack of an intrinsic-type array (right)",
         """subroutine edit(v, x, k)
 real, allocatable, intent(inout) :: v(:)
@@ -1878,7 +1910,9 @@ def main() -> int:
             ):  # a module's named constant
                 constants |= declared_names(statement)
                 array_constant_names |= array_constants(statement)
-    constructed = constructed_types(lines_of.values(), set(types))
+    constructed = constructed_types(
+        [lines for file, lines in lines_of.items() if any(str(file).startswith(d) for d in HOT_DIRS)], set(types)
+    )  # constructors in the library: a test's function named like a type is not one
     count = 0
     for file, text in texts.items():
         for number, pattern, statement in check_source(

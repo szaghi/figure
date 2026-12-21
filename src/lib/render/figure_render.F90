@@ -62,9 +62,9 @@ endtype render_list
 
 type :: render_frame
    !< A frame's draw data: the view and the lists, in drawing order.
-   real(c_float)                  :: pos(2) = 0.0_c_float      !< Display position [pixels].
-   real(c_float)                  :: size(2) = 0.0_c_float     !< Display size [pixels].
-   real(c_float)                  :: fb_scale(2) = 1.0_c_float !< Framebuffer pixels per display pixel.
+   real(c_float)                  :: pos(2) = [0.0_c_float, 0.0_c_float] !< Display position [pixels].
+   real(c_float)                  :: size(2) = [0.0_c_float, 0.0_c_float] !< Display size [pixels].
+   real(c_float)                  :: fb_scale(2) = [1.0_c_float, 1.0_c_float] !< Framebuffer pixels per display pixel.
    integer(int32)                 :: nlists = -1_int32         !< Lists (-1: no valid frame).
    type(render_list), allocatable :: lists(:)                  !< The lists.
    procedure(texture_lookup), pointer, nopass :: texture_of => null() !< The pixels of a command's texture.

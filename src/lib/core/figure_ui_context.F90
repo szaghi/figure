@@ -332,8 +332,8 @@ type :: ui_popup_data
    integer(int32) :: parent_nav_layer = -1_int32      !< ParentNavLayer.
    integer(int32) :: open_frame_count = -1_int32      !< OpenFrameCount.
    integer(int32) :: open_parent_id = 0_int32         !< OpenParentId: the ID stack's top where it opened.
-   real(c_float)  :: open_popup_pos(2) = 0.0_c_float  !< OpenPopupPos: where it appears (the mouse, + 1 in x).
-   real(c_float)  :: open_mouse_pos(2) = 0.0_c_float  !< OpenMousePos.
+   real(c_float)  :: open_popup_pos(2) = [0.0_c_float, 0.0_c_float] !< OpenPopupPos: where it appears (the mouse, + 1 in x).
+   real(c_float)  :: open_mouse_pos(2) = [0.0_c_float, 0.0_c_float] !< OpenMousePos.
 endtype ui_popup_data
 
 type :: ui_window

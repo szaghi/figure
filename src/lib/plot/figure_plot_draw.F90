@@ -180,7 +180,7 @@ contains
    endfunction pf_draw_prim
 
    ! ---- private ------------------------------------------------------------------------------------------------------
-   subroutine draw(who, kind, x, y, color, thickness, radius, filled, text, texture, stat)
+   subroutine draw(who, kind, x, y, color, thickness, radius, filled, text, texture, stat) ! nvf-ok: host-optional (#21)
    !< Check the arguments of a primitive (figure_canvas's checks) and draw it in the open plot (`fig_draw` on the
    !< plot layer).
    character(len=*), intent(in)            :: who       !< The procedure.

@@ -106,8 +106,8 @@ type :: cube_state_t
    logical        :: dragging = .false.             !< mIsDragging.
    logical        :: clicking = .false.             !< mIsClicking.
    integer(int32) :: frames = 0_int32               !< mInterpolationFrames.
-   real(real32)   :: up(4) = 0.0_real32             !< mInterpolationUp.
-   real(real32)   :: dir(4) = 0.0_real32            !< mInterpolationDir.
+   real(real32)   :: up(4) = [0.0_real32, 0.0_real32, 0.0_real32, 0.0_real32] !< mInterpolationUp.
+   real(real32)   :: dir(4) = [0.0_real32, 0.0_real32, 0.0_real32, 0.0_real32] !< mInterpolationDir.
 endtype cube_state_t
 
 ! ImGuizmo's Style

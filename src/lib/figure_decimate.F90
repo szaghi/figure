@@ -429,7 +429,7 @@ contains
 
    ! the reduction of the ordinates
 
-   subroutine reduce_r64(kmin, kmax, n, y, keep, nkeep, fill, y2, cache)
+   subroutine reduce_r64(kmin, kmax, n, y, keep, nkeep, fill, y2, cache) ! nvf-ok: host-optional; figure_test_decimate (#21)
    !< The kept indices of a `real(real64)` series, its columns known (`bounds`).
    integer(int64),              intent(in)           :: kmin    !< First column.
    integer(int64),              intent(in)           :: kmax    !< Last column.
@@ -543,7 +543,7 @@ contains
       endsubroutine extremes
    endsubroutine reduce_r64
 
-   subroutine reduce_r32(kmin, kmax, n, y, keep, nkeep, fill, y2, cache)
+   subroutine reduce_r32(kmin, kmax, n, y, keep, nkeep, fill, y2, cache) ! nvf-ok: host-optional; figure_test_decimate (#21)
    !< The kept indices of a `real(real32)` series, its columns known (`bounds`).
    integer(int64),              intent(in)           :: kmin    !< First column.
    integer(int64),              intent(in)           :: kmax    !< Last column.

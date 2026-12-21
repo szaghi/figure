@@ -91,6 +91,9 @@ integer(int32), parameter :: GLYPH_UNUSED = 0_int32     !< A code point's lookup
 integer(int32), parameter :: GLYPH_NOT_FOUND = -1_int32 !< ... no source has it (the fallback drawn).
 integer(int32), parameter :: RECT_INVALID = -1_int32    !< `ImFontAtlasRectId_Invalid`.
 integer(int32), parameter :: MAX_SOURCES = 16_int32     !< Sources of a font at most (`ImFontGlyph::SourceIdx`, 4 bits).
+integer(int32), parameter :: NO_EXCLUDE(2, 32) = 0_int32 !< font_config's ranges' default (a named array: a scalar
+                                                        !< default resets only its first element, HDFor#3 B8, #21).
+integer(int32), parameter :: NO_SOURCES(MAX_SOURCES) = 0_int32 !< baked_font's sources' default (as NO_EXCLUDE).
 integer(int32), parameter :: UNICODE_MAX = 65535_int32  !< IM_UNICODE_CODEPOINT_MAX (16-bit `ImWchar`).
 integer(int32), parameter :: UNICODE_INVALID = 65533_int32 !< IM_UNICODE_CODEPOINT_INVALID, U+FFFD.
 integer(int32), parameter :: TAB_SIZE = 4_int32         !< IM_TABSIZE.
@@ -119,7 +122,7 @@ type :: font_config
    integer(int32)    :: oversample_v = 0_int32           !< Vertical oversampling (0: 1).
    integer(int32)    :: ellipsis_char = 0_int32          !< The ellipsis' code point (0: U+2026, U+0085 or baked).
    real(c_float)     :: size_pixels = 0.0_c_float        !< Reference size [pixels] (merged: 0 takes the font's).
-   real(c_float)     :: glyph_offset(2) = 0.0_c_float    !< Offset of every glyph at the reference size [pixels].
+   real(c_float)     :: glyph_offset(2) = [0.0_c_float, 0.0_c_float] !< Offset of every glyph at the reference size [pixels].
    real(c_float)     :: glyph_min_advance_x = 0.0_c_float !< Least advance at the reference size [pixels].
    real(c_float)     :: glyph_max_advance_x = FLT_MAX    !< Greatest advance at the reference size [pixels].
    real(c_float)     :: glyph_extra_advance_x = 0.0_c_float !< Spacing added to every advance [pixels].
@@ -130,7 +133,7 @@ type :: font_config
    integer(int32)    :: flags = 0_int32                  !< `FONT_*` flags (a new font's).
    integer(int32)    :: dst_font = 0_int32               !< The font merged into (0: the last added).
    integer(int32)    :: n_exclude = 0_int32              !< Excluded ranges.
-   integer(int32)    :: exclude(2, 32) = 0_int32         !< Code point ranges this source does not give (first, last).
+   integer(int32)    :: exclude(2, 32) = NO_EXCLUDE      !< Code point ranges this source does not give (first, last).
 endtype font_config
 
 type :: font_source
@@ -149,7 +152,7 @@ type :: font_face
    real(c_float)  :: legacy_size = 0.0_c_float        !< The first source's size [pixels].
    real(c_float)  :: density = 1.0_c_float            !< Current rasterizer density (`CurrentRasterizerDensity`).
    integer(int32) :: nsrc = 0_int32                   !< Sources.
-   integer(int32) :: src(MAX_SOURCES) = 0_int32       !< ... in order.
+   integer(int32) :: src(MAX_SOURCES) = NO_SOURCES       !< ... in order.
    integer(int32) :: ellipsis_char = 0_int32          !< The ellipsis' code point.
    integer(int32) :: fallback_char = 0_int32          !< The fallback's code point (0: none found).
    logical        :: ellipsis_auto_bake = .false.     !< The ellipsis is baked from three dots.

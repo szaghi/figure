@@ -62,14 +62,14 @@ real(real32),   parameter :: GRAB_PADDING = 2.0_real32                       !< 
 
 type :: ui_drag_input
    !< What `DragBehaviorT` reads from Dear ImGui's context on a frame (the drag active, by the mouse).
-   real(real32) :: mouse_delta(2) = 0.0_real32   !< `io.MouseDelta`.
+   real(real32) :: mouse_delta(2) = [0.0_real32, 0.0_real32] !< `io.MouseDelta`.
    logical      :: dragging = .false.            !< The mouse valid and dragged past half `io.MouseDragThreshold`.
    logical      :: key_alt = .false.             !< `io.KeyAlt`: a hundred times slower.
    logical      :: key_shift = .false.           !< `io.KeyShift`: ten times faster.
    logical      :: just_activated = .false.      !< `g.ActiveIdIsJustActivated`: the frame of the click.
    real(real32) :: speed_default_ratio = 1.0_real32 / 100.0_real32 !< `g.DragSpeedDefaultRatio`.
    logical      :: keyboard = .false.            !< Active by the keyboard (P23: the arrows tweak it).
-   real(real32) :: nav_amount(2) = 0.0_real32    !< `GetNavTweakPressedAmount(axis)`: the arrows' presses (x, y).
+   real(real32) :: nav_amount(2) = [0.0_real32, 0.0_real32] !< `GetNavTweakPressedAmount(axis)`: the arrows' presses (x, y).
    logical      :: tweak_slow = .false.          !< `ImGuiKey_NavKeyboardTweakSlow` (Ctrl) down: ten times slower.
    logical      :: tweak_fast = .false.          !< `ImGuiKey_NavKeyboardTweakFast` (Shift) down: ten times faster.
 endtype ui_drag_input

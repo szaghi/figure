@@ -145,7 +145,7 @@ endtype password_backup
 contains
    ! the forms
 
-   function ui_input_text(ctx, label, buf, flags, callback, user_data) result(changed)
+   function ui_input_text(ctx, label, buf, flags, callback, user_data) result(changed) ! nvf-ok: never forwarded absent (#21)
    !< `InputText(label, buf, buf_size, flags, callback, user_data)`: a single-line field over a C buffer (the text to
    !< its first NUL; `len(buf)` its capacity with the NUL); true when the text changed (validated with
    !< `EnterReturnsTrue`).
@@ -157,10 +157,16 @@ contains
    type(c_ptr),      intent(in), optional :: user_data !< The callback's data.
    logical                                :: changed   !< Changed.
 
-   changed = ui_input_text_ex(ctx, label, buf=buf, flags=opt_flags(flags), callback=callback, user_data=user_data)
+   if (present(callback)) then ! never forwarded absent: nvfortran (SELAH; #21)
+      changed = ui_input_text_ex(ctx, label, buf=buf, flags=opt_flags(flags), callback=callback, &
+                                 user_data=user_data)
+   else
+      changed = ui_input_text_ex(ctx, label, buf=buf, flags=opt_flags(flags), user_data=user_data)
+   endif
    endfunction ui_input_text
 
-   function ui_input_text_with_hint(ctx, label, hint, buf, flags, callback, user_data) result(changed)
+   function ui_input_text_with_hint(ctx, label, hint, buf, flags, callback, user_data) &
+         result(changed) ! nvf-ok: never forwarded absent (#21)
    !< `InputTextWithHint(label, hint, buf, buf_size, flags, callback, user_data)`: the hint shown while the text is
    !< empty.
    type(ui_context), intent(inout)        :: ctx       !< Context.
@@ -172,11 +178,16 @@ contains
    type(c_ptr),      intent(in), optional :: user_data !< The callback's data.
    logical                                :: changed   !< Changed.
 
-   changed = ui_input_text_ex(ctx, label, hint=hint, buf=buf, flags=opt_flags(flags), callback=callback, &
-                              user_data=user_data)
+   if (present(callback)) then ! never forwarded absent: nvfortran (SELAH; #21)
+      changed = ui_input_text_ex(ctx, label, hint=hint, buf=buf, flags=opt_flags(flags), callback=callback, &
+                                 user_data=user_data)
+   else
+      changed = ui_input_text_ex(ctx, label, hint=hint, buf=buf, flags=opt_flags(flags), user_data=user_data)
+   endif
    endfunction ui_input_text_with_hint
 
-   function ui_input_text_multiline(ctx, label, buf, size_x, size_y, flags, callback, user_data) result(changed)
+   function ui_input_text_multiline(ctx, label, buf, size_x, size_y, flags, callback, user_data) &
+         result(changed) ! nvf-ok: never forwarded absent (#21)
    !< `InputTextMultiline(label, buf, buf_size, size, flags, callback, user_data)` (size 0: the item width, 8 lines).
    type(ui_context), intent(inout)        :: ctx       !< Context.
    character(len=*), intent(in)           :: label     !< Label.
@@ -188,11 +199,18 @@ contains
    type(c_ptr),      intent(in), optional :: user_data !< The callback's data.
    logical                                :: changed   !< Changed.
 
-   changed = ui_input_text_ex(ctx, label, buf=buf, size_x=opt_r(size_x), size_y=opt_r(size_y), &
-                              flags=ior(opt_flags(flags), UI_ITF_MULTILINE), callback=callback, user_data=user_data)
+   if (present(callback)) then ! never forwarded absent: nvfortran (SELAH; #21)
+      changed = ui_input_text_ex(ctx, label, buf=buf, size_x=opt_r(size_x), size_y=opt_r(size_y), &
+                                 flags=ior(opt_flags(flags), UI_ITF_MULTILINE), callback=callback, &
+                                 user_data=user_data)
+   else
+      changed = ui_input_text_ex(ctx, label, buf=buf, size_x=opt_r(size_x), size_y=opt_r(size_y), &
+                                 flags=ior(opt_flags(flags), UI_ITF_MULTILINE), user_data=user_data)
+   endif
    endfunction ui_input_text_multiline
 
-   function ui_input_text_resizable(ctx, label, text, flags, callback, user_data) result(changed)
+   function ui_input_text_resizable(ctx, label, text, flags, callback, user_data) &
+         result(changed) ! nvf-ok: never forwarded absent (#21)
    !< `InputText` over a resizable text (`CallbackResize`): `text` is the whole text, reallocated to its new length.
    type(ui_context),              intent(inout)        :: ctx       !< Context.
    character(len=*),              intent(in)           :: label     !< Label.
@@ -202,10 +220,16 @@ contains
    type(c_ptr),                   intent(in), optional :: user_data !< The callback's data.
    logical                                             :: changed   !< Changed.
 
-   changed = ui_input_text_ex(ctx, label, rbuf=text, flags=opt_flags(flags), callback=callback, user_data=user_data)
+   if (present(callback)) then ! never forwarded absent: nvfortran (SELAH; #21)
+      changed = ui_input_text_ex(ctx, label, rbuf=text, flags=opt_flags(flags), callback=callback, &
+                                 user_data=user_data)
+   else
+      changed = ui_input_text_ex(ctx, label, rbuf=text, flags=opt_flags(flags), user_data=user_data)
+   endif
    endfunction ui_input_text_resizable
 
-   function ui_input_text_with_hint_resizable(ctx, label, hint, text, flags, callback, user_data) result(changed)
+   function ui_input_text_with_hint_resizable(ctx, label, hint, text, flags, callback, user_data) &
+         result(changed) ! nvf-ok: never forwarded absent (#21)
    !< `InputTextWithHint` over a resizable text.
    type(ui_context),              intent(inout)        :: ctx       !< Context.
    character(len=*),              intent(in)           :: label     !< Label.
@@ -216,11 +240,16 @@ contains
    type(c_ptr),                   intent(in), optional :: user_data !< The callback's data.
    logical                                             :: changed   !< Changed.
 
-   changed = ui_input_text_ex(ctx, label, hint=hint, rbuf=text, flags=opt_flags(flags), callback=callback, &
-                              user_data=user_data)
+   if (present(callback)) then ! never forwarded absent: nvfortran (SELAH; #21)
+      changed = ui_input_text_ex(ctx, label, hint=hint, rbuf=text, flags=opt_flags(flags), callback=callback, &
+                                 user_data=user_data)
+   else
+      changed = ui_input_text_ex(ctx, label, hint=hint, rbuf=text, flags=opt_flags(flags), user_data=user_data)
+   endif
    endfunction ui_input_text_with_hint_resizable
 
-   function ui_input_text_multiline_resizable(ctx, label, text, size_x, size_y, flags, callback, user_data) result(changed)
+   function ui_input_text_multiline_resizable(ctx, label, text, size_x, size_y, flags, callback, user_data) &
+         result(changed) ! nvf-ok: never forwarded absent (#21)
    !< `InputTextMultiline` over a resizable text.
    type(ui_context),              intent(inout)        :: ctx       !< Context.
    character(len=*),              intent(in)           :: label     !< Label.
@@ -232,8 +261,14 @@ contains
    type(c_ptr),                   intent(in), optional :: user_data !< The callback's data.
    logical                                             :: changed   !< Changed.
 
-   changed = ui_input_text_ex(ctx, label, rbuf=text, size_x=opt_r(size_x), size_y=opt_r(size_y), &
-                              flags=ior(opt_flags(flags), UI_ITF_MULTILINE), callback=callback, user_data=user_data)
+   if (present(callback)) then ! never forwarded absent: nvfortran (SELAH; #21)
+      changed = ui_input_text_ex(ctx, label, rbuf=text, size_x=opt_r(size_x), size_y=opt_r(size_y), &
+                                 flags=ior(opt_flags(flags), UI_ITF_MULTILINE), callback=callback, &
+                                 user_data=user_data)
+   else
+      changed = ui_input_text_ex(ctx, label, rbuf=text, size_x=opt_r(size_x), size_y=opt_r(size_y), &
+                                 flags=ior(opt_flags(flags), UI_ITF_MULTILINE), user_data=user_data)
+   endif
    endfunction ui_input_text_multiline_resizable
 
    pure function opt_flags(f) result(r)
@@ -394,7 +429,8 @@ contains
 
    ! InputTextEx
 
-   function ui_input_text_ex(ctx, label, hint, buf, rbuf, size_x, size_y, flags, callback, user_data) result(ret)
+   function ui_input_text_ex(ctx, label, hint, buf, rbuf, size_x, size_y, flags, callback, user_data) &
+         result(ret) ! nvf-ok: host-optional (#21)
    !< `InputTextEx(label, hint, buf, buf_size, size_arg, flags, callback, user_data)` over a fixed buffer (`buf`) or a
    !< resizable text (`rbuf`, one of the two given).
    type(ui_context),              intent(inout)           :: ctx       !< Context.

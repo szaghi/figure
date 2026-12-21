@@ -119,11 +119,17 @@ contains
    integer(int32), optional, intent(out)   :: stat     !< 0, or `UI_SETTINGS_ERR_WRITE`.
    character(len=:), allocatable           :: text     !< INI text.
    integer(int32)                          :: u, ios   !< Unit, status of the first open, write or close that failed.
+   integer(int32)                          :: ios2     !< Status of a flush after a failed write (not reported).
 
    call ui_settings_save_string(ctx, text)
    open(newunit=u, file=filename, access='stream', form='unformatted', status='replace', action='write', iostat=ios)
    if (ios == 0_int32) then
       write(u, iostat=ios) text
+      if (ios == 0_int32) then
+         flush(u, iostat=ios) ! nvfortran: a close that cannot write its bytes frees its buffer twice (#21)
+      else
+         flush(u, iostat=ios2)
+      endif
       if (ios == 0_int32) then
          close(u, iostat=ios)
       else

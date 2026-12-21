@@ -427,6 +427,7 @@ contains
    character(len=:), allocatable   :: ini     !< The settings.
    integer(int32)                  :: u, ios  !< Unit, status.
    integer(int32)                  :: s, e, z !< A line's first byte, its end (excluded), a NUL in it.
+   integer(int32)                  :: fios    !< Status of the flush.
 
    status = UI_FIG_ERR_ARGUMENT
    if (len(path) == 0) return
@@ -452,6 +453,8 @@ contains
       s = e + 1_int32
    enddo
    if (ios == 0_int32) write(u, iostat=ios) ini
+   flush(u, iostat=fios) ! nvfortran: a close that cannot write its bytes frees its buffer twice (#21)
+   if (ios == 0_int32) ios = fios
    close(u)
    if (ios == 0_int32) status = UI_FIG_OK
    endfunction ui_fig_save_layout

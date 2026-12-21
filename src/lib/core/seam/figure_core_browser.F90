@@ -144,7 +144,7 @@ contains
    endsubroutine cb_set_next_window_size
 
    ! ---- text field -----------------------------------------------------------------------------------------------------
-   recursive function cb_input_text_hint(label, hint, s, tb, flags, complete) result(entered)
+   recursive function cb_input_text_hint(label, hint, s, tb, flags, complete) result(entered) ! nvf-ok: never forwarded absent (#21)
    !< `InputTextWithHint(label, hint, ...)` over `s`, through its buffer `tb` (grown by Dear ImGui's resize callback);
    !< Tab completes the text through `complete` when it is given (the completion callback). `entered`: the field's
    !< answer (Enter, with `ImGuiInputTextFlags_EnterReturnsTrue`).

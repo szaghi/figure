@@ -109,7 +109,7 @@ type :: theme_entry
    !< An entry of a section (figure_theme.h's entry_t).
    character(len=:), allocatable :: name                 !< Name.
    integer(c_int)                :: count = 0_c_int      !< Values given (a variable: 1 or 2; booleans as 0, 1).
-   real(c_double)                :: values(2) = 0.0_c_double !< Values.
+   real(c_double)                :: values(2) = [0.0_c_double, 0.0_c_double] !< Values.
    type(theme_color)             :: color                !< Colour (a colour's section).
    integer(c_int)                :: line = 0_c_int       !< Its line.
 endtype theme_entry

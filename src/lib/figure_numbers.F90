@@ -1356,7 +1356,8 @@ contains
    ok = .true.
    endfunction int_range
 
-   recursive function real_range(name, lo, hi, has_lo, has_hi, half, ordered, stat, lo_name, hi_name) result(ok)
+   recursive function real_range(name, lo, hi, has_lo, has_hi, half, ordered, stat, lo_name, hi_name) &
+         result(ok) ! nvf-ok: host-optional (#21)
    !< Real bounds checked: each one given not NaN and within [-half, half]; with `ordered`, `lo <= hi` when both are
    !< given.
    character(len=*), intent(in)            :: name    !< The procedure.

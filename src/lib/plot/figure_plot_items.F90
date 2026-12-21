@@ -173,6 +173,7 @@ real(real32),   parameter :: SQRT_3_2 = 0.86602540378_real32 !< SQRT_3_2.
 integer(int32), parameter :: KIND_LINE = 1_int32, KIND_STAIRS = 2_int32, KIND_SHADED = 3_int32 !< Item kinds.
 ! a getter's coordinate source
 integer(int32), parameter :: SRC_NONE = 0_int32  !< None.
+real(real64),   parameter :: LIN0(2, 2) = 0.0_real64 !< item_series' lin default (a named array: HDFor#3 B8, #21).
 integer(int32), parameter :: SRC_R32 = 1_int32   !< A real32 array.
 integer(int32), parameter :: SRC_R64 = 2_int32   !< A real64 array.
 integer(int32), parameter :: SRC_I32 = 3_int32   !< An int32 array.
@@ -263,7 +264,7 @@ type :: item_series
    !< An item's getter (`GetterXY`): x and y each from an array read in place (any stride), uniform abscissae or a
    !< constant; `n` points (`Count`), read through the decimation's kept indices when `kept`.
    integer(int32)                   :: n = 0_int32      !< Points.
-   integer(int32)                   :: src(2) = SRC_NONE !< Sources of x and y.
+   integer(int32)                   :: src(2) = [SRC_NONE, SRC_NONE] !< Sources of x and y.
    logical                          :: via32 = .false.  !< Integer abscissae taken as real32 (single precision data).
    real(real32),            pointer :: a32(:) => null() !< x's real32 array.
    real(real32),            pointer :: b32(:) => null() !< y's real32 array.
@@ -271,8 +272,8 @@ type :: item_series
    real(real64),            pointer :: b64(:) => null() !< y's real64 array.
    integer(int32),          pointer :: ai32(:) => null() !< x's int32 array.
    integer(int64),          pointer :: ai64(:) => null() !< x's int64 array.
-   real(real64)                     :: lin(2, 2) = 0.0_real64 !< (x0, dx) of a uniform coordinate, per coordinate.
-   real(real64)                     :: con(2) = 0.0_real64    !< A constant coordinate, per coordinate.
+   real(real64)                     :: lin(2, 2) = LIN0       !< (x0, dx) of a uniform coordinate, per coordinate.
+   real(real64)                     :: con(2) = [0.0_real64, 0.0_real64] !< A constant coordinate, per coordinate.
    logical                          :: kept = .false.   !< Read through `keep`.
 endtype item_series
 

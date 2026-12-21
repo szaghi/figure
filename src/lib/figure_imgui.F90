@@ -101,9 +101,9 @@ type :: item_status_object
    logical      :: deactivated = .false.            !< It stopped being active on this frame.
    logical      :: deactivated_after_edit = .false. !< It stopped being active on this frame, its value changed meanwhile.
    logical      :: toggled_open = .false.           !< A tree node or header opened or closed on this frame.
-   logical      :: clicked(3) = .false.             !< Clicked on this frame, per button: left, right, middle.
-   logical      :: double_clicked(3) = .false.      !< Double-clicked on this frame, per button: left, right, middle.
-   real(real64) :: rect(4) = 0.0_real64             !< x, y (top left), width, height [pixels].
+   logical      :: clicked(3) = [.false., .false., .false.] !< Clicked on this frame, per button: left, right, middle.
+   logical      :: double_clicked(3) = [.false., .false., .false.] !< Double-clicked on this frame, per button: left, right, middle.
+   real(real64) :: rect(4) = [0.0_real64, 0.0_real64, 0.0_real64, 0.0_real64] !< x, y (top left), width, height [pixels].
 endtype item_status_object
 
 interface ig_em

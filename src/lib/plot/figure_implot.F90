@@ -493,7 +493,7 @@ contains
    call figure_check(FIG_OK, stat)
    endsubroutine ip_setup_axis_ticks
 
-   recursive subroutine ip_setup_axis_constraints(axis, vmin, vmax, zoom_min, zoom_max, stat)
+   recursive subroutine ip_setup_axis_constraints(axis, vmin, vmax, zoom_min, zoom_max, stat) ! nvf-ok: host-optional (#21)
    !< Bounds the user cannot pan or zoom one axis past (`SetupAxisLimitsConstraints`, `SetupAxisZoomConstraints`):
    !< the range stays within [`vmin`, `vmax`], its width within [`zoom_min`, `zoom_max`]; an end not given keeps its
    !< bound (none, or the scale's: a log axis stays above 0). After `ip_setup_axis` (and its `scale`) for that axis,
@@ -2390,7 +2390,7 @@ contains
    endfunction ip_colormap_legend_edit
 
    recursive subroutine legend(caller, id, colormap, vmin, vmax, levels, horizontal, width, height, label_format, scale, &
-                               interactive, range, changed, stat)
+                               interactive, range, changed, stat) ! nvf-ok: host-optional; figure_test_gizmo_gradient_field (#21)
    !< The legend of `ip_colormap_legend` and `ip_colormap_legend_edit`: arguments checked, then drawn natively.
    character(len=*), intent(in)            :: caller       !< The procedure, for the messages.
    character(len=*), intent(in)            :: id           !< Widget id.

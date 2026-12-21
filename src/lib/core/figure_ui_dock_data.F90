@@ -144,9 +144,9 @@ type :: ui_dock_node_settings
    integer(int32) :: split_axis = -1_int32      !< SplitAxis (0 x, 1 y, -1 none).
    integer(int32) :: depth = 0_int32            !< Depth (0: a root).
    integer(int32) :: flags = 0_int32            !< Flags (the saved local flags).
-   real(c_float)  :: pos(2) = 0.0_c_float       !< Pos [pixels].
-   real(c_float)  :: size(2) = 0.0_c_float      !< Size [pixels].
-   real(c_float)  :: size_ref(2) = 0.0_c_float  !< SizeRef [pixels].
+   real(c_float)  :: pos(2) = [0.0_c_float, 0.0_c_float] !< Pos [pixels].
+   real(c_float)  :: size(2) = [0.0_c_float, 0.0_c_float] !< Size [pixels].
+   real(c_float)  :: size_ref(2) = [0.0_c_float, 0.0_c_float] !< SizeRef [pixels].
 endtype ui_dock_node_settings
 
 type :: ui_dock_context
