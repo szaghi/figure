@@ -314,38 +314,15 @@ jobs:
       artifacts: window-frames
       artifacts-name: window-frames
 
+  # fpm: the tests, and FIGURE as an fpm dependency of another project built by nvfortran and by the distribution's
+  # gfortran (Ubuntu 24.04's 13: a guard on the gfortrans before 16, szaghi/figure#19 G5)
   linux-nvfortran-fpm:
-    name: Linux (nvfortran, fpm)
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: NVIDIA HPC SDK and native layer
-      uses: ./.github/actions/setup-nvhpc
-
-    # the consumer's package (scripts/fpm_package.py) is made from src/third_party
-    - name: Fortran libraries (fobis fetch)
-      run: fobis fetch
-
-    # v0.14.0: its Linux binary builds in parallel (OpenMP, one thread per core); v0.13.0's compiles one file at a time
-    # (690 files: 97 minutes with nvfortran)
-    - name: fpm
-      uses: fortran-lang/setup-fpm@v9
-      with:
-        fpm-version: v0.14.0
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-
-    # with --flag fpm drops its own nvfortran flags, -Mbackslash among them: given back, with fobos' -Munixlogical
-    # (.true. is 1, the value of a C bool; also passed to the link by fpm), -mp (thread-safe I/O, for the tasks) and
-    # -Mnofma (the Fortran path's pictures equal to the bit, as fobos' nvfortran modes)
-    - name: Tests (fpm)
-      run: scripts/fpm.sh test --compiler nvfortran --flag "-Mbackslash -Munixlogical -mp -Mnofma"
-
-    # FIGURE as a plain fpm dependency of another project, with gfortran: Ubuntu 24.04 has no SDL3 package, so the
-    # static SDL3 the native build installed (lib/, include/) stands in for it
-    - name: fpm dependency (SDL3 from the native build)
-      run: scripts/fpm_consumer.sh --sdl-prefix . -- --compiler gfortran
+    uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
+    with:
+      toolchains: linux-nvhpc
+      script: scripts/ci/platform-nvf-fpm.sh
+      display: true
+      apt-packages: gfortran
 
   # Intel ifx in fortran-toolchains' linux-oneapi image (szaghi/figure#22), the gui flavour (SDL's headers, Xvfb, Mesa),
   # by its reusable matrix.yml: the toolchain id carries no version, the image follows fortran-toolchains' versions.env

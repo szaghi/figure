@@ -171,7 +171,9 @@ does not use it.
 `scripts/fpm_consumer.sh` checks the whole route: it writes the package and a separate project
 (`scripts/fpm_consumer/`) depending on it, and runs that project's headless test (`--sdl-prefix .` uses the native
 build's SDL3; on macOS and Windows it sets `FPM_FFLAGS` to the macro, unless `--os-features`). The Platforms
-workflow runs it on macOS and Windows with the system's SDL3, and on Linux with the native build's.
+workflow runs it on macOS and Windows with the system's SDL3, and on Linux with the native build's: with ifx, with
+nvfortran and with Ubuntu 24.04's gfortran (13; the gfortrans before 16 do not export a private module procedure to a
+submodule compiled apart, szaghi/figure#19 G5).
 `scripts/check_sync.py` checks that the package compiles the same C sources as CMake's `figure_native`, and
 `fpm_package.py` refuses to write a package with C++ in it.
 
@@ -489,9 +491,9 @@ The installer has no option for it.
 
 Linux is verified locally (X11 and Wayland, under WSL2/WSLg). The `Platforms` CI workflow builds the native layer and
 the Fortran library, runs the headless tests with FoBiS and with fpm, builds the examples and builds FIGURE as an fpm
-dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux gfortran, ifx, and nvfortran's tests and
-examples (its window under the image's Xvfb) run in their [fortran-toolchains](https://github.com/szaghi/fortran-toolchains)
-images (Ubuntu 24.04, the development machines' versions; the jobs' steps in `scripts/ci/`):
+dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux every job runs in its
+[fortran-toolchains](https://github.com/szaghi/fortran-toolchains) image (Ubuntu 24.04, the development machines'
+versions; nvfortran's window under the image's Xvfb), its steps in `scripts/ci/`:
 
 | Platform | Fortran | C | fobos varset | A real window |
 |---|---|---|---|---|
