@@ -136,10 +136,19 @@ only; a change in the submodule recompiles nothing that uses the module. So spli
 from 1.5 MB to 22 kB. A table of parameters is written into the module file of its module: the bundled colormaps'
 tables (2.8 MB, read by 72 module files) are in a submodule, `figure_plot_colormaps_bundled_tables`, generated with
 their module by `scripts/gen_plot_colormaps.py`. The types an interface needs come from light modules: an item's style
-and the plots' counters are in `figure_plot_spec`, out of `figure_plot_items`. `figure_implot` is not split yet: with
-its procedures in a submodule, nvfortran 26.9's back end crashes (signal 11) now and then on a test that uses `figure`,
-when it generates code for Intel's Ice Lake servers (`-tp icelake-server`), the processor of some CI runners and of
-the cluster nodes ([#18](https://github.com/szaghi/figure/issues/18)).
+and the plots' counters are in `figure_plot_spec`, out of `figure_plot_items`. `figure_plot_style_editor`
+(`src/lib/plot/figure_plot_style_editor_impl.F90`): from 1.5 MB to 3 kB, and a use of it no longer reads 127 module
+files (75 MB).
+
+A split is kept only when nvfortran's front end writes no stale symbol into any program of `src/tests`: fort1 writes
+some pointer types (of allocatable components) more than once in a program's symbol table, and the back end (fort2,
+26.9 and 26.11) fixes only the last copy, so a symbol read in between keeps an element its numbering does not know. It
+crashes with signal 11 or not depending on memory ([#20](https://github.com/szaghi/figure/issues/20)): a build that
+passes proves nothing. Which components fall victim depends on the order the program reads its modules, so a split
+anywhere moves them: `figure_plot_colormaps`' split made `figure_process`' log view's lines a victim,
+`figure_plot_style`'s made three components of `figure_os_files`, `figure_os_browser` and StringiFor's regex. Those
+splits are not made, nor is `figure_implot`'s. The check (fort1 on every program, then a scan of each symbol table)
+is in szaghi/figure#18's phase 2 log.
 
 The form the three compilers accept, nvfortran 26.9 deciding it:
 
