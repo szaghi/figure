@@ -1,7 +1,7 @@
 """Check FIGURE's Fortran sources for the forms that nvfortran 26.9 compiles wrong (docs/adr/0001-fortran-stack.md).
 
-Six source patterns, each a defect with a reproducer on szaghi/figure#4 (the first four with a canary in
-figure_test_canaries):
+Seven source patterns, each a defect with a reproducer on szaghi/figure#4 (``move-alloc``, ``hoist``, ``append``,
+``select`` and ``move-alloc-dl`` with a canary in figure_test_canaries):
 
   - ``move-alloc``: ``call move_alloc(from, to)``, ``to`` a local array of a procedure or main program that has
     internal procedures, or a host's local from inside one of them: the array's size is wrong afterwards (a module
@@ -9,13 +9,22 @@ figure_test_canaries):
   - ``hoist``: in an internal procedure, a loop whose body tests ``size``, ``allocated``, ``ubound`` or ``lbound`` of
     a host's allocatable or pointer array (or of a component of a host's variable) and calls a procedure: ``-O2 -mp``
     reads the size once, before the loop;
-  - ``append``: ``x = [x, ...]`` (or ``[..., x]``), ``x`` declared ``type(...)`` or ``class(...)`` in the file: with
+  - ``append``: ``x = [x, ...]`` (or ``[..., x]``), an insertion ``x = [x(:k), v, x(k + 1:)]``, a vector subscript
+    ``x = x([...])`` or ``x = pack(x, ...)``, ``x`` declared ``type(...)`` or ``class(...)`` in the file: with
     allocatable or deferred-length components, the earlier elements get wrong components (a derived type without them
     is right, but the check does not resolve types: build into a temporary instead);
   - ``select``: in a file that holds a character typed array constructor (``[character(len=...) :: ...]``),
-    ``select case`` on a call of a function of the file whose result has deferred length, or a call of a function of
-    the file whose result has its dummy's length (``character(len=len(s))``) with a variable as the actual: no case
-    matches, the result is empty.
+    ``select case`` on a call of a function whose result has deferred length (of the file, or of another scanned file
+    when the name is not a variable where it is used), on ``trim``, ``adjustl`` or ``adjustr`` of a deferred-length
+    scalar (a variable, a dummy, a module variable, a component), or a call of a function of the file whose result has
+    its dummy's length (``character(len=len(s))``) with a variable as the actual: no case matches, the result is
+    empty.
+  - ``move-alloc-dl``: ``call move_alloc(from, to)`` (keywords too) with an argument a deferred-length scalar
+    (``character(len=:), allocatable`` without a dimension): a variable, a dummy, a function result, a host's or the
+    module's variable, or a component reference (``x%name``, ``b%all(k)%name``) whose last component a type of a
+    scanned file declares so: when FROM got its length from a typed ``allocate(character(len=n) :: from)``, TO gets
+    a wrong length (0, or its old one; szaghi/figure#4 N20, #21). An array is right; write ``to = from`` (then
+    ``deallocate(from)``) instead.
 
   - ``stride-expr``: an arithmetic operator applied to a strided section (``x(1::4) * 0.25``, ``y(1:n:2, k) + 1``): the
     expression, assigned to an allocatable or passed as an actual argument, gets the parent array's extent (its
@@ -39,9 +48,32 @@ malloc counter, gfortran and ifx make none), checked in the library only (``src/
   - ``temp-overlap``: an assignment between two sections of the same array (or substrings of the same variable)
     whose ranges in one dimension differ and are not both constant and disjoint (``c(p + 2:n + 1) = c(p + 1:n)``,
     ``s(2:6) = s(1:5)``); write the loop (backward for a shift up).
+
+Five more are latent nvfortran hazards, checked in the library only:
+
+  - ``ctor-reset``: in a type definition, an array component with a scalar default initializer (``real :: r(4) =
+    0.0``; an array constructor, ``(/ ... /)``, ``reshape``, ``spread``, ``pack`` or a named array constant is right):
+    ``x = T()`` resets only the first element (HDFor#3 B8); flagged only in a type some structure constructor names
+    (``T(...)`` anywhere in the sources checked); spell the default as an array constructor (``[0.0, 0.0, 0.0,
+    0.0]``);
+  - ``host-optional``: in an internal procedure, a reference to an optional dummy of its host (``present(x)``
+    included; a local of the same name is right): nvfortran reads a stale value (foresight bug 27); pass the value, or
+    ``present(x)``, as an argument;
+  - ``optional-procedure``: a dummy procedure declared ``optional`` (``procedure(...), optional :: f``, an
+    ``external`` with ``optional``, or ``optional :: f`` with ``procedure(...) :: f``): an absent one forwarded
+    corrupts the hidden length of a character dummy of the call (SELAH); give no optional dummy procedure (a separate
+    entry point, or a ``c_funptr``);
+  - ``stream-close``: ``close`` of a unit opened in the same procedure with ``access='stream'`` for writing
+    (``action='write'`` or ``'readwrite'``, ``status='replace'`` or ``'new'``) with no ``flush`` of the unit in
+    between: when the bytes cannot be written (a full disk) the runtime frees its buffer twice (HDFor#3 B3); ``flush(u,
+    iostat=ios)`` before ``close``, and check ``ios``;
+  - ``wall-clock``: ``system_clock`` or ``cpu_time``: nvfortran's ``system_clock`` reads ``gettimeofday`` (it steps
+    when the system sets its time) and its ``cpu_time`` returns wall time; call ``figure_time`` (a monotonic clock).
+
 The check is syntactic and conservative: a line may carry ``! nvf-ok: <reason>`` to accept it. Exit status 0 when no
-pattern is found, 1 otherwise (each finding printed as ``file:line: pattern: text``). ``--self-test`` runs the check on
-built-in cases, each of which must be found or not as stated. Standard library only (Python >= 3.11).
+pattern is found, 1 otherwise (each finding printed as ``file:line: pattern: text``). The default directories are
+searched for ``*.f90``, ``*.F90`` and ``*.inc`` files. ``--self-test`` runs the check on built-in cases, each of which
+must be found or not as stated. Standard library only (Python >= 3.11).
 """
 
 from __future__ import annotations
@@ -93,6 +125,23 @@ ELEMENTAL_SAFE = {
     "dble", "min", "max", "merge", "ieee_is_nan", "ieee_is_finite",
 }
 APPEND = re.compile(r"^\s*([A-Za-z_][\w%]*)\s*=\s*\[(.*)\]\s*$", re.I)
+# append, widened: x = x([...]) and x = pack(x, ...)
+REORDER = re.compile(
+    r"^\s*([A-Za-z_][\w%]*)\s*=\s*(?:([A-Za-z_][\w%]*)\s*\(\s*\[|pack\s*\(\s*([A-Za-z_][\w%]*)\s*,)", re.I
+)
+# select, widened: select case on trim/adjustl/adjustr of a variable
+SELECT_EXPR = re.compile(r"^\s*(?:\w+\s*:\s*)?select\s+case\s*\((.*)\)\s*$", re.I)
+STRING_WRAPPER = re.compile(r"(trim|adjustl|adjustr)\s*\(", re.I)
+# ctor-reset: a component's initializer that is an array (the rest are scalars)
+ARRAY_INIT = re.compile(r"\[|\(/|(?:reshape|spread|pack)\s*\(", re.I)
+DATA_DECL = re.compile(r"^\s*(integer|real|logical|complex|character|type\s*\(|class\s*\(|double)", re.I)
+# optional-procedure, stream-close, wall-clock
+PROCEDURE_DECL = re.compile(r"^\s*procedure\s*\(", re.I)
+OPTIONAL_STMT = re.compile(r"^\s*optional\s*(?:::)?\s*([A-Za-z_][\w\s,]*)$", re.I)
+OPEN = re.compile(r"^\s*(?:if\s*\(.*\)\s*)?open\s*\(", re.I)
+CLOSE = re.compile(r"^\s*(?:if\s*\(.*\)\s*)?close\s*\(", re.I)
+FLUSH = re.compile(r"^\s*(?:if\s*\(.*\)\s*)?(?:call\s+)?flush\s*(\(.*|[A-Za-z_][\w%]*)", re.I)
+WALL_CLOCK = re.compile(r"(?<![%\w])(?:system_clock|cpu_time)\s*\(", re.I)
 # temp-actual, temp-overlap: where they are checked, and what the expressions' names are
 HOT_DIRS = ("src/lib/",)
 NAME_REF = re.compile(r"([A-Za-z_][\w%]*)\s*\(")
@@ -152,6 +201,9 @@ class Unit:
     derived: set[str] = field(default_factory=set)
     deferred: set[str] = field(default_factory=set)
     constants: set[str] = field(default_factory=set)
+    optionals: set[str] = field(default_factory=set)
+    procedures: dict[str, int] = field(default_factory=dict)
+    types: dict[str, str] = field(default_factory=dict)
     internals: list[Unit] = field(default_factory=list)
     host: Unit | None = None
 
@@ -380,6 +432,144 @@ def deferred_scalars(statement: str) -> set[str]:
     return out
 
 
+def deferred_result(statement: str, result: str) -> bool:
+    """Whether a declaration statement declares a function's result ``character`` of deferred length."""
+    if not result or result not in declared_names(statement) or not re.match(r"^\s*character\b", statement, re.I):
+        return False
+    spec = statement.split("::", 1)[0].replace(" ", "").lower()
+    return "len=:" in spec or "(:)" in spec
+
+
+def array_constants(statement: str) -> set[str]:
+    """Return the named array constants a declaration statement declares (empty for another statement)."""
+    if "::" not in statement or not re.search(r"\bparameter\b", statement.split("::", 1)[0], re.I):
+        return set()
+    return array_names(statement)
+
+
+def ctor_reset(statement: str, constants: set[str]) -> bool:
+    """Whether a component declaration declares an array with a scalar default initializer (constants: the named array
+    constants, an initializer that is right)."""
+    if "::" not in statement or not DATA_DECL.match(statement):
+        return False
+    attributes, entities = statement.split("::", 1)
+    dimension = bool(re.search(r"\bdimension\s*\(", attributes, re.I))
+    for entity in split_arguments(entities):
+        if not (m := re.match(r"\s*[A-Za-z_]\w*\s*", entity)):
+            continue
+        rest, shaped = entity[m.end() :], dimension
+        if rest.startswith("("):
+            rest, shaped = rest[balanced_end(rest, 0) + 1 :].lstrip(), True
+        if not shaped or not re.match(r"=(?![=>])", rest):
+            continue
+        init = rest[1:].strip()
+        if not ARRAY_INIT.match(init) and init.lower() not in constants:
+            return True
+    return False
+
+
+def unit_of(args: str) -> str:
+    """Return the unit of an ``open``, ``close`` or ``flush`` argument list (``unit=``, ``newunit=`` or the first
+    positional item), lower case without blanks ('' when none)."""
+    items = split_arguments(args)
+    for item in items:
+        if m := re.match(r"\s*(?:new)?unit\s*=\s*(.*)$", item, re.I):
+            return m.group(1).replace(" ", "").lower()
+    if items and not re.match(r"\s*\w+\s*=", items[0]):
+        return items[0].replace(" ", "").lower()
+    return ""
+
+
+def statement_arguments(statement: str, keyword: str) -> str:
+    """Return the argument list of an I/O statement (``open``, ``close``), after a one-line ``if`` too."""
+    m = re.search(rf"(?<![%\w]){keyword}\s*\(", statement, re.I)
+    if not m:
+        return ""
+    return statement[m.end() : balanced_end(statement, m.end() - 1)]
+
+
+def specifier(args: str, name: str) -> str:
+    """Return the constant value of a character specifier of an ``open`` (lower case, '' when absent or not a
+    literal)."""
+    for item in split_arguments(args):
+        if m := re.match(rf"\s*{name}\s*=\s*['\"]\s*(\w+)\s*['\"]\s*$", item, re.I):
+            return m.group(1).lower()
+    return ""
+
+
+def wrapped_variable(expr: str) -> str:
+    """Return the designator ``trim``, ``adjustl`` or ``adjustr`` (nested too) apply to in expr ('' when expr is not
+    such a call of a designator)."""
+    e, wrapped = expr.strip(), False
+    while (m := STRING_WRAPPER.match(e)) and balanced_end(e, m.end() - 1) == len(e) - 1:
+        e, wrapped = e[m.end() : -1].strip(), True
+    return e if wrapped and is_designator(e) else ""
+
+
+def referenced_names(statement: str) -> set[str]:
+    """Return the names a statement references (lower case): not in quotes, not components, not keywords of an
+    argument list, not operators nor exponents."""
+    code = re.sub(r"'[^']*'|\"[^\"]*\"", "''", statement)
+    code = re.sub(r"\.[A-Za-z]+\.", " ", code)
+    code = re.sub(r"%\s*[A-Za-z_]\w*", "%", code)
+    out = set()
+    for m in re.finditer(r"(?<![%\w.])([A-Za-z_]\w*)", code):
+        if re.match(r"\s*=(?![=>])", code[m.end() :]) and re.search(r"[(,]\s*$", code[: m.start(1)]):
+            continue  # a keyword argument
+        out.add(m.group(1).lower())
+    return out
+
+
+TypeTable = dict[str, tuple[str, dict[str, str]]]
+
+
+def type_definitions(lines: list[tuple[int, str, bool]]) -> TypeTable:
+    """Return the derived types a source defines: name -> (parent type or '', component -> ``'dl'`` for a
+    deferred-length scalar, ``'type:<name>'`` for a derived type, ``'other'`` else)."""
+    table: TypeTable = {}
+    current: dict[str, str] | None = None
+    for _, statement, _ in lines:
+        if TYPE_DEF.match(statement):
+            name = re.search(r"([A-Za-z_]\w*)\s*$", statement).group(1).lower()
+            parent = re.search(r"\bextends\s*\(\s*(\w+)", statement, re.I)
+            current = {}
+            table[name] = (parent.group(1).lower() if parent else "", current)
+        elif END_TYPE.match(statement):
+            current = None
+        elif current is not None and not PROCEDURE_DECL.match(statement):
+            if m := re.match(r"^\s*(?:type|class)\s*\(\s*(\w+)", statement, re.I):
+                current.update(dict.fromkeys(declared_names(statement), f"type:{m.group(1).lower()}"))
+            else:
+                current.update(dict.fromkeys(declared_names(statement), "other"))
+                current.update(dict.fromkeys(deferred_scalars(statement), "dl"))
+    return table
+
+
+def deferred_result_functions(lines: list[tuple[int, str, bool]]) -> set[str]:
+    """Return the functions of a source whose result is ``character`` of deferred length (interface bodies not)."""
+    out: set[str] = set()
+    stack: list[tuple[str, str]] = []
+    in_interface, in_type = 0, False
+    for _, statement, _ in lines:
+        if TYPE_DEF.match(statement) or END_TYPE.match(statement):
+            in_type = bool(TYPE_DEF.match(statement))
+            continue
+        if INTERFACE.match(statement) or END_INTERFACE.match(statement):
+            in_interface += 1 if INTERFACE.match(statement) else -1
+            continue
+        if in_type or in_interface:
+            continue
+        if (match := PROC.match(statement)) and not re.match(r"^\s*end\b", statement, re.I):
+            name = match.group(2).lower()
+            result = (match.group(4) or name).lower() if match.group(1).lower() == "function" else ""
+            stack.append((name, result))
+        elif END_PROC.match(statement) and stack:
+            stack.pop()
+        elif stack and deferred_result(statement, stack[-1][1]):
+            out.add(stack[-1][0])
+    return out
+
+
 def assignment_sides(statement: str) -> tuple[str, str] | None:
     """Return the variable and the expression of an assignment statement, the action statement of a one-line ``if``
     too (None for another statement)."""
@@ -501,12 +691,23 @@ def check_source(
     hot: bool | None = None,
     deferred_elsewhere: frozenset[str] = frozenset(),
     constants_elsewhere: frozenset[str] = frozenset(),
+    results_elsewhere: frozenset[str] = frozenset(),
+    array_constants_elsewhere: frozenset[str] = frozenset(),
+    lines: list[tuple[int, str, bool]] | None = None,
+    types_elsewhere: TypeTable | None = None,
+    constructed: frozenset[str] | None = None,
 ) -> list[tuple[int, str, str]]:
     """Return the findings of one source file: (line, pattern, statement); derived_elsewhere: the components other
-    files' type definitions declare ``type(...)`` or ``class(...)``; hot: check the temporaries (default: a file under
-    ``HOT_DIRS``); deferred_elsewhere: the components other files' type definitions declare ``character(len=:),
-    allocatable``; constants_elsewhere: the named constants other files' modules declare."""
-    lines = logical_lines(text)
+    files' type definitions declare ``type(...)`` or ``class(...)``; hot: check the temporaries and the latent hazards
+    (default: a file under ``HOT_DIRS``); deferred_elsewhere: the components other files' type definitions declare
+    ``character(len=:), allocatable``; constants_elsewhere: the named constants other files' modules declare;
+    results_elsewhere: the functions of other files whose result has deferred length; array_constants_elsewhere: the
+    named array constants other files' modules declare; lines: the logical lines of text, when already split;
+    types_elsewhere: the derived types other files define (``type_definitions``)."""
+    if lines is None:
+        lines = logical_lines(text)
+    type_table: TypeTable = {**(types_elsewhere or {}), **type_definitions(lines)}
+    module_types: dict[str, str] = {}
     findings: list[tuple[int, str, str]] = []
     if hot is None:
         hot = any(d in Path(path).as_posix() for d in HOT_DIRS)
@@ -523,12 +724,18 @@ def check_source(
     deferred_results: set[str] = set()
     length_of_dummy: set[str] = set()
     has_typed_ctor = any(TYPED_CHAR_CTOR.search(s) for _, s, _ in lines)
+    array_constants_here: set[str] = set(array_constants_elsewhere)
+    for _, statement, _ in lines:
+        array_constants_here |= array_constants(statement)
     in_interface = 0
     in_type = False
 
+    current_type = ""
     for number, statement, _ in lines:
         if TYPE_DEF.match(statement):
             in_type = True
+            named = re.match(r"^\s*type\s*(?:,[^:]*)?(?:::)?\s*([A-Za-z_]\w*)", statement, re.I)
+            current_type = named.group(1).lower() if named else ""
             continue
         if END_TYPE.match(statement):
             in_type = False
@@ -537,7 +744,21 @@ def check_source(
             if re.match(r"^\s*(type|class)\s*\(", statement, re.I):
                 derived |= declared_names(statement)
             deferred_components |= deferred_scalars(statement)
+            if (
+                hot
+                and (constructed is None or current_type in constructed)
+                and ctor_reset(statement, array_constants_here)
+            ):
+                findings.append((number, "ctor-reset", statement))
             continue
+        # optional-procedure: the dummy procedures declared optional in one statement (interface bodies too)
+        if (
+            hot
+            and (PROCEDURE_DECL.match(statement) or re.search(r"\bexternal\b", statement.split("::", 1)[0], re.I))
+            and "::" in statement
+            and re.search(r"\boptional\b", statement.split("::", 1)[0], re.I)
+        ):
+            findings.append((number, "optional-procedure", statement))
         if INTERFACE.match(statement):
             in_interface += 1
             continue
@@ -577,6 +798,10 @@ def check_source(
             continue
         names = declared_names(statement)
         is_derived = bool(re.match(r"^\s*(type|class)\s*\(", statement, re.I))
+        typed = re.match(r"^\s*(?:type|class)\s*\(\s*(\w+)", statement, re.I)
+        (stack[-1].types if stack else module_types).update(
+            dict.fromkeys(names, typed.group(1).lower() if typed else "")
+        )
         is_constant = bool(
             names and re.search(r"\bparameter\b", statement.split("::", 1)[0], re.I)
         )
@@ -588,6 +813,12 @@ def check_source(
                 unit.constants |= names
             if is_derived:
                 unit.derived |= names
+            if names and re.search(r"\boptional\b", statement.split("::", 1)[0], re.I):
+                unit.optionals |= names
+            elif m := OPTIONAL_STMT.match(statement):
+                unit.optionals |= {n.strip().lower() for n in m.group(1).split(",") if n.strip()}
+            if PROCEDURE_DECL.match(statement):
+                unit.procedures.update(dict.fromkeys(names, number))
             if re.search(
                 r"\b(allocatable|pointer)\b", statement.split("::", 1)[0], re.I
             ):
@@ -698,12 +929,119 @@ def check_source(
             scope = scope.host
         return False
 
+    def visible_variable(name: str, unit: Unit | None) -> bool:
+        """Whether name is declared where it is used (the procedure, the hosts, the module): not a function of
+        another file."""
+        return name in module_names or (unit is not None and any(name in s for s in chain_of(unit, "declared")))
+
+    def of_derived_type(target: str, unit: Unit | None) -> bool:
+        """Whether an assignment's variable is declared ``type(...)`` or ``class(...)``: a component in a type of this
+        file or another, a variable where it is visible (its procedure, the hosts, the module)."""
+        if "%" in target:
+            return target.split("%")[-1] in derived
+        scope = unit
+        while scope is not None:
+            if target in scope.declared:
+                return target in scope.derived
+            scope = scope.host
+        return target in module_derived
+
+    def component_kind(type_name: str, component: str) -> str:
+        """Return a component's kind in a type of the table (its parents searched): 'dl', 'type:<name>', 'other', or
+        '' when the type or the component is not known."""
+        seen: set[str] = set()
+        while type_name in type_table and type_name not in seen:
+            seen.add(type_name)
+            parent, components = type_table[type_name]
+            if component in components:
+                return components[component]
+            type_name = parent
+        return ""
+
+    def deferred_argument(reference: str, unit: Unit) -> bool | None:
+        """Whether a ``move_alloc`` argument is a deferred-length scalar: a variable where it is visible, or a
+        component through the types of its base and its parts (None when not resolved)."""
+        parts = [re.sub(r"\(.*", "", p).strip() for p in re.sub(r"\s+", "", reference.lower()).split("%")]
+        if not re.search(r"%|^[a-z_]\w*$", reference.strip().lower().replace(" ", "")):
+            return False  # an element or a substring
+        base, kind = parts[0], ""
+        scope: Unit | None = unit
+        while scope is not None:
+            if base in scope.declared:
+                kind = "dl" if base in scope.deferred else scope.types.get(base, "") and f"type:{scope.types[base]}"
+                break
+            scope = scope.host
+        else:
+            if base not in module_names:
+                return None
+            kind = "dl" if base in module_deferred else module_types.get(base, "") and f"type:{module_types[base]}"
+        if len(parts) == 1:
+            return kind == "dl"
+        for component in parts[1:]:
+            if not kind.startswith("type:"):
+                return None
+            kind = component_kind(kind[5:], component)
+        return kind == "dl" if kind else None
+
+    if hot:  # optional-procedure: ``optional :: f`` and ``procedure(...) :: f`` in two statements
+        text_of = {number: statement for number, statement, _ in lines}
+        for unit in units:
+            for name, number in unit.procedures.items():
+                if name in unit.optionals:
+                    findings.append((number, "optional-procedure", text_of[number]))
+
     loop_depth, loop_lines, loop_start = 0, [], 0
     accepted_lines: set[int] = set()
+    streams: dict[str, int] = {}  # stream-close: the units opened for stream writing, not flushed since
+    streams_of: Unit | None = None
     for number, statement, accepted in lines:
         unit = owner(number)
         if accepted:
             accepted_lines.add(number)
+        # move-alloc-dl: a deferred-length scalar moved
+        if (m := MOVE_ALLOC.search(statement)) and unit is not None:
+            args = split_arguments(m.group(1))
+            keyword = {
+                k.group(1).lower(): k.group(2) for a in args if (k := re.match(r"\s*(\w+)\s*=(?!=)\s*(.*)$", a))
+            }
+            moved = [a for a in args[:2] if not re.match(r"\s*\w+\s*=(?!=)", a)]
+            moved += [keyword[k] for k in ("from", "to") if k in keyword]
+            verdicts = [deferred_argument(a, unit) for a in moved if is_designator(a)]
+            if True in verdicts or (  # neither resolved: the last component's name, declared so in some type
+                False not in verdicts
+                and any("%" in a and deferred_target(a.replace(" ", ""), unit) for a in moved if is_designator(a))
+            ):
+                findings.append((number, "move-alloc-dl", statement))
+        if hot:
+            code = re.sub(r"'[^']*'|\"[^\"]*\"", "''", statement)
+            # wall-clock
+            if WALL_CLOCK.search(code):
+                findings.append((number, "wall-clock", statement))
+            # host-optional: an internal procedure's reference to its host's optional dummy
+            if unit is not None and unit.host is not None and any(
+                name in unit.host.optionals and name in unit.host.dummies and host_associated(unit, name)
+                for name in referenced_names(statement)
+            ):
+                findings.append((number, "host-optional", statement))
+            # stream-close: the units of a procedure opened for stream writing, closed with no flush in between
+            if unit is not streams_of:
+                streams, streams_of = {}, unit
+            if OPEN.match(code):
+                args = statement_arguments(statement, "open")
+                writes = specifier(args, "action") in ("write", "readwrite") or specifier(args, "status") in (
+                    "replace",
+                    "new",
+                )
+                if specifier(args, "access") == "stream" and writes and (u := unit_of(args)):
+                    streams[u] = number
+            elif m := FLUSH.match(code):
+                target = m.group(1)
+                if target.startswith("("):
+                    target = unit_of(target[1 : balanced_end(target, 0)])
+                streams.pop(target.replace(" ", "").lower(), None)
+            elif CLOSE.match(code):
+                if streams.pop(unit_of(statement_arguments(statement, "close")), None) is not None:
+                    findings.append((number, "stream-close", statement))
         # move-alloc
         if (m := MOVE_ALLOC.search(statement)) and unit is not None:
             args = split_arguments(m.group(1))
@@ -722,22 +1060,14 @@ def check_source(
         # append
         if (m := APPEND.match(statement)) and "::" not in m.group(2):
             target = m.group(1).lower()
-            items = [i.lower() for i in split_arguments(m.group(2))]
-            if (
-                "%" in target
-            ):  # a component: declared type(...) in a type of this file or another
-                of_derived_type = target.split("%")[-1] in derived
-            else:  # a variable: declared type(...) where it is visible (its procedure, the hosts, the module)
-                scope, of_derived_type = unit, False
-                while scope is not None and not of_derived_type:
-                    if target in scope.declared:
-                        of_derived_type = target in scope.derived
-                        break
-                    scope = scope.host
-                else:
-                    of_derived_type = of_derived_type or target in module_derived
-            if target in items and of_derived_type:
+            items = [i.lower().replace(" ", "") for i in split_arguments(m.group(2))]
+            inserted = any(re.match(rf"{re.escape(target)}\(", i) for i in items)  # x(:k), x(k + 1:)
+            if (target in items or inserted) and of_derived_type(target, unit):
                 findings.append((number, "append", statement))
+        elif (m := REORDER.match(statement)) and (
+            (m.group(1).lower() == (m.group(2) or m.group(3)).lower()) and of_derived_type(m.group(1).lower(), unit)
+        ):
+            findings.append((number, "append", statement))
         # stride-expr: as an actual argument, or assigned to an allocatable (a fixed-shape target is right)
         code = re.sub(r"'[^']*'|\"[^\"]*\"", "''", statement)
         for m in STRIDE_EXPR.finditer(code):
@@ -757,9 +1087,17 @@ def check_source(
                         break
         # select
         if has_typed_ctor:
-            if (m := SELECT_CALL.match(statement)) and m.group(
-                1
-            ).lower() in deferred_results:
+            if (m := SELECT_CALL.match(statement)) and (
+                (name := m.group(1).lower()) in deferred_results
+                or (name in results_elsewhere and not visible_variable(name, unit))
+            ):
+                findings.append((number, "select", statement))
+            elif (
+                unit is not None
+                and (m := SELECT_EXPR.match(statement))
+                and (variable := wrapped_variable(m.group(1)))
+                and deferred_target(variable.replace(" ", ""), unit)
+            ):
                 findings.append((number, "select", statement))
             for name in length_of_dummy:
                 for call in re.finditer(rf"\b{name}\s*\(([^()]*)\)", statement, re.I):
@@ -797,7 +1135,9 @@ def check_source(
     return sorted({f for f in findings if f[0] not in accepted_lines})
 
 
-SELF_TESTS: list[tuple[str, str, set[str]] | tuple[str, str, set[str], bool]] = [
+SELF_TESTS: list[
+    tuple[str, str, set[str]] | tuple[str, str, set[str], bool] | tuple[str, str, set[str], bool, dict[str, set[str]]]
+] = [
     (
         "an elemental expression of a strided section",
         """subroutine s(xs, ys)
@@ -1149,6 +1489,293 @@ endmodule
         set(),
     ),
     (
+        "move_alloc of deferred-length scalars: locals, a dummy, keywords, a host's, the module's, components",
+        """module m
+type :: entry_t
+   character(len=:), allocatable :: name
+endtype
+character(:), allocatable :: pool
+contains
+subroutine grow(text, b, k)
+character(len=:), allocatable, intent(inout) :: text
+type(bag_t), intent(inout) :: b
+integer, intent(in) :: k
+character(len=:), allocatable :: more
+type(entry_t), allocatable :: grown(:)
+allocate(character(len=64) :: more)
+call move_alloc(more, text)
+call move_alloc(to=pool, from=more)
+call move_alloc(b%all(k)%name, grown(k)%name)
+call move_alloc(b%tb%names, text)
+call move_alloc(b%tb%names, b%other%names)
+call inner()
+contains
+subroutine inner()
+character(len=:), allocatable :: t
+call move_alloc(more, t)
+endsubroutine
+endsubroutine
+endmodule
+""",
+        {"move-alloc-dl"},
+        False,
+        {"deferred_elsewhere": {"names"}},
+    ),
+    (
+        "move_alloc of deferred-length arrays, fixed-length scalars, components of the file's types (right)",
+        """module m
+type :: entry_t
+   character(len=:), allocatable :: names(:)
+   character(len=8), allocatable :: tag
+endtype
+contains
+subroutine grow(e, f)
+type(entry_t), intent(inout) :: e, f
+character(len=:), allocatable :: a(:), b(:)
+character(len=16), allocatable :: s, t
+call move_alloc(a, b)
+call move_alloc(s, t)
+call move_alloc(e%names, f%names)
+call move_alloc(e%tag, f%tag)
+call move_alloc(from=a, to=e%names)
+call move_alloc(e%names, b)
+call move_alloc(e%tb%items, f%tb%items)
+endsubroutine
+endmodule
+""",
+        set(),
+        False,
+        {"deferred_elsewhere": {"names", "tag"}},
+    ),
+    (
+        "an array component with a scalar default (the dimension attribute too)",
+        """module m
+type :: box_t
+   real :: clip_rect(4) = 0.0
+   integer, dimension(3) :: a = -1, b(2) = 0
+endtype
+endmodule
+""",
+        {"ctor-reset"},
+        True,
+    ),
+    (
+        "array components with array defaults, scalar components, pointers, a named array constant (right)",
+        """module m
+real, parameter :: WHITE(4) = [1.0, 1.0, 1.0, 1.0]
+type :: box_t
+   real :: clip_rect(4) = [0.0, 0.0, 0.0, 0.0]
+   integer :: a(3) = (/1, 2, 3/), m(2, 2) = reshape([1, 2, 3, 4], [2, 2])
+   real :: color(4) = WHITE
+   real :: width = 1.0
+   real, pointer :: p(:) => null()
+   integer :: n(2)
+contains
+   procedure, pass(self) :: area => box_area
+endtype
+endmodule
+""",
+        set(),
+        True,
+    ),
+    (
+        "an internal procedure reading its host's optional dummy",
+        """subroutine draw(x, label)
+real, intent(in) :: x
+character(len=*), intent(in), optional :: label
+call inner()
+contains
+subroutine inner()
+if (present(label)) print *, label, x
+endsubroutine
+endsubroutine
+""",
+        {"host-optional"},
+        True,
+    ),
+    (
+        "an internal procedure: its own optional, a shadowing local, a host's non-optional, a keyword (right)",
+        """subroutine draw(x, label, width)
+real, intent(in) :: x
+character(len=*), intent(in), optional :: label
+real, intent(in), optional :: width
+call inner(present(label))
+contains
+subroutine inner(has_label, width)
+logical, intent(in) :: has_label
+real, intent(in), optional :: width
+real :: label
+label = 1.0
+if (has_label .and. present(width)) call plot(x, label=label, width=width)
+endsubroutine
+endsubroutine
+""",
+        set(),
+        True,
+    ),
+    (
+        "an optional dummy procedure, in one statement or two",
+        """subroutine walk(visit, done)
+procedure(visit_i), optional :: visit
+procedure(done_i) :: done
+optional :: done
+endsubroutine
+""",
+        {"optional-procedure"},
+        True,
+    ),
+    (
+        "a dummy procedure not optional, an optional dummy that is not a procedure (right)",
+        """subroutine walk(visit, n)
+procedure(visit_i) :: visit
+integer, optional, intent(in) :: n
+endsubroutine
+""",
+        set(),
+        True,
+    ),
+    (
+        "a stream unit written and closed with no flush",
+        """subroutine save(path, bytes)
+character(len=*), intent(in) :: path
+character(len=1), intent(in) :: bytes(:)
+integer :: u, ios
+open(newunit=u, file=path, access='stream', form='unformatted', status="replace", iostat=ios)
+write(u) bytes
+close(u)
+endsubroutine
+""",
+        {"stream-close"},
+        True,
+    ),
+    (
+        "a stream unit flushed before close, read, or closed elsewhere (right)",
+        """subroutine save(path, bytes)
+character(len=*), intent(in) :: path
+character(len=1), intent(in) :: bytes(:)
+integer :: u, v, ios
+open(newunit=u, file=path, access='stream', action='write', iostat=ios)
+write(u) bytes
+flush(u, iostat=ios)
+close(u)
+open(newunit=v, file=path, access='stream', action='read', iostat=ios)
+close(v)
+open(newunit=u, file=path, access='stream', action='readwrite', iostat=ios)
+call finish(u)
+endsubroutine
+subroutine finish(u)
+integer, intent(in) :: u
+close(u)
+endsubroutine
+""",
+        set(),
+        True,
+    ),
+    (
+        "system_clock and cpu_time",
+        """subroutine t()
+integer(8) :: c, r
+real :: s
+call system_clock(c, r)
+call cpu_time(s)
+endsubroutine
+""",
+        {"wall-clock"},
+        True,
+    ),
+    (
+        "the latent hazards outside the library (right)",
+        """subroutine t(f)
+procedure(f_i), optional :: f
+integer(8) :: c
+call system_clock(c)
+endsubroutine
+""",
+        set(),
+    ),
+    (
+        "select case on trim/adjustl of a deferred-length variable, typed constructor in the file",
+        """module m
+character(len=*), parameter :: NAMES(2) = [character(len=9) :: 'title', 'nx']
+contains
+subroutine s(key)
+character(len=:), allocatable, intent(in) :: key
+character(:), allocatable :: word
+select case (trim(adjustl(key)))
+case ('nx')
+endselect
+select case (adjustr(word))
+case ('nx')
+endselect
+endsubroutine
+endmodule
+""",
+        {"select"},
+    ),
+    (
+        "select case on a deferred-length result of a function of another file, typed constructor in the file",
+        """module m
+character(len=*), parameter :: NAMES(2) = [character(len=9) :: 'title', 'nx']
+contains
+subroutine s()
+select case (kind_name(3))
+case ('nx')
+endselect
+endsubroutine
+endmodule
+""",
+        {"select"},
+        False,
+        {"results_elsewhere": {"kind_name"}},
+    ),
+    (
+        "select case on trim of a fixed-length variable, on a local array named as another file's function (right)",
+        """module m
+character(len=*), parameter :: NAMES(2) = [character(len=9) :: 'title', 'nx']
+contains
+subroutine s(key)
+character(len=*), intent(in) :: key
+character(len=9) :: kind_name(3)
+select case (trim(key))
+case ('nx')
+endselect
+select case (kind_name(3))
+case ('nx')
+endselect
+endsubroutine
+endmodule
+""",
+        set(),
+        False,
+        {"results_elsewhere": {"kind_name"}},
+    ),
+    (
+        "an insertion, a vector subscript and a pack of an array of a derived type",
+        """subroutine edit(runs, r, k)
+type(run_t), allocatable, intent(inout) :: runs(:)
+type(run_t), intent(in) :: r
+integer, intent(in) :: k
+runs = [runs(:k), r, runs(k + 1:)]
+runs = runs([2, 1])
+runs = pack(runs, runs%alive)
+endsubroutine
+""",
+        {"append"},
+    ),
+    (
+        "an insertion, a vector subscript and a pack of an intrinsic-type array (right)",
+        """subroutine edit(v, x, k)
+real, allocatable, intent(inout) :: v(:)
+real, intent(in) :: x
+integer, intent(in) :: k
+v = [v(:k), x, v(k + 1:)]
+v = v([2, 1])
+v = pack(v, v > 0.0)
+endsubroutine
+""",
+        set(),
+    ),
+    (
         "an accepted line",
         """subroutine outer()
 real, allocatable :: a(:), b(:)
@@ -1166,12 +1793,37 @@ endsubroutine
 def self_test() -> int:
     """Run the built-in cases; return the number that fail."""
     failed = 0
-    for title, source, expected, *hot in SELF_TESTS:
-        found = {pattern for _, pattern, _ in check_source(title, source, hot=bool(hot and hot[0]))}
+    for title, source, expected, *extra in SELF_TESTS:
+        hot = bool(extra and extra[0])
+        elsewhere = {k: frozenset(v) for k, v in (extra[1] if len(extra) > 1 else {}).items()}
+        found = {pattern for _, pattern, _ in check_source(title, source, hot=hot, **elsewhere)}
         status = "ok" if found == expected else "FAIL"
         failed += status == "FAIL"
         print(f"{status}: {title}: expected {sorted(expected)}, found {sorted(found)}")
     return failed
+
+
+def constructed_types(all_lines, type_names: set[str]) -> set[str]:
+    """The derived types a structure constructor names somewhere (``T(...)`` outside a ``type(T)``/``class(T)``
+    declaration and outside type definitions): ctor-reset matters only for those."""
+    found: set[str] = set()
+    names = {n.lower() for n in type_names}
+    for lines in all_lines:
+        in_type = False
+        for _, statement, _ in lines:
+            if TYPE_DEF.match(statement):
+                in_type = True
+                continue
+            if END_TYPE.match(statement):
+                in_type = False
+                continue
+            if in_type:
+                continue
+            code = re.sub(r"\b(type|class)\s*\(\s*\w+\s*\)", " ", statement, flags=re.I)
+            for m in re.finditer(r"(?<![%\w])([A-Za-z_]\w*)\s*\(", code):
+                if m.group(1).lower() in names:
+                    found.add(m.group(1).lower())
+    return found
 
 
 def main() -> int:
@@ -1192,14 +1844,21 @@ def main() -> int:
     files: list[Path] = []
     for name in args.paths:
         path = Path(name)
-        files += sorted(path.rglob("*.[Ff]90")) if path.is_dir() else [path]
+        files += sorted([*path.rglob("*.[Ff]90"), *path.rglob("*.inc")]) if path.is_dir() else [path]
     texts = {file: file.read_text(errors="replace") for file in files}
+    lines_of = {file: logical_lines(text) for file, text in texts.items()}
+    types: TypeTable = {}
+    for lines in lines_of.values():
+        types.update(type_definitions(lines))
     derived: set[str] = set()
     deferred: set[str] = set()
     constants: set[str] = set()
-    for text in texts.values():
+    array_constant_names: set[str] = set()
+    results: set[str] = set()
+    for lines in lines_of.values():
+        results |= deferred_result_functions(lines)
         in_type, depth = False, 0
-        for _, statement, _ in logical_lines(text):
+        for _, statement, _ in lines:
             if TYPE_DEF.match(statement):
                 in_type = True
             elif END_TYPE.match(statement):
@@ -1218,6 +1877,8 @@ def main() -> int:
                 r"\bparameter\b", statement.split("::", 1)[0], re.I
             ):  # a module's named constant
                 constants |= declared_names(statement)
+                array_constant_names |= array_constants(statement)
+    constructed = constructed_types(lines_of.values(), set(types))
     count = 0
     for file, text in texts.items():
         for number, pattern, statement in check_source(
@@ -1226,6 +1887,11 @@ def main() -> int:
             frozenset(derived),
             deferred_elsewhere=frozenset(deferred),
             constants_elsewhere=frozenset(constants),
+            results_elsewhere=frozenset(results),
+            array_constants_elsewhere=frozenset(array_constant_names),
+            lines=lines_of[file],
+            types_elsewhere=types,
+            constructed=frozenset(constructed),
         ):
             print(f"{file}:{number}: {pattern}: {statement.strip()[:120]}")
             count += 1
