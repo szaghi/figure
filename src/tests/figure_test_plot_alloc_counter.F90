@@ -13,6 +13,12 @@ module figure_test_plot_alloc_counter
 !< the first `TRACES` of them print their call stack on standard error (glibc's `backtrace_symbols_fd`: no
 !< allocation; addresses resolved with `addr2line -f -e <program> <offset>`). Linux with glibc only.
 !<
+!< `alloc_snapshot`, called first in a program, keeps the code mapped then (the executable and the libraries loaded
+!< with it, from /proc/self/maps). From then on an allocation whose call stack has a return address outside that code
+!< (a library loaded at run time, as the GL driver SDL loads, or code generated at run time, as llvmpipe's) is counted
+!< apart, by `alloc_foreign`, not by `alloc_count`: the program's own allocations are checked without the driver's,
+!< whose number is the machine's (szaghi/figure#20). Each counted allocation then takes a `backtrace`.
+!<
 !< Only test programs use this module: linked into a library, it would take every program's allocations.
 !<
 !< On macOS and Windows (`__APPLE__`, `_WIN32`: fobos' $OS_DEFINES for gfortran) there is no glibc to forward to: the

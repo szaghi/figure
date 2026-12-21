@@ -43,7 +43,7 @@ use figure_renderer, only : renderer_install
 use figure_scope_record, only : sc_attach
 use figure_style_engine, only : style_attach
 use figure_test_expect, only : expect, expect_picture
-use figure_test_alloc_counter, only : alloc_arm, alloc_count, alloc_disarm
+use figure_test_alloc_counter, only : alloc_arm, alloc_count, alloc_disarm, alloc_foreign
 use figure_test_env, only : test_setenv, test_unsetenv, TEST_CREAT_MODE
 use figure_ui_sdl3, only : sdl3_keyboard_event, sdl3_mouse_button_event, sdl3_mouse_motion_event, &
                            sdl3_mouse_wheel_event, sdl3_text_input_event, SDL3_EVENT_KEY_DOWN, SDL3_EVENT_KEY_UP, &
@@ -399,14 +399,18 @@ contains
    endsubroutine wake_session
 
    ! ---- the allocations of steady frames -----------------------------------------------------------------------------
-   function alloc_session() result(n)
+   function alloc_session(nforeign) result(n)
    !< A window not lazy, settled, then the heap allocations the main thread makes in 10 frames without an interface
-   !< (begin to end: the loop, Dear ImGui, the GL driver's calls on this thread).
-   integer(int64) :: n           !< Allocations.
-   integer(c_int) :: st, running !< Status, flag.
-   integer        :: f           !< Frame.
+   !< (begin to end: the loop, Dear ImGui, SDL): those of the program's own code, and apart those whose stack enters
+   !< code loaded after the program started (`alloc_snapshot`: the GL driver, its generated code, SDL's windowing
+   !< libraries).
+   integer(int64), intent(out) :: nforeign    !< Allocations of the code loaded later.
+   integer(int64)              :: n           !< Allocations of the program's own code.
+   integer(c_int)              :: st, running !< Status, flag.
+   integer                     :: f           !< Frame.
 
    n = 0_int64
+   nforeign = 0_int64
    st = x_frame_options(0_c_int, 0_c_int)
    st = x_init('Allocs', 200_c_int, 160_c_int, 0_c_int);    call said('init', st)
    if (st /= OK) return
@@ -418,6 +422,7 @@ contains
       if (f > 8) then
          call alloc_disarm()
          n = n + alloc_count()
+         nforeign = nforeign + alloc_foreign()
       endif
    enddo
    call x_shutdown()
@@ -1033,22 +1038,28 @@ program figure_test_hub_window_paths
 !< wait session's with its times masked); the GPU frames read back by the capture (their number, size and mean channel
 !< values, the last one as a picture) and test_capture's and save_image's PNGs (size and means), once compared byte for
 !< byte; the heap allocations the main thread makes in 10 steady frames (figure_test_alloc_counter), once bounded
-!< by the C++ loop's, now by MAX_STEADY_ALLOCS (not recorded: they are SDL's, `SDL_GetWindowSizeInPixels` setting a
-!< window property, and the GL driver's, whose number differs between runs built by different compilers: 20 with
-!< gfortran, 30 with nvfortran and ifx, none of FIGURE's own in the traces). When the offscreen driver has no GL here
-!< (no EGL device), the loop's init fails: that is checked and passes, nothing compared with the recording.
+!< by the C++ loop's, now by MAX_STEADY_ALLOCS. The bound counts the program's own code (the executable, SDL linked
+!< in, the libraries loaded with it: `alloc_snapshot` at the start): SDL's 2 a frame, `SDL_GetWindowSizeInPixels`
+!< setting a window property, none of FIGURE's. The allocations whose stack enters code loaded later (the GL driver,
+!< llvmpipe's generated code, SDL's windowing libraries) are printed, not checked: their number is the driver's (with
+!< Mesa's llvmpipe here, 0 in gfortran's build, 10 in nvfortran's and ifx's; some 70 on another machine's driver,
+!< reported on szaghi/figure#20). When the offscreen driver has no GL here (no EGL device), the loop's init fails: that is
+!< checked and passes, nothing compared with the recording.
 use, intrinsic :: iso_fortran_env, only : int32, int64, output_unit
+use figure_test_alloc_counter, only : alloc_snapshot
 use figure_test_expect, only : expect, expect_done
 use figure_test_hub_window_paths_lib
 
 implicit none
 character(len=*), parameter :: SCRIPT = 'figure_test_hub_window_script.txt' !< The capture's input script.
 logical          :: ok(3)  !< Checks.
-integer(int64), parameter :: MAX_STEADY_ALLOCS = 30_int64 !< The steady frames' allocations, at most (3 a frame).
-integer(int64)   :: allocs !< The steady frames' allocations.
+integer(int64), parameter :: MAX_STEADY_ALLOCS = 20_int64 !< The steady frames' own allocations, at most (SDL's 2 a frame).
+integer(int64)   :: allocs !< The steady frames' allocations of the program's own code.
+integer(int64)   :: allocs_foreign !< ... of the code loaded later (the GL driver's): not checked.
 integer          :: k, nf  !< Counters.
 character(len=5) :: num    !< A frame's number.
 
+call alloc_snapshot() ! the code mapped before SDL loads the GL driver: the program's own
 ok = .false.
 call setenv('SDL_VIDEO_DRIVER', 'offscreen') ! SDL 3's name (SDL 2's SDL_VIDEODRIVER is not read)
 ok(1) = drop_layout_ok()
@@ -1094,9 +1105,10 @@ call unsetenv('FIGURE_DEBUG_REDRAW')
 ! the allocations of steady frames (the allocation counter's traces on a file not checked)
 call set_run(8)
 call stderr_to('hubwin_err_8.txt')
-allocs = alloc_session()
+allocs = alloc_session(allocs_foreign)
 call stderr_back()
-write(output_unit, '(A,I0)') 'allocations in 10 steady frames: ', allocs
+write(output_unit, '(A,I0,A,I0,A)') 'allocations in 10 steady frames: ', allocs, ' of the program''s own code, ', &
+   allocs_foreign, ' of the code loaded later (the GL driver: not checked)'
 
 do k = 2, 8, 2
    write(num, '(I1)') k
