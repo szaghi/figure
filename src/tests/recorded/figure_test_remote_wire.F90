@@ -23,6 +23,8 @@ program figure_test_remote_wire
 !< 20-byte vertices), and for a few frames a plot whose line makes a list over 65536 vertices (16-bit indices from each
 !< command's vertex offset). The Fortran server served (`remote_frames_served` counting), on the Fortran loop in remote
 !< mode (figure_hub_state's `hub_loop_active`, `hub_mode`).
+!< The "unchanged" messages (kind 5) are taken out of the records before the checks: the server sends one when a frame
+!< repeats for a second, so their number is the machine's speed (a slow macOS runner sent one), not the protocol's.
 !< FIGURE_WIRE_DUMP=<dir> writes the records there (`wire.<session>.<connection>.bin`), for a look byte by byte.
 use, intrinsic :: iso_c_binding, only : c_int, c_loc
 use, intrinsic :: iso_fortran_env, only : int8, int32, int64, output_unit, real64
@@ -51,6 +53,7 @@ integer(int64)              :: served(NSES)                                  !< 
 logical                     :: fortran_loop(NSES)                            !< The Fortran loop ran the session.
 integer(int32)              :: kinds(0:11, NSES)                             !< WebSocket messages per kind (10 pong, 11 close).
 integer(int32)              :: clicks(NSES)                                  !< Button clicks per session.
+integer(int32)              :: unchanged(NSES)                               !< "Unchanged" messages taken out.
 logical                     :: test_passed(9)                                !< Per-check outcome.
 type(app_object)            :: app                                           !< Application.
 type(texture_object)        :: tex                                           !< The image.
@@ -74,6 +77,7 @@ served = 0_int64
 fortran_loop = .false.
 do ses = 1_int32, NSES
    call session(ses)
+   call drop_unchanged(ses)
    call expect_records(MODES(ses), rec(:, ses))                     ! every byte the server sent, per connection
 enddo
 test_passed = .false.
@@ -99,6 +103,7 @@ do ses = 1_int32, NSES
    write(output_unit, '(A,I0,A,A,A,I0,A,12(I0,1X))') 'session ', ses, ' (', trim(MODES(ses)), '): served ', &
       served(ses), ', kinds 0-11: ', kinds(:, ses)
    write(output_unit, '(A,L1)') '   the Fortran loop ran: ', fortran_loop(ses)
+   write(output_unit, '(A,I0)') '   "unchanged" messages (taken out before the checks): ', unchanged(ses)
    do k = 1_int32, NCONN
       write(num, '(I0)') bytes_len(rec(k, ses))
       write(output_unit, '(A,I0,A,A)') '   connection ', k, ': bytes ', trim(num)
@@ -145,6 +150,47 @@ contains
                   int(h2, int32)])
    enddo
    endsubroutine expect_records
+
+   subroutine drop_unchanged(s)
+   !< The "unchanged" messages (kind 5: a binary message of one byte, 5) taken out of session s's WebSocket record. The
+   !< server sends one when a frame equals the last one sent and a second has gone by since the last message: their
+   !< number is the machine's speed (one on a slow macOS runner, none in the recording), not the protocol's.
+   integer(int32), intent(in) :: s       !< Session.
+   type(bytes_t)              :: kept    !< The record without them.
+   integer(int64)             :: p, q, n !< Position, the message's start, payload length.
+   integer(int32)             :: op, b1  !< Opcode, second byte.
+
+   unchanged(s) = 0_int32
+   p = int(index(bytes_text(rec(6, s), 1_int64, min(bytes_len(rec(6, s)), 400_int64)), CRLF//CRLF), int64) + 3_int64
+   if (p <= 3_int64) return
+   call put_bytes(kept, rec(6, s)%b(1:p))
+   do while (p + 2_int64 <= bytes_len(rec(6, s)))
+      q = p
+      op = iand(int(rec(6, s)%b(p + 1_int64), int32), 15_int32)
+      b1 = iand(int(rec(6, s)%b(p + 2_int64), int32), 127_int32)
+      n = int(b1, int64)
+      p = p + 2_int64
+      if (b1 == 126_int32) then
+         n = ior(ishft(iand(int(rec(6, s)%b(p + 1_int64), int64), 255_int64), 8), &
+                 iand(int(rec(6, s)%b(p + 2_int64), int64), 255_int64))
+         p = p + 2_int64
+      elseif (b1 == 127_int32) then
+         n = 0_int64
+         do k = 1_int32, 8_int32
+            n = ior(ishft(n, 8), iand(int(rec(6, s)%b(p + k), int64), 255_int64))
+         enddo
+         p = p + 8_int64
+      endif
+      p = min(p + n, bytes_len(rec(6, s)))
+      if (op == 2_int32 .and. n == 1_int64 .and. rec(6, s)%b(p) == 5_int8) then
+         unchanged(s) = unchanged(s) + 1_int32
+      else
+         call put_bytes(kept, rec(6, s)%b(q + 1_int64:p))
+      endif
+   enddo
+   if (p < bytes_len(rec(6, s))) call put_bytes(kept, rec(6, s)%b(p + 1_int64:bytes_len(rec(6, s))))
+   rec(6, s) = kept
+   endsubroutine drop_unchanged
 
    subroutine count_kinds(s)
    !< The WebSocket messages of session s by kind (a binary message's first byte; 10 a pong, 11 a close).
