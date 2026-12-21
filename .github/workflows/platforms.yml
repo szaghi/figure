@@ -303,33 +303,16 @@ jobs:
       script: scripts/ci/platform-nvf-tests.sh
       display: true
 
+  # the examples, and figure_hello in a real window under the image's Xvfb, OpenGL by Mesa (llvmpipe): its frames
+  # uploaded as window-frames-linux-nvhpc
   linux-nvfortran-examples:
-    name: Linux (nvfortran, examples)
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: NVIDIA HPC SDK and native layer
-      uses: ./.github/actions/setup-nvhpc
-
-    - name: Fortran libraries (fobis fetch)
-      run: fobis fetch
-
-    - name: Examples (FoBiS)
-      run: fobis build --mode examples-nvf
-
-    # no display on the runner: Xvfb, 24-bit (xvfb-run's default screen is 640 x 480, 8-bit), OpenGL by Mesa (llvmpipe)
-    - name: Windowed run under Xvfb (figure_hello, frames checked)
-      run: xvfb-run -a -s "-screen 0 1280x1024x24" python3 scripts/window_check.py --out window-frames
-
-    - name: Upload the frames of the windowed run
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: window-frames-linux
-        path: window-frames
-        if-no-files-found: warn
+    uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
+    with:
+      toolchains: linux-nvhpc
+      script: scripts/ci/platform-nvf-examples.sh
+      display: true
+      artifacts: window-frames
+      artifacts-name: window-frames
 
   linux-nvfortran-fpm:
     name: Linux (nvfortran, fpm)

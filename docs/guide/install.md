@@ -489,9 +489,9 @@ The installer has no option for it.
 
 Linux is verified locally (X11 and Wayland, under WSL2/WSLg). The `Platforms` CI workflow builds the native layer and
 the Fortran library, runs the headless tests with FoBiS and with fpm, builds the examples and builds FIGURE as an fpm
-dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux gfortran, ifx and the nvfortran tests run in
-their [fortran-toolchains](https://github.com/szaghi/fortran-toolchains) images (Ubuntu 24.04, the development
-machines' versions; the jobs' steps in `scripts/ci/`):
+dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux gfortran, ifx, and nvfortran's tests and
+examples (its window under the image's Xvfb) run in their [fortran-toolchains](https://github.com/szaghi/fortran-toolchains)
+images (Ubuntu 24.04, the development machines' versions; the jobs' steps in `scripts/ci/`):
 
 | Platform | Fortran | C | fobos varset | A real window |
 |---|---|---|---|---|
@@ -504,7 +504,8 @@ and with FIGURE's (`--frame`, [`decorations='figure'`](frame-loop#the-window-s-f
 ([Screenshots and videos](capture)) and checks the last one: the window's size (or less, down to 1000 x 600, when the
 system clamps the window to a small display, as on the macOS runner's 1024 x 768), not blank, and known widgets' pixels
 (the background, the "Click me" button, the slider's grab, and FIGURE's title bar with its title and close button, on
-the left on macOS). The frames are kept as the workflow's `window-frames-linux`, `-macos` and `-windows` artifacts. Run
+the left on macOS). The frames are kept as the workflow's `window-frames-linux-nvhpc`, `window-frames-macos` and
+`window-frames-windows` artifacts. Run
 it on your own display after `fobis build --mode examples-gnu`:
 
 ```bash
