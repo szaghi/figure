@@ -274,6 +274,7 @@ contains
       do k = 1, list%n
          grown(k) = list%names(k)
       enddo
+      if (allocated(list%names)) deallocate(list%names) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown, list%names)
    endif
    n = 0

@@ -3461,6 +3461,7 @@ contains
    do k = 1_int32, n_plots
       more(k) = plots(k)
    enddo
+   if (allocated(plots)) deallocate(plots) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
    call move_alloc(more, plots)
    endsubroutine grow_plots
 
@@ -3873,6 +3874,7 @@ contains
    do k = 1_int32, n_subs
       more(k) = subs(k)
    enddo
+   if (allocated(subs)) deallocate(subs) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
    call move_alloc(more, subs)
    endsubroutine grow_subs
 

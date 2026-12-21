@@ -54,8 +54,9 @@ Five more are latent nvfortran hazards, checked in the library only:
   - ``ctor-reset``: in a type definition, an array component with a scalar default initializer (``real :: r(4) =
     0.0``; an array constructor, ``(/ ... /)``, ``reshape``, ``spread``, ``pack`` or a named array constant is right):
     ``x = T()`` resets only the first element (HDFor#3 B8); flagged only in a type some structure constructor names
-    (``T(...)`` anywhere in the sources checked); spell the default as an array constructor (``[0.0, 0.0, 0.0,
-    0.0]``);
+    (``T(...)`` in the library); spell the default as an array constructor (``[0.0, 0.0, 0.0, 0.0]``) or a named
+    array, except on a component with explicit bounds (``a(0:1)``): ifx 2026.2 stops on a constructor of such a type
+    (szaghi/figure#19 I2): keep the scalar default and reset from a saved default-initialized variable instead;
   - ``host-optional``: in an internal procedure, a reference to an optional dummy of its host (``present(x)``
     included; a local of the same name is right): nvfortran reads a stale value (foresight bug 27); pass the value, or
     ``present(x)``, as an argument; an ``! nvf-ok`` on the host's first line accepts every such reference in it;

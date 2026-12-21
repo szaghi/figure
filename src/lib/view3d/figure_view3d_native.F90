@@ -130,6 +130,7 @@ contains
    if (nviews == size(views, kind=int32)) then
       allocate(grown(2_int32 * nviews))
       grown(1:nviews) = views(1:nviews)
+      if (allocated(views)) deallocate(views) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown, views)
    endif
    handle = next_view

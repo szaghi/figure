@@ -68,6 +68,7 @@ contains
    endif
    allocate(grown(max(2_int64 * size(q%b, kind=int64), q%n + extra)))
    grown(1:q%n) = q%b(1:q%n)
+   if (allocated(q%b)) deallocate(q%b) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
    call move_alloc(grown, q%b)
    endsubroutine bytes_reserve
 

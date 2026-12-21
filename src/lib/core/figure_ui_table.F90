@@ -206,6 +206,7 @@ contains
    if (ctx%n_tables >= size(ctx%tables, kind=int32)) then
       allocate(grown(2_int32 * size(ctx%tables, kind=int32)))
       grown(1:ctx%n_tables) = ctx%tables(1:ctx%n_tables)
+      if (allocated(ctx%tables)) deallocate(ctx%tables) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown, ctx%tables)
    endif
    ctx%n_tables = ctx%n_tables + 1_int32
@@ -232,6 +233,7 @@ contains
       do k = 1_int32, size(ctx%tables_temp, kind=int32)
          grown(k) = ctx%tables_temp(k)
       enddo
+      if (allocated(ctx%tables_temp)) deallocate(ctx%tables_temp) ! nvfortran's move_alloc leaks its elements' parts (#21)
       call move_alloc(grown, ctx%tables_temp)
    endif
    k = ctx%tables_temp_stacked

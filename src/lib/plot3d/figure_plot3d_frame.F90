@@ -2849,6 +2849,7 @@ contains
    do k = 1_int32, n_plots
       more(k) = plots(k)
    enddo
+   if (allocated(plots)) deallocate(plots) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
    call move_alloc(more, plots)
    endsubroutine grow_plots
 

@@ -537,6 +537,7 @@ contains
    if (ne >= size(errors)) then
       allocate(grown_list(2 * size(errors)))
       grown_list(1:ne) = errors(1:ne)
+      if (allocated(errors)) deallocate(errors) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown_list, errors)
    endif
    ne = ne + 1
@@ -553,6 +554,7 @@ contains
    if (np + ne > size(pending)) then
       allocate(grown_list(2 * (np + ne)))
       grown_list(1:np) = pending(1:np)
+      if (allocated(pending)) deallocate(pending) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown_list, pending)
    endif
    do i = 1, ne

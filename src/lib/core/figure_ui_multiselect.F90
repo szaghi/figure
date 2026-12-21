@@ -341,6 +341,7 @@ contains
       do k = 1_int32, size(ctx%ms_temp, kind=int32)
          grown(k) = ctx%ms_temp(k)
       enddo
+      if (allocated(ctx%ms_temp)) deallocate(ctx%ms_temp) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown, ctx%ms_temp)
    endif
    m = ctx%ms_stacked

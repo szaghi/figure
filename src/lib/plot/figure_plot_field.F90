@@ -326,6 +326,7 @@ contains
       do j = 1_int32, n
          more(j) = cache(j)
       enddo
+      if (allocated(cache)) deallocate(cache) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(more, cache)
    endif
    call entry_reset(cache(k))

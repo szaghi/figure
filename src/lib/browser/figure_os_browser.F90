@@ -1065,6 +1065,7 @@ contains
       if (nanswers == size(answers)) then
          allocate(grown(2 * nanswers))
          grown(1:nanswers) = answers(1:nanswers)
+         if (allocated(answers)) deallocate(answers) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
          call move_alloc(grown, answers)
       endif
       nanswers = nanswers + 1
@@ -1243,6 +1244,7 @@ contains
       if (nparts == size(parts)) then
          allocate(grown(2 * nparts))
          grown(1:nparts) = parts(1:nparts)
+         if (allocated(parts)) deallocate(parts) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
          call move_alloc(grown, parts)
       endif
       nparts = nparts + 1
@@ -1951,6 +1953,7 @@ contains
       do k = 1, nbrowsers
          grown(k) = browsers(k)
       enddo
+      if (allocated(browsers)) deallocate(browsers) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown, browsers)
    endif
    nbrowsers = nbrowsers + 1

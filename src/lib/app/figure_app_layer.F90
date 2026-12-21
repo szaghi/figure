@@ -347,6 +347,7 @@ contains
    if (nw >= size(windows)) then
       allocate(more(2 * size(windows)))
       more(1:nw) = windows(1:nw)
+      if (allocated(windows)) deallocate(windows) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(more, windows)
    endif
    nw = nw + 1
@@ -473,6 +474,7 @@ contains
    if (nl >= size(layouts)) then
       allocate(more(2 * size(layouts)))
       more(1:nl) = layouts(1:nl)
+      if (allocated(layouts)) deallocate(layouts) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(more, layouts)
    endif
    nl = nl + 1
@@ -728,6 +730,7 @@ contains
    if (nb >= size(boxes)) then
       allocate(more(2 * size(boxes)))
       more(1:nb) = boxes(1:nb)
+      if (allocated(boxes)) deallocate(boxes) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(more, boxes)
    endif
    nb = nb + 1
@@ -1657,7 +1660,9 @@ contains
       allocate(k2(2 * size(m%keys)), v2(2 * size(m%keys)))
       k2(1:m%n) = m%keys(1:m%n)
       v2(1:m%n) = m%values(1:m%n)
+      if (allocated(m%keys)) deallocate(m%keys) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(k2, m%keys)
+      if (allocated(m%values)) deallocate(m%values) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(v2, m%values)
    endif
    at = m%n + 1
@@ -1712,6 +1717,7 @@ contains
    if (n >= size(s)) then
       allocate(more(2 * size(s)))
       more(1:n) = s(1:n)
+      if (allocated(s)) deallocate(s) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(more, s)
    endif
    n = n + 1

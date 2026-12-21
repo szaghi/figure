@@ -1041,6 +1041,7 @@ contains
    if (b%n_ops >= size(b%ops, kind=int32)) then
       allocate(grown(2 * size(b%ops)))
       grown(1:b%n_ops) = b%ops(1:b%n_ops)
+      if (allocated(b%ops)) deallocate(b%ops) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
       call move_alloc(grown, b%ops)
    endif
    b%n_ops = b%n_ops + 1_int32

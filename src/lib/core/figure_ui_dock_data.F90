@@ -239,6 +239,7 @@ contains
       if (dc%n_nodes >= size(dc%nodes, kind=int32)) then
          allocate(grown(2_int32 * size(dc%nodes, kind=int32)))
          grown(1:dc%n_nodes) = dc%nodes(1:dc%n_nodes)
+         if (allocated(dc%nodes)) deallocate(dc%nodes) ! its elements' components freed: nvfortran's move_alloc leaks them (#21)
          call move_alloc(grown, dc%nodes)
       endif
       dc%n_nodes = dc%n_nodes + 1_int32
