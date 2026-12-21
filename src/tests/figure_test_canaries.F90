@@ -201,6 +201,9 @@ contains
    endif
    call report('execute_command_line(wait=.true.) under -Munixlogical', ['nvfortran'], wait_defect(), &
                'the waits left out in src/tests/figure_test_files.F90')
+   call report('move_alloc of a deferred-length string allocated with a type-spec: a wrong length', ['nvfortran'], &
+               moved_length_wrong(), 'assignments in place of move_alloc of deferred-length strings (szaghi/figure#21; '// &
+               'scripts/check_nvf_patterns.py, rule move-alloc-dl)')
    write(output_unit, '(A,L1)') 'Are all tests passed? ', .not. failed
    if (failed) error stop 1
    endsubroutine canaries
@@ -337,6 +340,20 @@ contains
    g = char(i) ! nvf-ok: the canary
    defect = len(g) /= 1
    endfunction char_defect
+
+   function moved_length_wrong() result(wrong)
+   !< `move_alloc(g, t)` of a deferred-length string allocated with a type-spec: `t` keeps a wrong length (0, or its
+   !< old one) on nvfortran 26.9 and 26.11 (szaghi/figure#4 N20, #21).
+   logical                       :: wrong !< The defect.
+   character(len=:), allocatable :: g     !< Moved from.
+   character(len=:), allocatable :: t     !< Moved to.
+
+   allocate(character(len=200) :: g)
+   g(1:1) = 'x'
+   t = 'old'
+   call move_alloc(g, t) ! nvf-ok: the canary
+   wrong = len(t) /= 200
+   endfunction moved_length_wrong
 
    function wait_defect() result(defect)
    !< `execute_command_line(..., wait=.true.)` returns before the command ends (nvfortran with -Munixlogical). Probed
