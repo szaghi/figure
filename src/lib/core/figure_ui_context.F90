@@ -1394,7 +1394,12 @@ contains
    type(ui_window), intent(inout) :: from !< Window moved from.
    type(ui_window), intent(inout) :: to   !< Window moved to.
 
-   call move_alloc(from%name, to%name)
+   if (allocated(from%name)) then ! not move_alloc: nvfortran loses the length (#21)
+      to%name = from%name
+      deallocate(from%name)
+   elseif (allocated(to%name)) then
+      deallocate(to%name)
+   endif
    call move_alloc(from%ids%ids, to%ids%ids)
    to%ids%n = from%ids%n
    if (allocated(from%clip_stack)) call move_alloc(from%clip_stack, to%clip_stack)

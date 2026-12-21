@@ -1423,7 +1423,8 @@ contains
       mt = max(bytes, 2_int64 * len(u%text, int64))
       allocate(character(len=mt) :: t)
       t(1:u%nt) = u%text(1:u%nt)
-      call move_alloc(t, u%text)
+      u%text = t ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(t)
    endif
    endsubroutine reserve_actions
 

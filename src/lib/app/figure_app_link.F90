@@ -54,7 +54,8 @@ contains
    if (.not. taken) return
    due = .false.
    if (allocated(pending)) then
-      call move_alloc(pending, text)
+      text = pending ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(pending)
    else
       text = ''
    endif

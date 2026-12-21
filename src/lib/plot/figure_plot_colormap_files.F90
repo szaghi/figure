@@ -811,7 +811,8 @@ contains
       if (d%n_txt >= len(d%txt)) then
          allocate(character(len=2 * len(d%txt)) :: more)
          more(1:d%n_txt) = d%txt(1:d%n_txt)
-         call move_alloc(more, d%txt)
+         d%txt = more ! not move_alloc: nvfortran loses the length (#21)
+         deallocate(more)
       endif
       d%n_txt = d%n_txt + 1_int32
       d%txt(d%n_txt:d%n_txt) = c

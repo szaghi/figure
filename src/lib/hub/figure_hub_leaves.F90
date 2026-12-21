@@ -1156,7 +1156,12 @@ contains
             allocate(grown(2 * size(v%items)))
             do k = 1, v%n
                grown(k)%kind = v%items(k)%kind
-               call move_alloc(v%items(k)%str, grown(k)%str)
+               if (allocated(v%items(k)%str)) then ! not move_alloc: nvfortran loses the length (#21)
+                  grown(k)%str = v%items(k)%str
+                  deallocate(v%items(k)%str)
+               elseif (allocated(grown(k)%str)) then
+                  deallocate(grown(k)%str)
+               endif
                grown(k)%num = v%items(k)%num
             enddo
             call move_alloc(grown, v%items)

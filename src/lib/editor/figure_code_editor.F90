@@ -508,7 +508,8 @@ contains
    if (len(e%mk_pool, int64) < e%mk_used + len(tooltip, int64)) then
       allocate(character(len=max(2_int64 * len(e%mk_pool, int64), e%mk_used + len(tooltip, int64))) :: p)
       p(1:e%mk_used) = e%mk_pool(1:e%mk_used)
-      call move_alloc(p, e%mk_pool)
+      e%mk_pool = p ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(p)
    endif
    e%nm = e%nm + 1_int32
    e%mk_number(e%nm) = number_color

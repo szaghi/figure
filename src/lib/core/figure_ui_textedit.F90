@@ -212,7 +212,7 @@ contains
    to = from
    deallocate(from)
 #else
-   call move_alloc(from, to)
+   call move_alloc(from, to) ! nvf-ok: not nvfortran (the #else of __NVCOMPILER)
 #endif
    endsubroutine te_move_text
 

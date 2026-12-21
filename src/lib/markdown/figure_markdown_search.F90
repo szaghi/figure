@@ -244,7 +244,8 @@ contains
    enddo
    origin(n + 1_int32) = len(s, int32)
    u = folded(1:n)
-   call move_alloc(u, folded)
+   folded = u ! not move_alloc: nvfortran loses the length (#21)
+   deallocate(u)
    endsubroutine fold
 
    function word_char_before(s, i) result(yes)

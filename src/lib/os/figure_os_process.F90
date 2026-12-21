@@ -288,7 +288,8 @@ contains
       cap = max(2_c_long_long * len(q%out, c_long_long), q%nout + n)
       allocate(character(kind=c_char, len=cap) :: grown)
       grown(1:q%nout) = q%out(1:q%nout)
-      call move_alloc(grown, q%out)
+      q%out = grown ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(grown)
    endif
    do i = 1_c_long_long, int(n, c_long_long)
       q%out(q%nout + i:q%nout + i) = bytes(i)

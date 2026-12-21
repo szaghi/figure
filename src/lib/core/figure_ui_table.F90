@@ -1606,7 +1606,8 @@ contains
          if (tb%names_len + name_len > len(tb%names, kind=int32)) then
             allocate(character(len=max(2_int32 * len(tb%names, kind=int32), tb%names_len + name_len)) :: grown)
             grown(1:tb%names_len) = tb%names(1:tb%names_len)
-            call move_alloc(grown, tb%names)
+            tb%names = grown ! not move_alloc: nvfortran loses the length (#21)
+            deallocate(grown)
          endif
          name_offset = tb%names_len
          tb%names(tb%names_len + 1_int32:tb%names_len + name_len) = label(1:name_len)

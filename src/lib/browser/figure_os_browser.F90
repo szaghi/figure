@@ -840,7 +840,12 @@ contains
    if (b%nall == size(b%all)) then
       allocate(grown(max(16, 2 * size(b%all))))
       do k = 1, b%nall
-         call move_alloc(b%all(k)%name, grown(k)%name)
+         if (allocated(b%all(k)%name)) then ! not move_alloc: nvfortran loses the length (#21)
+            grown(k)%name = b%all(k)%name
+            deallocate(b%all(k)%name)
+         elseif (allocated(grown(k)%name)) then
+            deallocate(grown(k)%name)
+         endif
       enddo
       call move_alloc(grown, b%all)
    endif

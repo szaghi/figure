@@ -335,7 +335,8 @@ contains
    if (n_names + nc > len(names, kind=int32)) then
       allocate(character(len=max(2_int32 * len(names, kind=int32), n_names + nc)) :: more)
       more(1:n_names) = names(1:n_names)
-      call move_alloc(more, names)
+      names = more ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(more)
    endif
    endsubroutine room
 
@@ -690,7 +691,8 @@ contains
    if (n_user_names + len(n) > len(user_names)) then
       allocate(character(len=max(2 * len(user_names), n_user_names + len(n))) :: grown)
       grown(1:n_user_names) = user_names(1:n_user_names)
-      call move_alloc(grown, user_names)
+      user_names = grown ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(grown)
    endif
    n_user = n_user + 1_int32
    k = n_user
@@ -997,7 +999,10 @@ contains
    if (n_grads == size(grads, kind=int32)) then
       allocate(more(2_int32 * n_grads))
       do k = 1_int32, n_grads ! element by element (nvfortran: no section of a type with deferred-length parts)
-         call move_alloc(grads(k)%name, more(k)%name)
+         if (allocated(grads(k)%name)) then ! not move_alloc: nvfortran loses the length (#21)
+            more(k)%name = grads(k)%name
+            deallocate(grads(k)%name)
+         endif
          call move_alloc(grads(k)%stops, more(k)%stops)
          if (allocated(grads(k)%table)) call move_alloc(grads(k)%table, more(k)%table)
       enddo

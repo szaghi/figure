@@ -589,7 +589,8 @@ contains
    if (pool_n + len(text) > len(pool)) then
       allocate(character(len=max(2 * len(pool), pool_n + len(text))) :: more)
       more(1:pool_n) = pool(1:pool_n)
-      call move_alloc(more, pool)
+      pool = more ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(more)
    endif
    at = pool_n + 1
    length = len(text)

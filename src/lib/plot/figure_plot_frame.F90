@@ -2740,7 +2740,8 @@ contains
    else
       allocate(character(len=max(2_int32 * len(text, kind=int32), n_text + n)) :: more)
       if (n_text > 0_int32) more(1:n_text) = text(1:n_text)
-      call move_alloc(more, text)
+      text = more ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(more)
    endif
    text_room = len(text, kind=int32)
    endsubroutine grow_text
@@ -3397,7 +3398,8 @@ contains
    else
       allocate(character(len=max(2_int32 * len(g%leg_text, kind=int32), g%leg_n + m)) :: more)
       if (g%leg_n > 0_int32) more(1:g%leg_n) = g%leg_text(1:g%leg_n)
-      call move_alloc(more, g%leg_text)
+      g%leg_text = more ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(more)
    endif
    g%leg_text_room = len(g%leg_text, kind=int32)
    endsubroutine legend_grow_text
@@ -3633,7 +3635,8 @@ contains
    elseif (chars > len(tag_text, kind=int32)) then
       allocate(character(len=max(2_int32 * len(tag_text, kind=int32), chars)) :: t_)
       t_(1:n_tag_text) = tag_text(1:n_tag_text)
-      call move_alloc(t_, tag_text)
+      tag_text = t_ ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(t_)
    endif
    endsubroutine grow_tags
 
@@ -3671,7 +3674,8 @@ contains
    elseif (chars > len(ann_text, kind=int32)) then
       allocate(character(len=max(2_int32 * len(ann_text, kind=int32), chars)) :: t_)
       t_(1:n_ann_text) = ann_text(1:n_ann_text)
-      call move_alloc(t_, ann_text)
+      ann_text = t_ ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(t_)
    endif
    endsubroutine grow_anns
 
@@ -4056,7 +4060,8 @@ contains
    if (n_link_names + n > len(link_names, kind=int32)) then
       allocate(character(len=max(2_int32 * len(link_names, kind=int32), n_link_names + n)) :: text_)
       text_(1:n_link_names) = link_names(1:n_link_names)
-      call move_alloc(text_, link_names)
+      link_names = text_ ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(text_)
    endif
    n_links = n_links + 1_int32
    g = n_links

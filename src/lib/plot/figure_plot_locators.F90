@@ -182,7 +182,8 @@ contains
 
    allocate(character(len=max(2_int32 * len(t%text, kind=int32), t%n_text + nl)) :: more)
    if (t%n_text > 0_int32) more(1:t%n_text) = t%text(1:t%n_text)
-   call move_alloc(more, t%text)
+   t%text = more ! not move_alloc: nvfortran loses the length (#21)
+   deallocate(more)
    endsubroutine grow_text
 
    subroutine add_tick(t, v, major, level, show, label, measure, total)

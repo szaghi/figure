@@ -205,7 +205,10 @@ contains
    to%backup_cursor_pos = from%backup_cursor_pos
    to%names_len = from%names_len
    if (allocated(from%tabs)) call move_alloc(from%tabs, to%tabs)
-   if (allocated(from%names)) call move_alloc(from%names, to%names)
+   if (allocated(from%names)) then ! not move_alloc: nvfortran loses the length (#21)
+      to%names = from%names
+      deallocate(from%names)
+   endif
    if (allocated(from%shrink_index)) call move_alloc(from%shrink_index, to%shrink_index)
    if (allocated(from%shrink_width)) call move_alloc(from%shrink_width, to%shrink_width)
    if (allocated(from%shrink_initial)) call move_alloc(from%shrink_initial, to%shrink_initial)
@@ -295,7 +298,8 @@ contains
       enddo
       allocate(character(len=cap) :: grown)
       grown(1:tb%names_len) = tb%names(1:tb%names_len)
-      call move_alloc(grown, tb%names)
+      tb%names = grown ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(grown)
    endif
    offset = tb%names_len
    tb%names(offset + 1_int32:offset + len(label, kind=int32)) = label

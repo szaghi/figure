@@ -735,7 +735,12 @@ contains
       if (nfonts == size(fonts, kind=int32)) then
          allocate(grown(2_int32 * nfonts))
          do i = 1_int32, nfonts
-            call move_alloc(fonts(i)%name, grown(i)%name)
+            if (allocated(fonts(i)%name)) then ! not move_alloc: nvfortran loses the length (#21)
+               grown(i)%name = fonts(i)%name
+               deallocate(fonts(i)%name)
+            elseif (allocated(grown(i)%name)) then
+               deallocate(grown(i)%name)
+            endif
             grown(i)%font = fonts(i)%font
             grown(i)%em = fonts(i)%em
          enddo
@@ -744,7 +749,12 @@ contains
       k = nfonts + 1_int32
       do while (k > 1_int32)
          if (.not. less(name, fonts(k - 1_int32)%name)) exit
-         call move_alloc(fonts(k - 1_int32)%name, fonts(k)%name)
+         if (allocated(fonts(k - 1_int32)%name)) then ! not move_alloc: nvfortran loses the length (#21)
+            fonts(k)%name = fonts(k - 1_int32)%name
+            deallocate(fonts(k - 1_int32)%name)
+         elseif (allocated(fonts(k)%name)) then
+            deallocate(fonts(k)%name)
+         endif
          fonts(k)%font = fonts(k - 1_int32)%font
          fonts(k)%em = fonts(k - 1_int32)%em
          k = k - 1_int32
@@ -782,7 +792,12 @@ contains
    if (n < size(list, kind=int32)) return
    allocate(grown(2_int32 * n))
    do i = 1_int32, n
-      call move_alloc(list(i)%name, grown(i)%name)
+      if (allocated(list(i)%name)) then ! not move_alloc: nvfortran loses the length (#21)
+         grown(i)%name = list(i)%name
+         deallocate(list(i)%name)
+      elseif (allocated(grown(i)%name)) then
+         deallocate(grown(i)%name)
+      endif
       call move_alloc(list(i)%bytes, grown(i)%bytes)
    enddo
    call move_alloc(grown, list)

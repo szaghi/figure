@@ -1743,7 +1743,8 @@ contains
       enddo
       allocate(character(len=cap) :: grown)
       grown(1:t%nchars) = t%chars(1:t%nchars)
-      call move_alloc(grown, t%chars)
+      t%chars = grown ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(grown)
    endif
    t%chars_cap = cap
    endsubroutine pool_grow
@@ -1821,7 +1822,8 @@ contains
       enddo
       allocate(character(len=cap) :: grown)
       grown(1:b%n) = b%s(1:b%n)
-      call move_alloc(grown, b%s)
+      b%s = grown ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(grown)
    endif
    if (len(s) > 0) b%s(b%n + 1:b%n + len(s)) = s
    b%n = b%n + len(s, kind=int32)

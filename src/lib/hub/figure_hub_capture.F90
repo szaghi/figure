@@ -583,8 +583,18 @@ contains
    b%n = a%n
    if (allocated(b%what)) deallocate(b%what)
    if (allocated(b%arg)) deallocate(b%arg)
-   call move_alloc(a%what, b%what)
-   call move_alloc(a%arg, b%arg)
+   if (allocated(a%what)) then ! not move_alloc: nvfortran loses the length (#21)
+      b%what = a%what
+      deallocate(a%what)
+   elseif (allocated(b%what)) then
+      deallocate(b%what)
+   endif
+   if (allocated(a%arg)) then ! not move_alloc: nvfortran loses the length (#21)
+      b%arg = a%arg
+      deallocate(a%arg)
+   elseif (allocated(b%arg)) then
+      deallocate(b%arg)
+   endif
    endsubroutine move_event
 
    recursive subroutine sort_events()

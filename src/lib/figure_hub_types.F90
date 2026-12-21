@@ -213,7 +213,12 @@ contains
    if (list%n >= size(list%e)) then
       allocate(grown(2 * size(list%e)))
       do i = 1, list%n
-         call move_alloc(list%e(i)%name, grown(i)%name)
+         if (allocated(list%e(i)%name)) then ! not move_alloc: nvfortran loses the length (#21)
+            grown(i)%name = list%e(i)%name
+            deallocate(list%e(i)%name)
+         elseif (allocated(grown(i)%name)) then
+            deallocate(grown(i)%name)
+         endif
          grown(i)%count = list%e(i)%count
          grown(i)%values = list%e(i)%values
          grown(i)%color = list%e(i)%color
@@ -236,7 +241,12 @@ contains
    if (theme%n_keys >= size(theme%keys)) then
       allocate(grown(2 * size(theme%keys)))
       do i = 1, theme%n_keys
-         call move_alloc(theme%keys(i)%s, grown(i)%s)
+         if (allocated(theme%keys(i)%s)) then ! not move_alloc: nvfortran loses the length (#21)
+            grown(i)%s = theme%keys(i)%s
+            deallocate(theme%keys(i)%s)
+         elseif (allocated(grown(i)%s)) then
+            deallocate(grown(i)%s)
+         endif
       enddo
       call move_alloc(grown, theme%keys)
    endif

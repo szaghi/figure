@@ -488,7 +488,12 @@ contains
    if (ndrops == size(drops)) then
       allocate(grown(2 * size(drops)))
       do k = 1, ndrops
-         call move_alloc(drops(k)%s, grown(k)%s)
+         if (allocated(drops(k)%s)) then ! not move_alloc: nvfortran loses the length (#21)
+            grown(k)%s = drops(k)%s
+            deallocate(drops(k)%s)
+         elseif (allocated(grown(k)%s)) then
+            deallocate(grown(k)%s)
+         endif
       enddo
       call move_alloc(grown, drops)
    endif
@@ -612,7 +617,10 @@ contains
    to%a = from%a
    to%b = from%b
    if (allocated(to%text)) deallocate(to%text)
-   if (allocated(from%text)) call move_alloc(from%text, to%text)
+   if (allocated(from%text)) then ! not move_alloc: nvfortran loses the length (#21)
+      to%text = from%text
+      deallocate(from%text)
+   endif
    endsubroutine move
 
    recursive subroutine erase_front(n)
@@ -788,7 +796,12 @@ contains
    call push()
    allocate(grown(n))
    do k = 1, n
-      call move_alloc(segs(k)%s, grown(k)%s)
+      if (allocated(segs(k)%s)) then ! not move_alloc: nvfortran loses the length (#21)
+         grown(k)%s = segs(k)%s
+         deallocate(segs(k)%s)
+      elseif (allocated(grown(k)%s)) then
+         deallocate(grown(k)%s)
+      endif
    enddo
    call move_alloc(grown, segs)
    ok = .true.
@@ -801,7 +814,12 @@ contains
       if (n == size(segs)) then
          allocate(g(2 * n))
          do j = 1, n
-            call move_alloc(segs(j)%s, g(j)%s)
+            if (allocated(segs(j)%s)) then ! not move_alloc: nvfortran loses the length (#21)
+               g(j)%s = segs(j)%s
+               deallocate(segs(j)%s)
+            elseif (allocated(g(j)%s)) then
+               deallocate(g(j)%s)
+            endif
          enddo
          call move_alloc(g, segs)
       endif

@@ -1217,7 +1217,8 @@ contains
    if (n + len(s, c_int) > len(pool, c_int)) then
       allocate(character(len=2 * (n + len(s, c_int))) :: more)
       more(1:n) = pool(1:n)
-      call move_alloc(more, pool)
+      pool = more ! not move_alloc: nvfortran loses the length (#21)
+      deallocate(more)
    endif
    b = n
    l = len(s, c_int)

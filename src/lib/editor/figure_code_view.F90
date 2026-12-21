@@ -606,7 +606,8 @@ contains
    enddo
    e%nm = n
    e%mk_used = used_bytes
-   call move_alloc(pool, e%mk_pool)
+   e%mk_pool = pool ! not move_alloc: nvfortran loses the length (#21)
+   deallocate(pool)
    endsubroutine compress_markers
 
    subroutine update_state(e, changed)

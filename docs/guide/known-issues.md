@@ -17,6 +17,8 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | nvfortran | [`char(i)` of a variable, assigned to a deferred-length string, has length `i`](#nvfortran-char-i-of-a-variable) | A fixed-length buffer | nvfortran 26.9 |
 | nvfortran | [`select case` on a deferred-length function result matches no case](#nvfortran-select-case-on-a-function-result-of-deferred-length) | Select on a variable holding the result | nvfortran 26.9 |
 | nvfortran | [`move_alloc` into a local array of a program (or procedure) with internal procedures: the array's size is wrong](#nvfortran-move-alloc-into-a-host-s-local) | `move_alloc` in a module procedure, the destination its dummy argument | nvfortran 26.9 |
+| nvfortran | [`move_alloc` of a deferred-length string allocated with a type-spec: the destination's length is wrong](#nvfortran-move-alloc-of-a-deferred-length-string) | `to = from`, then `deallocate(from)` | nvfortran 26.9, 26.11 |
+| nvfortran | [`move_alloc` over an allocated destination does not free its elements' allocatable components](#nvfortran-move-alloc-leaks-the-destination-s-components) | `deallocate(to)` first | nvfortran 26.9, 26.11 |
 | nvfortran | [With `-mp` at `-O2`, `size` of the host's array, tested in a loop of an internal procedure whose calls reallocate it, is read once](#nvfortran-size-of-a-host-s-array-read-once-in-a-loop) | Test it through a function | nvfortran 26.9 |
 | nvfortran | [`items = [items, x]`, `items` an array of a derived type with allocatable components: the earlier elements' components are wrong](#nvfortran-appending-to-an-array-of-derived-types-with-allocatable-components) | Through a copy: `more = [items, x]`, then `items = more` | nvfortran 26.9 |
 | nvfortran | [`system_clock` reads the wall clock: an interval jumps when the system steps its time](#nvfortran-system-clock-is-the-wall-clock) | `figure_time()` | nvfortran 26.9 |
@@ -127,6 +129,30 @@ to 26) took a task's field with one, into the program's `field`: under nvfortran
 Dear ImGui assertion; `vmin must be finite` from chapter 23 on). **Workaround:** make the move in a module procedure,
 `to` its dummy argument (`hand_over` in the tasks module of `docs/examples/src/tut15_task.F90`). Checked 2026-11-21
 (nvfortran 26.9, gfortran 16.2, ifx 2026.2, at `-O0` and `-O2`); canary: [`figure_test_canaries`](testing#canaries).
+
+### nvfortran: `move_alloc` of a deferred-length string loses its length {#nvfortran-move-alloc-of-a-deferred-length-string}
+
+`call move_alloc(from, to)`, `from` and `to` deferred-length strings (`character(len=:), allocatable` scalars: variables,
+dummies or components) and `from` allocated with a type-spec (`allocate(character(len=n) :: from)` or `source=`),
+leaves `to` with a wrong length under nvfortran 26.9 and 26.11: 0 for a fresh `to` or an element's component, its old
+length otherwise; `-O0` and `-O2` alike. A `from` that got its length by assignment is right, and so are
+deferred-length arrays; gfortran 16.2 and ifx 2026.2 are right. Up to v0.10.1 FIGURE moved strings so in 21 places
+([#21](https://github.com/szaghi/figure/issues/21)): built with nvfortran, the file browser showed blank names in a
+folder of more than 16 entries (copying the browser then asked for a garbage-sized allocation), a program with more
+than 8 tab bars hung on its next tab name, and the growing buffers of plot labels, table names and the editor's undo
+reallocated on every append. **Workaround:** assign, `to = from`, then `deallocate(from)` (or `te_move_text` in
+`figure_ui_textedit`); `scripts/check_nvf_patterns.py` flags the form (rule `move-alloc-dl`). Checked 2026-12-20; canary:
+[`figure_test_canaries`](testing#canaries); test: `figure_test_grown_names`.
+
+### nvfortran: `move_alloc` over an allocated destination leaks its elements' components {#nvfortran-move-alloc-leaks-the-destination-s-components}
+
+`call move_alloc(from, to)` deallocates `to` first when it is allocated; with nvfortran 26.9 and 26.11 that
+deallocation frees `to`'s array but not the allocatable components of its elements (direct or nested): a table grown by
+copying its elements into a larger one, then moved over the old one, leaks the old elements' arrays and strings
+(valgrind: "definitely lost"). A plain `deallocate(to)` frees them; gfortran 16.2 is right. **Workaround:**
+`deallocate(to)` before the `move_alloc` (FIGURE's tables grown by copy do so,
+[#21](https://github.com/szaghi/figure/issues/21)), or move the components one by one so the old elements are empty.
+Checked 2026-12-20 (#19 N27).
 
 ### nvfortran: with `-mp`, `size` of the host's array is read once in a loop {#nvfortran-size-of-a-host-s-array-read-once-in-a-loop}
 

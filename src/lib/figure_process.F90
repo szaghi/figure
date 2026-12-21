@@ -462,7 +462,12 @@ contains
    self%head = 1_int32
    self%n = keep
    do i = 1_int32, keep
-      call move_alloc(old(i)%text, self%ring(i)%text)
+      if (allocated(old(i)%text)) then ! not move_alloc: nvfortran loses the length (#21)
+         self%ring(i)%text = old(i)%text
+         deallocate(old(i)%text)
+      elseif (allocated(self%ring(i)%text)) then
+         deallocate(self%ring(i)%text)
+      endif
    enddo
    if (present(stat)) stat = FIG_OK
    endsubroutine log_set_cap
