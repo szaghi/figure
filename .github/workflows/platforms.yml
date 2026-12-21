@@ -377,76 +377,12 @@ jobs:
     - name: fpm dependency (SDL3 from the native build)
       run: scripts/fpm_consumer.sh --sdl-prefix . -- --compiler gfortran
 
+  # Intel ifx in fortran-toolchains' linux-oneapi image (szaghi/figure#22), the gui flavour (SDL's headers, Xvfb, Mesa),
+  # by its reusable matrix.yml: the toolchain id carries no version, the image follows fortran-toolchains' versions.env
+  # (the development machines' ifx); the steps are scripts/ci/platform-ifx.sh
   linux-ifx:
-    name: Linux (Intel ifx)
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
-    # oneAPI from Intel's apt repository (setup-fortran sources setvars.sh and exports FC=ifx, CC=icx, CXX=icpx); the
-    # newest ifx it knows, while the development machines have 2026.2
-    - name: Fortran compiler
-      uses: fortran-lang/setup-fortran@v1
-      with:
-        compiler: intel
-        version: "2026.1"
-
-    # after setup-fortran, which writes the whole PATH of setvars.sh to GITHUB_PATH: this Python comes first
-    - name: Python (scripts need 3.11+, tomllib)
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.12"
-
-    - name: Build tools
-      run: |
-        sudo apt-get update -y
-        sudo apt-get install -y cmake ninja-build libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev \
-          libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl-dev libdbus-1-dev
-        python -m pip install FoBiS.py
-
-    # the native layer with gcc, as for nvfortran (setup-fortran exports CC=icx, whose default floating-point model is
-    # a fast one: the glyphs' rasterization would not be the goldens')
-    - name: Native layer
-      run: |
-        ifx --version && gcc --version
-        CC=gcc scripts/build_native.sh
-
-    # the Fortran libraries of fobos [dependencies], into src/third_party (figure_test_sibling_libs uses them; check_sync.py
-    # checks their closure)
-    - name: Fortran libraries (fobis fetch)
-      run: fobis fetch
-
-    - name: Link line of this platform (fobos varset vs SDL)
-      run: python3 scripts/check_sync.py
-
-    - name: Tests (FoBiS)
-      run: |
-        fobis build --mode tests-ifx
-        bash scripts/run_tests.sh
-
-    - name: Static library (FoBiS)
-      run: fobis build --mode figure-static-ifx
-
-    - name: Examples (FoBiS)
-      run: |
-        rm -rf mod obj exe
-        fobis build --mode examples-ifx
-
-    # v0.14.0: its Linux binary builds in parallel; v0.13.0's compiles one file at a time
-    - name: fpm
-      uses: fortran-lang/setup-fpm@v9
-      with:
-        fpm-version: v0.14.0
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-
-    # -fpscomp logicals, as fobos' $CIFX: .true. is 1, the value of a C bool (fpm's ifx flags leave it -1); -fp-model
-    # precise, as fobos' ifx modes: the Fortran path's CPU renderer equal to the bit
-    - name: Tests (fpm)
-      run: scripts/fpm.sh test --compiler ifx --flag "-fpscomp logicals -fp-model precise"
-
-    # FIGURE as a plain fpm dependency of another project, compiled by ifx (the C by gcc); SDL3 from the native build
-    # (Ubuntu 24.04 has no SDL3 package)
-    - name: fpm dependency (SDL3 from the native build)
-      run: |
-        scripts/fpm_consumer.sh --sdl-prefix . -- --compiler ifx --c-compiler gcc --flag "-fpscomp logicals"
+    uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
+    with:
+      toolchains: linux-oneapi
+      script: scripts/ci/platform-ifx.sh
+      display: true

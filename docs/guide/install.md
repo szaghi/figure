@@ -21,7 +21,7 @@ in [Use the library](#use-the-library); the platforms follow, and last a build o
 ## Requirements
 
 - A Fortran 2018 compiler. Verified on the development machines: gfortran 16.2, nvfortran 26.9 and Intel ifx 2026.2
-  (Linux); the CI's versions (its ifx is the newest setup-fortran installs, 2026.1) are in [Verified platforms and compilers](#verified-platforms-and-compilers).
+  (Linux); the CI's versions are in [Verified platforms and compilers](#verified-platforms-and-compilers).
 - A C compiler, for the native layer (SDL3 and a few C libraries; no C++ compiler is needed): gcc, or Apple clang on
   macOS. Verified: gcc 16.2.
 - CMake 3.24 or newer, which builds SDL3 from source; Ninja is used when present. With the system's SDL3 ([The
@@ -489,11 +489,13 @@ The installer has no option for it.
 
 Linux is verified locally (X11 and Wayland, under WSL2/WSLg). The `Platforms` CI workflow builds the native layer and
 the Fortran library, runs the headless tests with FoBiS and with fpm, builds the examples and builds FIGURE as an fpm
-dependency (`scripts/fpm_consumer.sh`), on:
+dependency (`scripts/fpm_consumer.sh`), on the platforms below. On Linux gfortran and ifx run in their
+[fortran-toolchains](https://github.com/szaghi/fortran-toolchains) images (Ubuntu 24.04, the development machines'
+versions; the ifx job's steps in `scripts/ci/platform-ifx.sh`):
 
 | Platform | Fortran | C | fobos varset | A real window |
 |---|---|---|---|---|
-| Linux (Ubuntu) | gfortran 16.2 (`ci.yml`, the fortran-toolchains image), nvfortran 26.9, Intel ifx 2026.1 | gcc | `linux` (default) | Xvfb, Mesa's OpenGL (nvfortran job) |
+| Linux (Ubuntu) | gfortran 16.2 (`ci.yml`), nvfortran 26.9, Intel ifx 2026.2 | gcc | `linux` (default) | Xvfb, Mesa's OpenGL (nvfortran job) |
 | macOS (arm64) | gfortran 16 (Homebrew) | Apple clang | `macos` | the runner's display |
 | Windows (MSYS2 UCRT64) | gfortran | gcc | `windows` | the runner's display, Mesa's software OpenGL |
 
