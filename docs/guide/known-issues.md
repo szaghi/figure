@@ -31,6 +31,7 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | macOS, Windows | [Input, vendor OpenGL drivers and floating-point traps in a window not exercised by CI](#platforms) | None | v0.1.0 |
 | Window | [`decorations='figure'`: no snap layouts, no full-screen button, no window menu; no icon on some systems](#the-window-s-frame-drawn-by-figure) | The system's frame; `stat` on `set_icon` | v0.3.0 |
 | Linux | [The system's file dialogs open on the session's desktop, not on the program's display](#the-system-s-file-dialogs-on-linux) | `prefer='figure'` | v0.2.0 |
+| Linux | [glibc 2.35 on a CPU with FMA and AVX2: `sincos` and `sin`/`cos` differ in the last bit on some angles; `figure_test_plot_frame_3d_canary` fails](#glibc-2-35-sincos-and-sin-cos-differ) | `GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX2,-FMA` | v0.9.0 |
 | Remote mode | [Chords a browser keeps (ctrl+w, ctrl+t, ctrl+tab) never reach the program; f5, f11, alt chords act in the browser too](#shortcuts-in-a-browser) | Other ctrl chords; the action in a menu | v0.2.0 |
 | Remote mode | [A link's tab is blocked as a pop-up on a slow connection or by a strict blocker](#links-in-a-browser) | Allow pop-ups for the page | v0.4.0 |
 | Remote mode, WSLg | [A copy reaches the browser's clipboard only in a secure context; no drops in remote mode, none from Windows' Explorer under WSLg](#the-clipboard-and-drops) | `localhost` or `https`; FIGURE's file browser | v0.3.0 |
@@ -307,6 +308,18 @@ program's display: a program in window mode with no display of its own (`DISPLAY
 recordings never click the system's dialogs; they drive [FIGURE's file browser](frame-loop#figure-s-file-browser),
 which is drawn into the program's own frames. A program can ask for the browser through the same calls with
 `prefer='figure'`.
+
+### Linux: glibc 2.35's `sincos` and `sin`/`cos` differ in the last bit {#glibc-2-35-sincos-and-sin-cos-differ}
+
+g++ turns a `sin` and a `cos` of one argument into one `sincos` call, so ImPlot3D's rotation calls `sincos`, while the
+Fortran 3-D frame calls `sin` and `cos` from libm. glibc 2.35 (Ubuntu 22.04's, 2.35-0ubuntu3.9) on an Intel Xeon Gold
+6530 picks code for its fused multiply-add and AVX2 that makes the two differ by one unit in the last place on 122 of
+the canary's 100,000 angles: the 3-D frame and ImPlot3D can then differ in the last bit, and
+`figure_test_plot_frame_3d_canary` (check 2) fails there by design. The check stays exact: it is the one that tells the
+two computations apart. **Workaround:** `GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX2,-FMA` in the environment (masking either
+one is enough) gives identical bits with the same binary and library. Reported on that host with gfortran 16.1 and a C
+probe, the count 0 with either mask ([#20](https://github.com/szaghi/figure/issues/20), 2026-12-21); glibc 2.39 (Ubuntu
+24.04) on the development machine matches on all 100,000 angles (gfortran 16.2, nvfortran 26.9, ifx 2026.2).
 
 ### Remote mode: some key chords never reach the program, others act in the browser too {#shortcuts-in-a-browser}
 
