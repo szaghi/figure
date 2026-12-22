@@ -172,6 +172,14 @@ Not made: `figure_style_engine` (with its split nvfortran sees its public `style
 it, so a program's own `style_color` no longer compiles), `figure_imgui` (its final procedure must stay in the module),
 `figure_hub_frame`, `figure_hub_leaves` and `figure_hub_textures` (fort2 stops with signal 11).
 
+The core's modules above `ui_context` (#18 2.4): `figure_core_widgets` (1.5 MB to 0.6 MB; a use of it read 83 module
+files, 35 MB, now 24, 5 MB), and `figure_ui_widgets_value`, `figure_ui_items`, `figure_ui_stack`,
+`figure_ui_widgets_figure`, `figure_ui_nav`, `figure_ui_widgets_text`, `figure_ui_clipper`: their interfaces need
+`figure_ui_context`, so each module file stays near 0.55 MB and a use reads its 23 files (4 MB, from 5 to 17 MB before).
+Not made: `figure_ui_window` and `figure_ui_dock` (`figure_ui_context` and `figure_cimgui_enums` each declare an
+`ImGuiWindowFlags_DockNodeHost`, and in the submodule both are visible: ambiguous), `figure_ui_render` (fort2 stops with
+signal 11), `figure_core_scope` (fort1 stops with signal 11). `ui_context`'s own type modules stay as they are.
+
 The form the three compilers accept, nvfortran 26.9 deciding it:
 
 - The bodies are written in full, `module subroutine NAME(...)` or `module function NAME(...) result(...)` with the

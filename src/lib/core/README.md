@@ -246,5 +246,7 @@ their `size_pixels`, bytes, `glyph_max_advance_x` and `name`), `core_font_defaul
 context's default font). The pushes are figure_core_layout's `cl_push_font` and `cl_pop_font` (`ui_push_font`,
 `ui_pop_font`).
 
-`figure_ui_hub`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its interfaces
-only (szaghi/figure#18; docs/guide/architecture.md).
+`figure_ui_hub`'s, `figure_core_widgets`', `figure_ui_widgets_value`'s, `figure_ui_items`', `figure_ui_stack`'s,
+`figure_ui_widgets_figure`'s, `figure_ui_nav`'s, `figure_ui_widgets_text`'s and `figure_ui_clipper`'s procedures are in
+submodules (`<module>_impl.F90`), so that a use of the module reads its interfaces only (szaghi/figure#18;
+docs/guide/architecture.md).
