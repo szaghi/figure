@@ -73,6 +73,12 @@ the repository. The same rule run locally writes them into `docs/guide`.
   `--build MODE` times clean FoBiS builds of a mode (in a copy of the tree: it removes `exe/`), `--fpm COMPILER` clean
   fpm builds. A module whose implementation uses much more than its interface needs is split
   ([The module files](architecture#the-module-files)).
+- **Module files under 1 MB.** A library module whose nvfortran module file passes 1 MB has its procedures in a
+  submodule (`<module>_impl.F90`), or a line in `scripts/mod_cost_exempt.txt` with the reason it cannot (a split that
+  makes nvfortran write stale symbols, [#20](https://github.com/szaghi/figure/issues/20), is not made).
+  `python3 scripts/mod_cost.py --check --mods exe/mod` checks it after a `tests-nvf` build, as the Platforms workflow's
+  nvfortran job does; a split is kept only when that build has no compiler crash and the stale-symbol check of #18's
+  phase 2 finds none in the test programs.
 - **Tests grow with bindings.** Every new widget or plot item gets a headless check driven by synthetic input, as in
   `src/tests/figure_test_headless.F90`.
 

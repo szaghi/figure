@@ -22,3 +22,6 @@ python3 scripts/check_sync.py
 
 fobis build --mode tests-nvf
 bash scripts/run_tests.sh
+
+# the layout kept (szaghi/figure#18 2.5): no library module file over 1 MB unless scripts/mod_cost_exempt.txt says why
+python3 scripts/mod_cost.py --check --mods exe/mod

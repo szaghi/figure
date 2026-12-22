@@ -11,6 +11,9 @@ Usage:
                                                       size, the files and MB a `use` of it reads (its closure, itself
                                                       included), its fan-in (the .mod files that list it) and its
                                                       weight (size x fan-in), heaviest first
+  mod_cost.py --check --mods DIR [--threshold MB] [--exempt FILE]
+                                                      fail on a library module file over the limit (1 MB) that
+                                                      FILE (scripts/mod_cost_exempt.txt) does not list
   mod_cost.py --rank --mods DIR [--kept K] [--ms-per-mb X]
                                                       the modules ranked by projected saving if split: size x (1 - K)
                                                       x fan-in x X ms; K is the fraction of a .mod a split keeps,
@@ -32,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import resource
 import shutil
 import statistics
@@ -137,6 +141,34 @@ def use_time(module: str, mod_dir: Path, repeat: int) -> dict[str, object]:
     return result
 
 
+def check(mods: dict[str, tuple[int, list[str]]], threshold: float, exempt_file: Path) -> int:
+    """The layout kept (#18 2.5): every FIGURE module whose .mod is over `threshold` MB is either split (its procedures in
+    a submodule, its .mod light) or listed in `exempt_file` with the reason it is not. Exit 1 on a module over the
+    limit and not listed; exempt modules now under the limit are reported, so the list can shrink."""
+    exempt: set[str] = set()
+    if exempt_file.exists():
+        for line in exempt_file.read_text().splitlines():
+            name = line.split("#", 1)[0].strip().lower()
+            if name:
+                exempt.add(name)
+    limit = threshold * 1024 * 1024
+    library = set()  # the modules of src/lib (test modules are not the library's layout)
+    for source in (ROOT / "src" / "lib").rglob("*.[Ff]90"):
+        for match in re.finditer(r"(?im)^\s*module\s+(\w+)\s*$", source.read_text(errors="replace")):
+            library.add(match.group(1).lower())
+    heavy = sorted(n for n, (size, _) in mods.items() if n in library and size > limit)
+    over = [n for n in heavy if n not in exempt]
+    stale = sorted(n for n in exempt if n in mods and mods[n][0] <= limit)
+    for name in over:
+        print(f"mod_cost: {name}.mod is {mods[name][0] / 1048576:.2f} MB, over {threshold} MB: put its procedures in a "
+              f"submodule (docs/guide/contributing.md) or list it in {exempt_file.name} with the reason")
+    for name in stale:
+        print(f"mod_cost: {name} is exempt but its .mod is {mods[name][0] / 1048576:.2f} MB: drop it from {exempt_file.name}")
+    print(f"mod_cost: {len(heavy)} FIGURE module files over {threshold} MB, {len(heavy) - len(over)} exempt, "
+          f"{len(over)} not")
+    return 1 if over else 0
+
+
 def main() -> int:
     """Parse the options, run the measure asked for."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -154,6 +186,11 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=3, help="repetitions (default 3)")
     parser.add_argument("--root", type=Path, default=ROOT, help="the tree to build (default: the repository)")
     parser.add_argument("--json", action="store_true", help="JSON output")
+    parser.add_argument("--check", action="store_true",
+                        help="fail on a figure_* module file over --threshold MB that --exempt does not list")
+    parser.add_argument("--threshold", type=float, default=1.0, help="--check's limit [MB] (default 1.0)")
+    parser.add_argument("--exempt", type=Path, default=ROOT / "scripts" / "mod_cost_exempt.txt",
+                        help="--check's exempt modules, one per line, `#` comments (default scripts/mod_cost_exempt.txt)")
     args = parser.parse_args()
 
     if args.build:
@@ -181,6 +218,8 @@ def main() -> int:
         return 0
 
     mods = load_mods(args.mods)
+    if args.check:
+        return check(mods, args.threshold, args.exempt)
     rows = table(mods)
     if args.module:
         wanted = {m.lower() for m in args.module}
