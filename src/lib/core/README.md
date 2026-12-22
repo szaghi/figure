@@ -245,3 +245,6 @@ for a further source, `glyph_offset(2)`, `glyph_max_advance_x`; the bytes not ow
 their `size_pixels`, bytes, `glyph_max_advance_x` and `name`), `core_font_default` and `core_font_set_default` (the
 context's default font). The pushes are figure_core_layout's `cl_push_font` and `cl_pop_font` (`ui_push_font`,
 `ui_pop_font`).
+
+`figure_ui_hub`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its interfaces
+only (szaghi/figure#18; docs/guide/architecture.md).

@@ -41,3 +41,6 @@ program, to the bit. Since szaghi/figure#15 P27 its checks are recorded expectat
 shared module figure_test_expect): this implementation's outputs, recorded on the last commit where the side-by-side
 suite was green on gnu, nvf and ifx, then replayed and compared to the bit. The public tests (`figure_test_errors`, ...)
 are in the default suite.
+
+`figure_scope_record`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its
+interfaces only (szaghi/figure#18; docs/guide/architecture.md).

@@ -53,3 +53,6 @@ the bit. The public tests (`figure_test_process`, `figure_test_tasks`, `figure_t
 in the default suite.
 
 The Windows branches (`_WIN32`) are compiled by CI only.
+
+`figure_os_process`' procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its
+interfaces only (szaghi/figure#18; docs/guide/architecture.md).

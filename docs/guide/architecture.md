@@ -163,6 +163,15 @@ break the modules that import it: nvfortran cannot find them, an internal compil
 stops with signal 11). The check (fort1 on every program, then a scan of each symbol table)
 is in szaghi/figure#18's phase 2 log.
 
+The hub, the app layer and the modules most programs read (#18 2.3): `figure_ui_hub` (1.5 MB to 0.6 MB: its interfaces
+keep `figure_ui_context`), `figure_os_process` (1.5 MB to 40 kB), `figure_hub_input` (1.5 MB to 10 kB),
+`figure_hub_capture` (1.5 MB to 20 kB), `figure_scope_record` (1.6 MB to 0.6 MB), `figure_app_layer` (1.6 MB to 60 kB),
+`figure_hub_text` (1.5 MB to 0.6 MB), `figure_hub_state` (0.7 MB to 40 kB), `figure_hub_loop` (1.6 MB to 50 kB; its
+bind(C) link opener is `hl_open_in_shell` with the C name `open_in_shell`) and `figure_font_registry` (0.7 MB to 20 kB).
+Not made: `figure_style_engine` (with its split nvfortran sees its public `style_color` in programs that do not import
+it, so a program's own `style_color` no longer compiles), `figure_imgui` (its final procedure must stay in the module),
+`figure_hub_frame`, `figure_hub_leaves` and `figure_hub_textures` (fort2 stops with signal 11).
+
 The form the three compilers accept, nvfortran 26.9 deciding it:
 
 - The bodies are written in full, `module subroutine NAME(...)` or `module function NAME(...) result(...)` with the

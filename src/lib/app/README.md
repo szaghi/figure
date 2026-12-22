@@ -52,3 +52,6 @@ expectations (src/tests/recorded/, through the shared module figure_test_expect)
 recorded on the last commit where the side-by-side suite was green on gnu, nvf and ifx, then replayed and compared to
 the bit. The public tests (`figure_test_app`, `figure_test_menu_view`, `figure_test_dock_view`,
 `figure_test_layout_view`, ...) are in the default suite.
+
+`figure_app_layer`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its
+interfaces only (szaghi/figure#18; docs/guide/architecture.md).
