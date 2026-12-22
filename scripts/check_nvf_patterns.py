@@ -751,7 +751,10 @@ def check_source(
     in_type = False
 
     current_type = ""
+    iface_ok = False  # `! nvf-ok` on the header of the interface body being read
     for number, statement, declared_ok in lines:
+        if in_interface and PROC.match(statement) and not re.match(r"^\s*end\b", statement, re.I):
+            iface_ok = declared_ok  # a separate module procedure's interface: its body carries the same mark
         if TYPE_DEF.match(statement):
             in_type = True
             named = re.match(r"^\s*type\s*(?:,[^:]*)?(?:::)?\s*([A-Za-z_]\w*)", statement, re.I)
@@ -775,6 +778,7 @@ def check_source(
         if (
             hot
             and not (stack and stack[-1].optionals_ok)  # `! nvf-ok` on the header accepts its optional procedures
+            and not (in_interface and iface_ok)  # ... on an interface body's header too
             and (PROCEDURE_DECL.match(statement) or re.search(r"\bexternal\b", statement.split("::", 1)[0], re.I))
             and "::" in statement
             and re.search(r"\boptional\b", statement.split("::", 1)[0], re.I)
@@ -787,6 +791,8 @@ def check_source(
             in_interface -= 1
             continue
         if in_interface:
+            if re.match(r"^\s*end\s*(function|subroutine|procedure)\b", statement, re.I):
+                iface_ok = False
             continue
         if (program := PROGRAM.match(statement)) and not stack:
             unit = Unit(program.group(1).lower(), number, set(), "")
@@ -1680,6 +1686,22 @@ procedure(visit_i), optional :: visit
 procedure(done_i) :: done
 optional :: done
 endsubroutine
+""",
+        {"optional-procedure"},
+        True,
+    ),
+    (
+        "an optional dummy procedure in a separate module procedure's interface: unmarked, then marked (right)",
+        """module m
+interface
+   module subroutine walk(visit)
+   procedure(visit_i), optional :: visit
+   endsubroutine walk
+   module subroutine run(visit) ! nvf-ok: never forwarded absent
+   procedure(visit_i), optional :: visit
+   endsubroutine run
+endinterface
+endmodule m
 """,
         {"optional-procedure"},
         True,
