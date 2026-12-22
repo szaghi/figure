@@ -61,3 +61,7 @@ called ImPlot3D for it: `ImPlot3D_BeginPlot`, `fig_plot3d_end`, `fig_plot3d_stat
 `ImPlot3D_PlotText`, `ImPlot3D_PushColormap_Plot3DColormap`, `ImPlot3D_PopColormap`, `fig_plot3d_colormap`;
 `ImPlot3D_PlotToPixels_double`, `fig_plot3d_mouse_ray` (`figure_plot3d_pick.cpp`); `fig_push_style_color`,
 `fig_push_style_var`, `fig_pop_style` for ImPlot3D (`ip3_push_style_*`, `ip3_pop_style_*`, figure_style).
+
+`figure_plot3d_style`'s, `figure_plot3d_locators`' and `figure_implot3d`'s procedures are in submodules
+(`<module>_impl.F90`), so that a use of the module reads its interfaces only (szaghi/figure#18;
+docs/guide/architecture.md).

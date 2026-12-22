@@ -50,3 +50,6 @@ commit where the side-by-side suite was green on gnu, nvf and ifx, then replayed
 `figure_test_gizmo_alloc` (no heap allocation per frame, the gizmos dragged, the cube dragged and clicked) is in the
 default suite. The editor draws its stops in a child window: the field's image, the plot's first item, must put its
 sampler callbacks on the plot's list, not on the child's (the field drawn nearest, as its texture asks).
+
+`figure_gizmo`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its interfaces
+only (szaghi/figure#18; docs/guide/architecture.md).

@@ -152,7 +152,15 @@ anywhere moves them: `figure_plot_colormaps`' split made `figure_process`' log v
 `figure_plot_style`'s made three components of `figure_os_files`, `figure_os_browser` and StringiFor's regex;
 `figure_plot_field`'s and `figure_plot_hooks`' brought the log view's back; `figure_plot_frame`'s made fort2 crash, and
 `figure_implot`'s made `figure_os_browser`'s browser state a victim (48 symbols in one program). Those splits are not
-made. The check (fort1 on every program, then a scan of each symbol table)
+made.
+
+The 3-D family (#18 2.2) the same way: `figure_plot3d_style` (from 1.5 MB to 30 kB), `figure_plot3d_locators` (1.5 MB to
+30 kB), `figure_gizmo` (1.7 MB to 20 kB), `figure_view3d` (1.7 MB to 60 kB; its bound procedures prefixed `v3d_`, the
+bindings kept), `figure_view3d_raster` (1.7 MB to 0.7 MB) and `figure_implot3d` (1.8 MB to 1.7 MB: its interfaces need
+`figure_plot3d_items`, whose module file stays heavy). Not made: `figure_plot3d_frame` (the submodule's array constants
+break the modules that import it: nvfortran cannot find them, an internal compiler error), `figure_plot3d_items`
+(nvfortran loses the interface of `pf3_spec` reached through `figure_implot3d`'s host) and `figure_view3d_native` (fort1
+stops with signal 11). The check (fort1 on every program, then a scan of each symbol table)
 is in szaghi/figure#18's phase 2 log.
 
 The form the three compilers accept, nvfortran 26.9 deciding it:
