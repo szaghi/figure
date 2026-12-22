@@ -37,7 +37,10 @@ program figure_test_ui_scalar
 !<    `scale` digests were recorded again with that fix (szaghi/figure#20);
 !< 7. `ui_slider_behavior`'s grab rectangle on an inactive slider (as `SliderBehaviorT`, `ScaleRatioFromValueT`) for
 !<    NGRAB frames, sizes, values, flags (logarithmic, vertical) and styles (`GrabMinSize`, `LogSliderDeadzone`)
-!<    (`grab <first>-<last>`);
+!<    (`grab <first>-<last>`), every coordinate finite (checks of the test's own). Where a logarithmic range's side
+!<    collapses to the epsilon, or a single-precision quotient overflows (an epsilon near 1e-40), Dear ImGui's ratio is
+!<    ±Inf or NaN: B gives the dead zone's edge, or takes that logarithm in double precision (Seth's two cases checked
+!<    exactly). The `grab` digests were recorded again with that fix (szaghi/figure#20);
 !< 8. NWIDGET sliders and drags, each pressed, moved by scripted mouse steps (Shift and Alt held on some), released: the
 !<    values `ui_slider_behavior` and `ui_drag_behavior` compute on every frame from the widget's geometry (a framed
 !<    item of the case's width, laid out by the headless application: `widget <case>: frame`) and the input
@@ -48,14 +51,15 @@ program figure_test_ui_scalar
 !< FIGURE_TEST_QUICK=1 a tenth (neither has a recording: the replay then fails).
 use, intrinsic :: iso_c_binding, only : c_char, c_double, c_float, c_intptr_t, c_loc, c_null_char, c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64, output_unit
-use, intrinsic :: ieee_arithmetic, only : ieee_set_underflow_mode, ieee_support_underflow_control
+use, intrinsic :: ieee_arithmetic, only : ieee_is_finite, ieee_set_underflow_mode, ieee_support_underflow_control
 use, intrinsic :: ieee_exceptions, only : ieee_all, ieee_get_status, ieee_invalid, ieee_set_flag, &
                                           ieee_set_halting_mode, ieee_set_status, ieee_status_type, ieee_support_halting
 use figure, only : app_object, ig_begin, ig_dummy, ig_end, ig_frame_height, ig_item_rect, ig_set_next_window, &
                    ImGuiWindowFlags_NoDecoration
 use figure_test_expect, only : expect, expect_done, expect_skip, LIBM_RECORDED
 use figure_ui_scalar, only : ui_data_type_apply_op, ui_data_type_clamp, ui_data_type_compare, ui_drag_behavior, &
-                             ui_drag_input, ui_drag_state, ui_scale_value_from_ratio, ui_slider_behavior, &
+                             ui_drag_input, ui_drag_state, ui_scale_ratio_from_value, ui_scale_value_from_ratio, &
+                             ui_slider_behavior, &
                              ui_slider_input, ui_slider_state, UI_SLIDER_FLAGS_ALWAYS_CLAMP, &
                              UI_SLIDER_FLAGS_CLAMP_ZERO_RANGE, UI_SLIDER_FLAGS_LOGARITHMIC, &
                              UI_SLIDER_FLAGS_NO_ROUND_TO_FORMAT, UI_SLIDER_FLAGS_READ_ONLY, UI_SLIDER_FLAGS_VERTICAL, &
@@ -1335,17 +1339,20 @@ contains
    real(real32), parameter :: DEADS(3) = [4.0_real32, 0.0_real32, 9.5_real32] !< LogSliderDeadzone.
    integer                 :: k_hold            !< Exception.
    type(ieee_status_type)  :: env               !< The floating-point environment.
+   integer(int32)          :: nan_g             !< Grab coordinates not finite (NaN, ±Inf).
 
-   ! the ranges include degenerate ones (a zero logarithm's quotient): B computes them as Dear ImGui does, with the
-   ! IEEE exceptions C raises (divide by zero, invalid, overflow), on purpose: their halting off for the section (a
-   ! debug build halts on them), the flags quiet before ieee_support_halting (nvfortran's probe halts on a flag
-   ! raised), the environment restored after
+   ! the ranges include degenerate ones: B computes them as Dear ImGui does, with the IEEE exceptions C raises (divide
+   ! by zero, invalid, overflow), on purpose, except where Dear ImGui's ratio is not finite (a side collapsed to the
+   ! epsilon, a single-precision quotient that overflows: degenerate_ratios); their halting off for the section (a debug
+   ! build halts on them), the flags quiet before ieee_support_halting (nvfortran's probe halts on a flag raised), the
+   ! environment restored after
    call ieee_get_status(env)
    call ieee_set_flag(ieee_all, .false.)
    do k_hold = 1, size(ieee_all)
       if (ieee_support_halting(ieee_all(k_hold))) call ieee_set_halting_mode(ieee_all(k_hold), .false.)
    enddo
    n = count_of(NGRAB)
+   nan_g = 0_int32
    call dg_start()
    do i = 1_int32, n
       input%grab_min_size = GRABS(rnd_int(1_int32, 5_int32))
@@ -1386,6 +1393,7 @@ contains
          call ui_slider_behavior(fbb, bd, ld, hd, trim(fmt), flags, input, state, gb, chb)
       endselect
       call dg_l(chb)
+      nan_g = nan_g + count(.not. ieee_is_finite(gb))
       call dg_i4(transfer(gb(1), 0_int32))
       call dg_i4(transfer(gb(2), 0_int32))
       call dg_i4(transfer(gb(3), 0_int32))
@@ -1395,8 +1403,33 @@ contains
          call dg_start()
       endif
    enddo
+   write(output_unit, '(A,I0,A)') 'section 7: ', nan_g, ' grab coordinates not finite'
+   call tally(7_int32, nan_g == 0_int32, 'a grab coordinate not finite')
+   call degenerate_ratios()
    call ieee_set_status(env)
    endsubroutine section_grab
+
+   subroutine degenerate_ratios()
+   !< `ui_scale_ratio_from_value` where Dear ImGui's `ScaleRatioFromValueT` gives NaN (szaghi/figure#20, NVIDIA's
+   !< report): a side of the range collapsed to the epsilon (a zero logarithmic denominator: the dead zone's edge), and
+   !< a single-precision epsilon so small that `|v| / eps` overflows (the logarithms in double: the double's position).
+   real(real32) :: r32      !< Position of a Float.
+   real(real32) :: r64      !< Position of a Double.
+   real(real32) :: tiny_eps !< An epsilon of `%.40f` (powf(0.1, 40), subnormal).
+
+   ! (-0.25 .. 0.75), -0.125, epsilon 1 (%.0f), half dead zone 0.25: the negative side is (-1 .. -1); zc = 0.25, zl = 0
+   r32 = ui_scale_ratio_from_value(-0.125_real32, -0.25_real32, 0.75_real32, 1.0_real32, 0.25_real32)
+   r64 = ui_scale_ratio_from_value(-0.125_real64, -0.25_real64, 0.75_real64, 1.0_real32, 0.25_real32)
+   call tally(7_int32, r32 == 0.0_real32, 'Float (-0.25 .. 0.75) at -0.125, epsilon 1: not the dead zone''s edge')
+   call tally(7_int32, r64 == 0.0_real32, 'Double (-0.25 .. 0.75) at -0.125, epsilon 1: not the dead zone''s edge')
+   ! (-1 .. 1), 0.5, epsilon of %.40f: 0.5 / eps and 1 / eps overflow single precision
+   tiny_eps = 0.1_real32**40
+   r32 = ui_scale_ratio_from_value(0.5_real32, -1.0_real32, 1.0_real32, tiny_eps, 0.0_real32)
+   r64 = ui_scale_ratio_from_value(0.5_real64, -1.0_real64, 1.0_real64, tiny_eps, 0.0_real32)
+   call tally(7_int32, r32 == r32 .and. r32 >= 0.0_real32 .and. r32 <= 1.0_real32, &
+              'Float (-1 .. 1) at 0.5, epsilon 1e-40: not a position')
+   call tally(7_int32, abs(r32 - r64) <= 1.0e-6_real32, 'Float (-1 .. 1) at 0.5, epsilon 1e-40: not the double''s')
+   endsubroutine degenerate_ratios
 
    ! 8. real widgets
 

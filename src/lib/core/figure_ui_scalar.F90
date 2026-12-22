@@ -668,6 +668,21 @@ contains
 
    ! ScaleRatioFromValueT
 
+   pure function log_ratio_f(num, den) result(l)
+   !< `logf(num / den)` for `num`, `den` of one sign; in double precision when the quotient overflows single precision (an
+   !< epsilon near 1e-40, a `%.40f` format: Dear ImGui's `ScaleRatioFromValueT` takes Inf / Inf there). Tested before
+   !< dividing: no overflow is raised. Every other case keeps `logf`'s bits (szaghi/figure#20).
+   real(real32), intent(in) :: num !< Numerator.
+   real(real32), intent(in) :: den !< Denominator.
+   real(real32)             :: l   !< The logarithm of their quotient.
+
+   if (abs(den) < 1.0_real32 .and. abs(num) > huge(num) * abs(den)) then
+      l = real(c_log(real(num, real64) / real(den, real64)), real32)
+   else
+      l = c_logf(num / den)
+   endif
+   endfunction log_ratio_f
+
    pure function ratio_i32(v, v_min0, v_max0, eps, deadzone) result(r)
    !< `ScaleRatioFromValueT<int, int, float>`.
    integer(int32), intent(in) :: v        !< Value.
@@ -717,21 +732,29 @@ contains
          if (v == 0_int32) then
             r = zc
          elseif (v < 0_int32) then
-            a = c_logf((-fvc) / eps)
-            b = c_logf((-fmin) / eps)
-            r = (1.0_real32 - (a / b)) * zl
+            a = log_ratio_f((-fvc), eps)
+            b = log_ratio_f((-fmin), eps)
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zl
+            else
+               r = (1.0_real32 - (a / b)) * zl
+            endif
          else
-            a = c_logf(fvc / eps)
-            b = c_logf(fmax / eps)
-            r = zr + ((a / b) * (1.0_real32 - zr))
+            a = log_ratio_f(fvc, eps)
+            b = log_ratio_f(fmax, eps)
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zr
+            else
+               r = zr + ((a / b) * (1.0_real32 - zr))
+            endif
          endif
       elseif (v_min < 0_int32 .or. v_max < 0_int32) then
-         a = c_logf(fvc / fmax)
-         b = c_logf(fmin / fmax)
+         a = log_ratio_f(fvc, fmax)
+         b = log_ratio_f(fmin, fmax)
          r = 1.0_real32 - (a / b)
       else
-         a = c_logf(fvc / fmin)
-         b = c_logf(fmax / fmin)
+         a = log_ratio_f(fvc, fmin)
+         b = log_ratio_f(fmax, fmin)
          r = a / b
       endif
       if (flipped) r = 1.0_real32 - r
@@ -793,11 +816,19 @@ contains
          elseif (v < 0_int64) then
             a = c_log((-fvc) / e)
             b = c_log((-fmin) / e)
-            r = (1.0_real32 - real(a / b, real32)) * zl
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zl
+            else
+               r = (1.0_real32 - real(a / b, real32)) * zl
+            endif
          else
             a = c_log(fvc / e)
             b = c_log(fmax / e)
-            r = zr + (real(a / b, real32) * (1.0_real32 - zr))
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zr
+            else
+               r = zr + (real(a / b, real32) * (1.0_real32 - zr))
+            endif
          endif
       elseif (v_min < 0_int64 .or. v_max < 0_int64) then
          a = c_log(fvc / fmax)
@@ -862,21 +893,29 @@ contains
          if (v == 0.0_real32) then
             r = zc
          elseif (v < 0.0_real32) then
-            a = c_logf((-vc) / eps)
-            b = c_logf((-fmin) / eps)
-            r = (1.0_real32 - (a / b)) * zl
+            a = log_ratio_f((-vc), eps)
+            b = log_ratio_f((-fmin), eps)
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zl
+            else
+               r = (1.0_real32 - (a / b)) * zl
+            endif
          else
-            a = c_logf(vc / eps)
-            b = c_logf(fmax / eps)
-            r = zr + ((a / b) * (1.0_real32 - zr))
+            a = log_ratio_f(vc, eps)
+            b = log_ratio_f(fmax, eps)
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zr
+            else
+               r = zr + ((a / b) * (1.0_real32 - zr))
+            endif
          endif
       elseif (v_min < 0.0_real32 .or. v_max < 0.0_real32) then
-         a = c_logf(vc / fmax)
-         b = c_logf(fmin / fmax)
+         a = log_ratio_f(vc, fmax)
+         b = log_ratio_f(fmin, fmax)
          r = 1.0_real32 - (a / b)
       else
-         a = c_logf(vc / fmin)
-         b = c_logf(fmax / fmin)
+         a = log_ratio_f(vc, fmin)
+         b = log_ratio_f(fmax, fmin)
          r = a / b
       endif
       if (flipped) r = 1.0_real32 - r
@@ -937,11 +976,19 @@ contains
          elseif (v < 0.0_real64) then
             a = c_log((-vc) / e)
             b = c_log((-fmin) / e)
-            r = (1.0_real32 - real(a / b, real32)) * zl
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zl
+            else
+               r = (1.0_real32 - real(a / b, real32)) * zl
+            endif
          else
             a = c_log(vc / e)
             b = c_log(fmax / e)
-            r = zr + (real(a / b, real32) * (1.0_real32 - zr))
+            if (b == 0) then ! the side collapsed to the epsilon (no logarithmic span): the value counts as 0
+               r = zr
+            else
+               r = zr + (real(a / b, real32) * (1.0_real32 - zr))
+            endif
          endif
       elseif (v_min < 0.0_real64 .or. v_max < 0.0_real64) then
          a = c_log(vc / fmax)
