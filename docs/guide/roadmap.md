@@ -14,9 +14,12 @@ what comes next and what is planned, deferred or not planned, then the log of ea
 
 ## Next
 
-- **nvfortran's compile time**: the modules' implementations in submodules, so that a `use` reads interfaces only
-  (a clean nvfortran build of the tests takes ten times gfortran's). Plan: [#18](https://github.com/szaghi/figure/issues/18);
-  it comes before foresight in FIGURE.
+- **nvfortran's compile time**, done for the next release ([#18](https://github.com/szaghi/figure/issues/18)): the
+  heaviest modules' implementations in submodules, so that a `use` reads interfaces only. A clean nvfortran build of
+  the tests went from 1001 s to 585 s (58.5 %; gfortran and ifx unchanged). The plan's 40 % is not reached: the
+  heaviest modules left (`figure_implot`, `figure_plot_frame`, `figure_imgui`, ...) cannot be split until nvfortran's
+  defects are fixed ([#19](https://github.com/szaghi/figure/issues/19), [#20](https://github.com/szaghi/figure/issues/20);
+  [Architecture](architecture#builds)).
 - **foresight in FIGURE**: [foresight](https://github.com/szaghi/foresight)'s figures drawn in FIGURE's windows, zoomed
   and following their data, and FIGURE's plots saved as foresight figures (SVG, PDF, cairolatex) for a paper
   ([FIGURE and other toolkits](compare)). Plan: [#17](https://github.com/szaghi/figure/issues/17).
