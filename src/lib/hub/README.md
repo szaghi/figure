@@ -181,6 +181,6 @@ replayed and compared to the bit. The public tests (`figure_test_themes`, `figur
 halting on for invalid and divide by zero: libm's `log(0)` and `sqrt(-1)` held do not stop the program, the halting
 modes and the caller's flags come back, a hold inside a hold too.
 
-`figure_hub_input`'s, `figure_hub_capture`'s, `figure_hub_text`'s, `figure_hub_state`'s, `figure_hub_loop`'s and
-`figure_font_registry`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its
-interfaces only (szaghi/figure#18; docs/guide/architecture.md).
+`figure_hub_input`'s, `figure_hub_capture`'s, `figure_hub_text`'s, `figure_hub_state`'s, `figure_hub_loop`'s,
+`figure_hub_frame`'s and `figure_font_registry`'s procedures are in submodules (`<module>_impl.F90`), so that a use of
+the module reads its interfaces only (szaghi/figure#18; docs/guide/architecture.md).

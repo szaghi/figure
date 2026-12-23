@@ -32,3 +32,6 @@ implementation's outputs, recorded on the last commit where the side-by-side sui
 replayed and compared to the bit. `figure_test_files` (the browser's behaviour, every check) is in the default suite.
 
 The Windows branches (`_WIN32`: drives, the hidden attribute) are compiled by CI only.
+
+`figure_os_browser`'s procedures are in submodules (`<module>_impl.F90`), so that a use of the module reads its
+interfaces only (szaghi/figure#18; docs/guide/architecture.md).

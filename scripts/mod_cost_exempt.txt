@@ -5,27 +5,23 @@
 # by design
 figure                      # the facade: it re-exports the library's public names
 figure_implot3d             # split (#18 2.2): its interfaces need figure_plot3d_items, whose .mod is heavy
+figure_os_browser           # split (#18 phase 2): its types need figure_core_browser and StringiFor
 figure_code_unicode_tables  # Unicode tables (parameters): the data are the module file
 # split tried, not made: nvfortran 26.9 (#20 stale symbols, #19 defects; docs/guide/architecture.md)
-figure_implot               # #18 2.1: stale symbols (figure_os_browser's browser state)
-figure_plot_frame           # #18 2.1: fort2 signal 11
-figure_plot_hooks           # #18 2.1: a stale symbol (figure_process' log view)
+figure_implot               # #18 2.1, again later: stale symbols (figure_ui_items' records)
+figure_plot_frame           # #18 2.1, again later: fort2 signal 11
+figure_plot_hooks           # #18 2.1, again later: a stale symbol (figure_process' log view)
 figure_plot3d_items         # #18 2.2: pf3_spec's interface lost through figure_implot3d's host
 figure_plot3d_frame         # #18 2.2: its submodule's array constants break importers (internal compiler error)
-figure_imgui                # #18 2.3: its final procedure must stay in the module
-figure_hub_frame            # #18 2.3: fort2 signal 11
-# not tried yet (#18 phase 2 left them for a later pass)
+figure_imgui                # #18 2.3, again later: programs see ig_button's optional arguments as required (S-0186)
+figure_group                # #18 phase 2: ig_end_disabled's interface lost through figure's re-export
+# read by few module files: a split would save under a second a build (mod_cost.py --rank; #18 D1)
 figure_testing
 figure_plot_scope
-figure_canvas
 figure_plot_draw
-figure_os_browser
 figure_plot_tools
 figure_canvas_layer
-figure_group
 figure_remote_server
-figure_process
-figure_player
 figure_menu
 figure_hub_remote_loop
 figure_dock
@@ -33,6 +29,3 @@ figure_core_dock
 figure_core_app
 figure_files
 figure_ui_settings
-figure_editor
-figure_code_view
-figure_code_diff

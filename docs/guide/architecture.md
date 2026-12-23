@@ -170,7 +170,8 @@ keep `figure_ui_context`), `figure_os_process` (1.5 MB to 40 kB), `figure_hub_in
 bind(C) link opener is `hl_open_in_shell` with the C name `open_in_shell`) and `figure_font_registry` (0.7 MB to 20 kB).
 Not made: `figure_style_engine` (with its split nvfortran sees its public `style_color` in programs that do not import
 it, so a program's own `style_color` no longer compiles), `figure_imgui` (its final procedure must stay in the module),
-`figure_hub_frame`, `figure_hub_leaves` and `figure_hub_textures` (fort2 stops with signal 11).
+`figure_hub_leaves` and `figure_hub_textures` (fort2 stops with signal 11); `figure_hub_frame`, which stopped it too,
+is split in the pass below.
 
 The core's modules above `ui_context` (#18 2.4): `figure_core_widgets` (1.5 MB to 0.6 MB; a use of it read 83 module
 files, 35 MB, now 24, 5 MB), and `figure_ui_widgets_value`, `figure_ui_items`, `figure_ui_stack`,
@@ -179,6 +180,19 @@ files, 35 MB, now 24, 5 MB), and `figure_ui_widgets_value`, `figure_ui_items`, `
 Not made: `figure_ui_window` and `figure_ui_dock` (`figure_ui_context` and `figure_cimgui_enums` each declare an
 `ImGuiWindowFlags_DockNodeHost`, and in the submodule both are visible: ambiguous), `figure_ui_render` (fort2 stops with
 signal 11), `figure_core_scope` (fort1 stops with signal 11). `ui_context`'s own type modules stay as they are.
+
+A last pass on the modules left (#18 phase 2): `figure_hub_frame` (1.5 MB to 20 kB), `figure_canvas` (1.6 MB to 40 kB),
+`figure_process` (1.5 MB to 50 kB; its bound procedures prefixed `pp_`), `figure_player` (1.5 MB to 10 kB),
+`figure_editor` (1.3 MB to 50 kB), `figure_code_view` and `figure_code_diff` (1.3 MB to 0.6 MB each: their interfaces
+need `figure_code_document`) and `figure_os_browser` (1.6 MB to 1.4 MB: its types need `figure_core_browser` and
+StringiFor). A `use figure` now reads 171 module files, 78 MB (185 files, 97 MB before the pass). Tried again, still
+not made: `figure_implot` (a stale symbol: `figure_ui_items`' records), `figure_plot_frame` (fort2 stops with signal
+11), `figure_plot_hooks` (a stale symbol: `figure_process`' log view's lines), `figure_group` (a program's call of
+`ig_end_disabled`, re-exported by `figure`, is compiled as the call of an external procedure: undefined at the link),
+`figure_imgui` (its final procedure now stays in the module, but programs then see `ig_button`'s optional arguments as
+required: `S-0186`).
+The modules still unsplit that nvfortran does not block are read by few others (`scripts/mod_cost.py --rank`: under a
+second each); they stay whole (D1).
 
 The form the three compilers accept, nvfortran 26.9 deciding it:
 
@@ -190,6 +204,12 @@ The form the three compilers accept, nvfortran 26.9 deciding it:
   submodule's closure also has. The bindings, which are the API, keep their names.
 - Procedures included from a file (`figure_finite.inc`) stay in the module with their generic interface: nvfortran
   stops with an internal error on a generic of a submodule that names them.
+- A FINAL procedure stays in the module (nvfortran: a final subroutine must be a module procedure of the type's
+  module), with the names it calls imported by the module under a local name (`os_process_release_m`); the submodule
+  imports its own.
+- Every name reaches the submodule by the submodule's own `use`, never by host association from the module's: a
+  module's `use` keeps only the names the module itself needs. nvfortran compiles a call of a procedure the submodule
+  reaches through its host's `use` as the call of an external procedure (undefined at the link).
 - A module's private parameters that its interfaces do not need are the submodule's: nvfortran loses the interfaces of
   re-exported separate module procedures when their module also holds a character array parameter (found splitting
   `figure_implot`: `use figure` then called `ip_begin_plot` without one).

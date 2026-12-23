@@ -66,3 +66,6 @@ side-by-side suite was green on gnu, nvf and ifx, then replayed and compared to 
 `fig_editor_insert`, `fig_editor_completions`, `fig_editor_completing`, `fig_editor_option`, `fig_editor_undo`,
 `fig_editor_info`, `fig_editor_focus`, `fig_editor_line_rect`, `fig_code_diff`, `fig_code_diff_lines`
 (`native/figure_editor.cpp`), and through them the fork's `TextEditor`, `TextDiff` and dtl.
+
+`figure_editor`'s, `figure_code_view`'s and `figure_code_diff`'s procedures are in submodules (`<module>_impl.F90`), so
+that a use of the module reads its interfaces only (szaghi/figure#18; docs/guide/architecture.md).
