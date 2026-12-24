@@ -17,15 +17,37 @@ module figure_foresight_device
 !< - Markers are gnuplot's point types as the SVG device draws them; the readout's glass as the SVG and PDF devices.
 !< - The `data_*` primitives are in the plot area's unit square, clipped to it; images are textures, kept until the
 !<   reused by the next page (`release` frees them).
+!< - With `recording` set, what the page draws is also kept, in the device's `tape`: the calls of FIGURE's core with
+!<   their screen coordinates. `replay(origin)` draws them again on a later frame, the page's top-left at `origin`,
+!<   without foresight's layout (szaghi/figure#17 1.3: the widget of figure_foresight draws a figure that has not
+!<   changed so). The glyphs are looked up again in the atlas, the images are the page's textures (kept until the next
+!<   page or `release`).
 !<
 !< Main thread, inside a frame and a window. The procedures are in the submodule figure_foresight_device_impl.
+use, intrinsic :: iso_c_binding, only : c_ptr
+use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 use foresight_backend, only : axes_view, backend_object
 use figure_texture, only : texture_object
 use penf, only : I4P, R8P
 
 implicit none
 private
-public :: foresight_device
+public :: foresight_device, device_tape
+
+type :: device_tape
+   !< The calls of FIGURE's core a page made (`foresight_device`'s `recording`), to draw it again: per call its kind,
+   !< where its numbers start in `r` and how many, its packed colour and two integers of its own (a flag, a font or
+   !< texture index, a code point); the numbers are screen pixels as drawn, the page's top-left then at `origin`.
+   integer(int32), allocatable :: op(:,:)               !< (6, calls): kind, first number, numbers, colour, aux, aux2.
+   real(real64),   allocatable :: r(:)                  !< The calls' numbers.
+   type(c_ptr),    allocatable :: font(:)               !< The glyphs' fonts.
+   integer(int64), allocatable :: tex(:)                !< The images' textures.
+   integer(int32)              :: nop = 0_int32         !< Calls kept.
+   integer(int32)              :: nr = 0_int32          !< Numbers kept.
+   integer(int32)              :: nfont = 0_int32       !< Fonts kept.
+   integer(int32)              :: ntex = 0_int32        !< Textures kept.
+   real(real64)                :: origin(2) = 0.0_real64 !< The page's top-left when drawn [screen pixels].
+endtype device_tape
 
 type, extends(backend_object) :: foresight_device
    !< foresight's device on FIGURE's draw list.
@@ -41,6 +63,8 @@ type, extends(backend_object) :: foresight_device
    integer(I4P)                      :: ntextures = 0_I4P    !< Images in use.
    integer(I4P)                      :: calls(22) = 0_I4P    !< Calls of each primitive on the page (`CALL_*` order:
                                                              !< foresight_device_test's).
+   logical                           :: recording = .false.  !< What the page draws is kept in `tape` too.
+   type(device_tape)                 :: tape                 !< The last page recorded.
    contains
       procedure, pass(self) :: begin_page => fd_begin_page           !< Open the page.
       procedure, pass(self) :: end_page => fd_end_page               !< Close the page.
@@ -67,6 +91,7 @@ type, extends(backend_object) :: foresight_device
       procedure, pass(self) :: data_arrows => fd_data_arrows         !< Arrows [unit square].
       procedure, pass(self) :: data_label => fd_data_label           !< Text at a point [unit square].
       procedure, pass(self) :: release => fd_release                 !< Free the page's images.
+      procedure, pass(self) :: replay => fd_replay                   !< Draw the recorded page again.
 endtype foresight_device
 
 interface
@@ -307,8 +332,15 @@ interface
    endsubroutine fd_data_label
 
    module subroutine fd_release(self)
-   !< Free the page's images (their textures).
+   !< Free the page's images (their textures) and forget the recorded page.
    class(foresight_device), intent(inout) :: self !< Device.
    endsubroutine fd_release
+
+   module subroutine fd_replay(self, origin)
+   !< Draw the page recorded last (`tape`) on the current window's list, its top-left at `origin` [screen pixels]: the
+   !< same calls of FIGURE's core, moved by `origin` less the recorded one. Nothing recorded: nothing drawn.
+   class(foresight_device), intent(inout) :: self      !< Device.
+   real(R8P),               intent(in)    :: origin(2) !< The page's top-left [screen pixels].
+   endsubroutine fd_replay
 endinterface
 endmodule figure_foresight_device

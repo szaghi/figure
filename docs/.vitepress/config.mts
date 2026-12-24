@@ -76,6 +76,7 @@ const docs = [
       { text: '3-D views',               link: '/guide/view3d' },
       { text: 'Code editor',             link: '/guide/editor' },
       { text: 'Canvas',                  link: '/guide/canvas' },
+      { text: "foresight's figures",     link: '/guide/foresight' },
       { text: 'Processes and tasks',     link: '/guide/processes' },
       { text: 'Remote mode',             link: '/guide/remote' },
       { text: 'Performance',             link: '/guide/performance' },

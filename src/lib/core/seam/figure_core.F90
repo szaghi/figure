@@ -1572,19 +1572,23 @@ contains
    n = ui_dl_vtx_current(target_list(.false.))
    endfunction core_run_vtx_current
 
-   subroutine core_font_glyph(c, found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent)
+   subroutine core_font_glyph(c, found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent, wide)
    !< A glyph of the current font at the current size (`g.Font->GetFontBaked(g.FontSize)`, `FindGlyph((ImWchar)c)`:
    !< the fallback glyph when the font has none), in the baked font's units: its corners from the pen (x0, y0)-(x1, y1),
    !< its texture coordinates in the font atlas, its advance, and `scale`, the current size over the baked one (what
-   !< ImPlot's `AddTextVertical` multiplies them by). `found` false: no glyph (the values 0).
-   integer(int32), intent(in)           :: c              !< Code point (taken modulo 2**16, as `ImWchar`).
+   !< ImPlot's `AddTextVertical` multiplies them by). `found` false: no glyph (the values 0). With `wide`, the code
+   !< point is taken whole, above U+FFFF too (TeX math's alphanumerics, U+1D400 to U+1D7FF: foresight's figures,
+   !< szaghi/figure#17), as the atlas loads it; else modulo 2**16, as Dear ImGui's 16-bit `ImWchar`.
+   integer(int32), intent(in)           :: c              !< Code point (taken modulo 2**16, as `ImWchar`, unless `wide`).
    logical,        intent(out)          :: found          !< A glyph.
    real(real64),   intent(out)          :: scale          !< Font size over the baked size.
    real(real64),   intent(out)          :: advance        !< AdvanceX.
    real(real64),   intent(out)          :: x0, y0, x1, y1 !< Corners.
    real(real64),   intent(out)          :: u0, v0, u1, v1 !< Texture coordinates.
    real(real64),   intent(out), optional :: ascent        !< The baked font's ascent, the baseline below the line's top.
+   logical,        intent(in),  optional :: wide          !< The code point whole (default false).
    integer(int32)                       :: bk, g          !< Baked size, glyph.
+   integer(int32)                       :: cp             !< The code point looked up.
 
    found = .false.
    scale = 0.0_real64
@@ -1602,7 +1606,11 @@ contains
    bk = atlas_baked(cs_ctx%atlas, cs_ctx%font, cs_ctx%font_size, -1.0_c_float)
    if (bk <= 0_int32) return
    if (present(ascent)) ascent = real(cs_ctx%atlas%baked(bk)%ascent, real64)
-   g = atlas_find_glyph(cs_ctx%atlas, bk, iand(c, 65535_int32))
+   cp = iand(c, 65535_int32)
+   if (present(wide)) then
+      if (wide .and. c >= 0_int32 .and. c <= 1114111_int32) cp = c
+   endif
+   g = atlas_find_glyph(cs_ctx%atlas, bk, cp)
    call ui_atlas_sync(cs_ctx)
    if (g <= 0_int32) return
    found = .true.

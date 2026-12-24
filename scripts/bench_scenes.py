@@ -100,8 +100,9 @@ SCENES = (
     "heatmap256", "heatmap512", "heatmap1024", "heatmap4096", "field512", "field1024", "field4096", "surface256",
     "editor10k",
 )
-# scenes run only when named (--scenes), not in the baselines of #15 P2: line1e8 cached (#15 P5) and on a device (P6)
-EXTRA = ("line1e8c", "device1e8")
+# scenes run only when named (--scenes), not in the baselines of #15 P2: line1e8 cached (#15 P5) and on a device (P6),
+# line1e5's points as a foresight figure (szaghi/figure#17 1.3)
+EXTRA = ("line1e8c", "device1e8", "foresight1e5")
 # measured frames and warm-up frames of the scenes that do not take the default (300 after 30), by mode: line1e8 takes
 # about 1.4 s and 14 GB a frame headless with ImPlot today (#15 G1: "where the baseline cannot"); in a window the
 # largest scenes take 0.5 to 0.9 s a frame (line1e7 520 ms, heatmap4096 840 ms, scatter1e6 600 ms on the WSL box):

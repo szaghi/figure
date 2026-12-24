@@ -4,7 +4,8 @@ title: Feature map
 
 # Feature map
 
-`use figure` exports everything below except the testing procedures (`use figure_testing`). The modules it re-exports
+`use figure` exports everything below except the testing procedures (`use figure_testing`) and foresight's figures
+(`use figure_foresight`). The modules it re-exports
 ([the modules](architecture#the-modules)) can also be used directly. The constants keep Dear ImGui's and ImPlot's names
 (`ImGuiWindowFlags_*`, `ImPlotFlags_*`, ...); their functions are reached through FIGURE's procedures only (there is
 no raw binding: FIGURE has no Dear ImGui or ImPlot inside).
@@ -426,6 +427,19 @@ Details: [Heatmaps and images](images).
 
 `layer` is `'window'` (default), `'foreground'`, `'background'` or `'plot'` (plot units, inside a plot). Details:
 [Canvas](canvas).
+
+## foresight's figures: `figure_foresight`
+
+`use figure_foresight` (not re-exported by `figure`): a [foresight](https://github.com/szaghi/foresight) figure, gnuplot's
+semantics and its SVG, PDF and cairolatex output, drawn in a window ([foresight's figures](foresight)).
+
+| Procedure | Purpose |
+|---|---|
+| `ig_foresight(label, fig [, width] [, height] [, changed] [, stat])` | the figure `fig` (a foresight `figure_object`) in an area of the window, its view kept by label: laid out when its size or the figure changes, drawn again from what its page drew on the other frames ([The widget](foresight#the-widget)) <!-- visual --> |
+| `foresight_view`: `%renders`, `%render_seconds`, `%event` | a figure's place kept by the program: its layouts counted, the last one's time, the area's canvas event ([The view](foresight#the-view)) |
+| `view%draw(label, fig [, width] [, height] [, changed] [, stat])` | the same as `ig_foresight`, with the program's view ([The view](foresight#the-view)) |
+| `view%invalidate()` | lay the figure out again on its next draw ([The view](foresight#the-view)) |
+| `view%release()` | free the view's textures and its page; the next draw lays it out again ([The view](foresight#the-view)) |
 
 ## Processes: `process_object`, `log_view_object`
 

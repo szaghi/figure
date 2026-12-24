@@ -5,8 +5,8 @@ submodule (figure_foresight_device) figure_foresight_device_impl
 !< Every primitive maps foresight's page pixels to the screen (`origin + zoom * x`) and draws through figure_core's draw
 !< calls on the current window's list (opened by `begin_page`, closed by `end_page`). The geometry follows foresight's
 !< PDF device, the raster-like one: the same dashes, markers (the SVG device's shapes), readout glass and arrowheads.
-use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_null_ptr, c_ptr
-use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real64
+use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int16_t, c_null_ptr
+use, intrinsic :: iso_fortran_env, only : int8, int32, int64, real32, real64
 use foresight_backend, only : arrow_head, sized_head
 use foresight_backend_svg, only : marker_line, segment_path, DIGIT_PITCH, POINT_OFFSET, SEGMENT_WIDTH, SLANT
 use foresight_enhanced, only : has_markup, markup_width
@@ -18,7 +18,10 @@ use foresight_texpicture, only : tex_visible
 use foresight_textlayout, only : has_math, layout_text, math_text_width, placed_glyph
 use figure_im_types, only : im_texture_ref
 use figure_texture, only : texture_ref
-use figure_core, only : core_color, core_draw_begin, core_draw_circle, core_draw_concave_poly_filled, &
+use figure_drawlist, only : draw_vert, DL_BATCH_VERTICES
+use figure_core, only : core_draw_prims, core_white_pixel, &
+                        core_line_texture, core_run_reserve, core_run_vtx_current, core_color, core_draw_begin, &
+                        core_draw_circle, core_draw_concave_poly_filled, &
                         core_draw_convex_poly_filled, core_draw_end, core_draw_image, core_draw_polyline, &
                         core_draw_quad_uv, core_draw_triangle_filled, core_font_glyph, core_pop_clip_rect, &
                         core_push_clip_rect, core_texture_sampling, CORE_LAYER_WINDOW
@@ -36,6 +39,21 @@ integer(I4P), parameter :: CALL_BEGIN_PAGE = 1_I4P, CALL_END_PAGE = 2_I4P, CALL_
                            CALL_DATA_POLYGON = 18_I4P, CALL_DATA_IMAGE = 19_I4P, CALL_READOUT = 20_I4P, &
                            CALL_DATA_ARROWS = 21_I4P, CALL_DATA_LABEL = 22_I4P
 real(R8P),    parameter :: PI = acos(-1.0_R8P) !< Pi.
+! the kinds of the tape's calls (device_tape's `op(1, :)`)
+integer(int32), parameter :: OP_POLYLINE = 1_int32, OP_CONVEX = 2_int32, OP_CONCAVE = 3_int32, OP_TRIANGLE = 4_int32, &
+                             OP_CIRCLE = 5_int32, OP_IMAGE = 6_int32, OP_CLIP = 7_int32, OP_UNCLIP = 8_int32,         &
+                             OP_GLYPH = 9_int32, OP_SOLID = 10_int32
+! FIGURE's font of a size is that many pixels from its ascent to its descent (stb_truetype's ScaleForPixelHeight, Dear
+! ImGui's rule); foresight's size is the em. The bundled faces' hhea (ascent - descent) / unitsPerEm (third_party/fonts:
+! Liberation Sans 2.1.5 regular, bold, italic, bold italic; Latin Modern Roman 10 2.005 the same; Latin Modern Math
+! 1.959): a glyph of foresight's size s is FIGURE's font at s times it
+real(R8P),      parameter :: EM_HEIGHT(9) = [1.1171875_R8P, 1.1171875_R8P, 1.1171875_R8P, 1.1171875_R8P, &
+                                             1.417_R8P, 1.428_R8P, 1.415_R8P, 1.454_R8P, 1.0_R8P]
+real(R8P),      parameter :: SOLID_AREA = 256.0_R8P !< A convex polygon of a smaller area [pixels^2] is filled without
+                                                    !< anti-aliasing (`solid`): pm3d's and an image's cells side by side.
+integer(int32), parameter :: STRIP_MIN = 1024_int32 !< Points from which an open polyline is drawn as a strip of
+                                                    !< segments (`line_strip`).
+integer(int32), parameter :: IDX16_SIGN = 32768_int32 !< A run's vertex v (0 to 65535) is stored as its 16-bit pattern.
 
 contains
    ! the page, panels and groups
@@ -57,6 +75,13 @@ contains
    self%hidden_at = 0_I4P
    self%clips = 0_I4P
    if (len(file) > 0 .or. font_size < 0.0_R8P) continue ! (the file is draw's empty name; the size is the texts')
+   if (self%recording) then
+      self%tape%nop = 0_int32
+      self%tape%nr = 0_int32
+      self%tape%nfont = 0_int32
+      self%tape%ntex = 0_int32
+      self%tape%origin = self%origin
+   endif
    call core_draw_begin(CORE_LAYER_WINDOW)
    endsubroutine fd_begin_page
 
@@ -66,7 +91,7 @@ contains
    call tally(self, CALL_END_PAGE)
    call drop_textures(self, self%ntextures + 1_I4P)
    do while (self%clips > 0_I4P)
-      call core_pop_clip_rect()
+      call put_unclip(self)
       self%clips = self%clips - 1_I4P
    enddo
    call core_draw_end()
@@ -219,7 +244,7 @@ contains
 
    call tally(self, CALL_BEGIN_PLOT_AREA)
    self%area = [x, y, width, height]
-   call core_push_clip_rect(sx(self, x), sy(self, y), sx(self, x + width), sy(self, y + height))
+   call put_clip(self, [sx(self, x), sy(self, y), sx(self, x + width), sy(self, y + height)])
    self%clips = self%clips + 1_I4P
    endsubroutine fd_begin_plot_area
 
@@ -228,7 +253,7 @@ contains
 
    call tally(self, CALL_END_PLOT_AREA)
    if (self%clips > 0_I4P) then
-      call core_pop_clip_rect()
+      call put_unclip(self)
       self%clips = self%clips - 1_I4P
    endif
    endsubroutine fd_end_plot_area
@@ -255,9 +280,18 @@ contains
    integer(I4P),            intent(in), optional :: pt         !< gnuplot point type; negative or absent: round dots.
    real(R8P),               intent(in), optional :: line_width !< Marker line width [px].
 
+   logical                                       :: whole      !< Markers drawn over the plot area's border.
+
    call tally(self, CALL_DATA_DOTS)
    if (.not. shown(self)) return
+   ! gnuplot's point types whole, over the plot area's border too (foresight's SVG overlay of markers); round dots
+   ! clipped to it
+   whole = .false.
+   if (present(pt)) whole = pt >= 0_I4P .and. self%clips > 0_I4P
+   if (whole) call put_unclip(self)
    call marks(self, ux(self, x), uy(self, y), color, diameter, pt, line_width)
+   if (whole) call put_clip(self, [sx(self, self%area(1)), sy(self, self%area(2)), sx(self, self%area(1) + self%area(3)), &
+                                   sy(self, self%area(2) + self%area(4))])
    endsubroutine fd_data_dots
 
    module subroutine fd_data_bars(self, x1, y1, x2, y2, color, line_width, cap, vertical)
@@ -498,7 +532,77 @@ contains
 
    call drop_textures(self, 1_I4P)
    self%ntextures = 0_I4P
+   self%tape%nop = 0_int32
+   self%tape%nr = 0_int32
+   self%tape%nfont = 0_int32
+   self%tape%ntex = 0_int32
    endsubroutine fd_release
+
+   module subroutine fd_replay(self, origin)
+   class(foresight_device), intent(inout) :: self      !< Device.
+   real(R8P),               intent(in)    :: origin(2) !< The page's top-left [screen pixels].
+   real(real64)                           :: d(2)      !< Displacement from the recorded page [pixels].
+   real(real64)                           :: scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent !< A glyph.
+   logical                                :: found     !< The glyph is in the atlas.
+   integer(int32)                         :: k         !< Call.
+   integer(int32)                         :: a, n      !< Its first number and how many.
+   integer(int32)                         :: m         !< Points.
+   integer(int32)                         :: col       !< Its colour.
+
+   if (self%tape%nop == 0_int32) return
+   d = real(origin, real64) - self%tape%origin
+   call core_draw_begin(CORE_LAYER_WINDOW)
+   associate(t => self%tape)
+      do k = 1_int32, t%nop
+         a = t%op(2, k)
+         n = t%op(3, k)
+         col = t%op(4, k)
+         select case (t%op(1, k))
+         case (OP_POLYLINE)
+            m = (n - 1_int32) / 2_int32
+            call draw_line(t%r(a:a + m - 1_int32), t%r(a + m:a + 2_int32 * m - 1_int32), d, col, t%r(a + n - 1_int32), &
+                           t%op(5, k) /= 0_int32)
+         case (OP_CONVEX)
+            m = n / 2_int32
+            call core_draw_convex_poly_filled(t%r(a:a + m - 1_int32) + d(1), t%r(a + m:a + n - 1_int32) + d(2), col)
+         case (OP_CONCAVE)
+            m = n / 2_int32
+            call core_draw_concave_poly_filled(t%r(a:a + m - 1_int32) + d(1), t%r(a + m:a + n - 1_int32) + d(2), col)
+         case (OP_SOLID)
+            m = n / 2_int32
+            call solid(t%r(a:a + m - 1_int32), t%r(a + m:a + n - 1_int32), d, col)
+         case (OP_TRIANGLE)
+            call core_draw_triangle_filled(t%r(a) + d(1), t%r(a + 3_int32) + d(2), t%r(a + 1_int32) + d(1),            &
+                                           t%r(a + 4_int32) + d(2), t%r(a + 2_int32) + d(1), t%r(a + 5_int32) + d(2), col)
+         case (OP_CIRCLE)
+            if (t%op(5, k) /= 0_int32) then
+               call core_draw_circle(t%r(a) + d(1), t%r(a + 1_int32) + d(2), t%r(a + 2_int32), col, filled=.true.)
+            else
+               call core_draw_circle(t%r(a) + d(1), t%r(a + 1_int32) + d(2), t%r(a + 2_int32), col,                    &
+                                     thickness=t%r(a + 3_int32))
+            endif
+         case (OP_IMAGE)
+            call core_texture_sampling(.true.)
+            call core_draw_image(t%tex(t%op(5, k)), t%r(a) + d(1), t%r(a + 1_int32) + d(2), t%r(a + 2_int32) + d(1), &
+                                 t%r(a + 3_int32) + d(2))
+            call core_texture_sampling(.false.)
+         case (OP_CLIP)
+            call core_push_clip_rect(t%r(a) + d(1), t%r(a + 1_int32) + d(2), t%r(a + 2_int32) + d(1),                 &
+                                     t%r(a + 3_int32) + d(2))
+         case (OP_UNCLIP)
+            call core_pop_clip_rect()
+         case (OP_GLYPH)
+            ! the glyph looked up again (the atlas may have moved it), drawn on the recorded quad
+            call cl_push_font(t%font(t%op(5, k)), real(t%r(a), c_float))
+            call core_font_glyph(t%op(6, k), found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent, wide=.true.)
+            call cl_pop_font()
+            if (found) call core_draw_quad_uv(t%r(a + 1_int32:a + 4_int32) + d(1), t%r(a + 5_int32:a + 8_int32) + d(2), &
+                                              [u0, u1, u1, u0], [v0, v0, v1, v1], col)
+         endselect
+      enddo
+   endassociate
+   call core_draw_end()
+   endsubroutine fd_replay
 
    subroutine drop_textures(self, from)
    !< Destroy the textures from `from` on.
@@ -521,6 +625,303 @@ contains
 
    self%calls(slot) = self%calls(slot) + 1_I4P
    endsubroutine tally
+
+   ! the calls of FIGURE's core, drawn and, while recording, kept in the tape
+
+   subroutine put_polyline(self, x, y, col, thickness, closed)
+   !< A polyline [screen pixels].
+   class(foresight_device), intent(inout) :: self      !< Device.
+   real(real64),            intent(in)    :: x(:)      !< Abscissae [pixels].
+   real(real64),            intent(in)    :: y(:)      !< Ordinates [pixels].
+   integer(int32),          intent(in)    :: col       !< Packed colour.
+   real(real64),            intent(in)    :: thickness !< Thickness [pixels].
+   logical,                 intent(in)    :: closed    !< Closed.
+
+   call draw_line(x, y, [0.0_real64, 0.0_real64], col, thickness, closed)
+   if (self%recording) call keep(self, OP_POLYLINE, [x, y, thickness], col, merge(1_int32, 0_int32, closed))
+   endsubroutine put_polyline
+
+   subroutine draw_line(x, y, d, col, thickness, closed)
+   !< A polyline moved by `d` [screen pixels]: Dear ImGui's (`AddPolyline`, its joins), or for a long open one (data,
+   !< STRIP_MIN points or more) a strip of segments as the plots' lines are drawn (`line_strip`): AddPolyline's joins
+   !< cost most of a page drawn again, and they are not seen between points a pixel or less apart.
+   real(real64),   intent(in) :: x(:), y(:) !< Points [pixels].
+   real(real64),   intent(in) :: d(2)       !< Displacement [pixels].
+   integer(int32), intent(in) :: col        !< Packed colour.
+   real(real64),   intent(in) :: thickness  !< Thickness [pixels].
+   logical,        intent(in) :: closed     !< Closed.
+   real(real64), allocatable  :: px(:), py(:) !< The points moved.
+
+   if (size(x) >= STRIP_MIN .and. .not. closed) then
+      call line_strip(x, y, d, col, thickness)
+   elseif (all(d == 0.0_real64)) then
+      call core_draw_polyline(x, y, col, thickness=thickness, closed=closed)
+   else
+      px = x + d(1)
+      py = y + d(2)
+      call core_draw_polyline(px, py, col, thickness=thickness, closed=closed)
+   endif
+   endsubroutine draw_line
+
+   subroutine line_strip(x, y, d, col, thickness)
+   !< The segments of a polyline moved by `d`, each a quad of the anti-aliased line's texture, written in place in the
+   !< window's list as runs (figure_core's `core_run_reserve`), as the plots' lines are (figure_plot_items' `put_lines`,
+   !< ImPlot's `PrimLine`: half the width, at least half a pixel, plus half the texture's fringe each side).
+   real(real64),   intent(in)              :: x(:), y(:) !< Points [pixels].
+   real(real64),   intent(in)              :: d(2)       !< Displacement [pixels].
+   integer(int32), intent(in)              :: col        !< Packed colour.
+   real(real64),   intent(in)              :: thickness  !< Thickness [pixels].
+   type(draw_vert),    pointer, contiguous :: vb(:)      !< The list's vertices.
+   integer(c_int16_t), pointer, contiguous :: ib(:)      !< Its 16-bit indices.
+   real(real64)                            :: uv0(2), uv1(2), fringe !< The line's texture.
+   real(real32)                            :: hw, xa, ya, xb, yb, dx, dy, d2, inv !< Half width, a segment.
+   real(real32)                            :: u0, v0, u1, v1 !< Texture coordinates.
+   integer(int32)                          :: left, cnt  !< Segments left, of this run.
+   integer(int32)                          :: iv, ii, k  !< Cursor: vertex, index, vertex number in the command.
+   integer(int32)                          :: m, j       !< Segment, its first point.
+
+   vb => null()
+   ib => null()
+   hw = max(1.0_real32, real(thickness, real32)) * 0.5_real32
+   call core_line_texture(real(hw * 2.0_real32, real64), uv0, uv1, fringe)
+   hw = hw + real(fringe, real32) * 0.5_real32
+   u0 = real(uv0(1), real32)
+   v0 = real(uv0(2), real32)
+   u1 = real(uv1(1), real32)
+   v1 = real(uv1(2), real32)
+   left = size(x, kind=int32) - 1_int32
+   j = 1_int32
+   do while (left > 0_int32)
+      cnt = min(left, (DL_BATCH_VERTICES - core_run_vtx_current()) / 4_int32)
+      if (cnt < min(64_int32, left)) cnt = min(left, DL_BATCH_VERTICES / 4_int32) ! a new draw command
+      call core_run_reserve(4_int32 * cnt, 6_int32 * cnt, iv, ii, k, vb, ib)
+      do m = 1_int32, cnt
+         xa = real(x(j) + d(1), real32)
+         ya = real(y(j) + d(2), real32)
+         xb = real(x(j + 1_int32) + d(1), real32)
+         yb = real(y(j + 1_int32) + d(2), real32)
+         dx = xb - xa
+         dy = yb - ya
+         d2 = dx * dx + dy * dy
+         if (d2 > 0.0_real32) then
+            inv = 1.0_real32 / sqrt(d2)
+            dx = dx * inv
+            dy = dy * inv
+         endif
+         dx = dx * hw
+         dy = dy * hw
+         vb(iv)%x = xa + dy
+         vb(iv)%y = ya - dx
+         vb(iv)%u = u0
+         vb(iv)%v = v0
+         vb(iv)%col = col
+         vb(iv + 1_int32)%x = xb + dy
+         vb(iv + 1_int32)%y = yb - dx
+         vb(iv + 1_int32)%u = u0
+         vb(iv + 1_int32)%v = v0
+         vb(iv + 1_int32)%col = col
+         vb(iv + 2_int32)%x = xb - dy
+         vb(iv + 2_int32)%y = yb + dx
+         vb(iv + 2_int32)%u = u1
+         vb(iv + 2_int32)%v = v1
+         vb(iv + 2_int32)%col = col
+         vb(iv + 3_int32)%x = xa - dy
+         vb(iv + 3_int32)%y = ya + dx
+         vb(iv + 3_int32)%u = u1
+         vb(iv + 3_int32)%v = v1
+         vb(iv + 3_int32)%col = col
+         ib(ii) = int(k - ishft(iand(k, IDX16_SIGN), 1_int32), c_int16_t)
+         ib(ii + 1_int32) = int((k + 1_int32) - ishft(iand(k + 1_int32, IDX16_SIGN), 1_int32), c_int16_t)
+         ib(ii + 2_int32) = int((k + 2_int32) - ishft(iand(k + 2_int32, IDX16_SIGN), 1_int32), c_int16_t)
+         ib(ii + 3_int32) = int(k - ishft(iand(k, IDX16_SIGN), 1_int32), c_int16_t)
+         ib(ii + 4_int32) = int((k + 2_int32) - ishft(iand(k + 2_int32, IDX16_SIGN), 1_int32), c_int16_t)
+         ib(ii + 5_int32) = int((k + 3_int32) - ishft(iand(k + 3_int32, IDX16_SIGN), 1_int32), c_int16_t)
+         iv = iv + 4_int32
+         ii = ii + 6_int32
+         k = k + 4_int32
+         j = j + 1_int32
+      enddo
+      left = left - cnt
+   enddo
+   endsubroutine line_strip
+
+   subroutine put_poly(self, kind, x, y, col)
+   !< A filled convex or concave polygon, or a triangle (`OP_CONVEX`, `OP_CONCAVE`, `OP_TRIANGLE`), or a convex polygon
+   !< without anti-aliasing (`OP_SOLID`) [screen pixels].
+   class(foresight_device), intent(inout) :: self !< Device.
+   integer(int32),          intent(in)    :: kind !< Its kind.
+   real(real64),            intent(in)    :: x(:) !< Abscissae [pixels].
+   real(real64),            intent(in)    :: y(:) !< Ordinates [pixels].
+   integer(int32),          intent(in)    :: col  !< Packed colour.
+
+   select case (kind)
+   case (OP_CONVEX)
+      call core_draw_convex_poly_filled(x, y, col)
+   case (OP_CONCAVE)
+      call core_draw_concave_poly_filled(x, y, col)
+   case (OP_SOLID)
+      call solid(x, y, [0.0_real64, 0.0_real64], col)
+   case default
+      call core_draw_triangle_filled(x(1), y(1), x(2), y(2), x(3), y(3), col)
+   endselect
+   if (self%recording) call keep(self, kind, [x, y], col, 0_int32)
+   endsubroutine put_poly
+
+   subroutine solid(x, y, d, col)
+   !< A convex polygon moved by `d` [screen pixels], filled without anti-aliasing: its fan of triangles as they are
+   !< (figure_core's `core_draw_prims`). Cells that share their sides (pm3d's, the even-odd fill's trapezoids) then
+   !< leave no seam: the anti-aliased fill fades each one's border over the background, a lighter line between two.
+   real(real64),   intent(in) :: x(:), y(:) !< Vertices [pixels].
+   real(real64),   intent(in) :: d(2)       !< Displacement [pixels].
+   integer(int32), intent(in) :: col        !< Packed colour.
+   real(real32)               :: px(size(x)), py(size(x)), u(size(x)), v(size(x)) !< Vertices, texture.
+   integer(int32)             :: c(size(x))  !< Their colours.
+   integer(int32)             :: idx(3 * max(0, size(x) - 2)) !< Triangles.
+   real(real64)               :: uw, vw      !< The atlas's white pixel.
+   integer(int32)             :: k           !< Vertex, triangle.
+
+   if (size(x) < 3) return
+   call core_white_pixel(uw, vw)
+   do k = 1_int32, size(x, kind=int32)
+      px(k) = real(x(k) + d(1), real32)
+      py(k) = real(y(k) + d(2), real32)
+   enddo
+   u = real(uw, real32)
+   v = real(vw, real32)
+   c = col
+   do k = 1_int32, size(x, kind=int32) - 2_int32
+      idx(3_int32 * k - 2_int32) = 0_int32
+      idx(3_int32 * k - 1_int32) = k
+      idx(3_int32 * k) = k + 1_int32
+   enddo
+   call core_draw_prims(px, py, u, v, c, idx)
+   endsubroutine solid
+
+   subroutine put_circle(self, x, y, radius, col, filled, thickness)
+   !< A circle [screen pixels], filled or stroked `thickness` wide.
+   class(foresight_device), intent(inout) :: self      !< Device.
+   real(real64),            intent(in)    :: x, y      !< Centre [pixels].
+   real(real64),            intent(in)    :: radius    !< Radius [pixels].
+   integer(int32),          intent(in)    :: col       !< Packed colour.
+   logical,                 intent(in)    :: filled    !< Filled.
+   real(real64),            intent(in)    :: thickness !< Stroke's thickness [pixels].
+
+   if (filled) then
+      call core_draw_circle(x, y, radius, col, filled=.true.)
+   else
+      call core_draw_circle(x, y, radius, col, thickness=thickness)
+   endif
+   if (self%recording) call keep(self, OP_CIRCLE, [x, y, radius, thickness], col, merge(1_int32, 0_int32, filled))
+   endsubroutine put_circle
+
+   subroutine put_texture(self, texture, x0, y0, x1, y1)
+   !< A texture over a box [screen pixels], sampled with its own filter.
+   class(foresight_device), intent(inout) :: self           !< Device.
+   integer(int64),          intent(in)    :: texture        !< Its `ImTextureID`.
+   real(real64),            intent(in)    :: x0, y0, x1, y1 !< Box [pixels].
+   integer(int64), allocatable            :: grown(:)       !< Textures kept, more room.
+
+   call core_texture_sampling(.true.)
+   call core_draw_image(texture, x0, y0, x1, y1)
+   call core_texture_sampling(.false.)
+   if (.not. self%recording) return
+   associate(t => self%tape)
+      if (.not. allocated(t%tex)) allocate(t%tex(8))
+      if (t%ntex == size(t%tex, kind=int32)) then
+         allocate(grown(2 * size(t%tex)))
+         grown(1:t%ntex) = t%tex(1:t%ntex)
+         call move_alloc(grown, t%tex)
+      endif
+      t%ntex = t%ntex + 1_int32
+      t%tex(t%ntex) = texture
+      call keep(self, OP_IMAGE, [x0, y0, x1, y1], 0_int32, t%ntex)
+   endassociate
+   endsubroutine put_texture
+
+   subroutine put_clip(self, box)
+   !< Clip what follows to a box [screen pixels], within the current clip.
+   class(foresight_device), intent(inout) :: self   !< Device.
+   real(real64),            intent(in)    :: box(4) !< Left, top, right, bottom [pixels].
+
+   call core_push_clip_rect(box(1), box(2), box(3), box(4))
+   if (self%recording) call keep(self, OP_CLIP, box, 0_int32, 0_int32)
+   endsubroutine put_clip
+
+   subroutine put_unclip(self)
+   !< The clip before the last `put_clip`.
+   class(foresight_device), intent(inout) :: self !< Device.
+
+   call core_pop_clip_rect()
+   if (self%recording) call keep(self, OP_UNCLIP, [real(real64) ::], 0_int32, 0_int32)
+   endsubroutine put_unclip
+
+   subroutine put_glyph(self, font, px_size, code, x, y, u, v, col)
+   !< A glyph of `font` at `px_size` [screen pixels] on the quad (`x`, `y`) [screen pixels], from the atlas at (`u`, `v`).
+   class(foresight_device), intent(inout) :: self       !< Device.
+   type(c_ptr),             intent(in)    :: font       !< FIGURE's font.
+   real(real64),            intent(in)    :: px_size    !< Its size [screen pixels].
+   integer(int32),          intent(in)    :: code       !< Code point.
+   real(real64),            intent(in)    :: x(4), y(4) !< Corners [pixels].
+   real(real64),            intent(in)    :: u(4), v(4) !< Their texture coordinates.
+   integer(int32),          intent(in)    :: col        !< Packed colour.
+   type(c_ptr), allocatable               :: grown(:)   !< Fonts kept, more room.
+   integer(int32)                         :: f          !< The font's index.
+
+   call core_draw_quad_uv(x, y, u, v, col)
+   if (.not. self%recording) return
+   associate(t => self%tape)
+      if (.not. allocated(t%font)) allocate(t%font(4))
+      f = 0_int32
+      if (t%nfont > 0_int32) then
+         if (c_associated(t%font(t%nfont), font)) f = t%nfont
+      endif
+      if (f == 0_int32) then
+         if (t%nfont == size(t%font, kind=int32)) then
+            allocate(grown(2 * size(t%font)))
+            grown(1:t%nfont) = t%font(1:t%nfont)
+            call move_alloc(grown, t%font)
+         endif
+         t%nfont = t%nfont + 1_int32
+         t%font(t%nfont) = font
+         f = t%nfont
+      endif
+      call keep(self, OP_GLYPH, [px_size, x, y], col, f, code)
+   endassociate
+   endsubroutine put_glyph
+
+   subroutine keep(self, kind, numbers, col, aux, aux2)
+   !< One call of FIGURE's core on the tape.
+   class(foresight_device), intent(inout)        :: self       !< Device.
+   integer(int32),          intent(in)           :: kind       !< `OP_*`.
+   real(real64),            intent(in)           :: numbers(:) !< Its numbers.
+   integer(int32),          intent(in)           :: col        !< Packed colour.
+   integer(int32),          intent(in)           :: aux        !< Its own integer.
+   integer(int32),          intent(in), optional :: aux2       !< Another.
+   integer(int32), allocatable                   :: op(:,:)    !< Calls, more room.
+   real(real64),   allocatable                   :: r(:)       !< Numbers, more room.
+   integer(int32)                                :: n          !< Numbers.
+
+   n = size(numbers, kind=int32)
+   associate(t => self%tape)
+      if (.not. allocated(t%op)) allocate(t%op(6, 256))
+      if (.not. allocated(t%r)) allocate(t%r(4096))
+      if (t%nop == size(t%op, 2, kind=int32)) then
+         allocate(op(6, 2 * size(t%op, 2)))
+         op(:, 1:t%nop) = t%op(:, 1:t%nop)
+         call move_alloc(op, t%op)
+      endif
+      if (t%nr + n > size(t%r, kind=int32)) then
+         allocate(r(max(2 * size(t%r), t%nr + n)))
+         r(1:t%nr) = t%r(1:t%nr)
+         call move_alloc(r, t%r)
+      endif
+      t%nop = t%nop + 1_int32
+      t%op(:, t%nop) = [kind, t%nr + 1_int32, n, col, aux, 0_int32]
+      if (present(aux2)) t%op(6, t%nop) = aux2
+      t%r(t%nr + 1_int32:t%nr + n) = numbers
+      t%nr = t%nr + n
+   endassociate
+   endsubroutine keep
 
    pure function shown(self) result(visible)
    !< Whether what is drawn now is visible (no hidden group open).
@@ -615,7 +1016,7 @@ contains
 
    subroutine stroke_line(self, x, y, color, line_width, dasharray, closed)
    !< The polyline (`x`, `y`) [page px] stroked `line_width` wide, dashed by `dasharray` (SVG's, in page px).
-   class(foresight_device), intent(in) :: self       !< Device.
+   class(foresight_device), intent(inout) :: self       !< Device.
    real(R8P),               intent(in) :: x(:)       !< Abscissae [page px].
    real(R8P),               intent(in) :: y(:)       !< Ordinates [page px].
    character(len=*),        intent(in) :: color      !< Colour (not theme mapped).
@@ -639,14 +1040,16 @@ contains
    integer(I4P)                        :: n          !< Points of the current dash.
    logical                             :: on         !< Inside a dash (not a gap).
 
-   call packed_color(self%theme%map(color), 1.0_R8P, col, ok)
+   ! a line thinner than a pixel drawn a pixel wide, its ink thinned in proportion (its coverage, as a rasterizer
+   ! anti-aliasing it gives: cb_view3d_isosurface's 0.5 px mesh)
+   call packed_color(self%theme%map(color), min(1.0_R8P, line_width * self%zoom), col, ok)
    if (.not. ok .or. line_width <= 0.0_R8P) return
    w = max(1.0_R8P, line_width * self%zoom)
    dash = dash_lengths(dasharray)
    if (size(dash) == 0) then
       qx = sx(self, x)
       qy = sy(self, y)
-      call core_draw_polyline(qx, qy, col, thickness=w, closed=closed)
+      call put_polyline(self, qx, qy, col, w, closed)
       return
    endif
    allocate(px(size(x) + 2), py(size(x) + 2))
@@ -692,7 +1095,7 @@ contains
       !< The dash `px(1:n)`, `py(1:n)` drawn.
       qx = sx(self, px(1:n))
       qy = sy(self, py(1:n))
-      call core_draw_polyline(qx, qy, col, thickness=w)
+      call put_polyline(self, qx, qy, col, w, .false.)
       endsubroutine piece
    endsubroutine stroke_line
 
@@ -729,7 +1132,7 @@ contains
 
    subroutine paint(self, x, y, fill, opacity, stroke, line_width, faint)
    !< A closed shape (`x`, `y`) [page px]: filled with `fill` at `opacity`, its border stroked with `stroke`.
-   class(foresight_device), intent(in) :: self       !< Device.
+   class(foresight_device), intent(inout) :: self       !< Device.
    real(R8P),               intent(in) :: x(:)       !< Vertex abscissae [page px].
    real(R8P),               intent(in) :: y(:)       !< Vertex ordinates [page px].
    character(len=*),        intent(in) :: fill       !< Fill colour (not theme mapped).
@@ -745,7 +1148,7 @@ contains
    subroutine polygon_at(self, x, y, fill, opacity, stroke, line_width, ghost)
    !< A polygon [page px] as the PDF device paints it: a ghost faint and unbordered; a pattern fill (gnuplot's `fs
    !< pattern`) by its colour at a quarter opacity.
-   class(foresight_device), intent(in)           :: self       !< Device.
+   class(foresight_device), intent(inout)           :: self       !< Device.
    real(R8P),               intent(in)           :: x(:)       !< Vertex abscissae [page px].
    real(R8P),               intent(in)           :: y(:)       !< Vertex ordinates [page px].
    character(len=*),        intent(in)           :: fill       !< Fill color.
@@ -772,10 +1175,10 @@ contains
    endsubroutine polygon_at
 
    subroutine fill_polygon(self, x, y, color, opacity)
-   !< The polygon (`x`, `y`) [page px] filled with `color` (theme mapped) at `opacity`: a convex one in one piece, a
-   !< simple one by the draw list's concave fill, a self-intersecting one by the even-odd rule (trapezoids between the
-   !< ordinates of its vertices and of its crossings).
-   class(foresight_device), intent(in) :: self    !< Device.
+   !< The polygon (`x`, `y`) [page px] filled with `color` (theme mapped) at `opacity`: a convex one in one piece (a small
+   !< one, under SOLID_AREA, without anti-aliasing: pm3d's cells), a simple one by the draw list's concave fill, a
+   !< self-intersecting one by the even-odd rule (trapezoids between the ordinates of its vertices and of its crossings).
+   class(foresight_device), intent(inout) :: self    !< Device.
    real(R8P),               intent(in) :: x(:)    !< Vertex abscissae [page px].
    real(R8P),               intent(in) :: y(:)    !< Vertex ordinates [page px].
    character(len=*),        intent(in) :: color   !< Colour.
@@ -796,15 +1199,24 @@ contains
    endif
    if (n < 3_I4P) return
    if (convex(px(1:n), py(1:n))) then
-      if (signed_area(px(1:n), py(1:n)) < 0.0_R8P) then
-         call core_draw_convex_poly_filled(px(n:1:-1), py(n:1:-1), col)
+      if (abs(signed_area(px(1:n), py(1:n))) < 2.0_R8P * SOLID_AREA) then
+         call put_poly(self, OP_SOLID, px(1:n), py(1:n), col)
+      elseif (signed_area(px(1:n), py(1:n)) < 0.0_R8P) then
+         call put_poly(self, OP_CONVEX, px(n:1:-1), py(n:1:-1), col)
       else
-         call core_draw_convex_poly_filled(px(1:n), py(1:n), col)
+         call put_poly(self, OP_CONVEX, px(1:n), py(1:n), col)
       endif
    elseif (.not. crossing(px(1:n), py(1:n))) then
-      call core_draw_concave_poly_filled(px(1:n), py(1:n), col)
+      ! the core's concave fill (AddConcavePolyFilled's ear clipping) fills a simple polygon right in one winding only:
+      ! given counter-clockwise on the screen it covers its concavities (a donut's slice its hole, cb_donut_vfd);
+      ! clockwise, as the convex fill takes it, it is right
+      if (signed_area(px(1:n), py(1:n)) < 0.0_R8P) then
+         call put_poly(self, OP_CONCAVE, px(n:1:-1), py(n:1:-1), col)
+      else
+         call put_poly(self, OP_CONCAVE, px(1:n), py(1:n), col)
+      endif
    else
-      call even_odd(px(1:n), py(1:n), col)
+      call even_odd(self, px(1:n), py(1:n), col)
    endif
    endsubroutine fill_polygon
 
@@ -880,10 +1292,12 @@ contains
              max(ay, by) >= min(cy, dy) .and. max(cy, dy) >= min(ay, by)
    endfunction segments_cross
 
-   subroutine even_odd(x, y, col)
+   subroutine even_odd(self, x, y, col)
    !< A self-intersecting polygon [screen pixels] filled by the even-odd rule: between consecutive ordinates of its
+   class(foresight_device), intent(inout) :: self !< Device (its tape).
    !< vertices and of its sides' crossings no side starts, ends or crosses another, so the sides spanning such a band
-   !< sorted by abscissa pair up, inside and outside alternately: a trapezoid each pair (two triangles).
+   !< sorted by abscissa pair up, inside and outside alternately: a trapezoid each pair, without anti-aliasing (`solid`:
+   !< the bands leave no seam, cb_fill_zero).
    real(R8P),      intent(in) :: x(:), y(:) !< Vertices [screen pixels].
    integer(int32), intent(in) :: col        !< Packed colour.
    real(R8P), allocatable     :: ys(:)      !< Band limits.
@@ -937,8 +1351,7 @@ contains
       call sort_by(xm(1:m), order(1:m))
       do i = 1_I4P, m - 1_I4P, 2_I4P
          associate(l => order(i), r => order(i + 1))
-            call core_draw_triangle_filled(xa(l), y0, xa(r), y0, xb(r), y1, col)
-            call core_draw_triangle_filled(xa(l), y0, xb(r), y1, xb(l), y1, col)
+            call put_poly(self, OP_SOLID, [xa(l), xa(r), xb(r), xb(l)], [y0, y0, y1, y1], col)
          endassociate
       enddo
    enddo
@@ -985,7 +1398,7 @@ contains
    !< Round dots of `diameter` centred on (`x`, `y`) [page px], or gnuplot's markers of point type `pt` `diameter`
    !< wide, as the SVG device draws them: 1 plus, 2 cross, 3 star, 4-5 square, 6-7 circle, 8-9 triangle, 10-11
    !< inverted triangle, 12-13 diamond, 14-15 pentagon (the odd ones from 5 filled), 0 a 1 px dot.
-   class(foresight_device), intent(in)           :: self       !< Device.
+   class(foresight_device), intent(inout)           :: self       !< Device.
    real(R8P),               intent(in)           :: x(:)       !< Abscissae [page px].
    real(R8P),               intent(in)           :: y(:)       !< Ordinates [page px].
    character(len=*),        intent(in)           :: color      !< Colour.
@@ -1004,13 +1417,13 @@ contains
    r = 0.5_R8P * diameter
    if (.not. present(pt)) then
       do i = 1_I4P, size(x, kind=I4P)
-         call core_draw_circle(sx(self, x(i)), sy(self, y(i)), max(0.5_R8P, r * self%zoom), col, filled=.true.)
+         call put_circle(self, sx(self, x(i)), sy(self, y(i)), max(0.5_R8P, r * self%zoom), col, .true., 1.0_R8P)
       enddo
       return
    endif
    if (pt < 0_I4P) then
       do i = 1_I4P, size(x, kind=I4P)
-         call core_draw_circle(sx(self, x(i)), sy(self, y(i)), max(0.5_R8P, r * self%zoom), col, filled=.true.)
+         call put_circle(self, sx(self, x(i)), sy(self, y(i)), max(0.5_R8P, r * self%zoom), col, .true., 1.0_R8P)
       enddo
       return
    endif
@@ -1021,7 +1434,7 @@ contains
    do i = 1_I4P, size(x, kind=I4P)
       select case (shape)
       case (0_I4P)
-         call core_draw_circle(sx(self, x(i)), sy(self, y(i)), max(0.5_R8P, 0.5_R8P * self%zoom), col, filled=.true.)
+         call put_circle(self, sx(self, x(i)), sy(self, y(i)), max(0.5_R8P, 0.5_R8P * self%zoom), col, .true., 1.0_R8P)
       case (1_I4P)
          call plus(x(i), y(i))
       case (2_I4P)
@@ -1033,9 +1446,9 @@ contains
          call outline(x(i), y(i), [-1.0_R8P, 1.0_R8P, 1.0_R8P, -1.0_R8P], [-1.0_R8P, -1.0_R8P, 1.0_R8P, 1.0_R8P])
       case (6_I4P, 7_I4P)
          if (modulo(shape, 2_I4P) == 1_I4P) then
-            call core_draw_circle(sx(self, x(i)), sy(self, y(i)), r * self%zoom, col, filled=.true.)
+            call put_circle(self, sx(self, x(i)), sy(self, y(i)), r * self%zoom, col, .true., 1.0_R8P)
          endif
-         call core_draw_circle(sx(self, x(i)), sy(self, y(i)), r * self%zoom, col, thickness=max(1.0_R8P, w * self%zoom))
+         call put_circle(self, sx(self, x(i)), sy(self, y(i)), r * self%zoom, col, .false., max(1.0_R8P, w * self%zoom))
       case (8_I4P, 9_I4P)
          call outline(x(i), y(i), [0.0_R8P, -1.33_R8P, 1.33_R8P], [-1.33_R8P, 0.67_R8P, 0.67_R8P])
       case (10_I4P, 11_I4P)
@@ -1114,10 +1527,8 @@ contains
       endif
       if (.not. t%is_initialized()) call t%init(int(w, int32), int(h, int32), smooth=self%smooth_images)
       call t%update(bytes)
-      ! the texture's own filter around it (as the canvas's images)
-      call core_texture_sampling(.true.)
-      call core_draw_image(int(ref_of(t), int64), sx(self, left), sy(self, top), sx(self, right), sy(self, bottom))
-      call core_texture_sampling(.false.)
+      ! the texture's own filter around it (as the canvas's images): put_texture's
+      call put_texture(self, int(ref_of(t), int64), sx(self, left), sy(self, top), sx(self, right), sy(self, bottom))
    endassociate
    contains
       function ref_of(tex) result(id)
@@ -1187,7 +1598,11 @@ contains
       endif
       if (placed(j)%unicode <= 32_I4P) cycle
       font = face_font(placed(j)%face)
-      call glyph(placed(j)%unicode, start + placed(j)%x, placed(j)%y, placed(j)%size)
+      if (placed(j)%face >= 1_I4P .and. placed(j)%face <= 9_I4P) then
+         call glyph(placed(j)%unicode, start + placed(j)%x, placed(j)%y, placed(j)%size * EM_HEIGHT(placed(j)%face))
+      else
+         call glyph(placed(j)%unicode, start + placed(j)%x, placed(j)%y, placed(j)%size)
+      endif
    enddo
    contains
       subroutine at(along, across, px, py)
@@ -1202,7 +1617,8 @@ contains
       endsubroutine at
 
       subroutine glyph(code, along, across, size)
-      !< The glyph of `code` with its origin `along` the baseline and `across` it [page px], `size` page px high.
+      !< The glyph of `code` with its origin `along` the baseline and `across` it [page px], from FIGURE's font of `size`
+      !< page px (from its ascent to its descent: foresight's size times EM_HEIGHT).
       integer(I4P), intent(in) :: code   !< Code point.
       real(R8P),    intent(in) :: along  !< Origin along the baseline [page px].
       real(R8P),    intent(in) :: across !< Origin across it [page px].
@@ -1213,7 +1629,7 @@ contains
       integer(I4P)             :: k      !< Corner.
 
       call cl_push_font(font, real(size * self%zoom, c_float))
-      call core_font_glyph(int(code, int32), found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent)
+      call core_font_glyph(int(code, int32), found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent, wide=.true.)
       call cl_pop_font()
       if (.not. found) return
       ! the atlas's corners from the line's top (its ascent above the baseline), in screen pixels: on the page / zoom
@@ -1226,7 +1642,8 @@ contains
          qy(k) = sy(self, qy(k))
       enddo
       if (advance < 0.0_real64) return
-      call core_draw_quad_uv(qx, qy, [u0, u1, u1, u0], [v0, v0, v1, v1], col)
+      call put_glyph(self, font, real(size * self%zoom, real64), int(code, int32), qx, qy, [u0, u1, u1, u0], &
+                     [v0, v0, v1, v1], col)
       endsubroutine glyph
 
       subroutine rule(along, across, w, h)

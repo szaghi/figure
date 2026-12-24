@@ -7,6 +7,7 @@ figure                      # the facade: it re-exports the library's public nam
 figure_implot3d             # split (#18 2.2): its interfaces need figure_plot3d_items, whose .mod is heavy
 figure_os_browser           # split (#18 phase 2): its types need figure_core_browser and StringiFor
 figure_code_unicode_tables  # Unicode tables (parameters): the data are the module file
+figure_foresight            # split: its interfaces name foresight's figure_object (#17 D6: not re-exported by figure)
 # split tried, not made: nvfortran 26.9 (#20 stale symbols, #19 defects; docs/guide/architecture.md)
 figure_implot               # #18 2.1, again later: stale symbols (figure_ui_items' records)
 figure_plot_frame           # #18 2.1, again later: fort2 signal 11

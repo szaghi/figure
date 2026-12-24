@@ -245,6 +245,11 @@ source-dir = "src/tests"
 main = "figure_test_foresight_device.F90"
 
 [[test]]
+name = "figure_test_foresight_widget"
+source-dir = "src/tests"
+main = "figure_test_foresight_widget.F90"
+
+[[test]]
 name = "figure_test_plot_data"
 source-dir = "src/tests"
 main = "figure_test_plot_data.F90"

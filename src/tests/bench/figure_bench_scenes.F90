@@ -27,7 +27,10 @@ program figure_bench_scenes
 !<   changing every frame;
 !< - `field512`, `field1024`, `field4096`: the same through `ip_field_image` (a texture coloured again every frame);
 !< - `surface256`: a 3-D surface of 256 x 256 points (ImPlot3D), its heights changing every frame;
-!< - `editor10k`: the code editor showing a file of 10000 lines.
+!< - `editor10k`: the code editor showing a file of 10000 lines;
+!< - `foresight1e5`: `line1e5`'s points as a foresight figure (`foresight_view`, szaghi/figure#17 1.3), laid out on the
+!<   first frame and drawn from the view's tape on the others (the figure does not change); after the measured frames
+!<   it is laid out again once, warm, its time on standard error.
 !<
 !< The data the heatmap, field and surface scenes recompute every frame come from `figure_bench_data`
 !< (src/tests/bench/), built with the default test mode's flags on both paths (szaghi/figure#16, C7).
@@ -43,17 +46,22 @@ use figure, only : app_object, code_editor_object, ig_begin, ig_begin_main_menu_
                    ip_begin_plot, ip_end_plot, ip_field_image, ip_heatmap, ip_line, ip_scatter, ip_setup_axes,    &
                    ip_cache_next_item, ip_line_device,                                                              &
                    list_clipper_object, ImGuiWindowFlags_NoDecoration
+use figure_foresight, only : foresight_view
+use foresight, only : figure_object
 
 implicit none
-integer(int32), parameter     :: NSCENES = 20_int32 !< Scenes.
-character(len=11), parameter  :: SCENES(NSCENES) = [character(len=11) :: 'widgets', 'table', 'line100', 'line1e4', &
+integer(int32), parameter     :: NSCENES = 21_int32 !< Scenes.
+character(len=12), parameter  :: SCENES(NSCENES) = [character(len=12) :: 'widgets', 'table', 'line100', 'line1e4', &
    'line1e6', 'line1e7', 'line1e8', 'scatter1e6', 'heatmap512', 'heatmap1024', 'heatmap4096', 'field512',          &
-   'field1024', 'field4096', 'surface256', 'editor10k', 'line1e5', 'heatmap256', 'line1e8c', 'device1e8'] !< Their names.
+   'field1024', 'field4096', 'surface256', 'editor10k', 'line1e5', 'heatmap256', 'line1e8c', 'device1e8', &
+   'foresight1e5'] !< Their names.
 integer(int32), parameter     :: SMOKE_FRAMES = 3_int32   !< Frames of each scene without a scene named.
 integer(int64), parameter     :: SMOKE_POINTS = 10000_int64 !< Largest data of a scene without a scene named.
 type(app_object)              :: app                 !< Application.
 type(code_editor_object)      :: ed                  !< The editor (editor10k).
 type(list_clipper_object)     :: clip                !< The table's clipper.
+type(figure_object)           :: fig                 !< The foresight figure (foresight1e5).
+type(foresight_view)          :: view                !< Its view.
 character(len=32)             :: scene               !< The scene run.
 character(len=32)             :: arg                 !< A command argument.
 integer(int32)                :: frames              !< Frames measured.
@@ -107,6 +115,7 @@ contains
    call prepare()
    allocate(t_frame(frames), t_ui(frames))
    call measure()
+   if (trim(scene) == 'foresight1e5') call relayout()
    call release()
    call app%destroy()
    write(output_unit, '(A,1X,A,1X,A,I0)') 'scene', trim(scene), merge('window   ', 'headless ', window)//'frames=', &
@@ -192,6 +201,14 @@ contains
    call draw() ! the frame opened by the last next_frame
    endsubroutine measure
 
+   subroutine relayout()
+   !< foresight1e5: the figure laid out again on a frame (as when it changes), warm; its time on standard error.
+   call view%invalidate()
+   if (.not. app%next_frame()) error stop 'figure_bench_scenes: the window closed'
+   call draw()
+   write(error_unit, '(A,F0.2,A)') 'foresight1e5: laid out again in ', 1.0e3_real64 * view%render_seconds, ' ms'
+   endsubroutine relayout
+
    function sized(full) result(m)
    !< A scene's data size: `full`, or at most SMOKE_POINTS in a smoke run.
    integer(int64), intent(in) :: full !< The scene's size.
@@ -221,13 +238,13 @@ contains
          rx(j) = real(j, real64)
          ry(j) = 1.0_real64 / real(j, real64)
       enddo
-   case ('line100', 'line1e4', 'line1e5', 'line1e6', 'line1e7', 'line1e8', 'line1e8c', 'device1e8')
+   case ('line100', 'line1e4', 'line1e5', 'line1e6', 'line1e7', 'line1e8', 'line1e8c', 'device1e8', 'foresight1e5')
       select case (trim(scene))
       case ('line100')
          n = sized(100_int64)
       case ('line1e4')
          n = sized(10000_int64)
-      case ('line1e5')
+      case ('line1e5', 'foresight1e5')
          n = sized(100000_int64)
       case ('line1e6')
          n = sized(1000000_int64)
@@ -241,6 +258,13 @@ contains
          x(j) = real(j - 1_int64, real64)
       enddo
       y = sin(x * (40.0_real64 / real(n, real64))) + 0.2_real64 * sin(x * (1000.0_real64 / real(n, real64)))
+      if (trim(scene) == 'foresight1e5') then
+         call fig%init()
+         call fig%set_xlabel('x')
+         call fig%set_ylabel('y')
+         call fig%plot(x, y, title='signal', with='lines')
+         call view%release()
+      endif
       if (trim(scene) == 'device1e8') then
          call dev_init()
          call dev_alloc(fptr_dev=xd, ubounds=[int(n, int32)], ierr=ierr, label='bench: x')
@@ -309,6 +333,7 @@ contains
    if (allocated(gx)) deallocate(gx)
    if (allocated(gy)) deallocate(gy)
    if (ed%is_initialized()) call ed%destroy()
+   call view%release()
    endsubroutine release
 
    subroutine draw()
@@ -324,6 +349,10 @@ contains
       if (ig_begin('editor', flags=ImGuiWindowFlags_NoDecoration)) then
          if (ed%draw('code')) continue
       endif
+      call ig_end()
+   case ('foresight1e5')
+      call full_window()
+      if (ig_begin('plot', flags=ImGuiWindowFlags_NoDecoration)) call view%draw('##fig', fig, 0.0_real64, 0.0_real64)
       call ig_end()
    case ('surface256')
       call field_values(f, frame)

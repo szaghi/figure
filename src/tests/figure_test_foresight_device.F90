@@ -75,12 +75,13 @@ if (ig_begin('device', flags=ImGuiWindowFlags_NoDecoration)) then
                     110.0_R8P - 40.0_R8P * cos([0.0_R8P, 4.0_R8P, 8.0_R8P, 2.0_R8P, 6.0_R8P] * PI5), &
                     '#ff8000', 1.0_R8P, 'none', 0.0_R8P)
    call dev%text(10.0_R8P, 180.0_R8P, 'Abcdef', 'start', color='#123456')
-   text_w = dev%text_width('Abcdef', '', 12.0_R8P)
+   ! the widths foresight measures at the size the texts are drawn at (its font's, `text_size` in points)
+   text_w = dev%text_width('Abcdef', '', dev%font%size_px(dev%text_size))
    ! 'Pressure': 48.0 px in Liberation Sans, 44.4 in Latin Modern Roman at 12 px
-   sans_w = dev%text_width('Pressure', '', 12.0_R8P)
+   sans_w = dev%text_width('Pressure', '', dev%font%size_px(dev%text_size))
    dev%font%family = 'serif'
    call dev%text(10.0_R8P, 230.0_R8P, 'Pressure', 'start', color='#2468ac')
-   serif_w = dev%text_width('Pressure', '', 12.0_R8P)
+   serif_w = dev%text_width('Pressure', '', dev%font%size_px(dev%text_size))
    dev%font%family = ''
    call dev%text(250.0_R8P, 200.0_R8P, 'Rotated', 'start', rotate=90.0_R8P, color='#654321')
    ! a plot area at (300, 10) 60 x 60: a line beyond it on both sides, clipped

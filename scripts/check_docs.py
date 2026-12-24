@@ -3,7 +3,7 @@
 Default checks (exit 1 and a list of what is missing):
 
 - **Feature map:** docs/guide/features.md lists every public procedure of FIGURE. The public API is what
-  ``use figure`` and ``use figure_testing`` export: the module procedures and types named in their ``public``
+  ``use figure``, ``use figure_testing`` and ``use figure_foresight`` export (``API_MODULES``): the module procedures and types named in their ``public``
   statements (constants, the ``ImGui*``/``ImPlot*``/``FIG_*``/``ICON_*`` names, are documented by family), and the
   type-bound procedures of the public types (``app%init``, ``tex%update``, ...). Each must appear in the feature map
   as code (``name`` or ``app%name``).
@@ -82,8 +82,12 @@ TYPES = {
     "code_editor_object": "ed",
     "language_object": "lang",
     "markdown_view_object": "md",
+    "foresight_view": "view",
 }  # public types with type-bound procedures, and the variable name the docs use
 INCLUDE = "<<< @/examples/snippets/"
+# the modules whose public names are the API: `figure`, the testing procedures, and foresight's figures (a module of
+# its own, not re-exported by `figure`: szaghi/figure#17 D6)
+API_MODULES = ("figure", "figure_testing", "figure_foresight")
 
 
 # ----------------------------------------------------------------------------------------------------- Fortran parsing
@@ -357,7 +361,7 @@ def check_comments() -> list[str]:
             if not private or any(b.endswith(f":{binding}") for b, _, _ in bindings):
                 check_proc(mod, impl, f"{name}%{binding.split(':')[0]} ({impl})")
 
-    for module in ("figure", "figure_testing"):
+    for module in API_MODULES:
         origin = used_from(module_file(module))
         for pub in public_names(module_file(module)):
             if CONSTANT.match(pub):
@@ -449,7 +453,7 @@ def check_feature_map() -> list[str]:
     code = set(re.findall(r"`([^`]+)`", doc))
     words = {w for c in code for w in re.findall(r"[\w%]+", c)}
     missing: list[str] = []
-    for module in ("figure.F90", "figure_testing.F90"):
+    for module in API_MODULES:
         for name in public_names(module_file(module)):
             if not CONSTANT.match(name) and name not in words:
                 missing.append(f"not in docs/guide/features.md: {name} ({module})")
@@ -719,7 +723,7 @@ def api_names() -> list[str]:
     """The public procedures as the docs write them: the names ``use figure`` and ``use figure_testing`` export
     (constants left out) and the type-bound procedures as ``var%proc`` (``app%init``)."""
     names: list[str] = []
-    for module in ("figure.F90", "figure_testing.F90"):
+    for module in API_MODULES:
         names += [n for n in public_names(module_file(module)) if not CONSTANT.match(n) and n not in TYPES]
     for type_name, var in TYPES.items():
         for f in library_files():

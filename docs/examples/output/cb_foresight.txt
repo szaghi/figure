@@ -1,0 +1,5 @@
+$ ./cb_foresight --check
+60 frames: laid out 1 time(s)
+window resized: laid out 2 time(s)
+figure changed: laid out 3 time(s)
+view invalidated: laid out 4 time(s)

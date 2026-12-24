@@ -960,6 +960,26 @@ own (stride 8 bytes; ifx passes it in place, with the stride of a record):
 
 What each compiler passes, and what it costs, is in [Data in place](/guide/plots#data-in-place).
 
+### A gnuplot figure in a window
+
+<<< @/examples/snippets/cb_foresight-build.F90{fortran}
+
+A foresight figure (`figure_object`) is built with gnuplot's commands as calls: `set title`, `set logscale y`,
+`set key top right box`, and one `plot` per series. The same figure can be saved with `fig%save('residuals.pdf')`.
+
+<<< @/examples/snippets/cb_foresight-widget.F90{fortran}
+
+<Media name="foresight_widget" alt="A window Residuals with a button 200 more iterations above a foresight figure filling the rest of the window: the title Residuals, the axis labels iteration and residual, a log y axis with its grid, a solid purple line continuity decaying with a ripple and a dashed green line momentum, and a boxed key at the top right" caption="docs/examples/src/cb_foresight.F90" />
+
+`ig_foresight` draws the figure in the space left in the window (a width and a height of 0), laid out by foresight at
+that size. It lays the figure out again only when the window changes size or when the program passes
+`changed=.true.`; on the other frames it draws again what the page drew. The button adds 200 iterations: the program
+rebuilds the figure and says it changed. The program checks itself headless:
+
+<<< @/examples/output/cb_foresight.txt{text}
+
+[foresight's figures](/guide/foresight) has the two engines, what is drawn again and when, and the view.
+
 ## Fields and images
 
 ### Show a small field cell by cell
