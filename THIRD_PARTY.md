@@ -52,6 +52,8 @@ port was made from.
 | [Scientific colour maps](https://www.fabiocrameri.ch/colourmaps/) | 8.0.1, [Zenodo 10.5281/zenodo.8409685](https://doi.org/10.5281/zenodo.8409685), `ScientificColourMaps8.zip`, `<name>/<name>.txt`; licence from its `+LICENCE.pdf` | MIT | Fabio Crameri | the colormaps `batlow`, `vik`, `roma` and `romaO` |
 | [Noto Sans Math](https://github.com/notofonts/math) | Regular 3.000, release `NotoSansMath-v3.000` (tag commit `00e9941`), `third_party/fonts/NotoSansMath-Regular.ttf` (unmodified, the unhinted TTF of the release archive `NotoSansMath-v3.000.zip`, SHA-256 `ac351837b41f8a897f020b97fb0f075ad574c1e9669fb5839ada1f92fd748356`), its licence `OFL.txt` as `LICENSE-NotoSansMath.txt` | OFL-1.1 | The Noto Project Authors | the fallback merged into every text font after Plex and Lucide: Greek, `∇`, the mathematical operators; embedded |
 | [Lucide](https://lucide.dev) | `lucide-static` 1.61.0 (npm), `third_party/fonts/lucide.ttf` and its code point map `lucide-info.json` (both unmodified, from `font/`) | ISC, and MIT for the icons derived from Feather | Lucide Icons and Contributors; Cole Bemis (Feather) | the icons (`ICON_*`), embedded and merged into every text font |
+| [Liberation Sans](https://github.com/liberationfonts/liberation-fonts) | 2.1.5, release `2.1.5` (`liberation-fonts-ttf-2.1.5.tar.gz`, SHA-256 `7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0`): `third_party/fonts/LiberationSans-Regular.ttf`, `-Bold.ttf`, `-Italic.ttf`, `-BoldItalic.ttf` (unmodified), its licence `LICENSE` as `LICENSE-LiberationSans.txt` | OFL-1.1 | Google Corporation; Red Hat, Inc. (Reserved Font Names "Liberation", "Arimo", "Tinos", "Cousine") | foresight's sans faces (szaghi/figure#17 D4): its figures drawn in FIGURE in the typeface of their SVG and PDF; embedded, loaded when a figure first needs them |
+| [Latin Modern](https://www.gust.org.pl/projects/e-foundry/latin-modern) | Roman 10 2.005, CTAN `fonts/lm.zip` (SHA-256 `71c48809cb50fbfe09c8eddaa251398957c7b243acdf69f7f807268f0d42c939`): `third_party/fonts/lmroman10-regular.otf`, `-bold.otf`, `-italic.otf`, `-bolditalic.otf` (unmodified); Latin Modern Math 1.959 (`latinmodern-math-1959.zip`, SHA-256 `aaaa060b4ffc091461e875efb9498b9abfa7c7a48f38eb33882868839903a4f8`): `third_party/fonts/latinmodern-math.otf` (unmodified); the licence `GUST-FONT-LICENSE.TXT` as `LICENSE-LatinModern.txt` | GUST Font License (LPPL 1.3c) | B. Jackowski, J. M. Nowacki, P. Strzelczyk, P. Pianowski (GUST e-foundry) | foresight's serif faces and its TeX math (szaghi/figure#17 D4); embedded, loaded when a figure first needs them |
 
 ## The Fortran libraries
 
@@ -95,10 +97,12 @@ call them (`src/tests/figure_test_sibling_libs.F90`), and the layers of #15 adop
   Kitware's name to promote it; **Apache-2.0** (Turbo): ship the licence and Google's notice with it (`LICENSE-turbo.txt`
   holds both); the **matplotlib licence**: keep its copyright notice, and a derivative work states its changes (here:
   the tables are matplotlib's values written as CSV); **CC0** (mpl-colormaps): no condition.
-- **OFL-1.1** (IBM Plex Sans, IBM Plex Mono, Noto Sans Math): the fonts may be bundled and embedded with any
-  software; their copyright and licence must accompany them (`share/licenses/ibm-plex/`, one file per font, the same
-  text; `share/licenses/noto-sans-math/`), and they may not be sold by themselves. A modified version of Plex may not
-  use the name "Plex".
+- **OFL-1.1** (IBM Plex Sans, IBM Plex Mono, Noto Sans Math, Liberation Sans): the fonts may be bundled and embedded
+  with any software; their copyright and licence must accompany them (`share/licenses/ibm-plex/`, one file per font,
+  the same text; `share/licenses/noto-sans-math/`, `share/licenses/liberation/`), and they may not be sold by
+  themselves. A modified version of Plex may not use the name "Plex", nor one of Liberation its Reserved Font Names.
+- **GUST Font License** (Latin Modern Roman, Latin Modern Math; LPPL 1.3c): the fonts may be distributed unmodified
+  with their licence (`share/licenses/latin-modern/`); a modified version must be renamed.
 - **zlib** (SDL): no notice is required in a binary distribution. Altered source versions must be marked as such, and
   the notice may not be removed from source distributions.
 

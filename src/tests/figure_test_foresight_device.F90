@@ -10,10 +10,13 @@ program figure_test_foresight_device
 !< hidden leaves nothing. The frame captured (the CPU renderer): a pentagram filled by the even-odd rule has its centre
 !< empty and its points filled; a 2 x 2 image shows its pixels (the page drawn on two frames, as a widget draws it: a
 !< texture made on a frame shows from the next). A gallery figure (foresight's script interpreter) is drawn whole
-!< by `fig%draw(device)`: every bracket closed, no FIGURE error.
+!< by `fig%draw(device)`: every bracket closed, no FIGURE error. The faces are foresight's own (szaghi/figure#17 D4): the
+!< nine bundled faces load, and a sans and a serif text are each as wide as foresight measures them (within 10 %).
 use, intrinsic :: iso_fortran_env, only : int8, int32, real64, output_unit
 use figure, only : app_object, figure_last_error, ig_begin, ig_end, ig_set_next_window, ImGuiWindowFlags_NoDecoration
+use, intrinsic :: iso_c_binding, only : c_associated
 use figure_foresight_device, only : foresight_device
+use figure_font_registry, only : get_font
 use figure_testing, only : test_capture, test_drawn_extent
 use figure_texture, only : fig_read_image
 use foresight, only : I4P, R8P, script_object
@@ -21,7 +24,7 @@ use foresight, only : I4P, R8P, script_object
 implicit none
 character(len=*), parameter :: PNG = 'figure_test_foresight_device.png' !< The captured frame.
 real(real64),     parameter :: TOL = 1.5_real64                          !< Tolerance of an extent [pixels].
-integer(int32),   parameter :: NC = 16_int32                             !< Checks.
+integer(int32),   parameter :: NC = 18_int32                             !< Checks.
 real(R8P),        parameter :: PI5 = acos(-1.0_R8P) / 5.0_R8P              !< A fifth of pi.
 type(app_object)            :: app           !< Application.
 type(foresight_device)      :: dev           !< The device.
@@ -38,6 +41,13 @@ real(real64)                :: e(4)          !< An extent.
 real(real64)                :: text_ext(4)   !< The text's.
 real(real64)                :: rot_ext(4)    !< The rotated text's.
 real(R8P)                   :: text_w        !< The device's width of the text [px].
+real(R8P)                   :: serif_w       !< ... of the serif one.
+real(R8P)                   :: sans_w        !< ... of that text in the sans face.
+character(len=:), allocatable :: err         !< A font's failure.
+character(len=*), parameter :: FACES(9) = [character(len=30) :: 'liberation-sans', 'liberation-sans-bold', &
+                                           'liberation-sans-italic', 'liberation-sans-bold-italic', 'latin-modern-roman', &
+                                           'latin-modern-roman-bold', 'latin-modern-roman-italic', &
+                                           'latin-modern-roman-bold-italic', 'latin-modern-math'] !< foresight's faces.
 logical                     :: ok(NC)        !< Per check.
 logical                     :: found         !< Something drawn.
 integer(I4P)                :: gallery_calls !< Primitives of the gallery figure.
@@ -66,6 +76,12 @@ if (ig_begin('device', flags=ImGuiWindowFlags_NoDecoration)) then
                     '#ff8000', 1.0_R8P, 'none', 0.0_R8P)
    call dev%text(10.0_R8P, 180.0_R8P, 'Abcdef', 'start', color='#123456')
    text_w = dev%text_width('Abcdef', '', 12.0_R8P)
+   ! 'Pressure': 48.0 px in Liberation Sans, 44.4 in Latin Modern Roman at 12 px
+   sans_w = dev%text_width('Pressure', '', 12.0_R8P)
+   dev%font%family = 'serif'
+   call dev%text(10.0_R8P, 230.0_R8P, 'Pressure', 'start', color='#2468ac')
+   serif_w = dev%text_width('Pressure', '', 12.0_R8P)
+   dev%font%family = ''
    call dev%text(250.0_R8P, 200.0_R8P, 'Rotated', 'start', rotate=90.0_R8P, color='#654321')
    ! a plot area at (300, 10) 60 x 60: a line beyond it on both sides, clipped
    call dev%begin_plot_area(300.0_R8P, 10.0_R8P, 60.0_R8P, 60.0_R8P)
@@ -104,8 +120,12 @@ if (f == 2_int32) then
    text_ext = extent([18.0_real64, 52.0_real64, 86.0_real64, 255.0_real64] / 255.0_real64)
    ! the glyphs from x 30, their baseline at y 200: the ink inside [30, 30 + width], above the baseline (descenders aside)
    ok(7) = text_ext(1) >= 30.0_real64 - TOL .and. text_ext(1) <= 32.0_real64 .and. &
-           abs(text_ext(3) - (30.0_real64 + text_w)) <= 0.25_real64 * text_w .and. &
+           abs(text_ext(3) - (30.0_real64 + text_w)) <= 0.10_real64 * text_w .and. &
            text_ext(4) <= 200.0_real64 + 3.0_real64 .and. text_ext(2) >= 200.0_real64 - 14.0_real64
+   ! the serif text in Latin Modern Roman: as wide as foresight measures it in that face, not as in the sans one
+   e = extent([36.0_real64, 104.0_real64, 172.0_real64, 255.0_real64] / 255.0_real64)
+   ok(17) = abs(e(3) - e(1) - serif_w) <= 0.05_real64 * serif_w .and. &
+            abs(e(3) - e(1) - serif_w) < abs(e(3) - e(1) - sans_w) .and. abs(serif_w - sans_w) > 3.0_real64
    rot_ext = extent([101.0_real64, 67.0_real64, 33.0_real64, 255.0_real64] / 255.0_real64)
    ! clockwise 90 degrees about (270, 220): the text runs down from y 220, the glyphs' tops facing right (as SVG's
    ! rotate(90)): the ink right of x 270, a descent at most left of it
@@ -143,6 +163,11 @@ if (f == 2_int32) then
    endif
    ok(16) = gallery_calls > 20_I4P .and. gal%calls(1) == gal%calls(2) .and. gal%calls(13) == gal%calls(14) .and. &
             gal%calls(5) == gal%calls(6) .and. len(figure_last_error()) == 0
+   ! the nine faces bundled for foresight's figures load
+   ok(18) = .true.
+   do k = 1_int32, size(FACES)
+      ok(18) = ok(18) .and. c_associated(get_font(trim(FACES(k)), err))
+   enddo
    call test_capture(PNG, s)
 endif
 call ig_end()

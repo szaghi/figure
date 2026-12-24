@@ -112,21 +112,25 @@ target_include_directories(figure_native PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../
 # figure_font_data_of/figure_font_size_of (src/lib/figure_font_bytes.F90; a call, unlike a bind(C) variable the
 # Fortran side would define, makes every linker take this object). scripts/fpm_package.py writes the same text. The
 # fonts: IBM Plex Sans Regular, Bold, Italic, Bold Italic (OFL-1.1; the interface's font, Markdown's emphasis), IBM Plex Mono
-# (OFL-1.1, the monospace one), Lucide (ISC, the icons merged into every text font) and Noto Sans Math (OFL-1.1, the
-# fallback merged after them: Greek, the operators). Rewritten only when its text changes (a 2.6 MB file to compile).
-set(FIGURE_FONTS IBMPlexSans-Regular IBMPlexSans-Bold IBMPlexSans-Italic IBMPlexSans-BoldItalic IBMPlexMono-Regular
-                 lucide NotoSansMath-Regular)
+# (OFL-1.1, the monospace one), Lucide (ISC, the icons merged into every text font), Noto Sans Math (OFL-1.1, the
+# fallback merged after them: Greek, the operators), and the faces of foresight's figures (szaghi/figure#17 D4):
+# Liberation Sans 2.1.5 (OFL-1.1), Latin Modern Roman 10 2.005 and Latin Modern Math 1.959 (GUST font licence), loaded
+# when a figure first needs them. Rewritten only when its text changes (a 5.4 MB file to compile).
+set(FIGURE_FONTS IBMPlexSans-Regular.ttf IBMPlexSans-Bold.ttf IBMPlexSans-Italic.ttf IBMPlexSans-BoldItalic.ttf
+                 IBMPlexMono-Regular.ttf lucide.ttf NotoSansMath-Regular.ttf LiberationSans-Regular.ttf
+                 LiberationSans-Bold.ttf LiberationSans-Italic.ttf LiberationSans-BoldItalic.ttf lmroman10-regular.otf
+                 lmroman10-bold.otf lmroman10-italic.otf lmroman10-bolditalic.otf latinmodern-math.otf)
 set(FIGURE_FONT_DATA "// generated from third_party/fonts by native/CMakeLists.txt or scripts/fpm_package.py (the same text)\n")
 string(APPEND FIGURE_FONT_DATA "#include \"figure_font_data.h\"\n")
 set(FIGURE_FONT_PTRS "")
 set(FIGURE_FONT_SIZES "")
 set(font_k 0)
 foreach(font ${FIGURE_FONTS})
-   set(font_file ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/${font}.ttf)
+   set(font_file ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/${font})
    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${font_file})
    file(READ ${font_file} font_hex HEX)
    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_bytes "${font_hex}")
-   string(APPEND FIGURE_FONT_DATA "// ${font}.ttf\nstatic const unsigned char font${font_k}[] = {${font_bytes}};\n")
+   string(APPEND FIGURE_FONT_DATA "// ${font}\nstatic const unsigned char font${font_k}[] = {${font_bytes}};\n")
    string(APPEND FIGURE_FONT_PTRS "font${font_k}, ")
    string(APPEND FIGURE_FONT_SIZES "(int)sizeof(font${font_k}), ")
    math(EXPR font_k "${font_k} + 1")
@@ -201,6 +205,8 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-IBMPlexS
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-IBMPlexMono.txt" DESTINATION share/licenses/ibm-plex)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-Lucide.txt" DESTINATION share/licenses/lucide)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-NotoSansMath.txt" DESTINATION share/licenses/noto-sans-math)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-LiberationSans.txt" DESTINATION share/licenses/liberation)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/fonts/LICENSE-LatinModern.txt" DESTINATION share/licenses/latin-modern)
 # The bundled palettes' licences (themes/palettes: their colours are the upstream projects' own, MIT)
 file(GLOB FIGURE_PALETTE_LICENSES ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/palettes/LICENSE-*.txt)
 foreach(palette_license ${FIGURE_PALETTE_LICENSES})

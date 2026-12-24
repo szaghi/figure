@@ -346,6 +346,13 @@ Mono, `∇` in both) come from a bundled fallback, Noto Sans Math ([below](#symb
 `app%set_font('proggy')` gives Dear ImGui's classic bitmap font; a file is given by its path,
 `app%set_font('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 16.0_real64)`.
 
+The faces of [foresight](https://github.com/szaghi/foresight)'s figures are bundled too, so that a figure drawn in a
+window is set in the typeface of its SVG and PDF ([#17](https://github.com/szaghi/figure/issues/17)): Liberation Sans
+(`'liberation-sans'`, `'liberation-sans-bold'`, `'liberation-sans-italic'`, `'liberation-sans-bold-italic'`; OFL-1.1),
+Latin Modern Roman 10 (`'latin-modern-roman'`, with the same `-bold`, `-italic`, `-bold-italic`) and Latin Modern Math
+(`'latin-modern-math'`; GUST font licence). Each is loaded the first time it is used; `app%set_font` and
+`ig_push_font` take their names as well.
+
 `'plex-mono'` gives every character the same advance, so the columns of a text line up; it is the font for a
 [multi-line field](widgets#multi-line-text) showing a file, pushed around it:
 

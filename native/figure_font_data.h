@@ -20,7 +20,16 @@ enum figure_font_index {
    FIGURE_FONT_PLEX_MONO = 4,             // IBM Plex Mono Regular (OFL-1.1)
    FIGURE_FONT_LUCIDE = 5,                // Lucide (ISC): the icons
    FIGURE_FONT_NOTO_MATH = 6,             // Noto Sans Math (OFL-1.1): the fallback merged into every text font
-   FIGURE_FONT_COUNT = 7
+   FIGURE_FONT_LIBERATION_SANS = 7,             // Liberation Sans Regular (OFL-1.1): foresight's figures (#17)
+   FIGURE_FONT_LIBERATION_SANS_BOLD = 8,        // Liberation Sans Bold (OFL-1.1)
+   FIGURE_FONT_LIBERATION_SANS_ITALIC = 9,      // Liberation Sans Italic (OFL-1.1)
+   FIGURE_FONT_LIBERATION_SANS_BOLD_ITALIC = 10, // Liberation Sans Bold Italic (OFL-1.1)
+   FIGURE_FONT_LM_ROMAN = 11,                   // Latin Modern Roman 10 Regular (GUST font licence): serif figures
+   FIGURE_FONT_LM_ROMAN_BOLD = 12,              // Latin Modern Roman 10 Bold (GUST font licence)
+   FIGURE_FONT_LM_ROMAN_ITALIC = 13,            // Latin Modern Roman 10 Italic (GUST font licence)
+   FIGURE_FONT_LM_ROMAN_BOLD_ITALIC = 14,       // Latin Modern Roman 10 Bold Italic (GUST font licence)
+   FIGURE_FONT_LM_MATH = 15,                    // Latin Modern Math (GUST font licence): TeX math in figures
+   FIGURE_FONT_COUNT = 16
 };
 
 // Each font's first byte and its size in bytes (static, read only).

@@ -1156,8 +1156,7 @@ contains
    real(R8P),               intent(in)    :: rotate !< Rotation [deg, clockwise].
    character(len=*),        intent(in)    :: color  !< Colour.
    type(placed_glyph), allocatable        :: placed(:) !< Glyphs and rules.
-   character(len=:), allocatable          :: err    !< A font's failure.
-   type(c_ptr)                            :: font   !< FIGURE's font.
+   type(c_ptr)                            :: font   !< FIGURE's font of a glyph's face.
    integer(int32)                         :: col    !< Packed colour.
    logical                                :: ok     !< Drawn.
    real(R8P)                              :: base   !< Base font size [page px].
@@ -1181,13 +1180,13 @@ contains
    c = cos(rotate * PI / 180.0_R8P)
    s = sin(rotate * PI / 180.0_R8P)
    if (self%boxed) call box_under()
-   font = get_font('plex-sans', err)
    do j = 1_I4P, count
       if (placed(j)%face == 0_I4P) then
          if (placed(j)%width > 0.0_R8P) call rule(start + placed(j)%x, placed(j)%y, placed(j)%width, placed(j)%height)
          cycle
       endif
       if (placed(j)%unicode <= 32_I4P) cycle
+      font = face_font(placed(j)%face)
       call glyph(placed(j)%unicode, start + placed(j)%x, placed(j)%y, placed(j)%size)
    enddo
    contains
@@ -1256,6 +1255,23 @@ contains
       call fill_polygon(self, qx, qy, self%theme%map('white'), 1.0_R8P)
       endsubroutine box_under
    endsubroutine draw_text
+
+   function face_font(face) result(font)
+   !< FIGURE's font of foresight's face `face` (foresight_fontdata's 1-8, MATH_FACE 9): the bundled faces foresight's
+   !< outlines come from (szaghi/figure#17 D4), loaded at their first use; IBM Plex Sans for another face or a failure.
+   integer(I4P), intent(in)      :: face  !< foresight's face.
+   type(c_ptr)                   :: font  !< FIGURE's font.
+   character(len=*), parameter   :: NAMES(9) = [character(len=30) :: 'liberation-sans', 'liberation-sans-bold', &
+                                                'liberation-sans-italic', 'liberation-sans-bold-italic', &
+                                                'latin-modern-roman', 'latin-modern-roman-bold', &
+                                                'latin-modern-roman-italic', 'latin-modern-roman-bold-italic', &
+                                                'latin-modern-math'] !< The faces' names (figure_font_bytes' FONT_KEYS).
+   character(len=:), allocatable :: err   !< A font's failure.
+
+   font = c_null_ptr
+   if (face >= 1_I4P .and. face <= 9_I4P) font = get_font(trim(NAMES(face)), err)
+   if (.not. c_associated(font)) font = get_font('plex-sans', err)
+   endfunction face_font
 
    pure function glass_geometry(self, x, y, height, cells, label, prefix, font_size) result(geometry)
    !< The readout's glass: its left, top and width, the prefix's width, the label's row [px] (the PDF device's).

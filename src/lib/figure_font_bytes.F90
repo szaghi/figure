@@ -15,6 +15,8 @@ implicit none
 private
 public :: FONT_PLEX_SANS, FONT_PLEX_SANS_BOLD, FONT_PLEX_SANS_ITALIC, FONT_PLEX_SANS_BOLD_ITALIC, FONT_PLEX_MONO, &
           FONT_LUCIDE, FONT_NOTO_MATH, FONT_COUNT, FONT_KEYS
+public :: FONT_LIBERATION_SANS, FONT_LIBERATION_SANS_BOLD, FONT_LIBERATION_SANS_ITALIC, FONT_LIBERATION_SANS_BOLD_ITALIC, &
+          FONT_LM_ROMAN, FONT_LM_ROMAN_BOLD, FONT_LM_ROMAN_ITALIC, FONT_LM_ROMAN_BOLD_ITALIC, FONT_LM_MATH
 public :: font_bytes, font_index
 
 ! The fonts: figure_font_data.h's FIGURE_FONT_* plus one
@@ -25,10 +27,24 @@ integer(int32), parameter :: FONT_PLEX_SANS_BOLD_ITALIC = 4_int32 !< IBM Plex Sa
 integer(int32), parameter :: FONT_PLEX_MONO = 5_int32             !< IBM Plex Mono Regular (OFL-1.1).
 integer(int32), parameter :: FONT_LUCIDE = 6_int32                !< Lucide, the icons (ISC).
 integer(int32), parameter :: FONT_NOTO_MATH = 7_int32             !< Noto Sans Math, the fallback (OFL-1.1).
-integer(int32), parameter :: FONT_COUNT = 7_int32                 !< Fonts (figure_font_data.h's FIGURE_FONT_COUNT).
-character(len=*), parameter :: FONT_KEYS(FONT_COUNT) = [character(len=21) :: 'plex-sans', 'plex-sans-bold', &
+! foresight's faces (szaghi/figure#17 D4): its figures drawn in FIGURE in the typefaces of its SVG and PDF
+integer(int32), parameter :: FONT_LIBERATION_SANS = 8_int32              !< Liberation Sans Regular (OFL-1.1).
+integer(int32), parameter :: FONT_LIBERATION_SANS_BOLD = 9_int32         !< Liberation Sans Bold (OFL-1.1).
+integer(int32), parameter :: FONT_LIBERATION_SANS_ITALIC = 10_int32      !< Liberation Sans Italic (OFL-1.1).
+integer(int32), parameter :: FONT_LIBERATION_SANS_BOLD_ITALIC = 11_int32 !< Liberation Sans Bold Italic (OFL-1.1).
+integer(int32), parameter :: FONT_LM_ROMAN = 12_int32                    !< Latin Modern Roman 10 Regular (GUST).
+integer(int32), parameter :: FONT_LM_ROMAN_BOLD = 13_int32               !< Latin Modern Roman 10 Bold (GUST).
+integer(int32), parameter :: FONT_LM_ROMAN_ITALIC = 14_int32             !< Latin Modern Roman 10 Italic (GUST).
+integer(int32), parameter :: FONT_LM_ROMAN_BOLD_ITALIC = 15_int32        !< Latin Modern Roman 10 Bold Italic (GUST).
+integer(int32), parameter :: FONT_LM_MATH = 16_int32                     !< Latin Modern Math (GUST).
+integer(int32), parameter :: FONT_COUNT = 16_int32                 !< Fonts (figure_font_data.h's FIGURE_FONT_COUNT).
+character(len=*), parameter :: FONT_KEYS(FONT_COUNT) = [character(len=30) :: 'plex-sans', 'plex-sans-bold', &
                                                         'plex-sans-italic', 'plex-sans-bold-italic', 'plex-mono', &
-                                                        'lucide', 'noto-math'] !< Their names (the hub's, figure_fonts.h).
+                                                        'lucide', 'noto-math', 'liberation-sans', 'liberation-sans-bold', &
+                                                        'liberation-sans-italic', 'liberation-sans-bold-italic', &
+                                                        'latin-modern-roman', 'latin-modern-roman-bold', &
+                                                        'latin-modern-roman-italic', 'latin-modern-roman-bold-italic', &
+                                                        'latin-modern-math'] !< Their names (the hub's, figure_fonts.h).
 
 interface
    ! A call, not a bind(C) variable: Fortran would define such a variable itself (zero-filled), and the macOS and

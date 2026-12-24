@@ -11,7 +11,8 @@ use figure_core_layout, only : cl_pop_font, cl_push_font
 use figure_core_scope, only : core_scope_in_frame
 use figure_hub_state, only : hub_mode
 use figure_font_bytes, only : FONT_LUCIDE, FONT_NOTO_MATH, FONT_PLEX_MONO, FONT_PLEX_SANS, FONT_PLEX_SANS_BOLD, &
-                              FONT_PLEX_SANS_BOLD_ITALIC, FONT_PLEX_SANS_ITALIC, font_bytes
+                              FONT_PLEX_SANS_BOLD_ITALIC, FONT_PLEX_SANS_ITALIC, font_bytes, &
+                              FONT_LIBERATION_SANS, FONT_LM_MATH, font_index
 use figure_core_style, only : core_style_get, core_style_put
 use figure_ui_style, only : ui_style
 use figure_ui_stb, only : fig_stbtt_font_offset, fig_stbtt_fontinfo_size, fig_stbtt_init_font, &
@@ -325,6 +326,10 @@ contains
    elseif (same(name, 'plex-mono')) then
       font = add_bundled(FONT_PLEX_MONO, DEFAULT_FONT_SIZE, 'IBM Plex Mono', c_null_ptr, 0.0_c_float)
       em = bundled_em(FONT_PLEX_MONO)
+   elseif (font_index(name) >= FONT_LIBERATION_SANS .and. font_index(name) <= FONT_LM_MATH) then
+      ! foresight's faces (szaghi/figure#17 D4), by their names in FONT_KEYS
+      font = add_bundled(font_index(name), DEFAULT_FONT_SIZE, name, c_null_ptr, 0.0_c_float)
+      em = bundled_em(font_index(name))
    elseif (same(name, 'proggy')) then
       ! its reference size given explicitly (the default, 13, when left implicit): Dear ImGui merges a font with an
       ! explicit size, as the icons need for their finite bound on the advances, only into one with an explicit size

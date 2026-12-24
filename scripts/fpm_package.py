@@ -219,8 +219,10 @@ def fortran_libraries(cache: Path | None) -> dict[str, tuple[Path, list[Path]]]:
 
 
 # The bundled fonts, in native/figure_font_data.h's order (native/CMakeLists.txt's FIGURE_FONTS)
-FONTS = ["IBMPlexSans-Regular", "IBMPlexSans-Bold", "IBMPlexSans-Italic", "IBMPlexSans-BoldItalic", "IBMPlexMono-Regular",
-         "lucide", "NotoSansMath-Regular"]  # fmt: skip
+FONTS = ["IBMPlexSans-Regular.ttf", "IBMPlexSans-Bold.ttf", "IBMPlexSans-Italic.ttf", "IBMPlexSans-BoldItalic.ttf",
+         "IBMPlexMono-Regular.ttf", "lucide.ttf", "NotoSansMath-Regular.ttf", "LiberationSans-Regular.ttf",
+         "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf", "lmroman10-regular.otf",
+         "lmroman10-bold.otf", "lmroman10-italic.otf", "lmroman10-bolditalic.otf", "latinmodern-math.otf"]  # fmt: skip
 
 
 def font_data_text() -> str:
@@ -228,8 +230,8 @@ def font_data_text() -> str:
     text = "// generated from third_party/fonts by native/CMakeLists.txt or scripts/fpm_package.py (the same text)\n"
     text += '#include "figure_font_data.h"\n'
     for k, font in enumerate(FONTS):
-        data = (ROOT / "third_party" / "fonts" / f"{font}.ttf").read_bytes()
-        text += f"// {font}.ttf\nstatic const unsigned char font{k}[] = {{" + "".join(f"0x{b:02x}," for b in data) + "};\n"
+        data = (ROOT / "third_party" / "fonts" / font).read_bytes()
+        text += f"// {font}\nstatic const unsigned char font{k}[] = {{" + "".join(f"0x{b:02x}," for b in data) + "};\n"
     ptrs = "".join(f"font{k}, " for k in range(len(FONTS)))
     sizes = "".join(f"(int)sizeof(font{k}), " for k in range(len(FONTS)))
     text += f"_Alignas(64) const unsigned char *const figure_font_data[FIGURE_FONT_COUNT] = {{{ptrs}}};\n"
@@ -327,6 +329,8 @@ def write(a: argparse.Namespace, deps: Path, libraries: dict[str, tuple[Path, li
     copy(ROOT / "third_party" / "fonts" / "LICENSE-IBMPlexMono.txt", licences / "ibm-plex-mono.txt")
     copy(ROOT / "third_party" / "fonts" / "LICENSE-Lucide.txt", licences / "lucide.txt")
     copy(ROOT / "third_party" / "fonts" / "LICENSE-NotoSansMath.txt", licences / "noto-sans-math.txt")
+    copy(ROOT / "third_party" / "fonts" / "LICENSE-LiberationSans.txt", licences / "liberation.txt")
+    copy(ROOT / "third_party" / "fonts" / "LICENSE-LatinModern.txt", licences / "latin-modern.txt")
     for lic in sorted((ROOT / "third_party" / "palettes").glob("LICENSE-*.txt")):  # the bundled palettes
         copy(lic, licences / f"palette-{lic.stem.removeprefix('LICENSE-')}.txt")
     for lic in sorted((ROOT / "third_party" / "colormaps").glob("LICENSE-*.txt")):  # the bundled colormaps

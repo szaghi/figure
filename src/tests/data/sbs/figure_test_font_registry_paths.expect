@@ -158,6 +158,51 @@ set_font 'noto-math' 0.00000E+00: message#1	set_font: cannot read the font noto-
 set_font 'noto-math' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
 set_font 'noto-math' 0.00000E+00: default font#1	plex-mono
 set_font 'noto-math' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'liberation-sans' 0.00000E+00: status#1	0
+set_font 'liberation-sans' 0.00000E+00: message#1	
+set_font 'liberation-sans' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled liberation-sans 410712 | [2] size 41700000 bundled lucide 932460 | [3] size 41A04273 bundled noto-math 657440
+set_font 'liberation-sans' 0.00000E+00: default font#1	liberation-sans
+set_font 'liberation-sans' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'liberation-sans-bold' 0.00000E+00: status#1	0
+set_font 'liberation-sans-bold' 0.00000E+00: message#1	
+set_font 'liberation-sans-bold' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled liberation-sans-bold 414456 | [2] size 41700000 bundled lucide 932460 | [3] size 41A04273 bundled noto-math 657440
+set_font 'liberation-sans-bold' 0.00000E+00: default font#1	liberation-sans-bold
+set_font 'liberation-sans-bold' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'liberation-sans-italic' 0.00000E+00: status#1	0
+set_font 'liberation-sans-italic' 0.00000E+00: message#1	
+set_font 'liberation-sans-italic' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled liberation-sans-italic 415816 | [2] size 41700000 bundled lucide 932460 | [3] size 41A04273 bundled noto-math 657440
+set_font 'liberation-sans-italic' 0.00000E+00: default font#1	liberation-sans-italic
+set_font 'liberation-sans-italic' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'liberation-sans-bold-italic' 0.00000E+00: status#1	0
+set_font 'liberation-sans-bold-italic' 0.00000E+00: message#1	
+set_font 'liberation-sans-bold-italic' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled liberation-sans-bold-italic 408996 | [2] size 41700000 bundled lucide 932460 | [3] size 41A04273 bundled noto-math 657440
+set_font 'liberation-sans-bold-italic' 0.00000E+00: default font#1	liberation-sans-bold-italic
+set_font 'liberation-sans-bold-italic' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'latin-modern-roman' 0.00000E+00: status#1	0
+set_font 'latin-modern-roman' 0.00000E+00: message#1	
+set_font 'latin-modern-roman' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled latin-modern-roman 111536 | [2] size 41700000 bundled lucide 932460 | [3] size 417CB3F1 bundled noto-math 657440
+set_font 'latin-modern-roman' 0.00000E+00: default font#1	latin-modern-roman
+set_font 'latin-modern-roman' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'latin-modern-roman-bold' 0.00000E+00: status#1	0
+set_font 'latin-modern-roman-bold' 0.00000E+00: message#1	
+set_font 'latin-modern-roman-bold' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled latin-modern-roman-bold 111240 | [2] size 41700000 bundled lucide 932460 | [3] size 417AC19C bundled noto-math 657440
+set_font 'latin-modern-roman-bold' 0.00000E+00: default font#1	latin-modern-roman-bold
+set_font 'latin-modern-roman-bold' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'latin-modern-roman-italic' 0.00000E+00: status#1	0
+set_font 'latin-modern-roman-italic' 0.00000E+00: message#1	
+set_font 'latin-modern-roman-italic' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled latin-modern-roman-italic 118828 | [2] size 41700000 bundled lucide 932460 | [3] size 417D0F60 bundled noto-math 657440
+set_font 'latin-modern-roman-italic' 0.00000E+00: default font#1	latin-modern-roman-italic
+set_font 'latin-modern-roman-italic' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'latin-modern-roman-bold-italic' 0.00000E+00: status#1	0
+set_font 'latin-modern-roman-bold-italic' 0.00000E+00: message#1	
+set_font 'latin-modern-roman-bold-italic' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled latin-modern-roman-bold-italic 118204 | [2] size 41700000 bundled lucide 932460 | [3] size 417645B9 bundled noto-math 657440
+set_font 'latin-modern-roman-bold-italic' 0.00000E+00: default font#1	latin-modern-roman-bold-italic
+set_font 'latin-modern-roman-bold-italic' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
+set_font 'latin-modern-math' 0.00000E+00: status#1	0
+set_font 'latin-modern-math' 0.00000E+00: message#1	
+set_font 'latin-modern-math' 0.00000E+00: font#1	sources 3 | [1] size 41700000 bundled latin-modern-math 733736 | [2] size 41700000 bundled lucide 932460 | [3] size 41B30A3D bundled noto-math 657440
+set_font 'latin-modern-math' 0.00000E+00: default font#1	latin-modern-math
+set_font 'latin-modern-math' 0.00000E+00: base sizes#1	2.0E+02 2.0E+02
 set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: status#1	0
 set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: message#1	
 set_font 'figure_test_font_registry_paths_a_font_file_named_well_past_thirty_nine_bytes.ttf' 1.60000E+01: font#1	sources 3 | [1] size 41700000 bundled plex-sans-italic 207920 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440
@@ -539,4 +584,4 @@ markdown font 2#1	sources 5 | [1] size 41800000 bundled plex-sans-bold 200872 | 
 markdown font 3#1	sources 5 | [1] size 41800000 bundled plex-sans-italic 207920 | [2] size 41800000 bundled lucide 932460 | [3] size 4192E794 bundled noto-math 657440 | [4] size 41800000 bundled plex-mono 173052 | [5] size 41800000 bundled plex-sans-bold-italic 208588
 markdown font 4#1	sources 5 | [1] size 41800000 bundled plex-sans-bold-italic 208588 | [2] size 41800000 bundled lucide 932460 | [3] size 4192E794 bundled noto-math 657440 | [4] size 41800000 bundled plex-mono 173052 | [5] size 41800000 bundled plex-sans-bold-italic 208588
 markdown font 5#1	sources 5 | [1] size 41700000 bundled plex-mono 173052 | [2] size 41700000 bundled lucide 932460 | [3] size 4189B91B bundled noto-math 657440 | [4] size 41700000 bundled plex-mono 173052 | [5] size 41700000 bundled plex-sans-bold-italic 208588
-checks	540
+checks	585

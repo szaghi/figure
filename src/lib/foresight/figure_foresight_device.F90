@@ -11,7 +11,8 @@ module figure_foresight_device
 !< - Lines and polylines with their thickness and SVG dash arrays (the dashes cut on the device); polygons filled
 !<   whatever their shape, self-intersecting ones by the even-odd rule (SVG's default), their border stroked.
 !< - Texts laid out by foresight (foresight_textlayout: gnuplot's enhanced markup, TeX math, superscripts), each glyph
-!<   drawn from FIGURE's font atlas at its size, rotated about the anchor; `text_width` is the layout's, so the device
+!<   drawn from FIGURE's font atlas at its size, in the face its outlines come from (Liberation Sans, Latin Modern Roman
+!<   and Math, bundled: szaghi/figure#17 D4), rotated about the anchor; `text_width` is the layout's, so the device
 !<   measures as foresight's own devices do.
 !< - Markers are gnuplot's point types as the SVG device draws them; the readout's glass as the SVG and PDF devices.
 !< - The `data_*` primitives are in the plot area's unit square, clipped to it; images are textures, kept until the
