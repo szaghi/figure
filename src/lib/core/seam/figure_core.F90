@@ -1572,7 +1572,7 @@ contains
    n = ui_dl_vtx_current(target_list(.false.))
    endfunction core_run_vtx_current
 
-   subroutine core_font_glyph(c, found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1)
+   subroutine core_font_glyph(c, found, scale, advance, x0, y0, x1, y1, u0, v0, u1, v1, ascent)
    !< A glyph of the current font at the current size (`g.Font->GetFontBaked(g.FontSize)`, `FindGlyph((ImWchar)c)`:
    !< the fallback glyph when the font has none), in the baked font's units: its corners from the pen (x0, y0)-(x1, y1),
    !< its texture coordinates in the font atlas, its advance, and `scale`, the current size over the baked one (what
@@ -1583,6 +1583,7 @@ contains
    real(real64),   intent(out)          :: advance        !< AdvanceX.
    real(real64),   intent(out)          :: x0, y0, x1, y1 !< Corners.
    real(real64),   intent(out)          :: u0, v0, u1, v1 !< Texture coordinates.
+   real(real64),   intent(out), optional :: ascent        !< The baked font's ascent, the baseline below the line's top.
    integer(int32)                       :: bk, g          !< Baked size, glyph.
 
    found = .false.
@@ -1596,9 +1597,11 @@ contains
    v0 = 0.0_real64
    u1 = 0.0_real64
    v1 = 0.0_real64
+   if (present(ascent)) ascent = 0.0_real64
    if (cs_ctx%font <= 0_int32) return
    bk = atlas_baked(cs_ctx%atlas, cs_ctx%font, cs_ctx%font_size, -1.0_c_float)
    if (bk <= 0_int32) return
+   if (present(ascent)) ascent = real(cs_ctx%atlas%baked(bk)%ascent, real64)
    g = atlas_find_glyph(cs_ctx%atlas, bk, iand(c, 65535_int32))
    call ui_atlas_sync(cs_ctx)
    if (g <= 0_int32) return
