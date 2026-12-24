@@ -20,6 +20,7 @@ defect, the compiler versions it was seen with. The compiler defects FIGURE work
 | nvfortran | [`move_alloc` of a deferred-length string allocated with a type-spec: the destination's length is wrong](#nvfortran-move-alloc-of-a-deferred-length-string) | `to = from`, then `deallocate(from)` | nvfortran 26.9, 26.11 |
 | nvfortran | [`move_alloc` over an allocated destination does not free its elements' allocatable components](#nvfortran-move-alloc-leaks-the-destination-s-components) | `deallocate(to)` first | nvfortran 26.9, 26.11 |
 | nvfortran | [With `-mp` at `-O2`, `size` of the host's array, tested in a loop of an internal procedure whose calls reallocate it, is read once](#nvfortran-size-of-a-host-s-array-read-once-in-a-loop) | Test it through a function | nvfortran 26.9 |
+| nvfortran | [With `-mp`, foresight's script interpreter loops forever on some products (`2*x*4`, `2*(x/4)`)](#nvfortran-mp-foresight-s-interpreter-loops) | Parentheses: `(2*x)/4`; the fix is foresight's | nvfortran 26.9 |
 | nvfortran | [`items = [items, x]`, `items` an array of a derived type with allocatable components: the earlier elements' components are wrong](#nvfortran-appending-to-an-array-of-derived-types-with-allocatable-components) | Through a copy: `more = [items, x]`, then `items = more` | nvfortran 26.9 |
 | nvfortran | [`system_clock` reads the wall clock: an interval jumps when the system steps its time](#nvfortran-system-clock-is-the-wall-clock) | `figure_time()` | nvfortran 26.9 |
 | nvfortran | [Values below the smallest normal number (about 1e-38 in `real32`, 2e-308 in `real64`) are 0](#nvfortran-subnormal-numbers-are-0) | `-Mnodaz -Mnoflushz` on the main program | nvfortran 26.9 |
@@ -166,6 +167,20 @@ the host itself; gfortran 16.2 is right. The docs' self-tests (tutorial chapters
 field: built with nvfortran they ran a million frames (minutes) at each wait. **Workaround:** test through a function
 (`if (field_read()) exit`, `field_read` an internal function returning `size(field) > 0`). Checked 2026-11-21;
 canary: [`figure_test_canaries`](testing#canaries), compiled with OpenMP only (the case needs `-mp`).
+
+### nvfortran: with `-mp`, foresight's script interpreter loops on some products {#nvfortran-mp-foresight-s-interpreter-loops}
+
+Built with nvfortran 26.9 at `-O2` with `-mp` (FIGURE's nvfortran test mode builds foresight's sources so), foresight's
+script interpreter never finishes some expressions: `2*x*4`, `2*(x/4)`, `exp(-2*x/4)`. It emits instructions until the
+memory runs out, in `parse_binary` (src/third_party/foresight/src/lib/foresight_expression.F90), a recursive internal
+procedure whose loop tests the tokenizer's state of its host: the case above, by all appearances (not reduced to a
+reproducer yet). `2*x`, `x*2/4` and `(2*x)/4` are right. Ten of the 239 scripts of foresight's gallery meet it
+(cb_first_pass, cb_format_powers, cb_key_layout, cb_linked_axes, cb_math, cb_model, cb_palette_hsv, cb_paper_double,
+cb_reversed_r, cb_rgb_numbers); two more fail in the same build, cb_binary_log and cb_png_image ("the file is shorter
+than its array"), the cause not looked for. foresight's own nvfortran build, without `-mp`, runs them all; gfortran
+16.2 and ifx 2026.2 are right. **Workaround** in a script: parentheses, `(2*x)/4`. The fix belongs to foresight (its
+parser's loop condition through a function, as above). `figure_test_foresight_corpus` skips two of its pages under
+nvfortran. Checked 2026-12-24.
 
 ### nvfortran: appending to an array of derived types with allocatable components {#nvfortran-appending-to-an-array-of-derived-types-with-allocatable-components}
 

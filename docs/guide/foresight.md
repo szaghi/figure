@@ -88,6 +88,43 @@ A failure of foresight's (a figure it cannot draw) returns `FIG_ERR_FAILED` in `
 `figure_last_error()`. Without `stat`, the program stops with that message, as every FIGURE call does
 ([Error handling](errors)).
 
+## Faithful to foresight's pages
+
+foresight's own gallery is the reference. `scripts/foresight_corpus.py` runs each of its 239 scripts (the cookbook's
+`cb_*.gp`) through foresight's interpreter. FIGURE draws each figure headless, and foresight saves the same figure as
+SVG, which a headless Chrome rasterizes. Each pair is scored with foresight's layout score: the mean absolute
+difference of the two pages as 120 x 80 grayscale images blurred by 2 pixels, 0 for identical pages and 1 for
+opposite ones. The score measures where the ink is: a moved axis, a missing key or a wrong range weighs a lot, while
+line widths and glyph shapes weigh little. For scale, foresight against gnuplot 6.0 on foresight's corpus has a median
+of 0.0106 and a largest score of 0.1586.
+
+| Pages | Median | 90th percentile | Largest |
+|---|---|---|---|
+| 239 (gfortran, headless) | 0.0016 | 0.0029 | 0.0127 (`cb_view3d_isosurface`) |
+
+![A TeX math figure: skin friction of a flat plate on log axes, drawn by FIGURE on the left and by foresight's SVG on the right, the same labels, key and lines](/media/foresight_pair_cb_math.png)
+
+![A 3-D surface with hidden lines removed, FIGURE on the left and foresight's SVG on the right](/media/foresight_pair_cb_view3d_hidden.png)
+
+![A donut chart in the vfd theme with its key, FIGURE on the left and foresight's SVG on the right](/media/foresight_pair_cb_donut_vfd.png)
+
+Each pair has FIGURE's page on the left and foresight's SVG on the right. They are `cb_math` (TeX math in Latin
+Modern), `cb_view3d_hidden` and `cb_donut_vfd` (a theme), scoring 0.0008, 0.0023 and 0.0011. What still differs, and
+why:
+
+- **Glyph shapes.** FIGURE rasterizes the glyphs with stb_truetype and Chrome uses its own rasterizer: the same
+  outlines, the same metrics and places, but different anti-aliasing.
+- **Lines thinner than a pixel.** FIGURE draws them a pixel wide, with their ink thinned in proportion. A dense mesh of
+  half-pixel lines (`cb_view3d_isosurface`, the largest score) looks a little heavier than in Chrome.
+- **Small fills.** Convex polygons under 256 square pixels (pm3d's cells, an image's) and the pieces of a
+  self-intersecting fill are drawn without anti-aliasing, so that cells side by side leave no seam. Their outer edges
+  are not smoothed.
+
+`python3 scripts/foresight_corpus.py` repeats the measure, with the pages and scores in `build/foresight-corpus`.
+`figure_test_foresight_corpus` keeps thirteen of the pages as goldens (src/tests/data/foresight, one per family:
+dashes, fills, the key, TeX math, a map, images, 3-D surfaces, a multiplot, a theme, polar, rotated labels), compared
+in the test suite with `test_compare_image`.
+
 ## Typefaces
 
 foresight's figures are drawn in the faces their outlines come from (szaghi/figure#17 D4), which FIGURE bundles and
