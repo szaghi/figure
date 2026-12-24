@@ -1,0 +1,3 @@
+$ ./cb_follow --check
+the script ran again as the rows came: T
+laid out once a run: T

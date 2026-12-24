@@ -42,6 +42,11 @@ more number on each line, the plate's mean temperature:
   ([Data in place](/guide/plots#data-in-place)).
 - The legend is above the plot area, its entries in a row (`ip_setup_legend`).
 
+The monitor draws the history live with `ip_*` items, which suits data that change every frame. A history the solver
+writes to a file can also be followed by a gnuplot script: a foresight view runs the script again when the file
+grows, and the same script makes the paper's figure
+([A gnuplot script that follows its data](/guide/foresight#a-gnuplot-script-that-follows-its-data)).
+
 ## What is under the pointer
 
 <<< @/examples/snippets/tut22_monitor-readout.F90{fortran}

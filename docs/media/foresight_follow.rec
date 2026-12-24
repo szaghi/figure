@@ -1,0 +1,14 @@
+#! program build/docs-examples/bin/cb_follow
+#! frames  240
+#! poster  235
+#! check.linux skip
+#! check.darwin skip
+#! check.win32 skip
+# The pretend solver appends a row every 5 frames; the gnuplot script runs again as they come (every 0.25 s at most).
+# Two wheel steps zoom on the newest iterations: the zoom then follows the log. Not compared by --check (every
+# platform): the script's runs follow the wall clock (its files looked at every 0.25 s), a replay's frames do not, so
+# a replay draws another number of runs; figure_test_foresight_follow checks the behaviour and the picture.
+0   move 700 300
+60  move 760 330 10
+80  wheel 0 1
+92  wheel 0 1

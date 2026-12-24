@@ -1,0 +1,2 @@
+$ ./cb_turn --check
+after a drag of (80, 40) pixels: set view 68., 69.

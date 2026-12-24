@@ -65,6 +65,9 @@ type, extends(backend_object) :: foresight_device
                                                              !< foresight_device_test's).
    logical                           :: recording = .false.  !< What the page draws is kept in `tape` too.
    type(device_tape)                 :: tape                 !< The last page recorded.
+   type(axes_view), allocatable      :: panels(:)            !< The page's panels, as `begin_axes` gave them: each one's
+                                                             !< plot area [page px] and axis ranges (zoom, pan).
+   integer(I4P)                      :: npanels = 0_I4P      !< Panels on the page.
    contains
       procedure, pass(self) :: begin_page => fd_begin_page           !< Open the page.
       procedure, pass(self) :: end_page => fd_end_page               !< Close the page.
@@ -110,7 +113,7 @@ interface
    endsubroutine fd_end_page
 
    module subroutine fd_begin_axes(self, view)
-   !< Open a panel (its geometry is the device's plot area's, given by `begin_plot_area`).
+   !< Open a panel: its geometry and ranges kept in `panels` (the plot area drawn is `begin_plot_area`'s).
    class(foresight_device), intent(inout) :: self !< Device.
    type(axes_view),         intent(in)    :: view !< Panel geometry and axis ranges.
    endsubroutine fd_begin_axes

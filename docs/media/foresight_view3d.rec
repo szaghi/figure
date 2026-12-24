@@ -1,0 +1,17 @@
+#! program build/docs-examples/bin/cb_turn
+#! frames  170
+#! poster  112
+# oracle: drag wheel
+# A drag turns the surface (gnuplot's set view), the wheel scales it, a double click restores the view.
+0   move 700 200
+10  move 450 340 10
+30  down
+32  move 600 400 30
+70  up
+85  wheel 0 1
+100 wheel 0 1
+120 move 470 330 6
+135 down
+136 up
+138 down
+139 up

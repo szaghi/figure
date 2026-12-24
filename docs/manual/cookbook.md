@@ -980,6 +980,36 @@ rebuilds the figure and says it changed. The program checks itself headless:
 
 [foresight's figures](/guide/foresight) has the two engines, what is drawn again and when, and the view.
 
+### Follow a solver's log with a gnuplot script
+
+<<< @/examples/snippets/cb_follow-script.F90{fortran}
+
+The solver writes its log; the gnuplot script plots it. The script is a file the user can edit while the program
+runs: the view runs it again when it changes too.
+
+<<< @/examples/snippets/cb_follow-follow.F90{fortran}
+
+<<< @/examples/snippets/cb_follow-show.F90{fortran}
+
+<Media name="foresight_follow" video alt="A window Residuals: a line of text gives the iteration and the script's runs; below it a gnuplot figure of two residuals on a log axis grows to the right as the pretend solver writes rows. Two wheel steps zoom on the newest iterations, and the zoomed range then slides along with the new rows" caption="docs/examples/src/cb_follow.F90" />
+
+`view%script` runs the script once; `view%show` draws its figure and, every quarter of a second (`view%period`),
+runs the script again when the script or its data file changed. With `view%follow('follow')` a zoom slides along with
+the newest rows. The program checks itself headless:
+
+<<< @/examples/output/cb_follow.txt{text}
+
+### Turn a 3-D figure with the mouse
+
+<<< @/examples/snippets/cb_turn-figure.F90{fortran}
+
+<<< @/examples/snippets/cb_turn-widget.F90{fortran}
+
+<Media name="foresight_view3d" video alt="A pm3d surface of a pressure field with its contours at the base, in a window A turning surface: a drag turns it about its vertical axis and tilts it, the wheel enlarges it, a double click brings back the first view" caption="docs/examples/src/cb_turn.F90" />
+
+A drag turns the surface as gnuplot's window does (`set view`), the wheel scales it, a double click restores the
+view. [Turning a 3-D view](/guide/foresight#turning-a-3-d-view) has the rule.
+
 ## Fields and images
 
 ### Show a small field cell by cell

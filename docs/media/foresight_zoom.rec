@@ -1,0 +1,22 @@
+#! program build/docs-examples/bin/cb_foresight
+#! frames  190
+#! poster  98
+# oracle: wheel drag
+# The pointer moves over the residuals; two wheel steps zoom in about it; a left drag pans; a right drag draws a box
+# whose ranges the plot takes; a double click restores the figure's ranges. The readout follows the pointer.
+0   move 700 250
+10  move 450 330 15
+30  wheel 0 1
+42  wheel 0 1
+55  down
+57  move 540 290 15
+76  up
+88  move 300 220 10
+104 down right
+106 move 470 420 15
+126 up right
+140 move 520 330 8
+155 down
+156 up
+158 down
+159 up

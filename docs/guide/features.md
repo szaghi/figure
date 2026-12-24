@@ -435,10 +435,13 @@ semantics and its SVG, PDF and cairolatex output, drawn in a window ([foresight'
 
 | Procedure | Purpose |
 |---|---|
-| `ig_foresight(label, fig [, width] [, height] [, changed] [, stat])` | the figure `fig` (a foresight `figure_object`) in an area of the window, its view kept by label: laid out when its size or the figure changes, drawn again from what its page drew on the other frames ([The widget](foresight#the-widget)) <!-- visual --> |
-| `foresight_view`: `%renders`, `%render_seconds`, `%event` | a figure's place kept by the program: its layouts counted, the last one's time, the area's canvas event ([The view](foresight#the-view)) |
-| `view%draw(label, fig [, width] [, height] [, changed] [, stat])` | the same as `ig_foresight`, with the program's view ([The view](foresight#the-view)) |
+| `ig_foresight(label, fig [, width] [, height] [, changed] [, interactive] [, stat])` | the figure `fig` (a foresight `figure_object`) in an area of the window, its view kept by label: laid out when its size or the figure changes, drawn again from what its page drew on the other frames ([The widget](foresight#the-widget)); the wheel, drags and a double click zoom, pan, box and reset its 2-D panels ([Zoom, pan and the readout](foresight#zoom-pan-and-the-readout)) <!-- visual --> |
+| `foresight_view`: `%renders`, `%render_seconds`, `%event`, `%interactive`, `%period`, `%runs` | a figure's place kept by the program: its layouts counted, the last one's time, the area's canvas event, the mouse's zoom and pan on or off ([The view](foresight#the-view)) |
+| `view%draw(label, fig [, width] [, height] [, changed] [, interactive] [, stat])` | the same as `ig_foresight`, with the program's view ([The view](foresight#the-view)) |
 | `view%invalidate()` | lay the figure out again on its next draw ([The view](foresight#the-view)) |
+| `view%script(file [, stat])` | run a gnuplot script with foresight's interpreter: its figure is the view's ([A gnuplot script that follows its data](foresight#a-gnuplot-script-that-follows-its-data)) |
+| `view%show(label [, width] [, height] [, interactive] [, stat])` | draw the script's figure; every `%period` seconds, run the script again when it or a data file it read changed (`%runs` counts the runs) ([A gnuplot script that follows its data](foresight#a-gnuplot-script-that-follows-its-data)) <!-- visual --> |
+| `view%follow(mode [, stat])` | a zoom across the script's runs: `'keep'` its ranges (default) or `'follow'` the newest rows ([A gnuplot script that follows its data](foresight#a-gnuplot-script-that-follows-its-data)) |
 | `view%release()` | free the view's textures and its page; the next draw lays it out again ([The view](foresight#the-view)) |
 
 ## Processes: `process_object`, `log_view_object`

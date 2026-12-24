@@ -20,9 +20,13 @@ what comes next and what is planned, deferred or not planned, then the log of ea
   heaviest modules left (`figure_implot`, `figure_plot_frame`, `figure_imgui`, ...) cannot be split until nvfortran's
   defects are fixed ([#19](https://github.com/szaghi/figure/issues/19), [#20](https://github.com/szaghi/figure/issues/20);
   [Architecture](architecture#builds)).
-- **foresight in FIGURE**: [foresight](https://github.com/szaghi/foresight)'s figures drawn in FIGURE's windows, zoomed
-  and following their data, and FIGURE's plots saved as foresight figures (SVG, PDF, cairolatex) for a paper
-  ([FIGURE and other toolkits](compare)). Plan: [#17](https://github.com/szaghi/figure/issues/17).
+- **foresight in FIGURE**, phases 1 and 2 done for the next release ([#17](https://github.com/szaghi/figure/issues/17)):
+  [foresight](https://github.com/szaghi/foresight)'s figures drawn in FIGURE's windows, in every mode, by foresight's
+  own layout (`ig_foresight`, `foresight_view` in their own module, `figure_foresight`), drawn again from what their page
+  drew while nothing changes; zoomed, panned and boxed with the mouse, 3-D views turned as gnuplot turns them, gnuplot
+  scripts followed as their data grow ([foresight's figures](foresight)). foresight's gallery of 239 scripts drawn by
+  FIGURE scores a median of 0.0016 against foresight's own SVG (foresight against gnuplot: 0.0106). Next, phase 3:
+  FIGURE's plots saved as foresight figures (SVG, PDF, cairolatex) for a paper ([FIGURE and other toolkits](compare)).
 - **The upstream reports** of #4, #8, #9 and #11, filed by the owner; FIGURE's patches stay until each lands, then go
   with the test that needed them kept. The patches against Dear ImGui and the libraries above it (#8, #9, #11) went
   with the Dear ImGui build in #15 P27; FIGURE's ports keep their fixes.

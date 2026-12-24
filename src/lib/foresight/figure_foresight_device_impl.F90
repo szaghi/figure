@@ -66,6 +66,7 @@ contains
    real(R8P),               intent(in)    :: font_size !< Default font size [px].
 
    self%ntextures = 0_I4P ! the images reuse the previous page's textures, in order
+   self%npanels = 0_I4P
    self%calls = 0_I4P
    self%calls(CALL_BEGIN_PAGE) = 1_I4P
    self%page = [width, height]
@@ -101,8 +102,17 @@ contains
    class(foresight_device), intent(inout) :: self !< Device.
    type(axes_view),         intent(in)    :: view !< Panel geometry and axis ranges.
 
+   type(axes_view), allocatable           :: grown(:) !< Panels, more room.
+
    call tally(self, CALL_BEGIN_AXES)
-   if (view%area(2) > view%area(1)) continue ! (the geometry is begin_plot_area's)
+   if (.not. allocated(self%panels)) allocate(self%panels(4))
+   if (self%npanels == size(self%panels, kind=I4P)) then
+      allocate(grown(2 * size(self%panels)))
+      grown(1:self%npanels) = self%panels(1:self%npanels)
+      call move_alloc(grown, self%panels)
+   endif
+   self%npanels = self%npanels + 1_I4P
+   self%panels(self%npanels) = view
    endsubroutine fd_begin_axes
 
    module subroutine fd_end_axes(self)
@@ -428,9 +438,9 @@ contains
          px = geometry(1) + px - SLANT * py
          py = geometry(2) + py
          if (btest(masks(k), b)) then
-            call fill_polygon(self, px, py, self%theme%map(color), 1.0_R8P)
+            call fill_polygon(self, px, py, self%theme%map(color), 1.0_R8P, smooth=.true.)
          else
-            call fill_polygon(self, px, py, self%theme%map(color), self%theme%ghost)
+            call fill_polygon(self, px, py, self%theme%map(color), self%theme%ghost, smooth=.true.)
          endif
       enddo
    enddo
@@ -643,8 +653,8 @@ contains
 
    subroutine draw_line(x, y, d, col, thickness, closed)
    !< A polyline moved by `d` [screen pixels]: Dear ImGui's (`AddPolyline`, its joins), or for a long open one (data,
-   !< STRIP_MIN points or more) a strip of segments as the plots' lines are drawn (`line_strip`): AddPolyline's joins
-   !< cost most of a page drawn again, and they are not seen between points a pixel or less apart.
+   !< STRIP_MIN points or more) whose joins are unseen (`strip_fits`) a strip of segments as the plots' lines are drawn
+   !< (`line_strip`): AddPolyline's joins cost most of a page drawn again.
    real(real64),   intent(in) :: x(:), y(:) !< Points [pixels].
    real(real64),   intent(in) :: d(2)       !< Displacement [pixels].
    integer(int32), intent(in) :: col        !< Packed colour.
@@ -652,7 +662,7 @@ contains
    logical,        intent(in) :: closed     !< Closed.
    real(real64), allocatable  :: px(:), py(:) !< The points moved.
 
-   if (size(x) >= STRIP_MIN .and. .not. closed) then
+   if (size(x) >= STRIP_MIN .and. .not. closed .and. strip_fits(x, y, thickness)) then
       call line_strip(x, y, d, col, thickness)
    elseif (all(d == 0.0_real64)) then
       call core_draw_polyline(x, y, col, thickness=thickness, closed=closed)
@@ -662,6 +672,24 @@ contains
       call core_draw_polyline(px, py, col, thickness=thickness, closed=closed)
    endif
    endsubroutine draw_line
+
+   pure function strip_fits(x, y, thickness) result(fits)
+   !< Whether a long polyline looks the same as a strip of segments: its joins unseen, its line at most 1.5 pixels wide
+   !< or its points on average no farther apart than its width (a zoomed-in series of a thick line keeps its joins).
+   real(real64), intent(in) :: x(:), y(:) !< Points [pixels].
+   real(real64), intent(in) :: thickness  !< Thickness [pixels].
+   logical                  :: fits       !< A strip.
+   real(real64)             :: length     !< The polyline's length [pixels].
+   integer                  :: k          !< Segment.
+
+   fits = thickness <= 1.5_real64
+   if (fits) return
+   length = 0.0_real64
+   do k = 1, size(x) - 1
+      length = length + hypot(x(k + 1) - x(k), y(k + 1) - y(k))
+   enddo
+   fits = length <= thickness * real(size(x) - 1, real64)
+   endfunction strip_fits
 
    subroutine line_strip(x, y, d, col, thickness)
    !< The segments of a polyline moved by `d`, each a quad of the anti-aliased line's texture, written in place in the
@@ -1174,7 +1202,7 @@ contains
    endif
    endsubroutine polygon_at
 
-   subroutine fill_polygon(self, x, y, color, opacity)
+   subroutine fill_polygon(self, x, y, color, opacity, smooth)
    !< The polygon (`x`, `y`) [page px] filled with `color` (theme mapped) at `opacity`: a convex one in one piece (a small
    !< one, under SOLID_AREA, without anti-aliasing: pm3d's cells), a simple one by the draw list's concave fill, a
    !< self-intersecting one by the even-odd rule (trapezoids between the ordinates of its vertices and of its crossings).
@@ -1183,7 +1211,10 @@ contains
    real(R8P),               intent(in) :: y(:)    !< Vertex ordinates [page px].
    character(len=*),        intent(in) :: color   !< Colour.
    real(R8P),               intent(in) :: opacity !< Opacity.
+   logical,       optional, intent(in) :: smooth  !< Anti-aliased whatever its size (a TeX rule, a readout's segment:
+                                                  !< thinner than a pixel, they would come and go with their place).
    real(R8P), allocatable              :: px(:)   !< Vertices on the screen [pixels].
+   logical                             :: aa      !< Anti-aliased however small.
    real(R8P), allocatable              :: py(:)   !< ...
    integer(int32)                      :: col     !< Packed colour.
    logical                             :: ok      !< Drawn.
@@ -1191,6 +1222,8 @@ contains
 
    call packed_color(color, opacity, col, ok)
    if (.not. ok) return
+   aa = .false.
+   if (present(smooth)) aa = smooth
    px = sx(self, x)
    py = sy(self, y)
    n = size(px, kind=I4P)
@@ -1199,7 +1232,7 @@ contains
    endif
    if (n < 3_I4P) return
    if (convex(px(1:n), py(1:n))) then
-      if (abs(signed_area(px(1:n), py(1:n))) < 2.0_R8P * SOLID_AREA) then
+      if (abs(signed_area(px(1:n), py(1:n))) < 2.0_R8P * SOLID_AREA .and. .not. aa) then
          call put_poly(self, OP_SOLID, px(1:n), py(1:n), col)
       elseif (signed_area(px(1:n), py(1:n)) < 0.0_R8P) then
          call put_poly(self, OP_CONVEX, px(n:1:-1), py(n:1:-1), col)
@@ -1658,7 +1691,7 @@ contains
       call at(along + w, -across - h, qx(2), qy(2))
       call at(along + w, -across, qx(3), qy(3))
       call at(along, -across, qx(4), qy(4))
-      call fill_polygon(self, qx, qy, color, 1.0_R8P)
+      call fill_polygon(self, qx, qy, color, 1.0_R8P, smooth=.true.)
       endsubroutine rule
 
       subroutine box_under()

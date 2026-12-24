@@ -88,6 +88,78 @@ A failure of foresight's (a figure it cannot draw) returns `FIG_ERR_FAILED` in `
 `figure_last_error()`. Without `stat`, the program stops with that message, as every FIGURE call does
 ([Error handling](errors)).
 
+## Zoom, pan and the readout
+
+Each 2-D panel of a foresight figure, a multiplot's panels included, answers the mouse as foresight's HTML page does:
+
+| Input | Effect |
+|---|---|
+| the wheel | zooms about the pointer: a step away from you multiplies the panel's ranges by 0.8, a step towards you divides them; the value under the pointer stays |
+| a drag with the left button | pans: the data follow the pointer |
+| a drag with the right button | draws a box; on release the panel takes its ranges |
+| a double click | restores the figure's own ranges |
+| the pointer resting | the data coordinates under it, at the plot area's top left (x and y, x2 and y2 when the panel draws them) |
+
+<Media name="foresight_zoom" video alt="The residual history of the widget example: the pointer moves over the plot; two wheel steps zoom in about it and the axes' ticks are laid out again; a left drag pans the curves; a right drag draws a blue box and the plot takes its ranges; a double click restores the whole history. A readout at the plot area's top left gives the x and y under the pointer" caption="docs/examples/src/cb_foresight.F90" />
+
+The widget of the first example zooms and pans with no code of its own: `ig_foresight` is interactive unless told
+otherwise.
+
+<<< @/examples/snippets/cb_foresight-widget.F90{fortran}
+
+A change sets the panel's plot ranges, as gnuplot's `plot [a:b]` does (over the ranges the figure sets), and lays the
+figure out again: foresight chooses the ticks for the new ranges, and functions are sampled again over them. On a
+logarithmic axis the zoom and the pan work on the logarithm of the values, and a reversed axis stays reversed. The
+second axes, x2 and y2, follow the first. 3-D panels do not zoom, pan or box: they turn ([Turning a 3-D view](#turning-a-3-d-view)). A program that
+wants the figure fixed passes `interactive=.false.` to `ig_foresight` or `view%draw`, or sets `view%interactive`.
+
+Laying the 10⁵-point figure out again takes 5 to 6 ms (gfortran, the reference machine), well under a frame:
+the wheel and the drag follow the hand.
+
+## Turning a 3-D view
+
+A 3-D panel (`splot`) turns as gnuplot's window turns it: a drag with the left button sets `set view` from the angles
+at the press, rot_x by 180 degrees for a drag down the height of the area and rot_z by 360 degrees for a drag across
+its width, rounded to whole degrees (rot_x kept within 0 to 180, rot_z taken modulo 360). The wheel scales the view
+(`set view ,,scale`), a step away from you by 1.25, and a double click restores the figure's own view. A map view
+(`set view map`) does not turn.
+
+<<< @/examples/snippets/cb_turn-widget.F90{fortran}
+
+<Media name="foresight_view3d" video alt="A pm3d surface of a pressure field with its contours at the base, in a window A turning surface: a drag turns it about its vertical axis and tilts it, the wheel enlarges it, a double click brings back the first view" caption="docs/examples/src/cb_turn.F90" />
+
+The angles after a drag, from the example run headless:
+
+<<< @/examples/output/cb_turn.txt{text}
+
+A turn lays the figure out again. The slowest 3-D figure of foresight's gallery, `cb_view3d_isosurface`, takes 32 ms;
+the largest pm3d one, `cb_view3d_lighting`, takes 21 ms (gfortran, the reference machine, `layouts.txt` of
+`scripts/foresight_corpus.py`).
+
+## A gnuplot script that follows its data
+
+`view%script(file)` runs a gnuplot script with foresight's interpreter, and `view%show(label, ...)` draws its figure.
+As `foresight --watch` does, the view looks at the script and at the data files it read every `view%period`
+seconds (1 by default), and runs the script again when one of them changed. The check compares each file's size and
+a hash of its content (foresight's fingerprints). The figure is laid out again then and only then, so a solver's log
+read by a script is followed as it grows:
+
+<<< @/examples/snippets/cb_follow-script.F90{fortran}
+
+<<< @/examples/snippets/cb_follow-follow.F90{fortran}
+
+<<< @/examples/snippets/cb_follow-show.F90{fortran}
+
+<Media name="foresight_follow" video alt="A window Residuals: a line of text gives the iteration and the script's runs; below it a gnuplot figure of two residuals on a log axis grows to the right as the pretend solver writes rows. Two wheel steps zoom on the newest iterations, and the zoomed range then slides along with the new rows" caption="docs/examples/src/cb_follow.F90" />
+
+A zoom made with the mouse survives the runs. With `view%follow('keep')`, the default, the zoomed ranges stay. With
+`view%follow('follow')`, the x range keeps its width and ends at the largest abscissa of the panel's series, the
+newest row of a log, while the y range stays. `view%runs` counts the script's runs. The script runs as foresight runs
+it: with terminal `unknown`, nothing written, unless the script sets a terminal of its own; a file named by its
+`set output` is then written. The example checks itself headless:
+
+<<< @/examples/output/cb_follow.txt{text}
+
 ## Faithful to foresight's pages
 
 foresight's own gallery is the reference. `scripts/foresight_corpus.py` runs each of its 239 scripts (the cookbook's
