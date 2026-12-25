@@ -181,6 +181,7 @@ use figure_plot_style, only : PLOT_DEFAULT_SIZE, STYLE_PLOT_MIN_SIZE, PLOT_BORDE
                               PC_AXIS_TEXT, PC_AXIS_GRID, PC_AXIS_TICK, PC_AXIS_BG_HOVERED, PC_AXIS_BG_ACTIVE,     &
                               PC_SELECTION, PC_CROSSHAIRS
 use figure_plot_format, only : plot_format, fmt_parse, fmt_real, fmt_text
+use figure_plot_capture, only : capture_axis, cap_annotation, cap_close, cap_item_begin, cap_on, cap_open, cap_pending
 use figure_plot_transform, only : plot_axis_map, map_pixel
 use figure_plot_locators, only : plot_ticks, ticks_reset, locate_default, locate_log10, locate_symlog, locate_time, &
                                 transform_log10, transform_symlog, inverse_log10, inverse_symlog, axis_value_text, &
@@ -197,7 +198,7 @@ private
 public :: pf_begin_plot, pf_end_plot, pf_plot_limits
 public :: plot_item_ctx, pf_item_begin, pf_item_fit, pf_item_end, pf_item_hidden, pf_item_fit_axis
 public :: pf_plot_ctx, pf_item_count, pf_item_shown_at, pf_item_state, pf_item_fit_with, pf_digital_offset
-public :: pf_text_vertical, pf_item_recolor, pf_item_id, pf_last_item_color
+public :: pf_text_vertical, pf_item_recolor, pf_item_id, pf_last_item_color, pf_capture_text
 public :: pf_setup_axes, pf_setup_axis, pf_setup_axes_limits, pf_setup_axis_limits, pf_setup_legend
 public :: pf_setup_axis_ticks, pf_setup_axis_constraints
 public :: pf_set_next_axes_to_fit, pf_set_next_axis_to_fit, pf_set_axes
@@ -689,6 +690,9 @@ contains
    endassociate
    cur = h
    visible = .true.
+   if (cap_pending()) call cap_open(title, real(plots(h)%frame(3) - plots(h)%frame(1), real64),              &
+                                    real(plots(h)%frame(4) - plots(h)%frame(2), real64), iand(flags, PF_EQUAL) /= 0_int32, &
+                                    core_frame_count()) ! a save asked for this plot (szaghi/figure#17 3.1)
    endfunction pf_begin_plot
 
    subroutine pf_setup_axes(xlabel, ylabel, auto_fit, xscale, yscale, xformat, yformat)
@@ -1065,6 +1069,7 @@ contains
    if (cur == 0_int32) error stop 'figure_plot_frame: pf_end_plot without a plot'
    associate(p => plots(cur))
       if (.not. p%locked) call setup_finish(p)
+      if (cap_on) call capture_plot(p) ! the axes as drawn on this frame (before the fit for the next one)
       call core_push_clip_rect(real(p%frame(1), real64), real(p%frame(2), real64), real(p%frame(3), real64), &
                                real(p%frame(4), real64))
       if (p%title_len > 0_int32 .and. iand(p%flags, PF_NO_TITLE) == 0_int32) &
@@ -1579,6 +1584,8 @@ contains
       ann_tlen(k) = nt
       ann_text(n_ann_text + 1_int32:n_ann_text + ann_tlen(k)) = text
       n_ann_text = n_ann_text + ann_tlen(k)
+      if (cap_on) call cap_annotation(x, y, text, [0.0_real64, 0.0_real64, 0.0_real64, 1.0_real64], p%cur_x, &
+                                      p%cur_y - 3_int32)
    endassociate
    endsubroutine pf_annotation
 
@@ -2905,6 +2912,7 @@ contains
          prev_item = it ! (BeginItem of a hidden item: PreviousItem = item)
          return
       endif
+      if (cap_on) call cap_item_begin(label, .not. no_legend .and. label_shown(label), p%cur_x, p%cur_y - 3_int32)
       ctx%color = g%item_color(it)
       ctx%marker = g%item_marker(it)
       ctx%hovered = .false.
@@ -3679,6 +3687,48 @@ contains
       deallocate(t_)
    endif
    endsubroutine grow_anns
+
+   subroutine pf_capture_text(x, y, text, vertical)
+   !< A text at a point of the open plot's current axes (`ip_text`, figure_plot_items' `pf_text`) copied when the plot
+   !< is captured (szaghi/figure#17 3.1).
+   real(real64),     intent(in) :: x, y     !< Point [plot units].
+   character(len=*), intent(in) :: text     !< Text.
+   logical,          intent(in) :: vertical !< Bottom to top.
+
+   if (.not. cap_on .or. cur == 0_int32) return
+   call cap_annotation(x, y, text, [0.0_real64, 0.0_real64, 0.0_real64, 1.0_real64], plots(cur)%cur_x, &
+                       plots(cur)%cur_y - 3_int32, vertical)
+   endsubroutine pf_capture_text
+
+   subroutine capture_plot(p)
+   !< The captured plot's title, axes as drawn on this frame and legend, handed to the capture (szaghi/figure#17 3.1).
+   type(plot_record), intent(in) :: p       !< Plot.
+   type(capture_axis)            :: cax(6)  !< Its axes.
+   type(item_group), pointer     :: g       !< Its items.
+   integer(int32)                :: i       !< Axis.
+
+   do i = 1_int32, AXES
+      associate(ax => p%ax(i))
+         cax(i)%enabled = ax%enabled
+         cax(i)%min = ax%range_min
+         cax(i)%max = ax%range_max
+         cax(i)%scale = ax%scale ! ImPlotScale: the capture's codes
+         cax(i)%inverted = has_flag(ax%flags, AXF_INVERT)
+         cax(i)%opposite = has_flag(ax%flags, AXF_OPPOSITE)
+         cax(i)%grid = .not. has_flag(ax%flags, AXF_NO_GRID_LINES)
+         cax(i)%label = ''
+         if (ax%label_len > 0_int32 .and. .not. has_flag(ax%flags, AXF_NO_LABEL)) &
+            cax(i)%label = text(ax%label_off:ax%label_off + ax%label_len - 1_int32)
+      endassociate
+   enddo
+   g => items_now()
+   if (p%title_len > 0_int32 .and. iand(p%flags, PF_NO_TITLE) == 0_int32) then
+      call cap_close(text(p%title_off:p%title_off + p%title_len - 1_int32), cax, iand(p%flags, PF_NO_LEGEND) == 0_int32, &
+                     g%leg_loc, has_flag(g%leg_flags, LGF_OUTSIDE))
+   else
+      call cap_close('', cax, iand(p%flags, PF_NO_LEGEND) == 0_int32, g%leg_loc, has_flag(g%leg_flags, LGF_OUTSIDE))
+   endif
+   endsubroutine capture_plot
 
    subroutine draw_annotations(p)
    !< `EndPlot`'s annotations, under the plot's clip (pushed by the caller): each box placed by its offset (centred on

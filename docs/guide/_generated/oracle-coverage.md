@@ -43,18 +43,18 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `app%add_layout` | `figure_test_dock_view`, `tut24_windows.rec`, `tut25_editor.rec` (+1) | `figure_test_app`, `figure_test_dock_view`, `figure_test_layout_reset` |
 | `app%add_window` | `tut24_windows.rec`, `tut25_editor.rec`, `tut26_clip.rec` | `figure_test_app`, `figure_test_layout_reset` |
 | `app%content_scale` | `cb_layout.rec` | `figure_test_before_init`, `figure_test_forms` |
-| `app%destroy` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+118) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+58) |
+| `app%destroy` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+118) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+59) |
 | `app%dropped` | `cb_drop.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_tasks`, `figure_test_tools` |
 | `app%file_dialog_result` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_files`, `figure_test_popups` |
 | `app%image_result` | `figure_test_foresight_corpus`, `figure_test_pixels` | `figure_test_foresight_corpus`, `figure_test_headless`, `figure_test_pixels` |
 | `app%init` | `figure_test_foresight_corpus`, `canvas_primitives.rec`, `cb_bar_groups.rec` (+103) | `figure_test_foresight_corpus` |
-| `app%init_headless` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+50) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+58) |
+| `app%init_headless` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+50) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+59) |
 | `app%init_remote` | `figure_test_pixels`, `cb_menu.rec`, `hello.rec` (+8) | `figure_test_foresight_widget`, `figure_test_pixels`, `figure_test_remote` (+1) |
 | `app%layout` | `figure_test_dock_view`, `tut24_windows.rec`, `tut25_editor.rec` (+1) | `figure_test_app`, `figure_test_dock_view`, `figure_test_layout_reset` |
 | `app%load_layout` | `tut09_shell.rec`, `tut10_case.rec`, `tut11_input.rec` (+11) | `figure_test_headless`, `figure_test_layout_reset` |
 | `app%load_style` | `cb_style.rec`, `cb_style_plain.rec` | `figure_test_frame`, `figure_test_headless`, `figure_test_themes` |
 | `app%message_box` | `figure_test_menu_view` | `figure_test_app`, `figure_test_menu_view` |
-| `app%next_frame` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+118) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+59) |
+| `app%next_frame` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+118) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+60) |
 | `app%notifications` | `tut16_robust.rec`, `tut17_tested.rec`, `tut19_checks.rec` (+7) | `figure_test_errors`, `figure_test_tools` |
 | `app%notify` | `cb_status.rec`, `cb_status_end.rec`, `tut06_work.rec` (+16) | `figure_test_tools` |
 | `app%open_file_browser` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_files` |
@@ -141,7 +141,7 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ig_any_item_active` | `tut13_field.rec`, `tut14_view3d.rec`, `tut15_task.rec` (+10) | `figure_test_forms` |
 | `ig_any_item_hovered` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_forms` |
 | `ig_available` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
-| `ig_begin` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+117) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+53) |
+| `ig_begin` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+117) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+54) |
 | `ig_begin_child` | `figure_test_layout_view`, `cb_drop.rec`, `cb_help.rec` (+18) | `figure_test_app`, `figure_test_canvas`, `figure_test_errors` (+8) |
 | `ig_begin_disabled` | `cb_drop.rec`, `cb_form.rec`, `cb_process.rec` (+20) | `figure_test_errors`, `figure_test_forms` |
 | `ig_begin_group` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
@@ -188,7 +188,7 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ig_drop_target` | `cb_dnd.rec` | `figure_test_dnd` |
 | `ig_dummy` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas`, `figure_test_forms` |
 | `ig_em` | `canvas_primitives.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+30) | `figure_test_forms`, `figure_test_player` |
-| `ig_end` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+117) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+53) |
+| `ig_end` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+117) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+54) |
 | `ig_end_child` | `figure_test_layout_view`, `cb_drop.rec`, `cb_help.rec` (+18) | `figure_test_app`, `figure_test_canvas`, `figure_test_errors` (+8) |
 | `ig_end_disabled` | `cb_drop.rec`, `cb_form.rec`, `cb_process.rec` (+20) | `figure_test_errors`, `figure_test_forms` |
 | `ig_end_group` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
@@ -249,7 +249,7 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ig_set_next_item_open` | `cb_tree.rec` | `figure_test_forms` |
 | `ig_set_next_item_shortcut` | `cb_shortcuts.rec`, `tut19_checks.rec`, `tut20_layout.rec` (+6) | `figure_test_forms` |
 | `ig_set_next_item_width` | `canvas_primitives.rec`, `cb_form.rec`, `cb_scheme.rec` (+35) | `figure_test_forms`, `figure_test_numbers`, `figure_test_player` |
-| `ig_set_next_window` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+116) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+51) |
+| `ig_set_next_window` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+116) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+52) |
 | `ig_set_next_window_dock` | `tut16_robust.rec`, `tut17_tested.rec`, `tut19_checks.rec` (+4) | `figure_test_plots` |
 | `ig_set_scroll` | `cb_reveal.rec` | `figure_test_forms` |
 | `ig_set_style_color` | `figure_test_style_editor`, `cb_style.rec`, `cb_style_plain.rec` | `figure_test_headless`, `figure_test_style_editor`, `figure_test_themes` |
@@ -305,14 +305,14 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ip3_surface` | `figure_test_plot3d`, `canvas_primitives.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
 | `ip3_text` | `figure_test_plot3d`, `canvas_primitives.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
 | `ip3_triangles` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip_annotation` | `canvas_primitives.rec`, `cb_contour.rec`, `cb_plot_readout.rec` (+32) | `figure_test_plots` |
-| `ip_bar_groups` | `cb_bar_groups.rec` | `figure_test_plot_links` |
-| `ip_bars` | `cb_items.rec` | `figure_test_headless`, `figure_test_plot_data` |
+| `ip_annotation` | `canvas_primitives.rec`, `cb_contour.rec`, `cb_plot_readout.rec` (+32) | `figure_test_plot_capture`, `figure_test_plots` |
+| `ip_bar_groups` | `cb_bar_groups.rec` | `figure_test_plot_capture`, `figure_test_plot_links` |
+| `ip_bars` | `cb_items.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` |
 | `ip_begin_aligned` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_begin_legend_popup` | `cb_linked.rec` | `figure_test_plot_links` |
-| `ip_begin_plot` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot_view` (+60) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+16) |
+| `ip_begin_plot` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot_view` (+60) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+17) |
 | `ip_begin_subplots` | `canvas_primitives.rec`, `cb_subplots.rec`, `colormaps-jet.rec` (+18) | `figure_test_errors`, `figure_test_plot_axes`, `figure_test_plots` |
-| `ip_bubbles` | `cb_pie_bubbles.rec` | `figure_test_plot_more` |
+| `ip_bubbles` | `cb_pie_bubbles.rec` | `figure_test_plot_capture`, `figure_test_plot_more` |
 | `ip_cache_next_item` | `figure_test_plot_view` | `figure_test_plot_cache`, `figure_test_plot_view` |
 | `ip_cancel_selection` | `cb_plot_readout.rec` | `figure_test_plot_marks` |
 | `ip_colormap` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot3d` (+37) | `figure_test_fields`, `figure_test_gizmo`, `figure_test_pixels` (+6) |
@@ -324,7 +324,7 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ip_contour` | `cb_contour.rec`, `cb_legend.rec`, `tut13_field.rec` (+12) | `figure_test_plots` |
 | `ip_contour_levels` | `cb_contour.rec` | `figure_test_plots` |
 | `ip_contour_lines` | `cb_contour.rec` | `figure_test_plots` |
-| `ip_digital` | `cb_bar_groups.rec` | `figure_test_plot_links` |
+| `ip_digital` | `cb_bar_groups.rec` | `figure_test_plot_capture`, `figure_test_plot_links` |
 | `ip_drag_line_x` | `cb_contour.rec`, `tut13_field.rec`, `tut14_view3d.rec` (+11) | `figure_test_plot_marks`, `figure_test_plots` |
 | `ip_drag_line_y` | `figure_test_plot_view` | `figure_test_plot_view`, `figure_test_plots` |
 | `ip_drag_point` | `cb_contour.rec`, `tut13_field.rec`, `tut14_view3d.rec` (+11) | `figure_test_errors`, `figure_test_plots` |
@@ -332,24 +332,24 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ip_drop_target` | `cb_dnd.rec` | `figure_test_dnd` |
 | `ip_end_aligned` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_end_legend_popup` | `cb_linked.rec` | `figure_test_plot_links` |
-| `ip_end_plot` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot_view` (+60) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+15) |
+| `ip_end_plot` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot_view` (+60) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+16) |
 | `ip_end_subplots` | `canvas_primitives.rec`, `cb_subplots.rec`, `colormaps-jet.rec` (+18) | `figure_test_errors`, `figure_test_plot_axes`, `figure_test_plots` |
-| `ip_error_bars` | `cb_contour.rec`, `cb_pie_bubbles.rec`, `tut13_field.rec` (+12) | `figure_test_plot_data`, `figure_test_plot_more`, `figure_test_plots` |
-| `ip_field_image` | `figure_test_gizmo`, `figure_test_pixels`, `canvas_primitives.rec` (+25) | `figure_test_fields`, `figure_test_gizmo`, `figure_test_pixels` |
+| `ip_error_bars` | `cb_contour.rec`, `cb_pie_bubbles.rec`, `tut13_field.rec` (+12) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_more` (+1) |
+| `ip_field_image` | `figure_test_gizmo`, `figure_test_pixels`, `canvas_primitives.rec` (+25) | `figure_test_fields`, `figure_test_gizmo`, `figure_test_pixels` (+1) |
 | `ip_get_style_color` | `figure_test_plot_view` | `figure_test_headless`, `figure_test_plot_view`, `figure_test_themes` |
 | `ip_get_style_var` | `figure_test_plot_view` | `figure_test_headless`, `figure_test_plot_style_editor`, `figure_test_plot_view` (+1) |
-| `ip_heatmap` | `canvas_primitives.rec`, `cb_contour.rec`, `cb_field.rec` (+29) | `figure_test_formats`, `figure_test_headless`, `figure_test_plots` |
-| `ip_hide_next_item` | `cb_linked.rec` | `figure_test_plot_links` |
-| `ip_histogram` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_marks` |
-| `ip_histogram2d` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_heatmap` | `canvas_primitives.rec`, `cb_contour.rec`, `cb_field.rec` (+29) | `figure_test_formats`, `figure_test_headless`, `figure_test_plot_capture` (+1) |
+| `ip_hide_next_item` | `cb_linked.rec` | `figure_test_plot_capture`, `figure_test_plot_links` |
+| `ip_histogram` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_marks` |
+| `ip_histogram2d` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
 | `ip_image` | `cb_field.rec`, `mandelbrot.rec` | `figure_test_headless` |
-| `ip_inf_lines` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_inf_lines` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
 | `ip_legend_hovered` | `figure_test_plot_view`, `cb_linked.rec` | `figure_test_plot_links`, `figure_test_plot_view` |
-| `ip_line` | `figure_test_plot_view`, `canvas_primitives.rec`, `cb_bar_groups.rec` (+52) | `figure_test_device`, `figure_test_dnd`, `figure_test_errors` (+10) |
+| `ip_line` | `figure_test_plot_view`, `canvas_primitives.rec`, `cb_bar_groups.rec` (+52) | `figure_test_device`, `figure_test_dnd`, `figure_test_errors` (+11) |
 | `ip_line_device` | exempt: the arrays live on a device: figure_test_device compares its picture with ip_line's of the same series copied to the host (ip_line's pictures are golden-checked), in FUNDAL's CPU mode and on the GPU | `figure_test_device` |
 | `ip_link_axis` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_load_colormap` | `figure_test_gizmo`, `figure_test_plot3d`, `cb_gradient.rec` | `figure_test_gizmo`, `figure_test_plot3d`, `figure_test_plot_links` (+2) |
-| `ip_pie_chart` | `cb_pie_bubbles.rec` | `figure_test_errors`, `figure_test_plot_more` |
+| `ip_pie_chart` | `cb_pie_bubbles.rec` | `figure_test_errors`, `figure_test_plot_capture`, `figure_test_plot_more` |
 | `ip_pixels_to_plot` | `figure_test_plot_view`, `cb_plot_readout.rec` | `figure_test_plot_marks`, `figure_test_plot_view` |
 | `ip_plot_hovered` | `cb_plot_readout.rec`, `tut22_monitor.rec`, `tut23_player.rec` (+3) | `figure_test_errors`, `figure_test_plot_marks` |
 | `ip_plot_limits` | `figure_test_plot_view`, `cb_plot_readout.rec`, `cb_plot_window.rec` (+2) | `figure_test_headless`, `figure_test_plot_axes`, `figure_test_plot_links` (+4) |
@@ -361,24 +361,24 @@ Gaps: 0 of the public names' 934 checks, 0 of the interaction classes' 64.
 | `ip_pop_style_var` | `figure_test_plot_view` | `figure_test_plot_view` |
 | `ip_push_style_color` | `figure_test_plot_view` | `figure_test_plot_marks`, `figure_test_plot_view` |
 | `ip_push_style_var` | `figure_test_plot_view` | `figure_test_plot_view` |
-| `ip_scatter` | `cb_items.rec`, `cb_pie_bubbles.rec`, `cb_plot_readout.rec` | `figure_test_headless`, `figure_test_plot_data` |
-| `ip_set_axes` | `canvas_primitives.rec`, `cb_two_axes.rec`, `colormaps-jet.rec` (+23) | `figure_test_plot_axes`, `figure_test_plot_links` |
+| `ip_scatter` | `cb_items.rec`, `cb_pie_bubbles.rec`, `cb_plot_readout.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` |
+| `ip_set_axes` | `canvas_primitives.rec`, `cb_two_axes.rec`, `colormaps-jet.rec` (+23) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_links` |
 | `ip_set_decimation` | `figure_test_plot_view` | `figure_test_plot_view`, `figure_test_remote` |
 | `ip_set_style_color` | `cb_style.rec`, `cb_style_plain.rec` | `figure_test_headless` |
 | `ip_set_style_var` | `figure_test_plot_view` | `figure_test_headless`, `figure_test_plot_view`, `figure_test_themes` |
 | `ip_setup_axes` | `canvas_primitives.rec`, `cb_bar_groups.rec`, `cb_contour.rec` (+48) | `figure_test_errors`, `figure_test_formats`, `figure_test_headless` (+5) |
-| `ip_setup_axes_limits` | `figure_test_pixels`, `figure_test_plot_view`, `canvas_primitives.rec` (+24) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+8) |
-| `ip_setup_axis` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes`, `figure_test_plot_marks` |
+| `ip_setup_axes_limits` | `figure_test_pixels`, `figure_test_plot_view`, `canvas_primitives.rec` (+24) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+9) |
+| `ip_setup_axis` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_marks` |
 | `ip_setup_axis_constraints` | `cb_plot_readout.rec` | `figure_test_plot_axes` |
-| `ip_setup_axis_limits` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes`, `figure_test_plot_marks` |
+| `ip_setup_axis_limits` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_marks` |
 | `ip_setup_axis_ticks` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes` |
 | `ip_setup_legend` | `canvas_primitives.rec`, `cb_pie_bubbles.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes` |
-| `ip_shaded` | `cb_items.rec` | `figure_test_headless`, `figure_test_plot_data` |
+| `ip_shaded` | `cb_items.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` |
 | `ip_spec` | `figure_test_plot_view`, `canvas_primitives.rec`, `cb_contour.rec` (+36) | `figure_test_headless`, `figure_test_plot_data`, `figure_test_plot_links` (+4) |
-| `ip_stairs` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_data`, `figure_test_plot_marks` |
-| `ip_stems` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_stairs` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_stems` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
 | `ip_tag` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `cb_plot_window.rec` (+24) | `figure_test_plot_marks` |
-| `ip_text` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+22) | `figure_test_errors`, `figure_test_plot_marks` |
+| `ip_text` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+22) | `figure_test_errors`, `figure_test_plot_capture`, `figure_test_plot_marks` |
 | `item_status_object` | `canvas_primitives.rec`, `cb_commit_on_leave.rec`, `cb_layout.rec` (+27) | `figure_test_forms`, `figure_test_numbers` |
 | `lang%init` | `figure_test_editor`, `cb_languages.rec` | `figure_test_editor` |
 | `lang%name` | `figure_test_editor` | `figure_test_editor` |

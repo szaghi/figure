@@ -210,3 +210,51 @@ lists the faces by name.
 A foresight figure is a list of primitives on a window's draw list, like every widget. Headless mode renders it with
 the CPU renderer, and remote mode sends it to the browser. `figure_test_foresight_widget` checks that the same window
 gives the same picture in headless and remote mode.
+
+## An `ip_*` plot in gnuplot's terms
+
+The bridge runs the other way too: an `ip_*` plot becomes a foresight figure, so the plot on screen can be saved for a
+paper. A plot keeps no data between frames, so the copy is made on one frame (szaghi/figure#17 D5). When a save of a
+plot is asked for, the next frame that draws a plot of that title copies each item it shows. The series are copied
+whole, not decimated, with their styles as drawn (the automatic colours resolved). The axes are copied as drawn on that
+frame: the ranges (the zoom included), the scales, the labels, which side each axis is on, an inverted axis. Then the
+copy is laid out by foresight. Hidden items are not shown, so they are not copied. Nothing is copied on the other
+frames: an item checks one flag, not one per point.
+
+Each item kind, axis setting and style maps to foresight's calls:
+
+| FIGURE | foresight (gnuplot) |
+|---|---|
+| the plot's frame, title, legend place | the page in pixels, `set title`, `set key` (top left, outside, ...) |
+| X1, Y1, X2, Y2: range shown, label, grid | x, y, x2, y2: `set xrange` (an inverted axis as a reversed range), `set xlabel`, `set grid` |
+| log10 and time scales | `set logscale`, `set xdata time` |
+| `ip_line` | `lines`; `linespoints` with a marker; a `filledcurves` to 0 under it when shaded; segments and loops as their points |
+| `ip_scatter` | `points` |
+| `ip_stairs` | `steps` (after the point), `fsteps` (pre-step), `fillsteps` under it when shaded |
+| `ip_stems` | `impulses`; vectors without heads from a base other than 0 or along x; then their markers |
+| `ip_shaded` | `filledcurves` between the two curves |
+| `ip_bars`, `ip_bar_groups`, `ip_histogram` | `boxxyerror` rectangles: the bars as drawn (side by side, stacked, horizontal) |
+| `ip_error_bars` | `yerrorbars`, `xerrorbars` |
+| `ip_inf_lines` | lines across the other axis's range shown |
+| `ip_pie_chart` | a `circles` wedge a slice |
+| `ip_bubbles` | `circles` of the radii |
+| `ip_text`, `ip_annotation`, contour labels | `set label` at the point, centred (rotated for a vertical text) |
+| `ip_heatmap`, `ip_histogram2d`, `ip_field_image` | `image`; the colormap as the palette, the scale as `set cbrange` (`set logscale cb` when logarithmic) |
+| markers | point types: circle 7 (6 hollow), square 5 (4), diamond 13 (12), up 9 (8), down 11 (10), cross 2, plus 1, asterisk 3; the radius as the point size |
+| colours | `#rrggbb`; a fill's alpha as a transparent solid fill |
+
+Some settings have no equivalent in gnuplot. They are not dropped silently: the save reports them, one line each with
+the reason.
+
+| Not saved | Why |
+|---|---|
+| `ip_digital` | a band in pixels at the bottom of the plot, not data on its axes |
+| `ip_image` | its pixels are a texture on the GPU, not values |
+| items on X3 or Y3 | gnuplot has two axes in each direction |
+| a symmetric log axis | saved as a linear axis |
+| a second heatmap's colormap | a panel has one palette: the first heatmap's is used |
+| tags, drag tools, the line colour's alpha | not part of gnuplot's plot |
+
+`figure_test_plot_capture` checks the copy. A line of 20000 points is copied whole and exactly. A hidden item is left
+out. The heatmap's values are its field, and the ranges are the plot's. Every kind above is either mapped or listed,
+and foresight writes each case's SVG without error.

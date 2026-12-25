@@ -12,6 +12,9 @@ use figure_core, only : core_draw_begin, core_draw_image, core_draw_line, core_d
 use figure_decimate_device, only : decimate_device_r32, decimate_device_r64
 use fundal, only : dev_memcpy_from_device
 use figure_plot_colormaps, only : cm_current, cm_key, cm_lookup, cm_pop, cm_push, cm_sample, CM_VIRIDIS
+use figure_plot_capture, only : cap_on, cap_item_data, cap_item_style, cap_last_is, CAP_BARS, CAP_BUBBLES, CAP_DIGITAL, &
+                               CAP_ERROR_BARS, CAP_HEATMAP, CAP_IMAGE, CAP_INF_LINES, CAP_LINE, CAP_PIE, CAP_SCATTER, &
+                               CAP_SHADED, CAP_STAIRS, CAP_STEMS
 use figure_plot_field, only : field_colour, field_count, field_sweep, field_uploads, FIELD_LINEAR, FIELD_LOG, &
                               FIELD_SYMLOG
 use figure_plot_format, only : plot_format, fmt_parse, fmt_real
@@ -19,13 +22,14 @@ use figure_plot_style, only : DIGITAL_PADDING, DIGITAL_SPACING, ps_u32, PC_INLAY
 use figure_plot_frame, only : plot_item_ctx, pf_digital_offset, pf_item_begin, pf_item_count, pf_item_end,      &
                               pf_item_fit, pf_item_fit_axis, pf_item_fit_with, pf_item_hidden, pf_item_shown_at, &
                               pf_item_id, pf_item_recolor, pf_item_state, pf_legend_hovered, pf_pixels_to_plot,    &
-                              pf_plot_ctx, pf_text_vertical
+                              pf_plot_ctx, pf_text_vertical, pf_capture_text
 use figure_plot_transform, only : map_pixel, plot_axis_map, MAP_LINEAR, MAP_LOG10, MAP_SYMLOG, MAP_TIME
 
 implicit none
 
 integer(int32), parameter :: PF_MARKER_INVALID = -3_int32   !< ImPlotMarker_Invalid (BeginItem leaves the marker).
 real(real32),   parameter :: IM_PI = 3.14159265358979323846_real32 !< IM_PI (a float).
+real(real64),   parameter :: RAD_TO_DEG = 57.295779513082320876798_real64 !< Degrees a radian (a pie's captured angles).
 real(real32),   parameter :: HIGHLIGHT_LINE_SCALE = 2.0_real32 !< ITEM_HIGHLIGHT_LINE_SCALE.
 real(real32),   parameter :: HIGHLIGHT_MARK_SCALE = 1.25_real32 !< ITEM_HIGHLIGHT_MARK_SCALE.
 integer(int64), parameter :: BYTE_UNIT(4) = [1_int64, 256_int64, 65536_int64, 16777216_int64] !< A packed colour's
@@ -1303,6 +1307,7 @@ contains
    type(point_reader)               :: rd1, rd2 !< The getters' points, a block at a time.
 
    if (.not. begin(label, spec, spec%fill_color, PF_MARKER_INVALID, ctx, s)) return
+   if (cap_on) call cap_pair(CAP_BARS, g1, g2, horz, bar_size)
    half = bar_size * 0.5_real64
    if (fits(ctx, spec)) then
       do i = 1_int32, min(g1%n, g2%n)
@@ -1452,6 +1457,7 @@ contains
    if (present(horizontal)) horz = horz .or. horizontal
    auto_col = [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA]
    if (.not. begin(label, spec, auto_col, PF_MARKER_INVALID, ctx, s)) return
+   if (cap_on) call cap_errors(g, e, horz)
    if (fits(ctx, spec)) then ! Fitter2: the positive ends, then the negative ones
       do pass = 1_int32, 2_int32
          do i = 1_int32, g%n
@@ -1535,6 +1541,7 @@ contains
    integer(int32)                      :: i     !< Line.
 
    if (.not. begin(label, spec, spec%line_color, PF_MARKER_INVALID, ctx, s)) return
+   if (cap_on) call cap_positions(g, k)
    g%src(3_int32 - k) = SRC_CONST ! GetPlotLimits: the current axes' ranges
    g2 = g
    if (k == 1_int32) then
@@ -1676,6 +1683,7 @@ contains
    off = 0.0_real32
    if (present(offset)) off = real(offset, real32)
    call pf_plot_ctx(ctx) ! SetupLock
+   if (cap_on) call pf_capture_text(x, y, text, vert)
    call core_push_clip_rect(real(ctx%rect(1), real64), real(ctx%rect(2), real64), real(ctx%rect(3), real64), &
                             real(ctx%rect(4), real64))
    col = ps_u32(PC_INLAY_TEXT) ! GetStyleColorU32(ImPlotCol_InlayText): the style's Alpha not applied
@@ -1760,6 +1768,8 @@ contains
          a1 = a0 + t
       endif
       if (begin(labels(i)(1:jl), sp, [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA], PF_MARKER_INVALID, ctx, s)) then
+         if (cap_on) call cap_item_data(CAP_PIE, x=[x], y=[y], e1=[radius], &
+                                        bounds=[a0 * RAD_TO_DEG, a1 * RAD_TO_DEG, v, 0.0_real64]) ! a slice
          if (fits(ctx, sp)) then ! FitterRect
             call pf_item_fit(x - radius, y - radius)
             call pf_item_fit(x + radius, y + radius)
@@ -1936,6 +1946,7 @@ contains
    type(point_reader)               :: rd, rr !< Centres and radii, a block at a time.
 
    if (.not. begin(label, spec, spec%fill_color, spec%marker, ctx, s)) return
+   if (cap_on) call cap_pair(CAP_BUBBLES, g, r, .false., 0.0_real64)
    if (fits(ctx, spec)) then
       do i = 1_int32, g%n
          call read_point(rd, g, i, x, y)
@@ -2040,6 +2051,7 @@ contains
    type(point_reader)               :: rd    !< The points, a block at a time.
 
    if (.not. begin(label, spec, spec%fill_color, PF_MARKER_INVALID, ctx, s)) return
+   if (cap_on) call cap_series(CAP_DIGITAL, g)
    if (g%n > 1_int32 .and. s%fill) then
       pixmax = 0_int32
       call read_point(rd, g, 1_int32, x1, y1)
@@ -2202,6 +2214,8 @@ contains
    if (present(scale_min)) smin = scale_min
    if (present(scale_max)) smax = scale_max
    if (begin(label, spec, [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA], PF_MARKER_INVALID, ctx, s)) then
+      if (cap_on) call cap_grid(g, rows, cols, iand(spec%flags, PF_HEATMAP_COL_MAJOR) /= 0_int32, xmin, xmax, ymin, &
+                                ymax, smin, smax)
       if (fits(ctx, spec)) then ! FitterRect((xmin, ymax), (xmax, ymin))
          call pf_item_fit(xmin, ymax)
          call pf_item_fit(xmax, ymin)
@@ -2708,6 +2722,8 @@ contains
       endif
       call view_r64(g, 2_int32, hist_b(1:nbx * nby))
       g%n = nbx * nby
+      if (cap_on) call cap_grid(g, nby, nbx, iand(spec%flags, PF_HIST_COL_MAJOR) /= 0_int32, x0, x1, y0, y1, &
+                                0.0_real64, top)
       call render_heatmap(ctx, g, nby, nbx, 0.0_real64, top, fm, .false., x0, y0, x1, y1, .false., &
                           iand(spec%flags, PF_HIST_COL_MAJOR) /= 0_int32)
       call finish()
@@ -2810,6 +2826,7 @@ contains
    call core_draw_begin()
    call core_texture_sampling(.true.)
    if (begin(label, spec, [0.0_real32, 0.0_real32, 0.0_real32, AUTO_ALPHA], PF_MARKER_INVALID, ctx, s)) then
+      if (cap_on) call cap_item_data(CAP_IMAGE, bounds=[x0, x1, y0, y1]) ! a texture: its pixels not copied
       if (fits(ctx, spec)) then
          call pf_item_fit(x0, y0)
          call pf_item_fit(x1, y1)
@@ -2848,6 +2865,10 @@ contains
    if (st /= 0_int32) error stop 'figure_plot_items: pf_field_image: the texture failed'
    if (present(range)) range = [lo, hi]
    call image_item(label, tex, x0, x1, y0, y1, plot_item_spec())
+   if (cap_on) then ! the image's record (when shown) is the field's values
+      if (cap_last_is(CAP_IMAGE, label)) call cap_field(f, x0, x1, y0, y1, lo, hi, field_cmap(colormap), &
+                                                        field_scale(scale) == FIELD_LOG)
+   endif
    endsubroutine field_image_r64
 
    module subroutine field_image_r32(label, f, x0, x1, y0, y1, colormap, vmin, vmax, scale, nan_color, changed, range)
@@ -2863,6 +2884,7 @@ contains
    real(real64),     intent(out), optional          :: range(2)     !< The range applied.
    integer(int64)                                   :: tex          !< Texture.
    real(real64)                                     :: lo, hi       !< Range.
+   real(real64), allocatable                        :: f64(:,:)     !< The field, double (a capture's copy).
    integer(int32)                                   :: st           !< Status.
 
    if (size(f) == 0) return
@@ -2874,6 +2896,12 @@ contains
    if (st /= 0_int32) error stop 'figure_plot_items: pf_field_image: the texture failed'
    if (present(range)) range = [lo, hi]
    call image_item(label, tex, x0, x1, y0, y1, plot_item_spec())
+   if (cap_on) then ! the image's record (when shown) is the field's values
+      if (cap_last_is(CAP_IMAGE, label)) then
+         f64 = real(f, real64) ! (named first: a converted array as an actual is a temporary nvfortran gets wrong)
+         call cap_field(f64, x0, x1, y0, y1, lo, hi, field_cmap(colormap), field_scale(scale) == FIELD_LOG)
+      endif
+   endif
    endsubroutine field_image_r32
 
    subroutine sweep_once()
@@ -2957,6 +2985,7 @@ contains
    type(item_series)                   :: g0    !< The fill's base (y = 0).
 
    if (.not. begin(label, spec, spec%line_color, spec%marker, ctx, s)) return
+   if (cap_on) call cap_series(CAP_LINE, g, shaded=iand(spec%flags, PF_LINE_SHADED) /= 0_int32) ! undecimated
    call decimate_series(g, KIND_LINE, spec, ctx, iand(spec%flags, PF_LINE_SHADED) /= 0_int32)
    if (fits(ctx, spec)) call fit1(g)
    if (g%n <= 0_int32) then
@@ -2998,6 +3027,7 @@ contains
    mk = spec%marker
    if (mk == PF_MARKER_NONE) mk = PF_MARKER_AUTO
    if (.not. begin(label, spec, spec%marker_line_color, mk, ctx, s)) return
+   if (cap_on) call cap_series(CAP_SCATTER, g)
    if (fits(ctx, spec)) call fit1(g)
    if (g%n > 0_int32 .and. s%markers) then
       if (iand(spec%flags, PF_SCATTER_NO_CLIP) /= 0_int32) call clip_expanded(ctx, s%marker_size)
@@ -3016,6 +3046,8 @@ contains
    logical                             :: pre   !< PreStep.
 
    if (.not. begin(label, spec, spec%line_color, spec%marker, ctx, s)) return
+   if (cap_on) call cap_series(CAP_STAIRS, g, shaded=iand(spec%flags, PF_STAIRS_SHADED) /= 0_int32, &
+                               pre_step=iand(spec%flags, PF_STAIRS_PRE_STEP) /= 0_int32)
    call decimate_series(g, KIND_STAIRS, spec, ctx, iand(spec%flags, PF_STAIRS_SHADED) /= 0_int32)
    if (fits(ctx, spec)) call fit1(g)
    if (g%n <= 0_int32) then
@@ -3056,6 +3088,7 @@ contains
       b%con(2) = r
    endif
    if (.not. begin(label, spec, spec%line_color, spec%marker, ctx, s)) return
+   if (cap_on) call cap_series(CAP_STEMS, g, ref=r, horizontal=iand(spec%flags, PF_STEMS_HORIZONTAL) /= 0_int32)
    if (fits(ctx, spec)) then
       call fit1(g)
       call fit1(b)
@@ -3084,6 +3117,7 @@ contains
       if (yref < -huge(1.0_real64)) g2%con(2) = ctx%y_range(1)
       if (yref > huge(1.0_real64)) g2%con(2) = ctx%y_range(2)
    endif
+   if (cap_on) call cap_pair(CAP_SHADED, g1, g2, .false., 0.0_real64)
    call decimate_pair(g1, g2, spec, ctx)
    if (fits(ctx, spec)) then
       call fit1(g1)
@@ -3137,6 +3171,7 @@ contains
    call core_style_var('Alpha', v, nv)
    alpha = 1.0_real32
    if (nv > 0_int32) alpha = real(v(1), real32)
+   if (cap_on) call cap_style(lc, fc, mlc, mfc, spec, ctx%marker) ! a save of this plot (szaghi/figure#17 3.1)
    s%col_line = color_u32(lc, alpha) ! GetColorU32(ImVec4): alpha times the style's
    s%col_fill = color_u32(fc, alpha)
    s%col_mline = color_u32(mlc, alpha)
@@ -3145,6 +3180,160 @@ contains
    call core_push_clip_rect(real(ctx%rect(1), real64), real(ctx%rect(2), real64), real(ctx%rect(3), real64), &
                             real(ctx%rect(4), real64))
    endfunction begin
+
+   ! private: the copies of an item on a captured frame (figure_plot_capture, szaghi/figure#17 3.1)
+
+   subroutine getter_xy(g, x, y)
+   !< A getter's points, all of them (not through the decimation's kept indices: called before it).
+   type(item_series),         intent(in)  :: g    !< Getter.
+   real(real64), allocatable, intent(out) :: x(:) !< Abscissae.
+   real(real64), allocatable, intent(out) :: y(:) !< Ordinates.
+   integer(int32)                         :: i    !< Point.
+
+   allocate(x(max(g%n, 0_int32)), y(max(g%n, 0_int32)))
+   do i = 1_int32, g%n
+      call point(g, i, x(i), y(i))
+   enddo
+   endsubroutine getter_xy
+
+   subroutine cap_series(kind, g, shaded, pre_step, ref, horizontal)
+   !< A captured item's series.
+   integer(int32),    intent(in)           :: kind       !< Kind.
+   type(item_series), intent(in)           :: g          !< Getter.
+   logical,           intent(in), optional :: shaded     !< Filled to 0.
+   logical,           intent(in), optional :: pre_step   !< Stairs' step before.
+   real(real64),      intent(in), optional :: ref        !< Stems' base.
+   logical,           intent(in), optional :: horizontal !< Along x.
+   real(real64), allocatable               :: x(:), y(:) !< Points.
+
+   call getter_xy(g, x, y)
+   call cap_item_data(kind, x=x, y=y, shaded=shaded, pre_step=pre_step, ref=ref, horizontal=horizontal)
+   endsubroutine cap_series
+
+   subroutine cap_pair(kind, g1, g2, horz, bar_size)
+   !< A captured item of two getters: shaded (the curves), bars (their ends and bases), bubbles (centres and radii).
+   integer(int32),    intent(in) :: kind     !< Kind.
+   type(item_series), intent(in) :: g1, g2   !< Getters.
+   logical,           intent(in) :: horz     !< Bars along x.
+   real(real64),      intent(in) :: bar_size !< Bars' width.
+   real(real64), allocatable     :: x1(:), y1(:), x2(:), y2(:) !< Points.
+   integer(int32)                :: n        !< Points in both.
+
+   call getter_xy(g1, x1, y1)
+   call getter_xy(g2, x2, y2)
+   n = min(size(x1, kind=int32), size(x2, kind=int32))
+   select case (kind)
+   case (CAP_BARS)
+      if (horz) then ! (value, position) to (base, position)
+         call cap_item_data(kind, x=y1(1:n), y=x1(1:n), y2=x2(1:n), size=bar_size, horizontal=.true.)
+      else
+         call cap_item_data(kind, x=x1(1:n), y=y1(1:n), y2=y2(1:n), size=bar_size, horizontal=.false.)
+      endif
+   case (CAP_BUBBLES)
+      call cap_item_data(kind, x=x1(1:n), y=y1(1:n), e1=y2(1:n))
+   case default ! CAP_SHADED
+      call cap_item_data(kind, x=x1(1:n), y=y1(1:n), y2=y2(1:n))
+   endselect
+   endsubroutine cap_pair
+
+   subroutine cap_errors(g, e, horz)
+   !< A captured item of error bars: the points, the errors below and above.
+   type(item_series), intent(in) :: g, e     !< Points, errors.
+   logical,           intent(in) :: horz     !< Along x.
+   real(real64), allocatable     :: x(:), y(:), en(:), ep(:) !< Points, errors.
+   integer(int32)                :: n        !< Bars.
+
+   call getter_xy(g, x, y)
+   call getter_xy(e, en, ep)
+   n = min(size(x, kind=int32), size(en, kind=int32))
+   call cap_item_data(CAP_ERROR_BARS, x=x(1:n), y=y(1:n), e1=en(1:n), e2=ep(1:n), horizontal=horz)
+   endsubroutine cap_errors
+
+   subroutine cap_positions(g, k)
+   !< A captured item of infinite lines: the positions in coordinate k (1 x, 2 y).
+   type(item_series), intent(in) :: g          !< Getter.
+   integer(int32),    intent(in) :: k          !< Coordinate.
+   real(real64), allocatable     :: x(:), y(:) !< Points.
+
+   call getter_xy(g, x, y)
+   if (k == 1_int32) then
+      call cap_item_data(CAP_INF_LINES, x=x, horizontal=.false.)
+   else
+      call cap_item_data(CAP_INF_LINES, x=y, horizontal=.true.)
+   endif
+   endsubroutine cap_positions
+
+   subroutine cap_grid(g, rows, cols, col_maj, xmin, xmax, ymin, ymax, smin_, smax_)
+   !< A captured heatmap: the values (column, row), row 1 at y min, as `render_heatmap` reads them; the scale (the
+   !< data's when (0, 0)); the colormap pushed.
+   type(item_series), intent(in) :: g            !< Values (coordinate 2).
+   integer(int32),    intent(in) :: rows, cols   !< Shape.
+   logical,           intent(in) :: col_maj      !< Column major.
+   real(real64),      intent(in) :: xmin, xmax, ymin, ymax !< Bounds.
+   real(real64),      intent(in) :: smin_, smax_ !< Scale.
+   real(real64), allocatable     :: z(:, :), cmap(:, :) !< Values, colormap.
+   real(real64)                  :: smin, smax   !< Scale.
+   integer(int32)                :: r, c, idx    !< Row, column, value.
+
+   allocate(z(max(cols, 0_int32), max(rows, 0_int32)))
+   do r = 0_int32, rows - 1_int32
+      do c = 0_int32, cols - 1_int32
+         idx = merge(c * rows + r, r * cols + c, col_maj)
+         z(c + 1_int32, r + 1_int32) = coordinate(g, 2_int32, int(idx + 1_int32, int64))
+      enddo
+   enddo
+   smin = smin_
+   smax = smax_
+   if (smin == 0.0_real64 .and. smax == 0.0_real64 .and. rows * cols > 0_int32) call min_max(g, rows * cols, smin, smax)
+   call cap_colormap(cm_current(), cmap)
+   call cap_item_data(CAP_HEATMAP, z=z, bounds=[xmin, xmax, ymin, ymax], scale=[smin, smax], cmap=cmap)
+   endsubroutine cap_grid
+
+   subroutine cap_field(f, x0, x1, y0, y1, lo, hi, cm, log_scale)
+   !< A captured field image: its values f(i, j) (i along x, j along y, j = 1 at y0), the range applied, the colormap.
+   real(real64),   intent(in) :: f(:, :)        !< Field.
+   real(real64),   intent(in) :: x0, x1, y0, y1 !< Edges.
+   real(real64),   intent(in) :: lo, hi         !< Range applied.
+   integer(int32), intent(in) :: cm             !< Colormap.
+   logical,        intent(in) :: log_scale      !< Logarithmic.
+   real(real64), allocatable  :: cmap(:, :)     !< Colormap.
+
+   call cap_colormap(cm, cmap)
+   call cap_item_data(CAP_HEATMAP, z=f, bounds=[x0, x1, y0, y1], scale=[lo, hi], log_scale=log_scale, cmap=cmap)
+   endsubroutine cap_field
+
+   subroutine cap_style(lc, fc, mlc, mfc, spec, marker)
+   !< A captured item's resolved style (`begin`'s colours, the spec's sizes and flags).
+   real(real32),         intent(in) :: lc(4), fc(4), mlc(4), mfc(4) !< Line, fill, markers' outline and fill colours.
+   type(plot_item_spec), intent(in) :: spec   !< Style.
+   integer(int32),       intent(in) :: marker !< Marker.
+   real(real64)                     :: l(4), f(4), ml(4), mf(4) !< The colours, double.
+   integer(int32)                   :: k      !< Channel.
+
+   do k = 1_int32, 4_int32
+      l(k) = real(lc(k), real64)
+      f(k) = real(fc(k), real64)
+      ml(k) = real(mlc(k), real64)
+      mf(k) = real(mfc(k), real64)
+   enddo
+   call cap_item_style(l, f, ml, mf, real(spec%line_weight, real64), marker, real(spec%marker_size, real64), &
+                       real(spec%size, real64), spec%flags)
+   endsubroutine cap_style
+
+   subroutine cap_colormap(cm, c)
+   !< A colormap's table as RGBA (4, entry).
+   integer(int32),            intent(in)  :: cm      !< Colormap.
+   real(real64), allocatable, intent(out) :: c(:, :) !< Its colours.
+   integer(int32), pointer, contiguous    :: tab(:)  !< Its table.
+   logical                                :: qual    !< Qualitative.
+   integer(int32)                         :: k       !< Entry.
+
+   call cm_lookup(cm, tab, qual)
+   allocate(c(4, size(tab)))
+   do k = 1_int32, size(tab, kind=int32)
+      c(:, k) = real(unpack_u32(tab(k)), real64)
+   enddo
+   endsubroutine cap_colormap
 
    subroutine finish()
    !< `EndItem`: the item's clip popped.
