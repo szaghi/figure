@@ -21,6 +21,11 @@ use foresight_axis, only : axis_object
 use foresight_backend, only : axes_view
 use foresight_format, only : c_real
 use penf, only : I4P, R8P
+use, intrinsic :: iso_c_binding, only : c_double, c_int
+use figure_foresight_export, only : foresight_capture_save
+use figure_hub_frame, only : hub_notify => notify
+use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
+use figure_plot_capture, only : cap_set_notifier, cap_set_writer
 
 implicit none
 
@@ -880,4 +885,30 @@ contains
    f2 = forward(r(2), logscale)
    text = c_real('', 0_I4P, 5_I4P, 'g', backward(f1 + t * (f2 - f1), logscale))
    endfunction value_text
+   ! the plots' saves (szaghi/figure#17 3.3)
+
+   module subroutine enable_plot_saves()
+   !< figure_foresight_export's writer and the menu's notifications installed in figure_plot_capture.
+
+   call cap_set_writer(foresight_capture_save)
+   call cap_set_notifier(plot_save_notify)
+   endsubroutine enable_plot_saves
+
+   subroutine plot_save_notify(text, kind)
+   !< The outcome of a save asked from a plot's menu, as a notification.
+   character(len=*), intent(in) :: text !< Text.
+   integer(int32),   intent(in) :: kind !< 0 info, 1 success, 2 warning, 3 error.
+   integer(c_int)               :: st   !< Status.
+
+   select case (kind)
+   case (1_int32)
+      st = hub_notify(text, 1_c_int, ICON_CIRCLE_CHECK, 5.0_c_double)
+   case (2_int32)
+      st = hub_notify(text, 2_c_int, ICON_TRIANGLE_ALERT, 8.0_c_double)
+   case (3_int32)
+      st = hub_notify(text, 3_c_int, ICON_CIRCLE_X, 8.0_c_double)
+   case default
+      st = hub_notify(text, 0_c_int, ICON_INFO, 5.0_c_double)
+   endselect
+   endsubroutine plot_save_notify
 endsubmodule figure_foresight_impl

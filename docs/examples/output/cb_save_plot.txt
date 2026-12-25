@@ -1,0 +1,4 @@
+$ ./cb_save_plot --check
+saved damped.svg
+saved damped.pdf
+saved damped-latex.tex

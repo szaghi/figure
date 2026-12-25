@@ -20,14 +20,15 @@ Fortran. The two divide the work:
 | | FIGURE | foresight |
 |---|---|---|
 | What | interactive windows, widgets and plots, immediate mode | plots and figures with gnuplot's semantics, from a program or a gnuplot script |
-| Output | a window, a web browser (remote mode), headless pictures; PNG | an interactive HTML page per plot, SVG, PDF, cairolatex, text in the terminal |
+| Output | a window, a web browser (remote mode), headless pictures; PNG; a plot saved as foresight's SVG, PDF, cairolatex | an interactive HTML page per plot, SVG, PDF, cairolatex, text in the terminal |
 | Live data | every frame, millions of points, series in GPU memory | the page or the terminal drawn again while a job writes (`--watch`) |
 | For | tools around a running program: monitors, input editors, explorers | the picture in the paper and the report, gnuplot scripts you already have |
 | Needs | a Fortran and a C compiler (SDL3) | a Fortran compiler |
 
-So compare FIGURE with the interactive toolkits below, and foresight with the plotting libraries. Drawing foresight's
-figures inside FIGURE's windows, and saving FIGURE's plots as foresight figures, is planned
-([roadmap](roadmap#next)).
+So compare FIGURE with the interactive toolkits below, and foresight with the plotting libraries. The two are wired
+together: FIGURE draws foresight's figures inside its windows, zoomable and following their data
+([foresight's figures](foresight)), and saves its own plots as foresight figures for a paper, every point and the zoom
+as shown ([saving a plot](plots#saving-a-plot-for-a-paper)).
 
 ## By job
 

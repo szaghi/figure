@@ -44,9 +44,9 @@ use figure, only : app_object, code_editor_object, ig_begin, ig_begin_main_menu_
                    ig_set_scroll, ig_slider, ig_table_next_row, ig_table_set_column, ig_table_setup_column,       &
                    ig_table_headers_row, ig_text, ig_tree_pop, ip3_begin_plot, ip3_end_plot, ip3_surface,          &
                    ip_begin_plot, ip_end_plot, ip_field_image, ip_heatmap, ip_line, ip_scatter, ip_setup_axes,    &
-                   ip_cache_next_item, ip_line_device,                                                              &
+                   ip_cache_next_item, ip_line_device, ip_plot_limits, ip_setup_axes_limits, ig_item_rect, FIG_OK,   &
                    list_clipper_object, ImGuiWindowFlags_NoDecoration
-use figure_foresight, only : foresight_view
+use figure_foresight, only : enable_plot_saves, foresight_view
 use foresight, only : figure_object
 
 implicit none
@@ -83,6 +83,12 @@ logical                       :: flags(100)          !< Check boxes.
 real(real64)                  :: values(100)         !< Sliders.
 character(len=32)             :: fields(40)          !< Text fields.
 real(real64)                  :: rx(100), ry(100)    !< The residuals' plot.
+! --save (szaghi/figure#17 G3)
+character(len=256)            :: save_dir = ''       !< Where a plot scene's saves go ('' none).
+logical                       :: zoomed = .false.    !< The plot's axes set to `zl` (the zoomed save).
+real(real64)                  :: zl(4) = 0.0_real64  !< The zoom's limits: x min, x max, y min, y max.
+real(real64)                  :: lim(4) = 0.0_real64 !< The plot's limits on the last frame drawn.
+real(real64)                  :: prect(4) = 0.0_real64 !< The plot's rectangle on the last frame drawn [pixels].
 
 call arguments()
 if (smoke) then
@@ -99,6 +105,8 @@ if (smoke) then
    enddo
    call app%destroy()
    write(output_unit, '(A,I0,A)') 'figure_bench_scenes: ', NSCENES, ' scenes drawn (smoke run, small data)'
+elseif (len_trim(save_dir) > 0) then
+   call save_run()
 else
    call measured_run()
 endif
@@ -160,6 +168,10 @@ contains
          a = a + 2_int32
       case ('--window')
          window = .true.
+      case ('--save')
+         a = a + 1_int32
+         call get_command_argument(a, save_dir)
+         if (len_trim(save_dir) == 0) error stop 'figure_bench_scenes: --save needs a folder'
       case default
          if (arg(1:1) == '-' .or. len_trim(scene) > 0) then
             write(error_unit, '(A)') 'figure_bench_scenes: unknown argument '//trim(arg)
@@ -369,6 +381,7 @@ contains
       if (ig_begin('plot', flags=ImGuiWindowFlags_NoDecoration)) then
          if (ip_begin_plot('##plot', height=-1.0_real64)) then
             call ip_setup_axes('x', 'y')
+            if (zoomed) call ip_setup_axes_limits(zl(1), zl(2), zl(3), zl(4), always=.true.)
             select case (trim(scene))
             case ('scatter1e6')
                call ip_scatter('points', x, y)
@@ -388,12 +401,83 @@ contains
             case default
                call ip_line('signal', x, y)
             endselect
+            if (len_trim(save_dir) > 0) call ip_plot_limits(lim(1), lim(2), lim(3), lim(4))
             call ip_end_plot()
+            if (len_trim(save_dir) > 0) call ig_item_rect(prect(1), prect(2), prect(3), prect(4))
          endif
       endif
       call ig_end()
    endselect
    endsubroutine draw
+
+   subroutine save_run()
+   !< --save DIR (szaghi/figure#17 G3): a plot scene saved as SVG twice, as first shown and zoomed on its middle (a
+   !< tenth of x, the middle 60 % of y), each with the plot's picture (PNG) and a line of DIR/<scene>.txt: the level,
+   !< the SVG, the PNG, the plot's limits on the frame it was copied on (x min, x max, y min, y max), the points of its
+   !< data (a field's cells), those inside the limits (a line's or a scatter's; a field's cells all) and the time of the
+   !< frame that copied the plot and wrote the file [ms] (the recording's cost, the save's included).
+   character(len=:), allocatable :: base, path, msg !< Files' base, a result.
+   integer(int32)                :: lvl, m, u, st   !< Level, frame, unit, status.
+   integer(int64)                :: points, inside  !< The data's points, those inside the limits.
+   logical                       :: done            !< A save answered.
+   logical                       :: has_xy          !< A line's or a scatter's points (not a field).
+   integer(int64)                :: c0, c1, rate    !< Clock.
+   real(real64)                  :: ms              !< The copying frame's time [ms].
+
+   select case (trim(scene))
+   case ('widgets', 'table', 'editor10k', 'surface256', 'foresight1e5', 'device1e8')
+      error stop 'figure_bench_scenes: --save takes a 2-D plot scene of host data'
+   endselect
+   call app%init_headless(width, height)
+   call enable_plot_saves()
+   call prepare()
+   select case (trim(scene))
+   case ('heatmap256', 'heatmap512', 'heatmap1024', 'heatmap4096', 'field512', 'field1024', 'field4096')
+      points = int(size(f), int64)
+   case default
+      points = int(size(x), int64)
+   endselect
+   has_xy = allocated(x) ! (before the loop: nvfortran -mp reads a host's allocation once in a loop, check_nvf_patterns)
+   base = trim(save_dir)//'/'//trim(scene)
+   open(newunit=u, file=base//'.txt', status='replace', action='write')
+   do m = 1_int32, 10_int32
+      if (.not. app%next_frame()) error stop 'figure_bench_scenes: next_frame returned false in headless mode'
+      call draw()
+   enddo
+   do lvl = 1_int32, 2_int32
+      if (lvl == 2_int32) then ! the middle tenth of x, the middle 60 % of y
+         zl = [lim(1) + 0.45_real64 * (lim(2) - lim(1)), lim(1) + 0.55_real64 * (lim(2) - lim(1)), &
+               lim(3) + 0.2_real64 * (lim(4) - lim(3)), lim(3) + 0.8_real64 * (lim(4) - lim(3))]
+         zoomed = .true.
+         do m = 1_int32, 3_int32
+            if (.not. app%next_frame()) error stop 'figure_bench_scenes: next_frame returned false in headless mode'
+            call draw()
+         enddo
+      endif
+      call app%save_plot('##plot', base//merge('-full.svg', '-zoom.svg', lvl == 1_int32), stat=st)
+      if (st /= FIG_OK) error stop 'figure_bench_scenes: --save: save_plot refused'
+      call app%save_image(base//merge('-full.png', '-zoom.png', lvl == 1_int32), prect(1), prect(2), prect(3), prect(4))
+      done = .false.
+      do m = 1_int32, 5_int32
+         if (.not. app%next_frame()) error stop 'figure_bench_scenes: next_frame returned false in headless mode'
+         call system_clock(c0, rate)
+         call draw()
+         call system_clock(c1)
+         call app%plot_result(path, done, msg, st)
+         if (done) exit
+      enddo
+      ms = 1.0e3_real64 * real(c1 - c0, real64) / real(rate, real64)
+      if (.not. done .or. st /= FIG_OK) error stop 'figure_bench_scenes: --save: the plot was not saved'
+      inside = points
+      if (has_xy) inside = count(x >= lim(1) .and. x <= lim(2) .and. y >= lim(3) .and. y <= lim(4), kind=int64)
+      write(u, '(A,1X,A,1X,A,4(1X,ES24.16E3),2(1X,I0),1X,F0.3)') merge('full', 'zoom', lvl == 1_int32), path, &
+         base//merge('-full.png', '-zoom.png', lvl == 1_int32), lim, points, inside, ms
+   enddo
+   if (app%next_frame()) continue ! the last picture written
+   close(u)
+   call release()
+   call app%destroy()
+   endsubroutine save_run
 
    subroutine full_window()
    !< The next window over the whole display.

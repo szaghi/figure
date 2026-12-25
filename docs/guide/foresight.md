@@ -214,7 +214,8 @@ gives the same picture in headless and remote mode.
 ## An `ip_*` plot in gnuplot's terms
 
 The bridge runs the other way too: an `ip_*` plot becomes a foresight figure, so the plot on screen can be saved for a
-paper. A plot keeps no data between frames, so the copy is made on one frame (szaghi/figure#17 D5). When a save of a
+paper ([Saving a plot for a paper](plots#saving-a-plot-for-a-paper): `app%save_plot`, the plot's menu, after
+`enable_plot_saves()` of this module). A plot keeps no data between frames, so the copy is made on one frame (szaghi/figure#17 D5). When a save of a
 plot is asked for, the next frame that draws a plot of that title copies each item it shows. The series are copied
 whole, not decimated, with their styles as drawn (the automatic colours resolved). The axes are copied as drawn on that
 frame: the ranges (the zoom included), the scales, the labels, which side each axis is on, an inverted axis. Then the

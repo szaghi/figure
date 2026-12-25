@@ -42,6 +42,8 @@ A name of Dear ImGui's or ImPlot's documentation is found by its subject in the 
 | `app%file_dialog_result(id, path, done [, cancelled])` | the answer to a dialog or a browser, once ([file dialogs](frame-loop#file-dialogs)) <!-- visual --> |
 | `app%save_image(path, xmin, ymin, xmax, ymax)` | a rectangle of the window as a PNG file (every mode: the GPU's pixels in a window, the CPU renderer's in headless and remote modes) ([save an image](capture#save-an-image-from-the-program)) |
 | `app%image_result(path, done)` | the outcome of `save_image`, once ([save an image](capture#save-an-image-from-the-program)) |
+| `app%save_plot(title, file [, width] [, height] [, theme] [, stat])` | a plot saved for a paper as foresight lays it out: SVG, PDF, LaTeX (cairolatex) or HTML, copied on the next frame that draws it, every point, the zoom as shown ([saving a plot](plots#saving-a-plot-for-a-paper)) |
+| `app%plot_result(path, done [, message] [, stat])` | the outcome of `save_plot`, once, with what was not saved ([saving a plot](plots#saving-a-plot-for-a-paper)) |
 | `app%save_layout(path [, comment])` | the arrangement of the windows (docking included) to a file ([layouts](docking#save-and-load-a-layout)) |
 | `app%load_layout(path)` | an arrangement from a file, before the next frame ([layouts](docking#save-and-load-a-layout)) |
 | `app%add_window(name [, visible] [, closable] [, in_view_menu] [, remember] [, stat])` | register a window (its `ig_begin` name): listed in the View menu, a close button that hides it, its visibility kept between runs ([windows and layouts](docking#windows-and-layouts)) |
@@ -443,6 +445,7 @@ semantics and its SVG, PDF and cairolatex output, drawn in a window ([foresight'
 | `view%show(label [, width] [, height] [, interactive] [, stat])` | draw the script's figure; every `%period` seconds, run the script again when it or a data file it read changed (`%runs` counts the runs) ([A gnuplot script that follows its data](foresight#a-gnuplot-script-that-follows-its-data)) <!-- visual --> |
 | `view%follow(mode [, stat])` | a zoom across the script's runs: `'keep'` its ranges (default) or `'follow'` the newest rows ([A gnuplot script that follows its data](foresight#a-gnuplot-script-that-follows-its-data)) |
 | `view%release()` | free the view's textures and its page; the next draw lays it out again ([The view](foresight#the-view)) |
+| `enable_plot_saves()` | let the program's `ip_*` plots be saved as foresight figures: `app%save_plot` and the plots' menu (Settings > Save as SVG, PDF, LaTeX); it links foresight into the program ([saving a plot](plots#saving-a-plot-for-a-paper)) |
 
 ## Processes: `process_object`, `log_view_object`
 

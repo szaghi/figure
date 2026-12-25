@@ -1,0 +1,12 @@
+#! program build/docs-examples/bin/cb_save_plot
+#! frames  90
+#! poster  80
+#! video   no
+# a right click on the plot opens its menu; Settings, then the pointer on Save as PDF (not clicked: nothing written)
+0   move 380 300
+10  move 300 260 8
+20  down right
+22  up right
+30  move 330 338 8
+45  move 410 338 6
+55  move 420 456 10

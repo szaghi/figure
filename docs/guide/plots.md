@@ -619,6 +619,42 @@ window chosen by hand.
 - What they do not do: report the pointer over an axis (`IsAxisHovered`), over a subplot figure
   (`IsSubplotsHovered`) or over a legend entry; change the buttons ImPlot uses (`GetInputMap`, raw only).
 
+## Saving a plot for a paper
+
+A plot on screen can be saved as a figure for a paper: SVG, PDF, or LaTeX (gnuplot's cairolatex: the texts set by
+LaTeX in the document's fonts, the graphics in a PDF beside it). [foresight](foresight) lays the figure out, with
+gnuplot's look. Nothing is described twice: the plot is copied as drawn.
+
+<<< @/examples/snippets/cb_save_plot-enable.F90{fortran}
+
+<<< @/examples/snippets/cb_save_plot-save.F90{fortran}
+
+`enable_plot_saves()`, from the module `figure_foresight`, is called once after `app%init*`. It links foresight into
+the program, so a program that does not save plots does not carry it (as [foresight's figures](foresight) explains
+for their module files). `app%save_plot(title, file)` asks for the plot of that title (as given to `ip_begin_plot`). The next frame that draws
+it copies each item it shows, with every point of its series (not the decimated ones), its colours and markers, and
+the axes' ranges as shown, a zoom included. The file's extension picks the format: `.svg`, `.pdf`, `.tex` or
+`.html`. `app%plot_result` gives the outcome once, on that frame: the file written, and in `message` what has no
+equivalent in gnuplot and was not saved (a digital signal, an image), one line each. [foresight's
+figures](foresight#an-ip-plot-in-gnuplot-s-terms) has the mapping of each item.
+
+The user saves a plot the same way from its menu: a right click on the plot, then Settings > Save as SVG, Save as PDF
+or Save as LaTeX. The file goes to the current folder, named after the plot's title (`plot` when it has none), with
+`-2`, `-3`, ... when that name is taken. A notification says what was written.
+
+<Media name="save_plot_menu" alt="A window Oscillation with a button Save for the paper above a plot Damped oscillation: a sine wave decaying inside its shaded envelope. The plot's menu is open at its Settings submenu, which ends with Save as SVG, Save as PDF and Save as LaTeX; the pointer is on Save as PDF." caption="docs/examples/src/cb_save_plot.F90: the plot's menu saves it" />
+
+- **Size and theme.** `width` and `height` set the page in pixels (default the plot's own size on screen), `theme`
+  foresight's theme (`'classic'`, the default, `'vfd'`, `'lcd'`).
+- **One at a time.** A save waits until its plot is drawn, at most two frames: a second `save_plot` meanwhile is
+  refused (`FIG_ERR_STATE`). A plot not drawn within two frames gives `FIG_ERR_FAILED` from `plot_result`, with the
+  reason in `message`.
+- **Hidden items** are not drawn, so they are not saved. 3-D plots are not saved this way.
+- Statuses: `FIG_ERR_ARGUMENT` for an empty title or another extension; `FIG_ERR_STATE` before `enable_plot_saves`,
+  while a save waits, from a [task](processes#tasks); `FIG_ERR_FAILED` from `plot_result` when the file cannot be
+  written. Without `enable_plot_saves` the plots' menu has no Save entries.
+- Modes: every mode. The copy is made from the program's data, not from pixels.
+
 ## A plot as a drop target
 
 | Procedure | Notes |

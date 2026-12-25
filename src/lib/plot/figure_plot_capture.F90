@@ -18,10 +18,10 @@ use, intrinsic :: iso_fortran_env, only : int32, int64, real64
 
 implicit none
 private
-public :: capture_item, capture_axis, plot_capture, capture_writer
+public :: capture_item, capture_axis, plot_capture, capture_writer, capture_notifier
 public :: cap_on, cap_request, cap_cancel, cap_pending, cap_open, cap_close, cap_result, cap_set_writer, cap_writer_set
 public :: cap_item_begin, cap_item_style, cap_item_data, cap_item_labels, cap_annotation, cap_take, cap_reset
-public :: cap_last_is
+public :: cap_last_is, cap_menu_save, cap_set_notifier
 public :: CAP_NONE, CAP_LINE, CAP_SCATTER, CAP_STAIRS, CAP_STEMS, CAP_SHADED, CAP_BARS, CAP_ERROR_BARS
 public :: CAP_INF_LINES, CAP_PIE, CAP_BUBBLES, CAP_DIGITAL, CAP_TEXT, CAP_HEATMAP, CAP_IMAGE, CAP_KIND_NAMES
 public :: CAP_SCALE_LINEAR, CAP_SCALE_TIME, CAP_SCALE_LOG, CAP_SCALE_SYMLOG
@@ -139,11 +139,21 @@ abstract interface
    integer(int32),                intent(out) :: status  !< Status.
    character(len=:), allocatable, intent(out) :: message !< Message.
    endsubroutine capture_writer
+
+   subroutine capture_notifier(text, kind)
+   !< Tell the user the outcome of a save asked from a plot's menu (a notification).
+   import :: int32
+   implicit none
+   character(len=*), intent(in) :: text !< Text.
+   integer(int32),   intent(in) :: kind !< 0 info, 1 success, 2 warning, 3 error.
+   endsubroutine capture_notifier
 endinterface
 
 logical, protected               :: cap_on = .false.       !< The open plot is captured (checked once per item).
 integer(int32)                   :: state = CAP_IDLE       !< The request's state.
 character(len=:),    allocatable :: req_title              !< The plot asked for (its title as given).
+integer(int32)                   :: req_id = 0_int32       !< ... or its ID (a plot's menu: 0 none, the title then).
+logical                          :: req_menu = .false.     !< Asked from the plot's menu (the outcome notified).
 character(len=:),    allocatable :: req_file               !< The file ('' keep the capture: `cap_take`).
 real(real64)                     :: req_size(2) = 0.0_real64 !< Page size asked (0: the plot's).
 character(len=:),    allocatable :: req_theme              !< Theme asked.
@@ -152,6 +162,7 @@ character(len=:),    allocatable :: out_message            !< The outcome's mess
 type(plot_capture)               :: cap                    !< The capture being made, or the last one kept.
 logical                          :: kept = .false.         !< `cap` holds a kept capture.
 procedure(capture_writer), pointer :: writer => null()     !< The writer (figure_app installs it).
+procedure(capture_notifier), pointer :: notifier => null() !< The menu's notifier (figure_app installs it).
 
 contains
    subroutine cap_set_writer(w)
@@ -161,6 +172,13 @@ contains
    writer => w
    endsubroutine cap_set_writer
 
+   subroutine cap_set_notifier(n)
+   !< Install the notifier of the saves asked from a plot's menu.
+   procedure(capture_notifier) :: n !< Notifier.
+
+   notifier => n
+   endsubroutine cap_set_notifier
+
    function cap_writer_set() result(yes)
    !< Whether a writer is installed.
    logical :: yes !< Installed.
@@ -168,10 +186,11 @@ contains
    yes = associated(writer)
    endfunction cap_writer_set
 
-   subroutine cap_request(title, file, width, height, theme, frame, status, message)
-   !< Ask for the plot titled `title` (as given to `ip_begin_plot`, `##` part included) to be captured the next time it
-   !< is drawn, within CAP_FRAMES frames of `frame`, and written to `file` ('' keeps it for `cap_take`). Status 0; 1 if
-   !< a request is waiting; 2 if the title is empty or no writer is installed for a file.
+   subroutine cap_request(title, file, width, height, theme, frame, status, message, id, menu)
+   !< Ask for the plot titled `title` (as given to `ip_begin_plot`, `##` part included; or the plot of ID `id`, a
+   !< plot's menu) to be captured the next time it is drawn, within CAP_FRAMES frames of `frame`, and written to `file`
+   !< ('' keeps it for `cap_take`). Status 0; 1 if a request is waiting; 2 if neither a title nor an ID is given, or
+   !< no writer is installed for a file. A request from the menu (`menu`) has its outcome notified, not kept.
    character(len=*),              intent(in)  :: title   !< The plot's title.
    character(len=*),              intent(in)  :: file    !< File ('' keep).
    real(real64),                  intent(in)  :: width   !< Page width [pixels] (0: the plot's).
@@ -180,14 +199,19 @@ contains
    integer(int32),                intent(in)  :: frame   !< The current frame.
    integer(int32),                intent(out) :: status  !< Status.
    character(len=:), allocatable, intent(out) :: message !< Message.
+   integer(int32),   intent(in),  optional    :: id      !< The plot's ID (0 or absent: by title).
+   logical,          intent(in),  optional    :: menu    !< Asked from the plot's menu.
+   integer(int32)                             :: pid     !< ID.
 
    message = ''
+   pid = 0_int32
+   if (present(id)) pid = id
    if (state == CAP_WAITING) then
       status = 1_int32
       message = 'a save of the plot "'//req_title//'" is waiting'
       return
    endif
-   if (len_trim(title) == 0) then
+   if (len_trim(title) == 0 .and. pid == 0_int32) then
       status = 2_int32
       message = 'no plot title given'
       return
@@ -199,6 +223,9 @@ contains
    endif
    status = 0_int32
    req_title = title
+   req_id = pid
+   req_menu = .false.
+   if (present(menu)) req_menu = menu
    req_file = trim(file)
    req_size = [max(0.0_real64, width), max(0.0_real64, height)]
    req_theme = trim(theme)
@@ -223,10 +250,11 @@ contains
    yes = state == CAP_WAITING
    endfunction cap_pending
 
-   subroutine cap_open(title, width, height, equal, frame)
+   subroutine cap_open(title, id, width, height, equal, frame)
    !< A plot begins (`pf_begin_plot`): the capture opens if it is the plot asked for; a request whose frames passed
    !< fails.
    character(len=*), intent(in) :: title  !< The plot's title as given.
+   integer(int32),   intent(in) :: id     !< Its ID.
    real(real64),     intent(in) :: width  !< Its frame's width [pixels].
    real(real64),     intent(in) :: height !< ... height.
    logical,          intent(in) :: equal  !< Same units per pixel.
@@ -234,7 +262,11 @@ contains
 
    if (state /= CAP_WAITING .or. cap_on) return
    if (expired(frame)) return
-   if (title /= req_title) return
+   if (req_id /= 0_int32) then
+      if (id /= req_id) return
+   elseif (title /= req_title) then
+      return
+   endif
    call cap_reset(cap)
    kept = .false.
    cap%width = width
@@ -267,13 +299,14 @@ contains
       return
    endif
    call writer(cap, req_file, req_size(1), req_size(2), req_theme, status, message)
+   out_message = message ! (on success: what was not saved, '' when everything was)
    if (status == 0_int32) then
       state = CAP_DONE
    else
       state = CAP_FAILED
-      out_message = message
    endif
    call cap_reset(cap)
+   if (req_menu) call menu_outcome()
    endsubroutine cap_close
 
    subroutine cap_result(frame, file, done, failed, message)
@@ -298,9 +331,40 @@ contains
    if (.not. done) return
    file = req_file
    failed = state == CAP_FAILED
-   if (failed) message = out_message
+   message = out_message ! (done: what was not saved; failed: why)
    state = CAP_IDLE
    endsubroutine cap_result
+
+   subroutine cap_menu_save(id, title, ext, frame)
+   !< A save asked from a plot's menu: the plot of ID `id` written next time it is drawn to `<title>.<ext>` in the
+   !< current folder (the title as shown, its characters other than letters, digits, '-' and '_' as '_'; 'plot' when
+   !< it has none), a suffix -2, -3, ... when the file exists (and, for `tex`, its graphics' `.pdf`); the outcome
+   !< notified.
+   integer(int32),   intent(in) :: id    !< The plot's ID.
+   character(len=*), intent(in) :: title !< Its title as shown ('' none).
+   character(len=*), intent(in) :: ext   !< 'svg', 'pdf' or 'tex'.
+   integer(int32),   intent(in) :: frame !< The current frame.
+   character(len=:), allocatable :: base, file, message !< The file's base name, the file, a message.
+   integer(int32)               :: k, st !< Suffix, status.
+   logical                      :: taken !< The name is taken.
+
+   if (state == CAP_WAITING) then
+      if (associated(notifier)) call notifier('a save of the plot "'//req_title//'" is waiting', 2_int32)
+      return
+   endif
+   base = file_base(title)
+   file = base//'.'//ext
+   k = 1_int32
+   do
+      inquire(file=file, exist=taken)
+      if (.not. taken .and. ext == 'tex') inquire(file=base//suffix(k)//'.pdf', exist=taken)
+      if (.not. taken) exit
+      k = k + 1_int32
+      file = base//suffix(k)//'.'//ext
+   enddo
+   call cap_request(title, file, 0.0_real64, 0.0_real64, '', frame, st, message, id=id, menu=.true.)
+   if (st /= 0_int32 .and. associated(notifier)) call notifier('the plot was not saved: '//message, 3_int32)
+   endsubroutine cap_menu_save
 
    subroutine cap_take(c, found)
    !< The capture kept by a request without a file, moved out.
@@ -487,5 +551,52 @@ contains
    state = CAP_FAILED
    cap_on = .false.
    out_message = 'no plot titled "'//req_title//'" was drawn'
+   if (req_menu) call menu_outcome()
    endfunction expired
+
+   subroutine menu_outcome()
+   !< The outcome of a save asked from a plot's menu, notified; the state idle again (no program polls it).
+
+   if (associated(notifier)) then
+      if (state == CAP_DONE) then
+         if (len(out_message) > 0) then
+            call notifier('Saved '//req_file//'; not saved: '//out_message, 2_int32)
+         else
+            call notifier('Saved '//req_file, 1_int32)
+         endif
+      else
+         call notifier('The plot was not saved: '//out_message, 3_int32)
+      endif
+   endif
+   state = CAP_IDLE
+   req_menu = .false.
+   endsubroutine menu_outcome
+
+   pure function file_base(title) result(base)
+   !< A file's base name from a plot's title: letters, digits, '-' and '_' kept, the rest '_'; 'plot' when empty.
+   character(len=*), intent(in)  :: title !< Title as shown.
+   character(len=:), allocatable :: base  !< Base name.
+   integer                       :: k     !< Character.
+   character                     :: ch    !< ... it.
+
+   base = trim(adjustl(title))
+   do k = 1, len(base)
+      ch = base(k:k)
+      if (.not. ((ch >= 'a' .and. ch <= 'z') .or. (ch >= 'A' .and. ch <= 'Z') .or. (ch >= '0' .and. ch <= '9') .or. &
+                 ch == '-' .or. ch == '_')) base(k:k) = '_'
+   enddo
+   if (len(base) == 0) base = 'plot'
+   endfunction file_base
+
+   pure function suffix(k) result(s)
+   !< '' for 1, '-k' else.
+   integer(int32), intent(in)    :: k !< Number.
+   character(len=:), allocatable :: s !< Suffix.
+   character(len=12)             :: b !< Buffer.
+
+   s = ''
+   if (k <= 1_int32) return
+   write(b, '(I0)') k
+   s = '-'//trim(b)
+   endfunction suffix
 endmodule figure_plot_capture

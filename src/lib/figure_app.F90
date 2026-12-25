@@ -61,6 +61,8 @@ type :: app_object
       procedure, pass(self) :: file_dialog_result => app_file_dialog_result !< The answer to a dialog or a browser, once given.
       procedure, pass(self) :: save_image => app_save_image !< A rectangle of the window as a PNG file, after this frame.
       procedure, pass(self) :: image_result => app_image_result !< The outcome of save_image, once.
+      procedure, pass(self) :: save_plot => app_save_plot !< A plot as SVG, PDF or LaTeX, from the frame that draws it next.
+      procedure, pass(self) :: plot_result => app_plot_result !< The outcome of save_plot, once.
       procedure, pass(self) :: save_layout => app_save_layout !< The arrangement of the windows (docking included) to a file.
       procedure, pass(self) :: load_layout => app_load_layout !< An arrangement from a file, applied before the next frame.
       procedure, pass(self) :: notify => app_notify !< Tell the user something, in a notification.
@@ -537,6 +539,38 @@ interface
    real(real64),      intent(in)            :: ymax !< Bottom.
    integer(int32),    intent(out), optional :: stat !< Status.
    endsubroutine app_save_image
+
+   module recursive subroutine app_save_plot(self, title, file, width, height, theme, stat)
+   !< Save the plot titled `title` (as given to `ip_begin_plot`, a `##` part included) as a foresight figure for a
+   !< paper: `file`'s extension picks the format, `.svg`, `.pdf`, `.tex` (LaTeX: cairolatex, the texts set by LaTeX,
+   !< the graphics in a `.pdf` of the same name) or `.html`. The plot is copied the next time it is drawn (within two
+   !< frames): its items as drawn, every point of their series (not decimated), their colours and markers, the axes'
+   !< ranges as shown (a zoom included), scales and labels; hidden items left out (foresight.md lists how each item
+   !< maps to gnuplot's terms, and what does not). `width` x `height` [pixels] sets the page (default the plot's own
+   !< size), `theme` foresight's theme (`'classic'`, the default, `'vfd'`, `'lcd'`). The outcome comes once, from
+   !< `plot_result`. Saving needs `enable_plot_saves()` (module `figure_foresight`) called once: it links foresight
+   !< into the program. Statuses: `FIG_ERR_ARGUMENT` for an empty title, an unknown extension; `FIG_ERR_STATE` when
+   !< saves are not enabled, while a save is waiting, or from a task.
+   class(app_object), intent(inout)         :: self   !< Application.
+   character(len=*),  intent(in)            :: title  !< The plot's title.
+   character(len=*),  intent(in)            :: file   !< File (`.svg`, `.pdf`, `.tex`, `.html`).
+   real(real64),      intent(in),  optional :: width  !< Page width [pixels].
+   real(real64),      intent(in),  optional :: height !< Page height [pixels].
+   character(len=*),  intent(in),  optional :: theme  !< foresight's theme.
+   integer(int32),    intent(out), optional :: stat   !< Status.
+   endsubroutine app_save_plot
+
+   module recursive subroutine app_plot_result(self, path, done, message, stat)
+   !< The outcome of `save_plot`, once, after the frame that drew the plot: `done` true and the file `path`, with
+   !< `message` listing what was not saved and why ('' when everything was: a digital signal, an image, ...); or
+   !< `FIG_ERR_FAILED` with the reason in `message` (the file cannot be written; no plot of that title drawn within two
+   !< frames). `done` false before and after: poll it every frame.
+   class(app_object),             intent(inout)         :: self    !< Application.
+   character(len=:), allocatable, intent(out)           :: path    !< The file ('' until done).
+   logical,                       intent(out)           :: done    !< Written, or failed.
+   character(len=:), allocatable, intent(out), optional :: message !< What was not saved, or the failure's reason.
+   integer(int32),                intent(out), optional :: stat    !< Status.
+   endsubroutine app_plot_result
 
    module recursive subroutine app_image_result(self, path, done, stat)
    !< The outcome of `save_image`, once, after the frame that wrote it: `done` true and the file `path`, or

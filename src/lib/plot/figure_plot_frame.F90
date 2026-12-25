@@ -181,7 +181,8 @@ use figure_plot_style, only : PLOT_DEFAULT_SIZE, STYLE_PLOT_MIN_SIZE, PLOT_BORDE
                               PC_AXIS_TEXT, PC_AXIS_GRID, PC_AXIS_TICK, PC_AXIS_BG_HOVERED, PC_AXIS_BG_ACTIVE,     &
                               PC_SELECTION, PC_CROSSHAIRS
 use figure_plot_format, only : plot_format, fmt_parse, fmt_real, fmt_text
-use figure_plot_capture, only : capture_axis, cap_annotation, cap_close, cap_item_begin, cap_on, cap_open, cap_pending
+use figure_plot_capture, only : capture_axis, cap_annotation, cap_close, cap_item_begin, cap_menu_save, cap_on, cap_open, &
+                               cap_pending, cap_writer_set
 use figure_plot_transform, only : plot_axis_map, map_pixel
 use figure_plot_locators, only : plot_ticks, ticks_reset, locate_default, locate_log10, locate_symlog, locate_time, &
                                 transform_log10, transform_symlog, inverse_log10, inverse_symlog, axis_value_text, &
@@ -690,7 +691,7 @@ contains
    endassociate
    cur = h
    visible = .true.
-   if (cap_pending()) call cap_open(title, real(plots(h)%frame(3) - plots(h)%frame(1), real64),              &
+   if (cap_pending()) call cap_open(title, id, real(plots(h)%frame(3) - plots(h)%frame(1), real64),          &
                                     real(plots(h)%frame(4) - plots(h)%frame(2), real64), iand(flags, PF_EQUAL) /= 0_int32, &
                                     core_frame_count()) ! a save asked for this plot (szaghi/figure#17 3.1)
    endfunction pf_begin_plot
@@ -2412,6 +2413,12 @@ contains
       if (ig_menu_item('Mouse Position', selected=v)) call flip(p%flags, PF_NO_MOUSE_TEXT)
       v = has_flag(p%flags, PF_CROSSHAIRS)
       if (ig_menu_item('Crosshairs', selected=v)) call flip(p%flags, PF_CROSSHAIRS)
+      if (cap_writer_set()) then ! the plot saved as a foresight figure, on its next frame (szaghi/figure#17 3.3)
+         call ig_separator()
+         if (ig_menu_item('Save as SVG')) call cap_menu_save(p%id, plot_title(p), 'svg', core_frame_count())
+         if (ig_menu_item('Save as PDF')) call cap_menu_save(p%id, plot_title(p), 'pdf', core_frame_count())
+         if (ig_menu_item('Save as LaTeX')) call cap_menu_save(p%id, plot_title(p), 'tex', core_frame_count())
+      endif
       call ig_end_menu()
    endif
    if (cur_sub /= 0_int32) then ! a subplot's cell
@@ -3687,6 +3694,16 @@ contains
       deallocate(t_)
    endif
    endsubroutine grow_anns
+
+   function plot_title(p) result(t)
+   !< A plot's title as shown ('' none).
+   type(plot_record), intent(in) :: p !< Plot.
+   character(len=:), allocatable :: t !< Title.
+
+   t = ''
+   if (p%title_len > 0_int32) t = text(p%title_off:p%title_off + rendered_len(text(p%title_off:p%title_off + &
+                                                                                      p%title_len - 1_int32)) - 1_int32)
+   endfunction plot_title
 
    subroutine pf_capture_text(x, y, text, vertical)
    !< A text at a point of the open plot's current axes (`ip_text`, figure_plot_items' `pf_text`) copied when the plot

@@ -3,7 +3,7 @@ submodule (figure_app) figure_app_impl
 !< figure_app_impl, the procedures of figure_app: a submodule, so that a `use figure_app` reads
 !< the interfaces only (szaghi/figure#18; nvfortran reads every module a module uses, its private uses too).
 use figure_base, only : figure_check, figure_draw_refused, figure_fail, figure_last_error, figure_refused
-use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_STATE, FIG_OK
+use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use figure_core_dock, only : core_load_layout, core_save_layout, core_set_docking, core_set_ini_file
 use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_layout_reset, ap_layout_switch, &
                              ap_message_box, ap_pref_get, ap_pref_set, ap_prefs_file, ap_prefs_open,          &
@@ -12,6 +12,8 @@ use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_lay
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
+use figure_plot_capture, only : cap_cancel, cap_request, cap_result, cap_writer_set
+use figure_core, only : core_frame_count
 use figure_font_registry, only : font_add_fallback, font_attach, font_set
 use figure_hub_loop, only : loop_app_wake, loop_begin_frame, loop_content_scale, loop_dropped, loop_dropped_path, &
                             loop_end_frame, loop_frame_options, loop_image_result, loop_init, loop_init_headless,    &
@@ -64,6 +66,7 @@ contains
    if (present(vsync)) v = merge(1_c_int, 0_c_int, vsync)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call cap_cancel() ! no plot save left from an app before (szaghi/figure#17 3.3)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
@@ -91,6 +94,7 @@ contains
    status = frame_options(decorations, buttons)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call cap_cancel() ! no plot save left from an app before (szaghi/figure#17 3.3)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
@@ -243,6 +247,7 @@ contains
    if (present(height)) h = int(height, c_int)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
+   call cap_cancel() ! no plot save left from an app before (szaghi/figure#17 3.3)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
@@ -842,6 +847,77 @@ contains
    call figure_check(loop_save_image(path, real(xmin, c_double), real(ymin, c_double), real(xmax, c_double), &
                                      real(ymax, c_double)), stat)
    endsubroutine app_save_image
+
+   module recursive subroutine app_save_plot(self, title, file, width, height, theme, stat)
+   !< Save the plot titled `title` as a foresight figure (SVG, PDF, LaTeX, HTML), from the frame that draws it next.
+   class(app_object), intent(inout)         :: self   !< Application.
+   character(len=*),  intent(in)            :: title  !< The plot's title.
+   character(len=*),  intent(in)            :: file   !< File (`.svg`, `.pdf`, `.tex`, `.html`).
+   real(real64),      intent(in),  optional :: width  !< Page width [pixels].
+   real(real64),      intent(in),  optional :: height !< Page height [pixels].
+   character(len=*),  intent(in),  optional :: theme  !< foresight's theme.
+   integer(int32),    intent(out), optional :: stat   !< Status.
+   real(real64)                             :: w, h   !< Page size (0: the plot's).
+   character(len=:), allocatable            :: th, msg, ext !< Theme, message, the file's extension.
+   integer(int32)                           :: st, k  !< Status, the extension's dot.
+
+   if (figure_refused('app%save_plot', stat)) return ! a task does not draw
+   if (len_trim(title) == 0) then
+      call figure_fail(FIG_ERR_ARGUMENT, 'app%save_plot: no plot title given', stat)
+      return
+   endif
+   k = index(file, '.', back=.true.)
+   ext = ''
+   if (k > 0) ext = lower(trim(file(k + 1:)))
+   if (ext /= 'svg' .and. ext /= 'pdf' .and. ext /= 'tex' .and. ext /= 'html') then
+      call figure_fail(FIG_ERR_ARGUMENT, "app%save_plot: the file's extension is svg, pdf, tex or html: '"// &
+                       trim(file)//"'", stat)
+      return
+   endif
+   if (.not. cap_writer_set()) then
+      call figure_fail(FIG_ERR_STATE, 'app%save_plot: plot saves are not enabled: call enable_plot_saves() (module '// &
+                       'figure_foresight) after init', stat)
+      return
+   endif
+   w = 0.0_real64
+   h = 0.0_real64
+   th = ''
+   if (present(width)) w = width
+   if (present(height)) h = height
+   if (present(theme)) th = theme
+   call cap_request(title, file, w, h, th, core_frame_count(), st, msg)
+   select case (st)
+   case (0_int32)
+      if (present(stat)) stat = FIG_OK
+   case (1_int32)
+      call figure_fail(FIG_ERR_STATE, 'app%save_plot: '//msg, stat)
+   case default
+      call figure_fail(FIG_ERR_ARGUMENT, 'app%save_plot: '//msg, stat)
+   endselect
+   endsubroutine app_save_plot
+
+   module recursive subroutine app_plot_result(self, path, done, message, stat)
+   !< The outcome of `save_plot`, once: `done` and the file, `message` what was not saved; or `FIG_ERR_FAILED`.
+   class(app_object),             intent(inout)         :: self    !< Application.
+   character(len=:), allocatable, intent(out)           :: path    !< The file ('' until done).
+   logical,                       intent(out)           :: done    !< Written, or failed.
+   character(len=:), allocatable, intent(out), optional :: message !< What was not saved, or the failure's reason.
+   integer(int32),                intent(out), optional :: stat    !< Status.
+   character(len=:), allocatable                        :: msg     !< Message.
+   logical                                              :: failed  !< Failed.
+
+   done = .false.
+   path = ''
+   if (present(message)) message = ''
+   if (figure_refused('app%plot_result', stat)) return ! a task does not draw
+   call cap_result(core_frame_count(), path, done, failed, msg)
+   if (present(message)) message = msg
+   if (failed) then
+      call figure_fail(FIG_ERR_FAILED, 'app%plot_result: '//msg, stat)
+   elseif (present(stat)) then
+      stat = FIG_OK
+   endif
+   endsubroutine app_plot_result
 
    module recursive subroutine app_image_result(self, path, done, stat)
    !< The outcome of `save_image`, once, after the frame that wrote it: `done` true and the file `path`, or
@@ -1511,5 +1587,19 @@ contains
    v = ''
    if (present(s)) v = trim(s)
    endfunction opt_trim
+
+   ! private
+
+   pure function lower(s) result(l)
+   !< ASCII letters in lower case.
+   character(len=*), intent(in) :: s !< Text.
+   character(len=len(s))        :: l !< Lower case.
+   integer                      :: k !< Character.
+
+   l = s
+   do k = 1, len(s)
+      if (l(k:k) >= 'A' .and. l(k:k) <= 'Z') l(k:k) = achar(iachar(l(k:k)) + 32)
+   enddo
+   endfunction lower
 
 endsubmodule figure_app_impl

@@ -22,6 +22,8 @@ The first three vibration modes of a string, one per column of a matrix.
   memory, which the compiler may copy before the call ([Data in place](/guide/plots#data-in-place)).
 
 In the window, drag to pan, use the wheel to zoom, double-click to fit, click a legend entry to hide its line.
+A right click opens the plot's menu, and its Settings save the plot as it is on screen, as SVG, PDF or LaTeX for a
+paper ([Saving a plot for a paper](/guide/plots#saving-a-plot-for-a-paper)).
 
 ## A plot without title
 
