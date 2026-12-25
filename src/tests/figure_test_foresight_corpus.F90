@@ -8,9 +8,9 @@ program figure_test_foresight_corpus
 !<
 !< - No argument (the suite): the dozen scripts of src/tests/data/foresight, one per family (2-D styles and fills, the
 !<   key, TeX math, a map, images, 3-D surfaces, a multiplot, a theme, polar, rotated labels), each page compared with
-!<   its golden there (`<script>.golden.png`, test_compare_image's defaults). The test runs itself in
-!<   build/figure_test_foresight_corpus, a copy of that directory (the scripts read their data files by relative
-!<   names), removed at the end.
+!<   its golden there (`<script>.golden.png`, test_compare_image's defaults). The test runs in
+!<   build/figure_test_foresight_corpus, a copy of the scripts and their data (the scripts read their data files by
+!<   relative names), entered and removed by the C library's chdir, mkdir and rmdir (no shell: the same on Windows).
 !< - `--run DIR [--window]`: that run, in the current directory, against the goldens of DIR; with `--window`, in a
 !<   window on the GPU (szaghi/figure#17 G1), each page within window_check.py's tolerance of its golden (6 a channel)
 !<   but for at most 1 % of its pixels (the GPU's anti-aliasing of edges is not the CPU renderer's), the counts
@@ -33,13 +33,68 @@ use figure, only : app_object, FIG_OK, figure_last_error, ig_begin, ig_end, ig_s
 use figure_foresight, only : foresight_view
 use figure_testing, only : test_compare_image
 use foresight, only : I4P, R8P, script_object
+use, intrinsic :: iso_c_binding, only : c_char, c_int, c_null_char
 
 implicit none
+interface
+#ifdef _WIN32
+   function c_mkdir(path) result(r) bind(C, name='_mkdir')
+   !< Make a folder (MSVCRT).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_mkdir
+
+   function c_chdir(path) result(r) bind(C, name='_chdir')
+   !< Change the current folder (MSVCRT).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_chdir
+
+   function c_rmdir(path) result(r) bind(C, name='_rmdir')
+   !< Remove an empty folder (MSVCRT).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_rmdir
+#else
+   function c_mkdir(path, mode) result(r) bind(C, name='mkdir')
+   !< Make a folder (POSIX).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int), value              :: mode    !< Permissions.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_mkdir
+
+   function c_chdir(path) result(r) bind(C, name='chdir')
+   !< Change the current folder (POSIX).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_chdir
+
+   function c_rmdir(path) result(r) bind(C, name='rmdir')
+   !< Remove an empty folder (POSIX).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_rmdir
+#endif
+endinterface
 character(len=*), parameter :: RUN_DIR = 'build/figure_test_foresight_corpus' !< The suite's run directory.
 character(len=*), parameter :: DATA_DIR = 'src/tests/data/foresight'          !< The scripts and goldens.
 integer(int32),   parameter :: DW = 1600_int32 !< Display width [pixels].
 integer(int32),   parameter :: DH = 1400_int32 !< Display height [pixels] (cb_colormaps_all: 1280).
 integer(int32),   parameter :: NG = 13_int32   !< The suite's scripts.
+character(len=10), parameter :: DATA_FILES(3) = [character(len=10) :: 'field.dat', 'phases.dat', 'wheel.dat'] !< The
+                                                                                   !< data the scripts read.
 character(len=24), parameter :: GOLDEN(NG) = [character(len=24) :: 'cb_dashes', 'cb_fill_color', 'cb_key_layout',      &
    'cb_math', 'cb_map_pm3d', 'cb_image_vfd', 'cb_rgbimage', 'cb_view3d_surface', 'cb_view3d_hidden',                  &
    'cb_multiplot_margins', 'cb_donut_vfd', 'cb_polar_fill', 'cb_label_rotate'] !< The suite's scripts (no extension).
@@ -61,20 +116,15 @@ integer(int64)                :: nfail    !< Pixels over the tolerance (`--windo
 window = .false.
 call get_command_argument(1, arg)
 select case (trim(arg))
-case ('')
-   ! the parent: the run directory made from the data, the test run there, the directory removed
-   call get_command_argument(0, arg)
-   if (arg(1:1) /= '/') arg = '"$OLDPWD"/'//trim(arg)
-   call execute_command_line('rm -rf '//RUN_DIR//' && mkdir -p '//RUN_DIR//' && cp '//DATA_DIR//'/*.gp '// &
-                             DATA_DIR//'/*.dat '//RUN_DIR//'/ && cd '//RUN_DIR//' && '//trim(arg)//      &
-                             ' --run "$OLDPWD"/'//DATA_DIR, exitstat=s)
-   call execute_command_line('rm -rf '//RUN_DIR)
-   if (s /= 0_int32) error stop 1
-   stop
-case ('--run')
-   call get_command_argument(2, goldens)
-   call get_command_argument(3, arg)
-   window = trim(arg) == '--window'
+case ('', '--run')
+   if (trim(arg) == '') then ! the suite: the scripts and their data copied to the run folder, the test run there
+      call run_folder(.true.)
+      goldens = '../../'//DATA_DIR
+   else
+      call get_command_argument(2, goldens)
+      call get_command_argument(3, arg)
+      window = trim(arg) == '--window'
+   endif
    if (window) then
       call app%init('figure_test_foresight_corpus', 1000_int32, 800_int32, vsync=.false.)
       call app%set_lazy(.false.)
@@ -106,6 +156,7 @@ case ('--run')
       write(output_unit, '(A,L1,2A)') trim(GOLDEN(k))//': ', ok(k), ' ', reason
    enddo
    call app%destroy()
+   if (goldens(1:6) == '../../') call run_folder(.false.) ! the suite's run folder removed
    write(output_unit, '(A,L1)') 'Are all tests passed? ', all(ok)
    if (.not. all(ok)) error stop 1
 case ('--logs')
@@ -139,6 +190,80 @@ case default
 endselect
 
 contains
+   subroutine run_folder(make)
+   !< The suite's run folder (`RUN_DIR`): made with the scripts and their data and entered (`make`), or left and removed.
+   !< In-process (the C library's mkdir, chdir and rmdir; the files copied by Fortran), so the same on every platform.
+   logical, intent(in) :: make !< Make and enter, or leave and remove.
+   integer(c_int)      :: r    !< A call's status.
+   integer(int32)      :: i    !< File.
+
+   if (make) then
+      call remove_files(RUN_DIR//'/')
+#ifdef _WIN32
+      r = c_mkdir('build'//c_null_char)
+      r = c_mkdir(RUN_DIR//c_null_char)
+#else
+      r = c_mkdir('build'//c_null_char, int(o'755', c_int))
+      r = c_mkdir(RUN_DIR//c_null_char, int(o'755', c_int))
+#endif
+      do i = 1_int32, NG
+         call copy_file(DATA_DIR//'/'//trim(GOLDEN(i))//'.gp', RUN_DIR//'/'//trim(GOLDEN(i))//'.gp')
+      enddo
+      do i = 1_int32, size(DATA_FILES, kind=int32)
+         call copy_file(DATA_DIR//'/'//trim(DATA_FILES(i)), RUN_DIR//'/'//trim(DATA_FILES(i)))
+      enddo
+      if (c_chdir(RUN_DIR//c_null_char) /= 0_c_int) error stop 'figure_test_foresight_corpus: cannot enter '//RUN_DIR
+   else
+      if (c_chdir('../..'//c_null_char) /= 0_c_int) error stop 'figure_test_foresight_corpus: cannot leave '//RUN_DIR
+      call remove_files(RUN_DIR//'/')
+      r = c_rmdir(RUN_DIR//c_null_char)
+   endif
+   endsubroutine run_folder
+
+   subroutine remove_files(prefix)
+   !< The suite's files under `prefix` removed (those it copies and those it writes), if they exist.
+   character(len=*), intent(in) :: prefix !< The folder, with its '/'.
+   integer(int32)               :: i      !< File.
+
+   do i = 1_int32, NG
+      call remove_file(prefix//trim(GOLDEN(i))//'.gp')
+      call remove_file(prefix//trim(GOLDEN(i))//'.svg') ! (the scripts' own output)
+      call remove_file(prefix//trim(GOLDEN(i))//'.png')
+      call remove_file(prefix//trim(GOLDEN(i))//'.new.png')
+      call remove_file(prefix//trim(GOLDEN(i))//'.diff.png')
+   enddo
+   do i = 1_int32, size(DATA_FILES, kind=int32)
+      call remove_file(prefix//trim(DATA_FILES(i)))
+   enddo
+   endsubroutine remove_files
+
+   subroutine remove_file(file)
+   !< A file removed, if it exists.
+   character(len=*), intent(in) :: file !< File.
+   integer(int32)               :: v, ios !< Unit, status.
+
+   open(newunit=v, file=file, status='old', iostat=ios)
+   if (ios == 0_int32) close(v, status='delete', iostat=ios)
+   endsubroutine remove_file
+
+   subroutine copy_file(from, to)
+   !< A file copied, byte for byte.
+   character(len=*), intent(in)  :: from, to !< Files.
+   character(len=:), allocatable :: bytes    !< Its bytes.
+   integer(int32)                :: v, n, ios !< Unit, size, status.
+
+   open(newunit=v, file=from, access='stream', form='unformatted', status='old', action='read', iostat=ios)
+   if (ios /= 0_int32) error stop 'figure_test_foresight_corpus: cannot read '//from
+   inquire(unit=v, size=n)
+   allocate(character(len=max(n, 0)) :: bytes)
+   if (n > 0_int32) read(v) bytes
+   close(v)
+   open(newunit=v, file=to, access='stream', form='unformatted', status='replace', action='write', iostat=ios)
+   if (ios /= 0_int32) error stop 'figure_test_foresight_corpus: cannot write '//to
+   write(v) bytes
+   close(v)
+   endsubroutine copy_file
+
    subroutine page(script, png, svg, w, h, drawn, reason, ms)
    !< The script's figure drawn headless at its page size, its page saved as `png`; with `svg`, the figure saved by
    !< foresight too.

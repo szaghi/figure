@@ -24,8 +24,29 @@ use figure_plot_capture, only : plot_capture, cap_request, cap_take, CAP_BARS, C
                                 CAP_SCALE_TIME, CAP_SCATTER, CAP_SHADED, CAP_STAIRS, CAP_STEMS, CAP_TEXT
 use figure_foresight_export, only : foresight_capture_figure, foresight_capture_save
 use foresight_figure, only : figure_object
+use, intrinsic :: iso_c_binding, only : c_char, c_int, c_null_char
 
 implicit none
+interface
+#ifdef _WIN32
+   function c_mkdir(path) result(r) bind(C, name='_mkdir')
+   !< Make a folder (MSVCRT).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_mkdir
+#else
+   function c_mkdir(path, mode) result(r) bind(C, name='mkdir')
+   !< Make a folder (POSIX).
+   import :: c_char, c_int
+   implicit none
+   character(kind=c_char), intent(in) :: path(*) !< Folder, NUL-terminated.
+   integer(c_int), value              :: mode    !< Permissions.
+   integer(c_int)                     :: r       !< 0 on success.
+   endfunction c_mkdir
+#endif
+endinterface
 integer(int32),    parameter :: NL = 20000_int32  !< Points of the long line.
 integer(int32),    parameter :: NS = 50_int32     !< Points of the scatter.
 integer(int32),    parameter :: NCASES = 18_int32 !< Cases.
@@ -57,7 +78,8 @@ do i = 1_int32, 24_int32
 enddo
 v = [3.0_real64, 1.0_real64, 4.0_real64, 1.0_real64, 5.0_real64, 9.0_real64, 2.0_real64, 6.0_real64, 5.0_real64, &
      3.0_real64, 5.0_real64, 8.0_real64]
-call execute_command_line('mkdir -p '//DIR)
+call make_dir('build')
+call make_dir(DIR)
 fails = 0_int32
 call app%init_headless(900_int32, 700_int32)
 do c = 1_int32, NCASES
@@ -86,6 +108,27 @@ endif
 write(output_unit, '(A)') 'figure_test_plot_capture: all checks passed'
 
 contains
+   subroutine remove(file)
+   !< A file removed, if it exists.
+   character(len=*), intent(in) :: file   !< File.
+   integer                      :: u, ios !< Unit, status.
+
+   open(newunit=u, file=file, status='old', iostat=ios)
+   if (ios == 0) close(u, status='delete')
+   endsubroutine remove
+
+   subroutine make_dir(path)
+   !< A folder made, if it does not exist (the C library's mkdir: no shell, the same on Windows).
+   character(len=*), intent(in) :: path !< Folder.
+   integer(c_int)               :: r    !< Status (an existing folder: not 0, ignored).
+
+#ifdef _WIN32
+   r = c_mkdir(path//c_null_char)
+#else
+   r = c_mkdir(path//c_null_char, int(o'755', c_int))
+#endif
+   endsubroutine make_dir
+
    subroutine draw(c)
    !< A case's plot content.
    integer(int32), intent(in) :: c !< Case.
@@ -164,6 +207,7 @@ contains
    if (.not. found) return
    call foresight_capture_figure(cap, fig, unmapped)
    file = DIR//'/case'//trim(int_str(c))//'.svg'
+   call remove(file) ! (foresight renames its .tmp over the file: Windows refuses when the file exists)
    call foresight_capture_save(cap, file, 0.0_real64, 0.0_real64, '', st, msg)
    call check(st == 0_int32, 'foresight writes '//file//' ('//msg//')')
    call check(svg_ok(file), file//' holds drawing')

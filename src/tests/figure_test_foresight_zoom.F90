@@ -48,9 +48,10 @@ logical                       :: ok(NC)    !< Per check.
 integer(int32)                :: k         !< Check.
 
 ok = .false.
-call lin%init('figure_test_foresight_zoom.svg')
+call lin%init('figure_test_foresight_zoom.lin.svg') ! (two names: foresight's save renames its .tmp over the file,
+                                                   ! which Windows refuses when the file exists)
 call lin%run_text('set xrange [0:10]; set yrange [-2:2]'//new_line('a')//'plot sin(x) t "sin"', iostat, iomsg)
-call lgy%init('figure_test_foresight_zoom.svg')
+call lgy%init('figure_test_foresight_zoom.log.svg')
 call lgy%run_text('set xrange [0:10]; set yrange [1:1000]; set logscale y'//new_line('a')//'plot exp(x/1.5) t "e"', &
                   iostat, iomsg)
 if (iostat /= 0_I4P) then
@@ -199,7 +200,9 @@ v1 = view%device%panels(1)
 ok(8) = all(v1%x == v0%x) .and. all(v1%y == v0%y)
 call view%release()
 call app%destroy()
-open(newunit=k, file='figure_test_foresight_zoom.svg')
+open(newunit=k, file='figure_test_foresight_zoom.lin.svg')
+close(k, status='delete')
+open(newunit=k, file='figure_test_foresight_zoom.log.svg')
 close(k, status='delete')
 
 do k = 1_int32, NC
