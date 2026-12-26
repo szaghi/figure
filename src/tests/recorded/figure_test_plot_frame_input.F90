@@ -15,7 +15,7 @@ program figure_test_plot_frame_input
 !< (`cancel_selection`) before its release; 4. a pan, then a double click: the fit; 5. a drag over the x axis's
 !< labels (only x pans) and the wheel over the y axis's (only y zooms); 6. the mouse text over a log y axis and a
 !< second y axis; 7. the pointer over the y axis's labels (its highlight); 8. a right click: the plot's context menu
-!< (pictured open), its Settings > Crosshairs clicked, the crosshairs drawn.
+!< (pictured open, Save as SVG, PDF and LaTeX at its end), its Settings > Crosshairs clicked, the crosshairs drawn.
 !<
 !< The cases are 40 frames apart (past Dear ImGui's double-click time: a click of one case at the place of one of the
 !< case before would make a double click).
@@ -27,7 +27,7 @@ use figure_plot_frame, only : pf_begin_plot, pf_cancel_selection, pf_end_plot, p
                               pf_plot_limits, pf_plot_mouse, pf_plot_selection, pf_plot_to_pixels, pf_set_axes, &
                               pf_setup_axes, pf_setup_axes_limits, pf_setup_axis
 use figure_plot_items, only : pf_line, pf_spec
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_plot, only : expect_capture, expect_close
 use figure_testing, only : test_capture, test_drag, test_item_click, test_mouse_button, test_mouse_move, &
                            test_next_frame, test_wheel
@@ -48,6 +48,10 @@ real(real64)              :: state(NSTATE, NFMAX) !< Per frame: ranges (8), hove
 real(real64)              :: rx0, rx1, ry0, ry1 !< The plot area's corners on the first frame [pixels].
 integer(int32)            :: c, f, s, i         !< Case, frame, status, counter.
 
+! the data recorded again (2026-12-25) once every plot's menu ends with Save as SVG, PDF, LaTeX (szaghi/figure#17 3.3):
+! the open menu of case 8 is taller, so its pictures and the pointer's later places differ; a new name, the old
+! data removed (none overwritten)
+call expect_init('figure_test_plot_frame_input_save')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do i = 1_int32, NP

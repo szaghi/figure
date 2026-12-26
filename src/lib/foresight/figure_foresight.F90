@@ -9,9 +9,7 @@ module figure_foresight
 !< again only when the space it is given changes size, when the program says the figure changed (`changed`), or after
 !< `invalidate`. szaghi/figure#17 D3 (both calls, the widget over the view) and D6: this module is not re-exported by
 !< `figure`, so that a program that does not draw foresight figures does not read foresight's module files; one that
-!< does adds `use figure_foresight, only : ig_foresight, foresight_view`. `enable_plot_saves` lets the program's `ip_*`
-!< plots be saved as foresight figures (`app%save_plot`, the plots' menu), for the same reason here: saving links
-!< foresight into the program.
+!< does adds `use figure_foresight, only : ig_foresight, foresight_view`.
 !<
 !< - `ig_foresight(label, fig [, width] [, height] [, changed] [, stat])`: the short form, one figure in one place, its
 !<   view kept by FIGURE under the label (unique in the window, as an item's).
@@ -52,7 +50,7 @@ use penf, only : I8P
 
 implicit none
 private
-public :: foresight_view, ig_foresight, enable_plot_saves
+public :: foresight_view, ig_foresight
 
 real(real64), parameter :: ZOOM_STEP = 0.8_real64 !< A wheel step away from the user multiplies the ranges by this.
 
@@ -173,10 +171,5 @@ interface
    integer(int32),      intent(out), optional :: stat    !< Status.
    endsubroutine ig_foresight
 
-   module subroutine enable_plot_saves()
-   !< Let the program's `ip_*` plots be saved as foresight figures: `app%save_plot` and the plots' menu (Settings >
-   !< Save as SVG, PDF, LaTeX), the menu's outcome in a notification (szaghi/figure#17 3.3). Call it after `app%init*`.
-   !< Saving needs foresight linked into the program; a program that does not call this links none of it.
-   endsubroutine enable_plot_saves
 endinterface
 endmodule figure_foresight

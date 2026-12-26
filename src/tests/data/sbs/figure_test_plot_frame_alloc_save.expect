@@ -1,0 +1,4 @@
+# figure_test_plot_frame_alloc_save: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
+last frame ranges#1	1.0E+000 1.0E+004 -4.0E+001 4.0E+001 1.6E+009 1.60036E+009 0.0E+000 3.5E+000
+picture#1	figure_test_plot_frame_alloc_save.1.png
+checks	2

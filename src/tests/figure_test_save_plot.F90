@@ -3,18 +3,16 @@ program figure_test_save_plot
 !< figure_test_save_plot, a plot saved as SVG, PDF and LaTeX by app%save_plot and by its menu, headless.
 !<
 !< szaghi/figure#17 3.3. One plot ('Saved'): a line and a scatter. `app%save_plot` writes it as `.svg`, `.pdf` and
-!< `.tex` (with its graphics' `.pdf`; its own name, not the PDF save's), after `enable_plot_saves` (before it: refused,
-!< `FIG_ERR_STATE`), each answered once by `plot_result` on the frame that drew the plot; the files
+!< `.tex` (with its graphics' `.pdf`; its own name, not the PDF save's), each answered once by `plot_result` on the frame that drew the plot; the files
 !< hold an SVG, a PDF (`%PDF` ... `%%EOF`) and a LaTeX picture. Refused: an unknown extension and an empty title
 !< (`FIG_ERR_ARGUMENT`), a second save while one waits (`FIG_ERR_STATE`); a title no plot has fails within two frames
 !< (`FIG_ERR_FAILED`, the reason given). A digital signal is reported as not saved. The plot's menu (a right click,
-!< Settings > Save as SVG) writes `Saved.svg` in the current folder and notifies it (the file removed after). The files
+!< Save as SVG) writes `Saved.svg` in the current folder and notifies it (the file removed after). The files
 !< stay in build/test_save_plot for the gate's `pdfinfo` and foresight's `check_cairolatex.py`.
 use, intrinsic :: iso_fortran_env, only : int32, real64, output_unit
 use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, ig_begin, ig_end, &
                    ig_set_next_window, ip_begin_plot, ip_digital, ip_end_plot, ip_line, ip_scatter
 use figure_testing, only : test_item_click, test_mouse_button, test_mouse_move
-use figure_foresight, only : enable_plot_saves
 use, intrinsic :: iso_c_binding, only : c_char, c_int, c_null_char
 
 implicit none
@@ -61,9 +59,6 @@ do i = 1_int32, size(OUTPUTS) ! (foresight renames its .tmp over a file: Windows
 enddo
 fails = 0_int32
 call app%init_headless(800_int32, 600_int32)
-call app%save_plot('Saved', DIR//'/saved.svg', stat=st)
-call check(st == FIG_ERR_STATE, 'no save before enable_plot_saves')
-call enable_plot_saves()
 call frame(.false.)
 ! the three formats, each answered once
 call save_one(DIR//'/saved.svg', '<svg')
@@ -96,7 +91,7 @@ call app%save_plot('Saved', DIR//'/digital.svg', stat=st)
 call frame(.true.)
 call app%plot_result(path, done, msg, st)
 call check(done .and. st == FIG_OK .and. index(msg, 'digital') > 0, 'the digital signal reported: '//msg)
-! the plot's menu: right click, Settings, Save as SVG
+! the plot's menu: right click, Save as SVG
 call test_mouse_move(200.0_real64, 150.0_real64)
 call frame(.false.)
 call test_mouse_button(.true., 'right')
@@ -105,10 +100,6 @@ call test_mouse_button(.false., 'right')
 do fr = 1_int32, 4_int32 ! the popup sized on its first frame, shown on the next
    call frame(.false.)
 enddo
-call test_item_click('Settings')
-call frame(.false.)
-call frame(.false.)
-call frame(.false.)
 call test_item_click('Save as SVG')
 do fr = 1_int32, 5_int32
    call frame(.false.)

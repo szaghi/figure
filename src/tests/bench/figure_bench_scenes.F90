@@ -46,7 +46,7 @@ use figure, only : app_object, code_editor_object, ig_begin, ig_begin_main_menu_
                    ip_begin_plot, ip_end_plot, ip_field_image, ip_heatmap, ip_line, ip_scatter, ip_setup_axes,    &
                    ip_cache_next_item, ip_line_device, ip_plot_limits, ip_setup_axes_limits, ig_item_rect, FIG_OK,   &
                    list_clipper_object, ImGuiWindowFlags_NoDecoration
-use figure_foresight, only : enable_plot_saves, foresight_view
+use figure_foresight, only : foresight_view
 use foresight, only : figure_object
 
 implicit none
@@ -429,7 +429,6 @@ contains
       error stop 'figure_bench_scenes: --save takes a 2-D plot scene of host data'
    endselect
    call app%init_headless(width, height)
-   call enable_plot_saves()
    call prepare()
    select case (trim(scene))
    case ('heatmap256', 'heatmap512', 'heatmap1024', 'heatmap4096', 'field512', 'field1024', 'field4096')

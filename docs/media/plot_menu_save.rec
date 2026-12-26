@@ -1,0 +1,11 @@
+#! program build/docs-examples/bin/cb_save_plot
+#! frames  70
+#! poster  60
+#! video   no
+# a right click on the plot opens its menu, which ends with Save as SVG, PDF and LaTeX: the pointer on Save as PDF
+# (not clicked: nothing written)
+0   move 380 300
+10  move 300 260 8
+20  down right
+22  up right
+35  move 340 383 8

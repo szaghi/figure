@@ -2413,13 +2413,13 @@ contains
       if (ig_menu_item('Mouse Position', selected=v)) call flip(p%flags, PF_NO_MOUSE_TEXT)
       v = has_flag(p%flags, PF_CROSSHAIRS)
       if (ig_menu_item('Crosshairs', selected=v)) call flip(p%flags, PF_CROSSHAIRS)
-      if (cap_writer_set()) then ! the plot saved as a foresight figure, on its next frame (szaghi/figure#17 3.3)
-         call ig_separator()
-         if (ig_menu_item('Save as SVG')) call cap_menu_save(p%id, plot_title(p), 'svg', core_frame_count())
-         if (ig_menu_item('Save as PDF')) call cap_menu_save(p%id, plot_title(p), 'pdf', core_frame_count())
-         if (ig_menu_item('Save as LaTeX')) call cap_menu_save(p%id, plot_title(p), 'tex', core_frame_count())
-      endif
       call ig_end_menu()
+   endif
+   if (cap_writer_set()) then ! the plot saved as a foresight figure, on its next frame (szaghi/figure#17 3.3)
+      call ig_separator()
+      if (ig_menu_item('Save as SVG')) call cap_menu_save(p%id, plot_title(p), 'svg', core_frame_count())
+      if (ig_menu_item('Save as PDF')) call cap_menu_save(p%id, plot_title(p), 'pdf', core_frame_count())
+      if (ig_menu_item('Save as LaTeX')) call cap_menu_save(p%id, plot_title(p), 'tex', core_frame_count())
    endif
    if (cur_sub /= 0_int32) then ! a subplot's cell
       if (.not. has_flag(subs(cur_sub)%flags, SPF_NO_MENUS)) then

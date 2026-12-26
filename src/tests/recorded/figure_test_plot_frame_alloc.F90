@@ -44,7 +44,7 @@ use figure_plot_items, only : pf_line, pf_scatter, pf_spec
 use figure_plot_tools, only : pf_drag_line_x, pf_drag_line_y, pf_drag_point, pf_drag_rect
 use figure_plot_colorbar, only : pf_colormap_legend
 use figure_plot_colormaps, only : cm_colormap
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_plot, only : expect_capture, expect_close
 use figure_test_alloc_counter, only : ALLOC_COUNTED, alloc_arm, alloc_count, alloc_disarm
 use figure_testing, only : test_capture, test_mouse_button, test_mouse_move
@@ -72,6 +72,9 @@ integer(int64)            :: control            !< Allocations of the control.
 logical                   :: test_passed(3)     !< Per-check outcome: checks 1, 2 and the recorded ones (3, 4).
 integer(int32)            :: pass, f, s, i      !< Pass, frame, status, counter.
 
+! the data recorded again (2026-12-25) once every plot's menu ends with Save as SVG, PDF, LaTeX (szaghi/figure#17 3.3):
+! the pictures of an open plot menu differ; a new name, the old data removed (none overwritten)
+call expect_init('figure_test_plot_frame_alloc_save')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do i = 1_int32, NP

@@ -4,13 +4,11 @@ program cb_save_plot
 !<
 !< A damped oscillation with its envelope. The button "Save for the paper" asks `app%save_plot` for the three formats,
 !< one after the other: each is copied on the next frame that draws the plot (every point, the zoom as shown) and laid
-!< out by foresight; `app%plot_result` gives each outcome once. The plot's own menu (right click, Settings) saves it too.
-!< `enable_plot_saves` (module figure_foresight) enables both, once.
+!< out by foresight; `app%plot_result` gives each outcome once. The plot's own menu (right click) saves it too.
 !< `cb_save_plot --check` opens no window: it saves the three files and prints what was written.
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure, only : app_object, FIG_OK, figure_last_error, ig_begin, ig_button, ig_end, ig_same_line, &
                    ig_set_next_window, ig_text, ip_begin_plot, ip_end_plot, ip_line, ip_setup_axes, ip_shaded
-use figure_foresight, only : enable_plot_saves
 
 implicit none
 integer(int32),   parameter   :: N = 500_int32 !< Samples.
@@ -36,7 +34,6 @@ if (check) then
 else
    call app%init('FIGURE: save a plot for a paper', 760_int32, 520_int32)
 endif
-call enable_plot_saves()                                        ! app%save_plot and the plots' menu (links foresight)
 done = .false.
 do while (app%next_frame())
    call ig_set_next_window(10.0_real64, 10.0_real64, 740.0_real64, 500.0_real64)

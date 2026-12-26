@@ -1012,14 +1012,12 @@ view. [Turning a 3-D view](/guide/foresight#turning-a-3-d-view) has the rule.
 
 ### Save a plot for the paper
 
-<<< @/examples/snippets/cb_save_plot-enable.F90{fortran}
-
 <<< @/examples/snippets/cb_save_plot-save.F90{fortran}
 
-`enable_plot_saves` (module `figure_foresight`) is called once, after `app%init`. The button asks for the three formats one after the other. Each `app%save_plot` is answered once by
+The button asks for the three formats one after the other. Each `app%save_plot` is answered once by
 `app%plot_result`, on the frame that drew the plot: the plot is copied then, every point, the zoom as shown, and
 foresight writes the file. The LaTeX picture (`.tex`) sets its texts in the document's fonts, beside its graphics
-(`damped-latex.pdf`; its own name, not to overwrite the PDF save). The user can do the same from the plot's menu: Settings > Save as SVG, PDF or LaTeX.
+(`damped-latex.pdf`; its own name, not to overwrite the PDF save). The user can do the same from the plot's menu: Save as SVG, PDF or LaTeX.
 
 <<< @/examples/output/cb_save_plot.txt{text}
 

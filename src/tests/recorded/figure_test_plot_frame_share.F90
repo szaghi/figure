@@ -27,7 +27,7 @@ use figure, only : app_object, ig_begin, ig_end, ig_set_next_window, ig_text_siz
 use figure_plot_frame, only : pf_begin_plot, pf_begin_subplots, pf_end_plot, pf_end_subplots, pf_legend_hovered, &
                               pf_plot_limits, pf_plot_to_pixels, pf_setup_legend
 use figure_plot_items, only : pf_line
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_plot, only : expect_capture, expect_close
 use figure_testing, only : test_capture, test_click, test_item_click, test_mouse_button, test_mouse_move
 
@@ -50,6 +50,9 @@ integer(int32)            :: np_                !< The cell being recorded.
 real(real64)              :: txt_h = 0.0_real64 !< The font's line height [pixels].
 real(real64)              :: lab_w(4) = 0.0_real64 !< The shared legend's labels' widths [pixels].
 
+! the data recorded again (2026-12-25) once every plot's menu ends with Save as SVG, PDF, LaTeX (szaghi/figure#17 3.3):
+! the pictures of an open plot menu differ; a new name, the old data removed (none overwritten)
+call expect_init('figure_test_plot_frame_share_save')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do i = 1_int32, NP

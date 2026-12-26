@@ -12,7 +12,8 @@ use figure_app_layer, only : ap_attach, ap_layout_add, ap_layout_current, ap_lay
 use figure_icons, only : ICON_CIRCLE_CHECK, ICON_CIRCLE_X, ICON_INFO, ICON_TRIANGLE_ALERT
 use figure_os_browser, only : os_file_browser, os_file_dialog, os_file_dialog_result
 use figure_plot_hooks, only : plot_native_install
-use figure_plot_capture, only : cap_cancel, cap_request, cap_result, cap_writer_set
+use figure_plot_capture, only : cap_cancel, cap_request, cap_result, cap_set_notifier, cap_set_writer, cap_writer_set
+use figure_foresight_export, only : foresight_capture_save
 use figure_core, only : core_frame_count
 use figure_font_registry, only : font_add_fallback, font_attach, font_set
 use figure_hub_loop, only : loop_app_wake, loop_begin_frame, loop_content_scale, loop_dropped, loop_dropped_path, &
@@ -66,7 +67,7 @@ contains
    if (present(vsync)) v = merge(1_c_int, 0_c_int, vsync)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
-   call cap_cancel() ! no plot save left from an app before (szaghi/figure#17 3.3)
+   call plot_save_install() ! the plots' saves as foresight figures (szaghi/figure#17 3.3)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
@@ -94,7 +95,7 @@ contains
    status = frame_options(decorations, buttons)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
-   call cap_cancel() ! no plot save left from an app before (szaghi/figure#17 3.3)
+   call plot_save_install() ! the plots' saves as foresight figures (szaghi/figure#17 3.3)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
@@ -247,7 +248,7 @@ contains
    if (present(height)) h = int(height, c_int)
    call renderer_install() ! the path's renderers (szaghi/figure#15 §2: the build mode picks the implementation)
    call plot_native_install() ! the path's plot hooks (the 3-D views' colormaps on the Fortran path)
-   call cap_cancel() ! no plot save left from an app before (szaghi/figure#17 3.3)
+   call plot_save_install() ! the plots' saves as foresight figures (szaghi/figure#17 3.3)
    call sc_attach() ! the path's scope record attached to the frames (the Fortran path: szaghi/figure#15 G3)
    call hub_attach() ! the path's hub leaves: themes, last error, clock, frame, keys (szaghi/figure#15 G3)
    call style_attach() ! the path's style engine: the initial style, the system's theme (szaghi/figure#15 G3)
@@ -875,8 +876,7 @@ contains
       return
    endif
    if (.not. cap_writer_set()) then
-      call figure_fail(FIG_ERR_STATE, 'app%save_plot: plot saves are not enabled: call enable_plot_saves() (module '// &
-                       'figure_foresight) after init', stat)
+      call figure_fail(FIG_ERR_STATE, 'app%save_plot: called before init', stat)
       return
    endif
    w = 0.0_real64
@@ -1587,6 +1587,35 @@ contains
    v = ''
    if (present(s)) v = trim(s)
    endfunction opt_trim
+
+   ! private: the plots' saves (szaghi/figure#17 3.3)
+
+   subroutine plot_save_install()
+   !< The plots' saves installed: figure_foresight_export's writer, the menu's notifications; no request left from an
+   !< app before. (Every program links foresight for it: BARUCH's istr reachable by gfortran 13 since BARUCH#14 B1.)
+
+   call cap_cancel()
+   call cap_set_writer(foresight_capture_save)
+   call cap_set_notifier(plot_save_notify)
+   endsubroutine plot_save_install
+
+   subroutine plot_save_notify(text, kind)
+   !< The outcome of a save asked from a plot's menu, as a notification.
+   character(len=*), intent(in) :: text !< Text.
+   integer(int32),   intent(in) :: kind !< 0 info, 1 success, 2 warning, 3 error.
+   integer(c_int)               :: st   !< Status.
+
+   select case (kind)
+   case (1_int32)
+      st = hub_notify(text, 1_c_int, ICON_CIRCLE_CHECK, 5.0_c_double)
+   case (2_int32)
+      st = hub_notify(text, 2_c_int, ICON_TRIANGLE_ALERT, 8.0_c_double)
+   case (3_int32)
+      st = hub_notify(text, 3_c_int, ICON_CIRCLE_X, 8.0_c_double)
+   case default
+      st = hub_notify(text, 0_c_int, ICON_INFO, 5.0_c_double)
+   endselect
+   endsubroutine plot_save_notify
 
    ! private
 

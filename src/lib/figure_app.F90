@@ -548,9 +548,8 @@ interface
    !< ranges as shown (a zoom included), scales and labels; hidden items left out (foresight.md lists how each item
    !< maps to gnuplot's terms, and what does not). `width` x `height` [pixels] sets the page (default the plot's own
    !< size), `theme` foresight's theme (`'classic'`, the default, `'vfd'`, `'lcd'`). The outcome comes once, from
-   !< `plot_result`. Saving needs `enable_plot_saves()` (module `figure_foresight`) called once: it links foresight
-   !< into the program. Statuses: `FIG_ERR_ARGUMENT` for an empty title, an unknown extension; `FIG_ERR_STATE` when
-   !< saves are not enabled, while a save is waiting, or from a task.
+   !< `plot_result`. Statuses: `FIG_ERR_ARGUMENT` for an empty title, an unknown extension; `FIG_ERR_STATE` before
+   !< `init*`, while a save is waiting, or from a task.
    class(app_object), intent(inout)         :: self   !< Application.
    character(len=*),  intent(in)            :: title  !< The plot's title.
    character(len=*),  intent(in)            :: file   !< File (`.svg`, `.pdf`, `.tex`, `.html`).
