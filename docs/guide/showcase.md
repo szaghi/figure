@@ -59,13 +59,21 @@ s of reading it again.
 
 <Media name="showcase_xall_evol_compare" alt="The run checker's navigator lists 24 force groups, one marked with an error; three are ticked and their coefficients are overlaid in a grid of six plots" caption="xall_evol: three of 24 force groups compared (synthetic files)" />
 
+With `--gnuplot FILE` the checker adds a window Gnuplot below its plots: a gnuplot script drawn by foresight inside
+FIGURE ([foresight's figures](foresight#a-gnuplot-script-that-follows-its-data)), run again as the run's files grow, its x
+range following the newest rows, zoomable as the other plots. On a synthetic run with 103 history files the window costs
+about 0.12 ms a frame (window-mode frame medians 4.6 ms without it, 4.9-5.4 ms with it).
+
+<Media name="showcase_foresight_panel" alt="The run checker with a Gnuplot window below Plots: the same residuals of the finest level drawn twice, by FIGURE's plot on a dark background above and by foresight with gnuplot's look on white below, six lines decaying over 400 iterations on a logarithmic axis" caption="xall_evol --gnuplot scripts/evol_residuals.gp (synthetic files)" />
+
 Built from: plots on logarithmic axes ([Plots](plots)), subplots sharing the abscissa with formatted tick labels for the
 forces and moments ([Several plots in one figure](plots#several-plots-in-one-figure)), a navigator of collapsing headers
 and tables of selectable rows with check boxes, a filter field ([Widgets](widgets#groups-headers-tabs-tables)), a
 laid-out dock space and a window per file popped out on demand ([Docking](docking)), the plots saved with
 `app%save_image` ([Save an image](capture#save-an-image-from-the-program)), the system's folder dialog ([File
-dialogs](frame-loop#file-dialogs)), and lazy redraw: the checker sleeps between looks at the files ([Frame loop and
-redraw](frame-loop#lazy-redraw)).
+dialogs](frame-loop#file-dialogs)), lazy redraw: the checker sleeps between looks at the files ([Frame loop and
+redraw](frame-loop#lazy-redraw)), and a foresight view following a gnuplot script (`foresight_view%script`, `%show`,
+`%follow`).
 
 ## A case in one window
 
