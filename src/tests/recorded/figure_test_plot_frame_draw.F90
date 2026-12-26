@@ -16,6 +16,10 @@ program figure_test_plot_frame_draw
 !< 4. the refusals, by both: outside a plot (`FIG_ERR_STATE`), a colour out of [0, 1], too few points, a NaN
 !<    coordinate, a negative radius, a zero thickness, sizes that differ (`FIG_ERR_ARGUMENT`); a text drawn (`FIG_OK`).
 !<
+!< Cases 1 and 2's arrow (a concave polygon, counter-clockwise on the screen: the plot's y axis points up) is filled
+!< whole since szaghi/figure#23, where Dear ImGui's `AddConcavePolyFilled` (and so the native recording) filled two
+!< triangles across its concavities: their data recorded again (2026-12-26) under a new name, the old removed.
+!<
 !< Not here: Dear ImGui's style alpha below 1 (the primitives pack their colour times it, as `ImGui::GetColorU32`), as
 !< the frame itself does not follow it yet.
 !<
@@ -29,7 +33,7 @@ use figure_plot_frame, only : pf_begin_plot, pf_end_plot, pf_setup_axes, pf_setu
 use figure_plot_items, only : pf_line
 use figure_plot_draw, only : pf_draw_line, pf_draw_rect, pf_draw_circle, pf_draw_polyline, pf_draw_polygon, &
                              pf_draw_text
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_plot, only : expect_capture
 use figure_testing, only : test_capture, test_mouse_move
 
@@ -57,6 +61,9 @@ logical                   :: canvas            !< The refusals asked of figure_c
 integer(int32)            :: c, f, s, sd, i, j !< Case, frame, status, side, counters.
 character(len=16)         :: tag               !< A case's number.
 
+! the data recorded again (2026-12-26) once a concave polygon fills in either winding (szaghi/figure#23): cases 1 and
+! 2's arrow differs; a new name, the old data removed (none overwritten)
+call expect_init('figure_test_plot_frame_draw_winding')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do j = 1_int32, 3_int32

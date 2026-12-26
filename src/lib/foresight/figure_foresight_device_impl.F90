@@ -1240,14 +1240,7 @@ contains
          call put_poly(self, OP_CONVEX, px(1:n), py(1:n), col)
       endif
    elseif (.not. crossing(px(1:n), py(1:n))) then
-      ! the core's concave fill (AddConcavePolyFilled's ear clipping) fills a simple polygon right in one winding only:
-      ! given counter-clockwise on the screen it covers its concavities (a donut's slice its hole, cb_donut_vfd);
-      ! clockwise, as the convex fill takes it, it is right
-      if (signed_area(px(1:n), py(1:n)) < 0.0_R8P) then
-         call put_poly(self, OP_CONCAVE, px(n:1:-1), py(n:1:-1), col)
-      else
-         call put_poly(self, OP_CONCAVE, px(1:n), py(1:n), col)
-      endif
+      call put_poly(self, OP_CONCAVE, px(1:n), py(1:n), col) ! the core reverses a counter-clockwise ring (#23)
    else
       call even_odd(self, px(1:n), py(1:n), col)
    endif

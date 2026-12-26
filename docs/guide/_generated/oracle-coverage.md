@@ -47,7 +47,7 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `app%dropped` | `cb_drop.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_tasks`, `figure_test_tools` |
 | `app%file_dialog_result` | `cb_open_browser.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_files`, `figure_test_popups` |
 | `app%image_result` | `figure_test_foresight_corpus`, `figure_test_pixels` | `figure_test_foresight_corpus`, `figure_test_headless`, `figure_test_pixels` |
-| `app%init` | `figure_test_foresight_corpus`, `canvas_primitives.rec`, `cb_bar_groups.rec` (+104) | `figure_test_foresight_corpus` |
+| `app%init` | `figure_test_foresight_corpus`, `canvas_primitives_winding.rec`, `cb_bar_groups.rec` (+104) | `figure_test_foresight_corpus` |
 | `app%init_headless` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+51) | `figure_test_app`, `figure_test_before_init`, `figure_test_canvas` (+60) |
 | `app%init_remote` | `figure_test_pixels`, `cb_menu.rec`, `hello.rec` (+8) | `figure_test_foresight_widget`, `figure_test_pixels`, `figure_test_remote` (+1) |
 | `app%layout` | `figure_test_dock_view`, `tut24_windows.rec`, `tut25_editor.rec` (+1) | `figure_test_app`, `figure_test_dock_view`, `figure_test_layout_reset` |
@@ -61,7 +61,7 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `app%open_file_dialog` | exempt: the operating system's dialog, not drawn by FIGURE (refused headless: checked by behaviour) | `figure_test_files`, `figure_test_popups` |
 | `app%open_folder_dialog` | `tut10_case.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_files` |
 | `app%open_prefs` | `tut24_windows.rec`, `tut25_editor.rec`, `tut26_clip.rec` | `figure_test_app`, `figure_test_layout_reset` |
-| `app%palette_color` | `canvas_primitives.rec`, `cb_palette.rec`, `colormaps-jet.rec` (+28) | `figure_test_app`, `figure_test_layout_reset`, `figure_test_themes` |
+| `app%palette_color` | `canvas_primitives_winding.rec`, `cb_palette.rec`, `colormaps-jet.rec` (+28) | `figure_test_app`, `figure_test_layout_reset`, `figure_test_themes` |
 | `app%plot_result` | `plot_menu_save.rec` | `figure_test_save_plot` |
 | `app%prefs_file` | exempt: a query: nothing drawn | `figure_test_app` |
 | `app%quit` | `cb_quit.rec`, `tut08_left.rec`, `tut08_window.rec` (+17) | `figure_test_before_init`, `figure_test_popups`, `figure_test_tasks` |
@@ -80,7 +80,7 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `app%set_font` | `figure_test_pixels`, `cb_layout.rec`, `tut20_layout.rec` (+6) | `figure_test_forms`, `figure_test_headless`, `figure_test_pixels` (+2) |
 | `app%set_lazy` | `figure_test_foresight_corpus`, `figure_test_pixels` | `figure_test_foresight_corpus`, `figure_test_foresight_widget`, `figure_test_pixels` (+1) |
 | `app%set_size_limits` | exempt: nothing drawn: the window manager's size limits, the frame loop's wake-up, what a usage error does | `figure_test_app` |
-| `app%set_style` | `figure_test_style_editor`, `canvas_primitives.rec`, `cb_palette.rec` (+36) | `figure_test_app`, `figure_test_frame`, `figure_test_headless` (+5) |
+| `app%set_style` | `figure_test_style_editor`, `canvas_primitives_winding.rec`, `cb_palette.rec` (+36) | `figure_test_app`, `figure_test_frame`, `figure_test_headless` (+5) |
 | `app%set_title` | `tut10_case.rec`, `tut11_input.rec`, `tut12_run.rec` (+13) | `figure_test_before_init`, `figure_test_frame`, `figure_test_popups` |
 | `app%set_window_visible` | `tut24_windows.rec`, `tut25_editor.rec`, `tut26_clip.rec` | `figure_test_app` |
 | `app%switch_layout` | `figure_test_dock_view` | `figure_test_app`, `figure_test_dock_view` |
@@ -91,7 +91,7 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `buf%length` | `cb_text.rec` | `figure_test_text` |
 | `buf%set` | `cb_text.rec`, `tut11_input.rec`, `tut12_run.rec` (+11) | `figure_test_text` |
 | `buf%text` | `figure_test_text_edit`, `cb_text.rec`, `tut11_input.rec` (+12) | `figure_test_text`, `figure_test_text_edit` |
-| `canvas_event_object` | `canvas_primitives.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
+| `canvas_event_object` | `canvas_primitives_winding.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
 | `clip%begin` | `cb_reveal.rec`, `cb_select.rec`, `cb_table_sort.rec` (+1) | `figure_test_forms`, `figure_test_select`, `figure_test_tables` (+2) |
 | `clip%step` | `cb_reveal.rec`, `cb_select.rec`, `cb_table_sort.rec` (+1) | `figure_test_forms`, `figure_test_select`, `figure_test_tables` (+2) |
 | `code_diff` | `figure_test_editor`, `cb_diff.rec` | `figure_test_editor` |
@@ -136,17 +136,17 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `h%cancelled` | `cb_task.rec`, `tut06_work.rec`, `tut15_task.rec` (+10) | `figure_test_images`, `figure_test_tasks` |
 | `h%fail` | `cb_task.rec`, `tut15_task.rec`, `tut16_robust.rec` (+9) | `figure_test_tasks` |
 | `h%report` | `cb_task.rec`, `tut06_work.rec`, `tut15_task.rec` (+10) | `figure_test_tasks` |
-| `ig_align_begin` | `canvas_primitives.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_errors`, `figure_test_forms` |
-| `ig_align_end` | `canvas_primitives.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_errors`, `figure_test_forms` |
+| `ig_align_begin` | `canvas_primitives_winding.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_errors`, `figure_test_forms` |
+| `ig_align_end` | `canvas_primitives_winding.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_errors`, `figure_test_forms` |
 | `ig_align_next` | `figure_test_layout_view` | `figure_test_forms`, `figure_test_layout_view` |
-| `ig_align_text_to_frame_padding` | `canvas_primitives.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+18) | `figure_test_tools` |
+| `ig_align_text_to_frame_padding` | `canvas_primitives_winding.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+18) | `figure_test_tools` |
 | `ig_any_item_active` | `tut13_field.rec`, `tut14_view3d.rec`, `tut15_task.rec` (+10) | `figure_test_forms` |
 | `ig_any_item_hovered` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_forms` |
-| `ig_available` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
+| `ig_available` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
 | `ig_begin` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+118) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+55) |
 | `ig_begin_child` | `figure_test_layout_view`, `cb_drop.rec`, `cb_help.rec` (+18) | `figure_test_app`, `figure_test_canvas`, `figure_test_errors` (+8) |
 | `ig_begin_disabled` | `cb_drop.rec`, `cb_form.rec`, `cb_process.rec` (+20) | `figure_test_errors`, `figure_test_forms` |
-| `ig_begin_group` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
+| `ig_begin_group` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
 | `ig_begin_item_tooltip` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `tut21_tables.rec` (+5) | `figure_test_errors`, `figure_test_popups` |
 | `ig_begin_main_menu_bar` | `cb_menu.rec`, `frame.rec`, `tut08_left.rec` (+18) | `figure_test_app`, `figure_test_errors`, `figure_test_frame` (+2) |
 | `ig_begin_menu` | `figure_test_menu_view`, `cb_menu.rec`, `frame.rec` (+19) | `figure_test_errors`, `figure_test_frame`, `figure_test_menu_view` (+2) |
@@ -161,39 +161,39 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ig_begin_table` | `figure_test_table_layout`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` (+2) |
 | `ig_begin_tooltip` | `cb_canvas.rec`, `cb_linked.rec` | `figure_test_errors`, `figure_test_popups` |
 | `ig_button` | `figure_test_keyboard_nav`, `figure_test_layout_view`, `figure_test_pixels` (+69) | `figure_test_app`, `figure_test_dnd`, `figure_test_errors` (+10) |
-| `ig_canvas` | `canvas_primitives.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
-| `ig_checkbox` | `figure_test_keyboard_nav`, `figure_test_pixels`, `canvas_primitives.rec` (+46) | `figure_test_headless`, `figure_test_keyboard_nav`, `figure_test_paths` (+3) |
+| `ig_canvas` | `canvas_primitives_winding.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
+| `ig_checkbox` | `figure_test_keyboard_nav`, `figure_test_pixels`, `canvas_primitives_winding.rec` (+46) | `figure_test_headless`, `figure_test_keyboard_nav`, `figure_test_paths` (+3) |
 | `ig_close_current_popup` | `cb_quit.rec`, `cb_reveal.rec`, `tut08_left.rec` (+18) | `figure_test_forms`, `figure_test_popups` |
 | `ig_collapsing_header` | `cb_form.rec` | `figure_test_forms` |
 | `ig_color_edit` | `cb_legend.rec` | `figure_test_forms`, `figure_test_tasks` |
 | `ig_color_picker` | `cb_color_picker.rec` | `figure_test_picker` |
-| `ig_combo` | `canvas_primitives.rec`, `cb_form.rec`, `cb_scheme.rec` (+34) | `figure_test_forms`, `figure_test_paths` |
+| `ig_combo` | `canvas_primitives_winding.rec`, `cb_form.rec`, `cb_scheme.rec` (+34) | `figure_test_forms`, `figure_test_paths` |
 | `ig_cursor_screen_pos` | `figure_test_markdown`, `figure_test_plot3d` | `figure_test_canvas`, `figure_test_markdown`, `figure_test_plot3d` |
 | `ig_default_focus` | `cb_quit.rec` | `figure_test_forms` |
-| `ig_dock_id` | `figure_test_dock_view`, `canvas_primitives.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
-| `ig_dock_layout_begin` | `figure_test_dock_view`, `canvas_primitives.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_errors` (+3) |
-| `ig_dock_layout_end` | `figure_test_dock_view`, `canvas_primitives.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_errors` (+3) |
-| `ig_dock_space` | `figure_test_dock_view`, `canvas_primitives.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
-| `ig_dock_split` | `figure_test_dock_view`, `canvas_primitives.rec`, `cb_dock.rec` (+36) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
-| `ig_dock_window` | `figure_test_dock_view`, `canvas_primitives.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
-| `ig_drag` | `canvas_primitives.rec`, `cb_vector.rec`, `colormaps-jet.rec` (+24) | `figure_test_numbers` |
-| `ig_drag_range` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_numbers` |
+| `ig_dock_id` | `figure_test_dock_view`, `canvas_primitives_winding.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
+| `ig_dock_layout_begin` | `figure_test_dock_view`, `canvas_primitives_winding.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_errors` (+3) |
+| `ig_dock_layout_end` | `figure_test_dock_view`, `canvas_primitives_winding.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_errors` (+3) |
+| `ig_dock_space` | `figure_test_dock_view`, `canvas_primitives_winding.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
+| `ig_dock_split` | `figure_test_dock_view`, `canvas_primitives_winding.rec`, `cb_dock.rec` (+36) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
+| `ig_dock_window` | `figure_test_dock_view`, `canvas_primitives_winding.rec`, `cb_dock.rec` (+37) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
+| `ig_drag` | `canvas_primitives_winding.rec`, `cb_vector.rec`, `colormaps-jet.rec` (+24) | `figure_test_numbers` |
+| `ig_drag_range` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_numbers` |
 | `ig_drag_source` | `cb_dnd.rec` | `figure_test_dnd` |
 | `ig_dragging` | `cb_dnd.rec` | `figure_test_dnd` |
-| `ig_draw_circle` | `canvas_primitives.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
-| `ig_draw_image` | `figure_test_pixels`, `canvas_primitives.rec`, `colormaps-jet.rec` (+18) | `figure_test_canvas`, `figure_test_pixels` |
-| `ig_draw_line` | `figure_test_pixels`, `canvas_primitives.rec`, `cb_canvas.rec` (+24) | `figure_test_canvas`, `figure_test_pixels` |
-| `ig_draw_polygon` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas` |
-| `ig_draw_polyline` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas` |
-| `ig_draw_rect` | `figure_test_pixels`, `canvas_primitives.rec`, `cb_canvas.rec` (+24) | `figure_test_canvas`, `figure_test_pixels` |
-| `ig_draw_text` | `canvas_primitives.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
+| `ig_draw_circle` | `canvas_primitives_winding.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
+| `ig_draw_image` | `figure_test_pixels`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_canvas`, `figure_test_pixels` |
+| `ig_draw_line` | `figure_test_pixels`, `canvas_primitives_winding.rec`, `cb_canvas.rec` (+24) | `figure_test_canvas`, `figure_test_pixels` |
+| `ig_draw_polygon` | `figure_test_pixels`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_canvas`, `figure_test_pixels` |
+| `ig_draw_polyline` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas` |
+| `ig_draw_rect` | `figure_test_pixels`, `canvas_primitives_winding.rec`, `cb_canvas.rec` (+24) | `figure_test_canvas`, `figure_test_pixels` |
+| `ig_draw_text` | `canvas_primitives_winding.rec`, `cb_canvas.rec`, `colormaps-jet.rec` (+23) | `figure_test_canvas` |
 | `ig_drop_target` | `cb_dnd.rec` | `figure_test_dnd` |
-| `ig_dummy` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas`, `figure_test_forms` |
-| `ig_em` | `canvas_primitives.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+30) | `figure_test_forms`, `figure_test_player` |
+| `ig_dummy` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canvas`, `figure_test_forms` |
+| `ig_em` | `canvas_primitives_winding.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+30) | `figure_test_forms`, `figure_test_player` |
 | `ig_end` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+118) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+55) |
 | `ig_end_child` | `figure_test_layout_view`, `cb_drop.rec`, `cb_help.rec` (+18) | `figure_test_app`, `figure_test_canvas`, `figure_test_errors` (+8) |
 | `ig_end_disabled` | `cb_drop.rec`, `cb_form.rec`, `cb_process.rec` (+20) | `figure_test_errors`, `figure_test_forms` |
-| `ig_end_group` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
+| `ig_end_group` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_errors`, `figure_test_forms` |
 | `ig_end_main_menu_bar` | `cb_menu.rec`, `frame.rec`, `tut08_left.rec` (+18) | `figure_test_app`, `figure_test_errors`, `figure_test_frame` (+2) |
 | `ig_end_menu` | `figure_test_menu_view`, `cb_menu.rec`, `frame.rec` (+19) | `figure_test_errors`, `figure_test_frame`, `figure_test_menu_view` (+2) |
 | `ig_end_menu_bar` | `figure_test_menu_view` | `figure_test_errors`, `figure_test_menu_view`, `figure_test_menus` |
@@ -205,52 +205,52 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ig_end_tooltip` | `cb_canvas.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+7) | `figure_test_errors`, `figure_test_popups` |
 | `ig_focus_here` | `cb_reveal.rec`, `tut20_layout.rec`, `tut21_tables.rec` (+5) | `figure_test_forms` |
 | `ig_focus_window` | `figure_test_keyboard_nav`, `tut09_shell.rec`, `tut10_case.rec` (+15) | `figure_test_keyboard_nav`, `figure_test_tools` |
-| `ig_font_size` | `canvas_primitives.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms`, `figure_test_themes` |
+| `ig_font_size` | `canvas_primitives_winding.rec`, `cb_layout.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms`, `figure_test_themes` |
 | `ig_foresight` | `foresight_view3d.rec`, `foresight_widget.rec`, `foresight_zoom.rec` | `figure_test_foresight_widget` |
-| `ig_frame_height` | `canvas_primitives.rec`, `cb_player.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms`, `figure_test_picker`, `figure_test_player` |
+| `ig_frame_height` | `canvas_primitives_winding.rec`, `cb_player.rec`, `colormaps-jet.rec` (+25) | `figure_test_forms`, `figure_test_picker`, `figure_test_player` |
 | `ig_get_clipboard` | `figure_test_text_edit`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_numbers`, `figure_test_process`, `figure_test_remote` (+3) |
 | `ig_get_scroll` | `cb_reveal.rec` | `figure_test_canvas`, `figure_test_forms` |
 | `ig_get_style_color` | `figure_test_style_editor` | `figure_test_headless`, `figure_test_hub_format`, `figure_test_style_editor` (+1) |
 | `ig_get_style_var` | `figure_test_style_editor`, `cb_player.rec` | `figure_test_forms`, `figure_test_frame`, `figure_test_headless` (+7) |
 | `ig_gradient_edit` | `figure_test_gizmo`, `figure_test_plot3d`, `cb_gradient.rec` | `figure_test_gizmo`, `figure_test_gizmo_alloc`, `figure_test_plot3d` |
 | `ig_image` | `figure_test_layout_view`, `figure_test_pixels`, `cb_field.rec` | `figure_test_headless`, `figure_test_images`, `figure_test_layout_view` (+2) |
-| `ig_indent` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
-| `ig_input` | `canvas_primitives.rec`, `cb_form.rec`, `cb_layout.rec` (+37) | `figure_test_formats`, `figure_test_forms`, `figure_test_headless` (+2) |
-| `ig_input_text` | `figure_test_keyboard_nav`, `figure_test_text_edit`, `canvas_primitives.rec` (+42) | `figure_test_forms`, `figure_test_keyboard_nav`, `figure_test_paths` (+2) |
+| `ig_indent` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
+| `ig_input` | `canvas_primitives_winding.rec`, `cb_form.rec`, `cb_layout.rec` (+37) | `figure_test_formats`, `figure_test_forms`, `figure_test_headless` (+2) |
+| `ig_input_text` | `figure_test_keyboard_nav`, `figure_test_text_edit`, `canvas_primitives_winding.rec` (+42) | `figure_test_forms`, `figure_test_keyboard_nav`, `figure_test_paths` (+2) |
 | `ig_input_text_multiline` | `figure_test_text_edit`, `cb_text.rec`, `tut11_input.rec` (+12) | `figure_test_text`, `figure_test_text_edit` |
 | `ig_invisible_button` | exempt: invisible by definition: its click and hover are checked by behaviour | `figure_test_canvas` |
 | `ig_item_hovered` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_forms` |
 | `ig_item_rect` | `figure_test_gizmo`, `figure_test_layout_view`, `figure_test_menu_view` (+20) | `figure_test_canvas`, `figure_test_dnd`, `figure_test_errors` (+25) |
-| `ig_last_item` | `canvas_primitives.rec`, `cb_commit_on_leave.rec`, `cb_layout.rec` (+27) | `figure_test_forms`, `figure_test_numbers` |
-| `ig_line_height` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_fields`, `figure_test_forms`, `figure_test_player` |
-| `ig_list_box` | `canvas_primitives.rec`, `cb_scheme.rec`, `colormaps-jet.rec` (+18) | `figure_test_numbers` |
+| `ig_last_item` | `canvas_primitives_winding.rec`, `cb_commit_on_leave.rec`, `cb_layout.rec` (+27) | `figure_test_forms`, `figure_test_numbers` |
+| `ig_line_height` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_fields`, `figure_test_forms`, `figure_test_player` |
+| `ig_list_box` | `canvas_primitives_winding.rec`, `cb_scheme.rec`, `colormaps-jet.rec` (+18) | `figure_test_numbers` |
 | `ig_markdown` | `figure_test_markdown`, `cb_markdown.rec` | `figure_test_markdown` |
 | `ig_menu_item` | `figure_test_menu_view`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+21) | `figure_test_frame`, `figure_test_menu_view`, `figure_test_menus` (+2) |
 | `ig_new_line` | `figure_test_layout_view` | `figure_test_forms`, `figure_test_layout_view` |
 | `ig_open_popup` | `cb_quit.rec`, `cb_reveal.rec`, `tut08_left.rec` (+18) | `figure_test_app`, `figure_test_errors`, `figure_test_forms` (+2) |
 | `ig_player` | `cb_player.rec`, `tut23_player.rec`, `tut24_windows.rec` (+2) | `figure_test_player` |
-| `ig_pop_font` | `canvas_primitives.rec`, `cb_scoped.rec`, `cb_text.rec` (+32) | `figure_test_errors`, `figure_test_headless`, `figure_test_text` |
+| `ig_pop_font` | `canvas_primitives_winding.rec`, `cb_scoped.rec`, `cb_text.rec` (+32) | `figure_test_errors`, `figure_test_headless`, `figure_test_text` |
 | `ig_pop_id` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `cb_form.rec` (+16) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` (+2) |
-| `ig_pop_item_width` | `canvas_primitives.rec`, `cb_color_picker.rec`, `cb_layout.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_picker` |
+| `ig_pop_item_width` | `canvas_primitives_winding.rec`, `cb_color_picker.rec`, `cb_layout.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_picker` |
 | `ig_pop_style_color` | `cb_scoped.rec`, `tut20_layout.rec`, `tut21_tables.rec` (+5) | `figure_test_errors`, `figure_test_headless` |
 | `ig_pop_style_var` | `cb_scoped.rec` | `figure_test_errors`, `figure_test_headless` |
 | `ig_progress_bar` | `cb_status.rec`, `cb_status_end.rec`, `tut06_work.rec` (+14) | `figure_test_tools` |
-| `ig_push_font` | `canvas_primitives.rec`, `cb_scoped.rec`, `cb_text.rec` (+32) | `figure_test_errors`, `figure_test_headless`, `figure_test_text` |
+| `ig_push_font` | `canvas_primitives_winding.rec`, `cb_scoped.rec`, `cb_text.rec` (+32) | `figure_test_errors`, `figure_test_headless`, `figure_test_text` |
 | `ig_push_id` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `cb_form.rec` (+16) | `figure_test_errors`, `figure_test_forms`, `figure_test_paths` (+2) |
-| `ig_push_item_width` | `canvas_primitives.rec`, `cb_color_picker.rec`, `cb_layout.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_picker` |
+| `ig_push_item_width` | `canvas_primitives_winding.rec`, `cb_color_picker.rec`, `cb_layout.rec` (+19) | `figure_test_errors`, `figure_test_forms`, `figure_test_picker` |
 | `ig_push_style_color` | `cb_scoped.rec`, `tut20_layout.rec`, `tut21_tables.rec` (+5) | `figure_test_errors`, `figure_test_headless`, `figure_test_tasks` |
 | `ig_push_style_var` | `cb_scoped.rec` | `figure_test_errors`, `figure_test_headless` |
-| `ig_radio` | `canvas_primitives.rec`, `cb_canvas.rec`, `cb_scheme.rec` (+25) | `figure_test_numbers` |
-| `ig_same_line` | `figure_test_layout_view`, `figure_test_plot_view`, `canvas_primitives.rec` (+69) | `figure_test_app`, `figure_test_fields`, `figure_test_forms` (+9) |
+| `ig_radio` | `canvas_primitives_winding.rec`, `cb_canvas.rec`, `cb_scheme.rec` (+25) | `figure_test_numbers` |
+| `ig_same_line` | `figure_test_layout_view`, `figure_test_plot_view`, `canvas_primitives_winding.rec` (+69) | `figure_test_app`, `figure_test_fields`, `figure_test_forms` (+9) |
 | `ig_scroll_here` | `cb_reveal.rec`, `tut20_layout.rec`, `tut21_tables.rec` (+5) | `figure_test_forms` |
 | `ig_scroll_to_pos` | `cb_reveal.rec` | `figure_test_forms` |
-| `ig_selectable` | `canvas_primitives.rec`, `cb_commit_on_leave.rec`, `cb_context_menu.rec` (+30) | `figure_test_forms`, `figure_test_popups`, `figure_test_select` (+2) |
-| `ig_separator` | `canvas_primitives.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+48) | `figure_test_tasks` |
-| `ig_separator_text` | `canvas_primitives.rec`, `cb_layout.rec`, `cb_scheme.rec` (+26) | `figure_test_forms` |
+| `ig_selectable` | `canvas_primitives_winding.rec`, `cb_commit_on_leave.rec`, `cb_context_menu.rec` (+30) | `figure_test_forms`, `figure_test_popups`, `figure_test_select` (+2) |
+| `ig_separator` | `canvas_primitives_winding.rec`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+48) | `figure_test_tasks` |
+| `ig_separator_text` | `canvas_primitives_winding.rec`, `cb_layout.rec`, `cb_scheme.rec` (+26) | `figure_test_forms` |
 | `ig_set_clipboard` | `figure_test_text_edit`, `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` (+9) | `figure_test_remote`, `figure_test_text`, `figure_test_text_edit` (+1) |
 | `ig_set_next_item_open` | `cb_tree.rec` | `figure_test_forms` |
 | `ig_set_next_item_shortcut` | `cb_shortcuts.rec`, `tut19_checks.rec`, `tut20_layout.rec` (+6) | `figure_test_forms` |
-| `ig_set_next_item_width` | `canvas_primitives.rec`, `cb_form.rec`, `cb_scheme.rec` (+35) | `figure_test_forms`, `figure_test_numbers`, `figure_test_player` |
+| `ig_set_next_item_width` | `canvas_primitives_winding.rec`, `cb_form.rec`, `cb_scheme.rec` (+35) | `figure_test_forms`, `figure_test_numbers`, `figure_test_player` |
 | `ig_set_next_window` | `figure_test_dock_view`, `figure_test_editor`, `figure_test_foresight_corpus` (+117) | `figure_test_app`, `figure_test_canvas`, `figure_test_device` (+53) |
 | `ig_set_next_window_dock` | `tut16_robust.rec`, `tut17_tested.rec`, `tut19_checks.rec` (+4) | `figure_test_plots` |
 | `ig_set_scroll` | `cb_reveal.rec` | `figure_test_forms` |
@@ -259,8 +259,8 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ig_shortcut` | `cb_layout.rec`, `cb_menu.rec`, `cb_plot_readout.rec` (+20) | `figure_test_forms`, `figure_test_menus` |
 | `ig_show_demo_window` | `hello.rec`, `tut02_widgets.rec` | exempt: the demo window and the style editor (Dear ImGui's, ported), shown for exploration: their picture is checked, their behaviour is the tools' own |
 | `ig_show_style_editor` | `figure_test_style_editor`, `cb_tune.rec` | `figure_test_plot_style_editor`, `figure_test_style_editor` |
-| `ig_slider` | `figure_test_keyboard_nav`, `figure_test_pixels`, `canvas_primitives.rec` (+44) | `figure_test_headless`, `figure_test_keyboard_nav`, `figure_test_numbers` (+3) |
-| `ig_slider_angle` | `canvas_primitives.rec`, `cb_vector.rec`, `colormaps-jet.rec` (+18) | `figure_test_numbers` |
+| `ig_slider` | `figure_test_keyboard_nav`, `figure_test_pixels`, `canvas_primitives_winding.rec` (+44) | `figure_test_headless`, `figure_test_keyboard_nav`, `figure_test_numbers` (+3) |
+| `ig_slider_angle` | `canvas_primitives_winding.rec`, `cb_vector.rec`, `colormaps-jet.rec` (+18) | `figure_test_numbers` |
 | `ig_spacing` | `cb_layout.rec` | `figure_test_forms` |
 | `ig_splitter` | `figure_test_layout_view` | `figure_test_app`, `figure_test_layout_view` |
 | `ig_table_column_enabled` | `cb_table_sort.rec` | `figure_test_tables` |
@@ -273,23 +273,23 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ig_table_setup_column` | `figure_test_table_layout`, `cb_dnd.rec`, `cb_form.rec` (+17) | `figure_test_forms`, `figure_test_table_layout`, `figure_test_tables` |
 | `ig_table_sort` | `cb_table_sort.rec`, `tut21_tables.rec`, `tut22_monitor.rec` (+4) | `figure_test_tables` |
 | `ig_text` | `figure_test_dock_view`, `figure_test_keyboard_nav`, `figure_test_layout_view` (+88) | `figure_test_app`, `figure_test_dock_view`, `figure_test_errors` (+21) |
-| `ig_text_colored` | `canvas_primitives.rec`, `cb_help.rec`, `cb_palette.rec` (+32) | `figure_test_tables`, `figure_test_text` |
-| `ig_text_disabled` | `canvas_primitives.rec`, `cb_commit_on_leave.rec`, `cb_context_menu.rec` (+54) | `figure_test_popups`, `figure_test_text` |
+| `ig_text_colored` | `canvas_primitives_winding.rec`, `cb_help.rec`, `cb_palette.rec` (+32) | `figure_test_tables`, `figure_test_text` |
+| `ig_text_disabled` | `canvas_primitives_winding.rec`, `cb_commit_on_leave.rec`, `cb_context_menu.rec` (+54) | `figure_test_popups`, `figure_test_text` |
 | `ig_text_link` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `tut20_layout.rec` (+6) | `figure_test_popups` |
 | `ig_text_link_url` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_popups` |
-| `ig_text_size` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_frame`, `figure_test_plots`, `figure_test_text` (+1) |
+| `ig_text_size` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_frame`, `figure_test_plots`, `figure_test_text` (+1) |
 | `ig_text_wrapped` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `cb_help.rec` (+17) | `figure_test_text` |
 | `ig_tool_button` | `tut09_shell.rec`, `tut10_case.rec`, `tut11_input.rec` (+14) | `figure_test_tools` |
 | `ig_tooltip` | `cb_form.rec`, `tut09_shell.rec`, `tut10_case.rec` (+15) | `figure_test_forms`, `figure_test_paths` |
 | `ig_tree_node` | `cb_dnd.rec`, `cb_tree.rec`, `tut11_input.rec` (+14) | `figure_test_dnd`, `figure_test_errors`, `figure_test_forms` (+3) |
 | `ig_tree_pop` | `cb_dnd.rec`, `cb_tree.rec`, `tut11_input.rec` (+14) | `figure_test_dnd`, `figure_test_errors`, `figure_test_forms` (+3) |
-| `ig_unindent` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
+| `ig_unindent` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
 | `ig_window_dock` | `figure_test_dock_view`, `tut16_robust.rec`, `tut17_tested.rec` (+5) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
-| `ip3_begin_plot` | `figure_test_plot3d`, `canvas_primitives.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
-| `ip3_end_plot` | `figure_test_plot3d`, `canvas_primitives.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_begin_plot` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_end_plot` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
 | `ip3_image` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_line` | `figure_test_plot3d`, `canvas_primitives.rec`, `cb_trajectory.rec` (+19) | `figure_test_plot3d`, `figure_test_plot3d_more` |
-| `ip3_mesh` | `figure_test_plot3d`, `canvas_primitives.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
+| `ip3_line` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_trajectory.rec` (+19) | `figure_test_plot3d`, `figure_test_plot3d_more` |
+| `ip3_mesh` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
 | `ip3_mouse_ray` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
 | `ip3_plot_to_pixels` | `figure_test_plot3d`, `cb_plot3d_pick.rec`, `cb_trajectory.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
 | `ip3_pop_style_color` | `figure_test_plot3d`, `cb_plot3d_style.rec` | `figure_test_plot3d`, `figure_test_plot3d_more` |
@@ -297,31 +297,31 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ip3_push_style_color` | `figure_test_plot3d`, `cb_plot3d_style.rec` | `figure_test_plot3d`, `figure_test_plot3d_more` |
 | `ip3_push_style_var` | `cb_plot3d_style.rec` | `figure_test_plot3d_more` |
 | `ip3_quads` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_scatter` | `figure_test_plot3d`, `canvas_primitives.rec`, `cb_plot3d_style.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_more` |
-| `ip3_setup_axes` | `figure_test_plot3d`, `canvas_primitives.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_scatter` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_style.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_more` |
+| `ip3_setup_axes` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
 | `ip3_setup_axis` | `cb_plot3d_style.rec` | `figure_test_plot3d_items`, `figure_test_plot3d_more` |
 | `ip3_setup_axis_ticks` | `cb_plot3d_style.rec` | `figure_test_plot3d_more` |
 | `ip3_setup_box` | `figure_test_plot3d`, `cb_plot3d_pick.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
 | `ip3_setup_legend` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_spec` | `figure_test_plot3d`, `canvas_primitives.rec`, `cb_plot3d_style.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
-| `ip3_surface` | `figure_test_plot3d`, `canvas_primitives.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
-| `ip3_text` | `figure_test_plot3d`, `canvas_primitives.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
+| `ip3_spec` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_style.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_surface` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
+| `ip3_text` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
 | `ip3_triangles` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip_annotation` | `canvas_primitives.rec`, `cb_contour.rec`, `cb_plot_readout.rec` (+32) | `figure_test_plot_capture`, `figure_test_plots` |
+| `ip_annotation` | `canvas_primitives_winding.rec`, `cb_contour.rec`, `cb_plot_readout.rec` (+32) | `figure_test_plot_capture`, `figure_test_plots` |
 | `ip_bar_groups` | `cb_bar_groups.rec` | `figure_test_plot_capture`, `figure_test_plot_links` |
 | `ip_bars` | `cb_items.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` |
 | `ip_begin_aligned` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_begin_legend_popup` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_begin_plot` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot_view` (+61) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+18) |
-| `ip_begin_subplots` | `canvas_primitives.rec`, `cb_subplots.rec`, `colormaps-jet.rec` (+18) | `figure_test_errors`, `figure_test_plot_axes`, `figure_test_plots` |
+| `ip_begin_subplots` | `canvas_primitives_winding.rec`, `cb_subplots.rec`, `colormaps-jet.rec` (+18) | `figure_test_errors`, `figure_test_plot_axes`, `figure_test_plots` |
 | `ip_bubbles` | `cb_pie_bubbles.rec` | `figure_test_plot_capture`, `figure_test_plot_more` |
 | `ip_cache_next_item` | `figure_test_plot_view` | `figure_test_plot_cache`, `figure_test_plot_view` |
 | `ip_cancel_selection` | `cb_plot_readout.rec` | `figure_test_plot_marks` |
 | `ip_colormap` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot3d` (+37) | `figure_test_fields`, `figure_test_gizmo`, `figure_test_pixels` (+6) |
-| `ip_colormap_legend` | `canvas_primitives.rec`, `cb_gradient.rec`, `cb_legend.rec` (+28) | `figure_test_fields`, `figure_test_formats`, `figure_test_plots` (+1) |
+| `ip_colormap_legend` | `canvas_primitives_winding.rec`, `cb_gradient.rec`, `cb_legend.rec` (+28) | `figure_test_fields`, `figure_test_formats`, `figure_test_plots` (+1) |
 | `ip_colormap_legend_edit` | `cb_field_scale.rec`, `tut23_player.rec`, `tut24_windows.rec` (+2) | `figure_test_fields` |
-| `ip_colormap_names` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canaries`, `figure_test_plots` |
-| `ip_colormap_scale` | `canvas_primitives.rec`, `cb_field.rec`, `colormaps-jet.rec` (+18) | `figure_test_formats`, `figure_test_plots` |
+| `ip_colormap_names` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_canaries`, `figure_test_plots` |
+| `ip_colormap_scale` | `canvas_primitives_winding.rec`, `cb_field.rec`, `colormaps-jet.rec` (+18) | `figure_test_formats`, `figure_test_plots` |
 | `ip_colormap_stops` | `figure_test_gizmo`, `figure_test_plot3d`, `cb_gradient.rec` | `figure_test_gizmo`, `figure_test_plot3d` |
 | `ip_contour` | `cb_contour.rec`, `cb_legend.rec`, `tut13_field.rec` (+12) | `figure_test_plots` |
 | `ip_contour_levels` | `cb_contour.rec` | `figure_test_plots` |
@@ -330,24 +330,24 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ip_drag_line_x` | `cb_contour.rec`, `tut13_field.rec`, `tut14_view3d.rec` (+11) | `figure_test_plot_marks`, `figure_test_plots` |
 | `ip_drag_line_y` | `figure_test_plot_view` | `figure_test_plot_view`, `figure_test_plots` |
 | `ip_drag_point` | `cb_contour.rec`, `tut13_field.rec`, `tut14_view3d.rec` (+11) | `figure_test_errors`, `figure_test_plots` |
-| `ip_drag_rect` | `canvas_primitives.rec`, `cb_plot_window.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot_marks` |
+| `ip_drag_rect` | `canvas_primitives_winding.rec`, `cb_plot_window.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot_marks` |
 | `ip_drop_target` | `cb_dnd.rec` | `figure_test_dnd` |
 | `ip_end_aligned` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_end_legend_popup` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_end_plot` | `figure_test_gizmo`, `figure_test_pixels`, `figure_test_plot_view` (+61) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+17) |
-| `ip_end_subplots` | `canvas_primitives.rec`, `cb_subplots.rec`, `colormaps-jet.rec` (+18) | `figure_test_errors`, `figure_test_plot_axes`, `figure_test_plots` |
+| `ip_end_subplots` | `canvas_primitives_winding.rec`, `cb_subplots.rec`, `colormaps-jet.rec` (+18) | `figure_test_errors`, `figure_test_plot_axes`, `figure_test_plots` |
 | `ip_error_bars` | `cb_contour.rec`, `cb_pie_bubbles.rec`, `tut13_field.rec` (+12) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_more` (+1) |
-| `ip_field_image` | `figure_test_gizmo`, `figure_test_pixels`, `canvas_primitives.rec` (+25) | `figure_test_fields`, `figure_test_gizmo`, `figure_test_pixels` (+1) |
+| `ip_field_image` | `figure_test_gizmo`, `figure_test_pixels`, `canvas_primitives_winding.rec` (+25) | `figure_test_fields`, `figure_test_gizmo`, `figure_test_pixels` (+1) |
 | `ip_get_style_color` | `figure_test_plot_view` | `figure_test_headless`, `figure_test_plot_view`, `figure_test_themes` |
 | `ip_get_style_var` | `figure_test_plot_view` | `figure_test_headless`, `figure_test_plot_style_editor`, `figure_test_plot_view` (+1) |
-| `ip_heatmap` | `canvas_primitives.rec`, `cb_contour.rec`, `cb_field.rec` (+29) | `figure_test_formats`, `figure_test_headless`, `figure_test_plot_capture` (+1) |
+| `ip_heatmap` | `canvas_primitives_winding.rec`, `cb_contour.rec`, `cb_field.rec` (+29) | `figure_test_formats`, `figure_test_headless`, `figure_test_plot_capture` (+1) |
 | `ip_hide_next_item` | `cb_linked.rec` | `figure_test_plot_capture`, `figure_test_plot_links` |
-| `ip_histogram` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_marks` |
-| `ip_histogram2d` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_histogram` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_marks` |
+| `ip_histogram2d` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
 | `ip_image` | `cb_field.rec`, `mandelbrot.rec` | `figure_test_headless` |
-| `ip_inf_lines` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_inf_lines` | `canvas_primitives_winding.rec`, `cb_plot_readout.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
 | `ip_legend_hovered` | `figure_test_plot_view`, `cb_linked.rec` | `figure_test_plot_links`, `figure_test_plot_view` |
-| `ip_line` | `figure_test_plot_view`, `canvas_primitives.rec`, `cb_bar_groups.rec` (+53) | `figure_test_device`, `figure_test_dnd`, `figure_test_errors` (+12) |
+| `ip_line` | `figure_test_plot_view`, `canvas_primitives_winding.rec`, `cb_bar_groups.rec` (+53) | `figure_test_device`, `figure_test_dnd`, `figure_test_errors` (+12) |
 | `ip_line_device` | exempt: the arrays live on a device: figure_test_device compares its picture with ip_line's of the same series copied to the host (ip_line's pictures are golden-checked), in FUNDAL's CPU mode and on the GPU | `figure_test_device` |
 | `ip_link_axis` | `cb_linked.rec` | `figure_test_plot_links` |
 | `ip_load_colormap` | `figure_test_gizmo`, `figure_test_plot3d`, `cb_gradient.rec` | `figure_test_gizmo`, `figure_test_plot3d`, `figure_test_plot_links` (+2) |
@@ -364,24 +364,24 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ip_push_style_color` | `figure_test_plot_view` | `figure_test_plot_marks`, `figure_test_plot_view` |
 | `ip_push_style_var` | `figure_test_plot_view` | `figure_test_plot_view` |
 | `ip_scatter` | `cb_items.rec`, `cb_pie_bubbles.rec`, `cb_plot_readout.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` (+1) |
-| `ip_set_axes` | `canvas_primitives.rec`, `cb_two_axes.rec`, `colormaps-jet.rec` (+23) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_links` |
+| `ip_set_axes` | `canvas_primitives_winding.rec`, `cb_two_axes.rec`, `colormaps-jet.rec` (+23) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_links` |
 | `ip_set_decimation` | `figure_test_plot_view` | `figure_test_plot_view`, `figure_test_remote` |
 | `ip_set_style_color` | `cb_style.rec`, `cb_style_plain.rec` | `figure_test_headless` |
 | `ip_set_style_var` | `figure_test_plot_view` | `figure_test_headless`, `figure_test_plot_view`, `figure_test_themes` |
-| `ip_setup_axes` | `canvas_primitives.rec`, `cb_bar_groups.rec`, `cb_contour.rec` (+49) | `figure_test_errors`, `figure_test_formats`, `figure_test_headless` (+5) |
-| `ip_setup_axes_limits` | `figure_test_pixels`, `figure_test_plot_view`, `canvas_primitives.rec` (+24) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+9) |
-| `ip_setup_axis` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_marks` |
+| `ip_setup_axes` | `canvas_primitives_winding.rec`, `cb_bar_groups.rec`, `cb_contour.rec` (+49) | `figure_test_errors`, `figure_test_formats`, `figure_test_headless` (+5) |
+| `ip_setup_axes_limits` | `figure_test_pixels`, `figure_test_plot_view`, `canvas_primitives_winding.rec` (+24) | `figure_test_canvas`, `figure_test_device`, `figure_test_dnd` (+9) |
+| `ip_setup_axis` | `canvas_primitives_winding.rec`, `cb_plot_readout.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_marks` |
 | `ip_setup_axis_constraints` | `cb_plot_readout.rec` | `figure_test_plot_axes` |
-| `ip_setup_axis_limits` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_marks` |
-| `ip_setup_axis_ticks` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes` |
-| `ip_setup_legend` | `canvas_primitives.rec`, `cb_pie_bubbles.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes` |
+| `ip_setup_axis_limits` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes`, `figure_test_plot_capture`, `figure_test_plot_marks` |
+| `ip_setup_axis_ticks` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_axes` |
+| `ip_setup_legend` | `canvas_primitives_winding.rec`, `cb_pie_bubbles.rec`, `cb_two_axes.rec` (+24) | `figure_test_plot_axes` |
 | `ip_shaded` | `cb_items.rec`, `plot_menu_save.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` |
-| `ip_spec` | `figure_test_plot_view`, `canvas_primitives.rec`, `cb_contour.rec` (+36) | `figure_test_headless`, `figure_test_plot_data`, `figure_test_plot_links` (+4) |
-| `ip_stairs` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
-| `ip_stems` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
-| `ip_tag` | `canvas_primitives.rec`, `cb_plot_readout.rec`, `cb_plot_window.rec` (+24) | `figure_test_plot_marks` |
-| `ip_text` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+22) | `figure_test_errors`, `figure_test_plot_capture`, `figure_test_plot_marks` |
-| `item_status_object` | `canvas_primitives.rec`, `cb_commit_on_leave.rec`, `cb_layout.rec` (+27) | `figure_test_forms`, `figure_test_numbers` |
+| `ip_spec` | `figure_test_plot_view`, `canvas_primitives_winding.rec`, `cb_contour.rec` (+36) | `figure_test_headless`, `figure_test_plot_data`, `figure_test_plot_links` (+4) |
+| `ip_stairs` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_stems` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_plot_capture`, `figure_test_plot_data`, `figure_test_plot_marks` |
+| `ip_tag` | `canvas_primitives_winding.rec`, `cb_plot_readout.rec`, `cb_plot_window.rec` (+24) | `figure_test_plot_marks` |
+| `ip_text` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+22) | `figure_test_errors`, `figure_test_plot_capture`, `figure_test_plot_marks` |
+| `item_status_object` | `canvas_primitives_winding.rec`, `cb_commit_on_leave.rec`, `cb_layout.rec` (+27) | `figure_test_forms`, `figure_test_numbers` |
 | `lang%init` | `figure_test_editor`, `cb_languages.rec` | `figure_test_editor` |
 | `lang%name` | `figure_test_editor` | `figure_test_editor` |
 | `log%clear` | `figure_test_layout_view`, `cb_process.rec`, `tut12_run.rec` (+13) | `figure_test_layout_view` |
@@ -467,10 +467,10 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `test_window_rect` | `figure_test_dock_view`, `figure_test_gizmo`, `cb_layout.rec` (+8) | `figure_test_dock_view`, `figure_test_forms`, `figure_test_gizmo` (+3) |
 | `tex%destroy` | `figure_test_layout_view`, `figure_test_pixels`, `cb_field.rec` (+2) | `figure_test_canvas`, `figure_test_headless`, `figure_test_images` (+5) |
 | `tex%height` | `figure_test_layout_view` | `figure_test_images`, `figure_test_layout_view` |
-| `tex%init` | `figure_test_pixels`, `canvas_primitives.rec`, `cb_field.rec` (+21) | `figure_test_canvas`, `figure_test_headless`, `figure_test_pixels` (+3) |
-| `tex%is_initialized` | `canvas_primitives.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_images`, `figure_test_tasks` |
+| `tex%init` | `figure_test_pixels`, `canvas_primitives_winding.rec`, `cb_field.rec` (+21) | `figure_test_canvas`, `figure_test_headless`, `figure_test_pixels` (+3) |
+| `tex%is_initialized` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_images`, `figure_test_tasks` |
 | `tex%load` | `figure_test_layout_view` | `figure_test_images`, `figure_test_layout_view` |
-| `tex%update` | `figure_test_pixels`, `canvas_primitives.rec`, `cb_field.rec` (+21) | `figure_test_canvas`, `figure_test_headless`, `figure_test_pixels` (+2) |
+| `tex%update` | `figure_test_pixels`, `canvas_primitives_winding.rec`, `cb_field.rec` (+21) | `figure_test_canvas`, `figure_test_headless`, `figure_test_pixels` (+2) |
 | `tex%width` | `figure_test_layout_view` | `figure_test_images`, `figure_test_layout_view` |
 | `v%changed` | `cb_gizmo.rec` | `figure_test_view3d` |
 | `v%clear` | `tut14_view3d.rec`, `tut15_task.rec`, `tut16_robust.rec` (+9) | `figure_test_view3d` |

@@ -8,13 +8,16 @@ program figure_test_pixels
 !< gives, each blended once to the GPU's value, a filled rectangle of that value, a line from -10^7 to 10^7 drawn as
 !< one across the display; test_compare_image's threshold, max_failed and masks, and the .new.png and
 !< .diff.png it writes and removes; app%save_image in headless mode equal to the capture's rectangle; the same window in
-!< remote mode (no client) equal to headless mode's, its save_image too; the refusals. The files are
+!< remote mode (no client) equal to headless mode's, its save_image too; the refusals; a concave polygon (an L, its
+!< notch the concavity) filled alike in both windings: the notch empty, the arms full, the two copies equal pixel for
+!< pixel, anti-aliased fringe included (szaghi/figure#23). The files are
 !< `figure_test_pixels.*.tmp` and `figure_test_pixels.ref*.png`, removed at the end.
 use, intrinsic :: iso_c_binding, only : c_int, c_loc
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real32, real64
 use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_read_image, &
                    figure_last_error, ig_begin, ig_button, ig_checkbox, ig_end, ig_image, ig_item_rect, &
-                   ig_draw_image, ig_draw_line, ig_draw_rect, ig_set_next_window, ig_slider, ig_text, ip_begin_plot, ip_colormap, &
+                   ig_draw_image, ig_draw_line, ig_draw_polygon, ig_draw_rect, ig_set_next_window, ig_slider, ig_text, &
+                   ip_begin_plot, ip_colormap, &
                    ip_end_plot, ip_field_image, ip_plot_to_pixels, ip_setup_axes_limits, texture_object
 use figure_hub_loop, only : loop_render_threads
 use figure_image_files, only : img_write
@@ -30,6 +33,7 @@ character(len=*), parameter :: SAVED = 'figure_test_pixels.saved.png.tmp'    !< 
 character(len=*), parameter :: TEXS = 'figure_test_pixels.textures.png.tmp'  !< The textures.
 character(len=*), parameter :: GLYPH = 'figure_test_pixels.glyph.png.tmp'    !< The glyph.
 character(len=*), parameter :: TIES_SHOT = 'figure_test_pixels.ties.png.tmp' !< A rectangle on pixel centres.
+character(len=*), parameter :: WIND_SHOT = 'figure_test_pixels.winding.png.tmp' !< A concave polygon, both windings.
 character(len=*), parameter :: REF = 'figure_test_pixels.ref.png'            !< A reference made by the test.
 character(len=*), parameter :: ALTER = 'figure_test_pixels.alter.png.tmp'    !< The reference, altered.
 character(len=*), parameter :: SMALL = 'figure_test_pixels.small.png.tmp'    !< A part of it.
@@ -38,7 +42,7 @@ character(len=*), parameter :: RSAVED = 'figure_test_pixels.rsaved.png.tmp'  !< 
 integer(int32),   parameter :: W = 480_int32                                 !< Display width [pixels].
 integer(int32),   parameter :: H = 360_int32                                 !< Display height [pixels].
 type(app_object)            :: app             !< Application.
-logical                     :: test_passed(15) !< Per-check outcome.
+logical                     :: test_passed(16) !< Per-check outcome.
 logical                     :: checked         !< The scene's check box.
 real(real64)                :: value           !< The scene's slider.
 real(real64)                :: win(4)          !< The scene's window rectangle [pixels].
@@ -57,6 +61,7 @@ call saved_headless(test_passed(11))
 call glyph_exact(test_passed(12))
 call refusals(test_passed(13))
 call ties(test_passed(15))
+call concave_winding(test_passed(16))
 call app%destroy()
 call remote_mode(test_passed(14))
 call get_environment_variable('FIGURE_TEST_KEEP', keep)
@@ -608,12 +613,75 @@ contains
    if (.not. ok) write(error_unit, '(A,L2,3(1X,I0),2A)') 'remote: done', done, s, ' ', figure_last_error()
    endsubroutine remote_mode
 
+   subroutine concave_winding(ok)
+   !< An L (the box 100 x 100 less the square 60 x 60 at its bottom right: a concave hexagon) filled white on the
+   !< foreground layer at (20, 20) clockwise on the screen and at (160, 20) counter-clockwise (the same vertices
+   !< reversed): in both the notch's central 50 x 50 pixels are the background, the arms' central pixels (the top
+   !< 90 x 30, the left 30 x 50) white, and the two copies equal pixel for pixel within 2 a channel, the anti-aliased
+   !< fringe outside the edges included (szaghi/figure#23: the counter-clockwise copy filled a triangle of the notch).
+   logical, intent(out)       :: ok        !< Outcome.
+   real(real64),   parameter  :: LX(6) = [0.0_real64, 100.0_real64, 100.0_real64, 40.0_real64, 40.0_real64, 0.0_real64]
+   real(real64),   parameter  :: LY(6) = [0.0_real64, 0.0_real64, 40.0_real64, 40.0_real64, 100.0_real64, 100.0_real64]
+   real(real64),   parameter  :: RX(6) = LX(6:1:-1) !< The L counter-clockwise (named: nvfortran gives an operation on a
+   real(real64),   parameter  :: RY(6) = LY(6:1:-1) !< strided section the parent's extent, check_nvf_patterns).
+   integer(int32), parameter  :: OX(2) = [20_int32, 160_int32] !< The copies' left sides [pixels].
+   integer(int32), parameter  :: OY = 20_int32                 !< Their tops.
+   integer(int8), allocatable :: px(:,:,:) !< The capture.
+   integer(int32)             :: bg(3)     !< Background.
+   integer(int32)             :: notch(2), arms(2), unlike !< Lit pixels of each notch, white ones of each arm, copies
+                                                           !< apart.
+   integer(int32)             :: c, i, j, k, s             !< Copy, column, row, frame, status.
+
+   s = FIG_ERR_STATE
+   ok = .true.
+   do k = 1_int32, 2_int32
+      ok = ok .and. app%next_frame()
+      call ig_draw_polygon(LX + OX(1), LY + OY, [1.0_real64, 1.0_real64, 1.0_real64], filled=.true., layer='foreground')
+      call ig_draw_polygon(RX + OX(2), RY + OY, [1.0_real64, 1.0_real64, 1.0_real64], filled=.true., layer='foreground')
+      if (k == 2_int32) call test_capture(WIND_SHOT, s)
+   enddo
+   ok = ok .and. app%next_frame() .and. s == FIG_OK
+   call fig_read_image(WIND_SHOT, px, s)
+   ok = ok .and. s == FIG_OK
+   if (.not. ok) return
+   bg = at(px, 1_int32, 1_int32)
+   notch = 0_int32
+   arms = 0_int32
+   do c = 1_int32, 2_int32 ! pixel p (from 0) is column p + 1 here; its centre p + 0.5
+      do j = OY + 46_int32, OY + 95_int32
+         do i = OX(c) + 46_int32, OX(c) + 95_int32
+            if (any(at(px, i, j) /= bg)) notch(c) = notch(c) + 1_int32
+         enddo
+      enddo
+      do j = OY + 6_int32, OY + 35_int32
+         do i = OX(c) + 6_int32, OX(c) + 95_int32
+            if (all(at(px, i, j) == 255_int32)) arms(c) = arms(c) + 1_int32
+         enddo
+      enddo
+      do j = OY + 46_int32, OY + 95_int32
+         do i = OX(c) + 6_int32, OX(c) + 35_int32
+            if (all(at(px, i, j) == 255_int32)) arms(c) = arms(c) + 1_int32
+         enddo
+      enddo
+   enddo
+   unlike = 0_int32
+   do j = OY - 4_int32, OY + 105_int32
+      do i = OX(1) - 4_int32, OX(1) + 105_int32
+         if (any(abs(at(px, i, j) - at(px, i + OX(2) - OX(1), j)) > 2_int32)) unlike = unlike + 1_int32
+      enddo
+   enddo
+   write(output_unit, '(A,2(I0,A),2(I0,A),I0)') 'concave winding: notch lit ', notch(1), ' (clockwise) ', notch(2), &
+      ' (counter-clockwise) of 2500; arms white ', arms(1), ' ', arms(2), ' of 4200; pixels unlike ', unlike
+   ok = all(notch == 0_int32) .and. all(arms == 4200_int32) .and. unlike == 0_int32
+   endsubroutine concave_winding
+
    subroutine remove_files()
    !< The test's files.
-   character(len=40) :: names(16) !< Files.
+   character(len=40) :: names(17) !< Files.
    integer(int32)    :: k, u, ios !< Counter, unit, status.
 
-   names = [character(len=40) :: SHOT1, SHOT2, ONE, SEVEN, SAVED, TEXS, GLYPH, TIES_SHOT, REF, ALTER, SMALL, REMOTE, RSAVED, &
+   names = [character(len=40) :: SHOT1, SHOT2, ONE, SEVEN, SAVED, TEXS, GLYPH, TIES_SHOT, WIND_SHOT, REF, ALTER, SMALL, &
+            REMOTE, RSAVED, &
             'figure_test_pixels.ref.new.png', 'figure_test_pixels.ref.diff.png', 'figure_test_pixels.none.png.tmp']
    do k = 1_int32, size(names, kind=int32)
       if (.not. exists(trim(names(k)))) cycle

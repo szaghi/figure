@@ -1,6 +1,0 @@
-# figure_test_plot_frame_draw: recorded expectations (src/tests/recorded/figure_test_expect.F90): FIGURE_EXPECT=record writes them again
-case 1 picture#1	figure_test_plot_frame_draw.1.png
-case 2 picture#1	figure_test_plot_frame_draw.2.png
-case 3 picture#1	figure_test_plot_frame_draw.3.png
-refusals#1	1 2 2 2 2 2 2 0 1 2 2 2 2 2 2 0
-checks	4
