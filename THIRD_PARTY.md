@@ -62,8 +62,9 @@ FIGURE's builds also compile the author's Fortran libraries below from source, w
 (never a pinned tag or commit) into `src/third_party/` (not tracked), the fobos modes compile its `src/lib`, `fpm.toml`
 declares the same set as git dependencies, and `scripts/fpm_package.py` copies the sources into the fpm package
 (`src/<library>/`, its MIT licence in `LICENSES/`). `scripts/check_sync.py` checks that `fobos` and `fpm.toml` name the
-same set and that it is closed: every library one of them uses is listed too. Each is multi-licensed (GPL-3, BSD-2,
-BSD-3 and MIT): FIGURE takes them under MIT, as itself. FIGURE's library does not use them yet: the tests compile and
+same set and that it is closed: every library one of them uses is listed too. Each of the author's is multi-licensed
+(GPL-3, BSD-2, BSD-3 and MIT): FIGURE takes them under MIT, as itself; zip-fortran, which HDFor uses, is Jacob Williams'
+under BSD-3. FIGURE's library does not use them yet: the tests compile and
 call them (`src/tests/figure_test_sibling_libs.F90`), and the layers of #15 adopt them one step at a time.
 
 | Project | Version | Licence | Copyright | In FIGURE |
@@ -75,12 +76,14 @@ call them (`src/tests/figure_test_sibling_libs.F90`), and the layers of #15 adop
 | [FUNDAL](https://github.com/szaghi/FUNDAL) | `main`, fetched; its CPU mode (no backend macro), without its MPI handler (`fundal_mpih_object.F90`, excluded by `fobos`) | MIT (multi-licensed) | Stefano Zaghi | one device-memory API over OpenACC, OpenMP offload and the CPU (the reduction on the device, #15 P6) |
 | [foresight](https://github.com/szaghi/foresight) | `master`, fetched (v0.6.2 and later: it compiles with nvfortran and ifx under FIGURE's flags, szaghi/foresight#2) | MIT (multi-licensed since 2026-11-20, `923c490`) | Stefano Zaghi | its printf-subset formatter and tick locators: tick labels with the same digits on every compiler (#15 K4, P10) |
 | [BARUCH](https://github.com/szaghi/BARUCH) | `main`, fetched | MIT (multi-licensed) | Stefano Zaghi | foresight's Markdown reader and writer (`foresight_markdown`, which foresight's figure uses for HTML captions); listed to keep the set closed |
-| [VTKFortran](https://github.com/szaghi/VTKFortran) | `master`, fetched; built without `VTKFORTRAN_USE_HDF5`: no HDF5 linked, its bindings are stubs | MIT (multi-licensed) | Stefano Zaghi | the HDF5 bindings of foresight's reader of simulation files (`foresight_mesh_xh5f`); listed to keep the set closed |
+| [VTKFortran](https://github.com/szaghi/VTKFortran) | `master`, fetched; built without `VTKFORTRAN_USE_HDF5`: no HDF5 linked, its bindings are stubs | MIT (multi-licensed) | Stefano Zaghi | foresight's VTK reader and writer (`foresight_io_vtk`: VTK XML and VTKHDF); listed to keep the set closed |
 | [FoXy](https://github.com/szaghi/FoXy) | `master`, fetched | MIT (multi-licensed) | Stefano Zaghi | the XML VTKFortran reads; listed to keep the set closed |
+| [HDFor](https://github.com/szaghi/HDFor) | `main`, fetched | MIT (multi-licensed) | Stefano Zaghi | pure-Fortran HDF5 (no C libhdf5) of foresight's reader of simulation files (`foresight_mesh_xh5f`) and of VTKFortran's VTKHDF; listed to keep the set closed |
+| [zip-fortran](https://github.com/jacobwilliams/zip-fortran) | `master`, fetched; its `src` | BSD-3-Clause; its zstd codecs also under zstd's BSD licence (`LICENSE-zstd`) | Jacob Williams; Meta Platforms, Inc. (zstd) | the deflate HDFor reads and writes compressed datasets with (no C libz); listed to keep the set closed |
 
 ## Distributing a program built with FIGURE
 
-- **MIT** (FIGURE, the Fortran libraries PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, BARUCH, VTKFortran and FoXy, Dear ImGui, ImPlot, ImPlot3D, miniz, stb_image, stb_image_write, stb_truetype, stb_rect_pack, ImGuiColorTextEdit, ImGuizmo, imgui_rich_md, imgui_md, md4c, the ProggyClean font, the
+- **MIT** (FIGURE, the Fortran libraries PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, BARUCH, VTKFortran, FoXy and HDFor, Dear ImGui, ImPlot, ImPlot3D, miniz, stb_image, stb_image_write, stb_truetype, stb_rect_pack, ImGuiColorTextEdit, ImGuizmo, imgui_rich_md, imgui_md, md4c, the ProggyClean font, the
   Lucide icons derived from Feather, the palettes Nord, Solarized, Gruvbox, Dracula, Catppuccin, Tokyo Night and One Dark) and **ISC**
   (Lucide): the copyright notice and the permission notice must be included in all copies or substantial portions of
   the software. For a binary, ship the licence files with it (the `share/licenses/` tree, where the Lucide one is
@@ -88,9 +91,9 @@ call them (`src/tests/figure_test_sibling_libs.F90`), and the layers of #15 adop
   `share/licenses/<palette>/`, or the texts in your documentation or "About" box). The ports keep the notices of what
   they are ported from: a program ships Dear ImGui's, ImPlot's, ImPlot3D's, ImGuizmo's, ImGuiColorTextEdit's,
   imgui_rich_md's and imgui_md's.
-- **BSD-3-Clause** (dtl, in the code editor's diff): reproduce its copyright notice, the conditions and the
-  disclaimer in the documentation of a binary (`share/licenses/dtl/`), and do not use its authors' names to promote
-  it.
+- **BSD-3-Clause** (dtl, in the code editor's diff; zip-fortran, with zstd's BSD licence for its codecs): reproduce
+  their copyright notices, the conditions and the disclaimers in the documentation of a binary (`share/licenses/dtl/`;
+  zip-fortran's `LICENSE` and `LICENSE-zstd`), and do not use their authors' names to promote it.
 - **The colormaps** (`share/licenses/<project>/`, `<project>` one of `matplotlib`, `mpl-colormaps`, `turbo`,
   `cmocean`, `paraview`, `crameri`): MIT (cmocean, Crameri's), as above; **BSD-3-Clause** (ParaView's Cool to Warm):
   reproduce the copyright notice, the conditions and the disclaimer in the documentation of a binary, and do not use

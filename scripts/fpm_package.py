@@ -7,7 +7,8 @@ has no build hooks, so it cannot run CMake; this script lays out, in OUTDIR, eve
 - ``src/<Library>/`` (``src/PENF/``, ``src/FACE/``, ``src/StringiFor/``, ``src/FUNDAL/``, ``src/foresight/``, ...): the owner's
   Fortran libraries of fobos ``[dependencies]`` (szaghi/figure#15 §6), source-passed: the sources FIGURE's fobos modes
   compile (each one's ``src=`` directories, fobos' ``$EXCLUDE`` left out: FUNDAL's MPI handler), copied from where
-  ``fobis fetch`` put them (fobos' ``deps_dir``, src/third_party), with their MIT licence;
+  ``fobis fetch`` put them (fobos' ``deps_dir``, src/third_party), with their MIT licence (zip-fortran, not the
+  author's, with its own: BSD-3, and zstd's for the codecs it ports);
 - ``src/native/``: the C leaves the Fortran path calls (szaghi/figure#15 K1): figure_stb_truetype.c (stb_truetype and
   stb_rect_pack: the font atlas), figure_stb_image.c and figure_stb_image_write.c (PNG and JPEG files, the remote
   mode's JPEG), and the bundled fonts' data file figure_font_data.c, written here by native/CMakeLists.txt's rule.
@@ -310,8 +311,12 @@ def write(a: argparse.Namespace, deps: Path, libraries: dict[str, tuple[Path, li
     licences = out / "LICENSES"
     copy(ROOT / "LICENSE.mit.md", licences / "figure.md")
     copy(ROOT / "THIRD_PARTY.md", licences / "THIRD_PARTY.md")
-    for name, (folder, _) in libraries.items():  # multi-licensed: FIGURE takes them under MIT, as itself
-        copy(folder / "LICENSE.mit.md", licences / f"{name.lower()}.md")
+    for name, (folder, _) in libraries.items():
+        if (folder / "LICENSE.mit.md").is_file():  # the author's, multi-licensed: FIGURE takes them under MIT, as itself
+            copy(folder / "LICENSE.mit.md", licences / f"{name.lower()}.md")
+            continue
+        for f in sorted(folder.glob("LICENSE*")):  # under its own licence (zip-fortran: LICENSE, LICENSE-zstd)
+            copy(f, licences / f"{name.lower()}{f.name.removeprefix('LICENSE').lower()}.txt")
     ported = ROOT / "third_party" / "licenses"  # the projects the Fortran path ports (LICENSE-<project>.txt)
     copy(ported / "LICENSE-imgui.txt", licences / "imgui.txt")  # imstb_*.h, and the core's translation of Dear ImGui
     copy(ported / "LICENSE-proggyclean.txt", licences / "proggyclean.txt")  # the core's embedded font

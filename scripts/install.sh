@@ -401,7 +401,7 @@ build() {
    run_logged "native layer (CMake: SDL3 and the C libraries FIGURE calls; the first build downloads SDL3 and miniz)" \
       bash scripts/build_native.sh
    if ! deps_present; then # a sources archive or a fetched tree brings them: no network then
-      run_logged "Fortran libraries (fobis fetch: PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, VecFor, FiNeR, BARUCH, VTKFortran, FoXy)" "$fobis_cmd" fetch
+      run_logged "Fortran libraries (fobis fetch: PENF, FACE, BeFoR64, StringiFor, FUNDAL, foresight, VecFor, FiNeR, BARUCH, VTKFortran, FoXy, HDFor, zip-fortran)" "$fobis_cmd" fetch
    fi
    run_logged "libfigure.a (FoBiS, $mode)" \
       "$fobis_cmd" build --mode "$mode" --fc "$fc" ${varset[@]+"${varset[@]}"}
