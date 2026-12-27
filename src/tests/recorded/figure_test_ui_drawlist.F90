@@ -9,7 +9,9 @@ module figure_test_ui_drawlist_lib
 !< index offset, count, callback), `_VtxCurrentIdx`, the channels, the vertices (position and colour to the bit) and
 !< the indices into one 64-bit digest (FNV-1a), the texture coordinates into another; each group's number of cases and
 !< digests are checked against the values recorded where B's list equalled Dear ImGui's `ImDrawList` given the same
-!< calls (figure_test_expect, src/tests/data/sbs). The shared state is the headless application's context's
+!< calls (figure_test_expect, src/tests/data/sbs), but for a filled ring counter-clockwise on the screen: B draws it as
+!< its reverse, anti-aliased outward, where Dear ImGui turns the fringe inward (the PathArcTo cases' filled arcs,
+!< recorded again 2026-12-26). The shared state is the headless application's context's
 !< (`cs_ctx%draw_shared`: its texture coordinates, tessellation errors, flags), the shared tables B computes checked.
 use, intrinsic :: iso_c_binding, only : c_associated, c_float, c_int, c_int32_t, c_int64_t, c_long_long, c_null_ptr, &
                                         c_ptr
@@ -1238,7 +1240,7 @@ program figure_test_ui_drawlist
 use, intrinsic :: iso_fortran_env, only : int32, real64, output_unit
 use figure, only : app_object
 use figure_testing, only : test_mouse_move
-use figure_test_expect, only : expect_done
+use figure_test_expect, only : expect_done, expect_init
 use figure_test_ui_drawlist_lib, only : setup, run_cases, compose, picture_ok, ncase, nshared_fail, nvtx_total, &
                                         nidx_total, ncmd_total, W, H
 
@@ -1246,6 +1248,10 @@ implicit none
 type(app_object) :: app            !< Application.
 logical          :: test_passed(4) !< Shared tables, cases, composed frame, the recorded checks.
 
+! the data recorded again (2026-12-26) once a counter-clockwise filled polygon is drawn as its reverse (the draw list's
+! winding rule): the projected quads that arrive counter-clockwise are anti-aliased now; a new name, the old data removed
+! (none overwritten)
+call expect_init('figure_test_ui_drawlist_winding')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 if (.not. app%next_frame()) error stop 'figure_test_ui_drawlist: next_frame returned false in headless mode'

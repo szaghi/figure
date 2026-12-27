@@ -23,7 +23,7 @@ use figure_plot3d_frame, only : pf3_begin_plot, pf3_end_plot, pf3_plot_to_pixels
 use figure_plot3d_items, only : pf3_surface
 use figure_plot3d_drawlist, only : d3_tri_count
 use figure_testing, only : test_capture, test_mouse_move
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_capture, only : expect_capture
 
 implicit none
@@ -41,6 +41,10 @@ integer(int32)              :: ntri = 0_int32 !< The frame's triangles before it
 integer(int32)              :: f, s, i, j     !< Frame, status, counters.
 integer(int64)              :: t0, t1, rate   !< Clock.
 
+! the data recorded again (2026-12-26) once a counter-clockwise filled polygon is drawn as its reverse (the draw list's
+! winding rule): the projected quads that arrive counter-clockwise are anti-aliased now; a new name, the old data removed
+! (none overwritten)
+call expect_init('figure_test_plot_frame_3d_big_winding')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do i = 1_int32, N

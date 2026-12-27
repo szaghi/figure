@@ -1107,8 +1107,8 @@ contains
    endsubroutine core_draw_triangle_filled
 
    subroutine core_draw_convex_poly_filled(x, y, col)
-   !< A filled convex polygon, its points clockwise (`AddConvexPolyFilled`); up to 16 points without a heap allocation
-   !< (the 3-D frame's quads, every frame).
+   !< A filled convex polygon, its points in either winding (`AddConvexPolyFilled`); up to 16 points without a heap
+   !< allocation (the 3-D frame's quads, every frame).
    real(real64),   intent(in) :: x(:), y(:) !< Points [pixels].
    integer(int32), intent(in) :: col        !< Packed colour.
    integer(int32), parameter  :: NFIX = 16_int32 !< Points converted in fixed arrays.
@@ -1160,38 +1160,28 @@ contains
    endsubroutine core_draw_polyline
 
    subroutine core_draw_concave_poly_filled(x, y, col)
-   !< A filled polygon, convex or not, not self-intersecting (`AddConcavePolyFilled`), in either winding: a ring
-   !< counter-clockwise on the screen (its signed area negative, y down) is given to the draw list reversed, since
-   !< `AddConcavePolyFilled`'s ear clipping and anti-aliased fringe take clockwise rings only (given counter-clockwise
-   !< it fills the polygon's concavities and draws its fringe inward, szaghi/figure#23). Up to 64 points without a heap
-   !< allocation.
+   !< A filled polygon, convex or not, not self-intersecting (`AddConcavePolyFilled`), in either winding (the draw list
+   !< triangulates a counter-clockwise ring reversed, szaghi/figure#23); up to 64 points without a heap allocation.
    real(real64),   intent(in)  :: x(:), y(:) !< Points [pixels].
    integer(int32), intent(in)  :: col        !< Packed colour.
    integer(int32), parameter   :: NFIX = 64_int32 !< Points converted in fixed arrays.
    real(c_float)               :: fx(NFIX), fy(NFIX) !< Points, C kind.
    real(c_float), allocatable  :: px(:), py(:) !< ... beyond NFIX.
-   real(real64)                :: area2      !< Twice the signed area, from the first point.
-   integer(int32)              :: k, n, m    !< Counter, points, the point given k-th.
+   integer(int32)              :: k, n       !< Counter, points.
 
    n = size(x, kind=int32)
-   area2 = 0.0_real64
-   do k = 2_int32, n - 1_int32
-      area2 = area2 + (x(k) - x(1)) * (y(k + 1_int32) - y(1)) - (x(k + 1_int32) - x(1)) * (y(k) - y(1))
-   enddo
    if (n <= NFIX) then
       do k = 1_int32, n
-         m = merge(n + 1_int32 - k, k, area2 < 0.0_real64)
-         fx(k) = real(x(m), c_float)
-         fy(k) = real(y(m), c_float)
+         fx(k) = real(x(k), c_float)
+         fy(k) = real(y(k), c_float)
       enddo
       call ui_dl_add_concave_poly_filled(target_list(), fx(1:n), fy(1:n), int(col, c_int32_t))
       return
    endif
    allocate(px(n), py(n))
    do k = 1_int32, n
-      m = merge(n + 1_int32 - k, k, area2 < 0.0_real64)
-      px(k) = real(x(m), c_float)
-      py(k) = real(y(m), c_float)
+      px(k) = real(x(k), c_float)
+      py(k) = real(y(k), c_float)
    enddo
    call ui_dl_add_concave_poly_filled(target_list(), px, py, int(col, c_int32_t))
    endsubroutine core_draw_concave_poly_filled

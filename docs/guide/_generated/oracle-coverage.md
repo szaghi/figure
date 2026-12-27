@@ -33,7 +33,7 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `plot-drag-tools`: drag lines, points and rectangles moved by the pointer | `figure_test_plot_view`, `cb_contour.rec` | `figure_test_plot_marks`, `figure_test_plot_view`, `figure_test_plots` |
 | `plot-legend`: a plot's legend: an item hidden by a click on its entry, the legend's popup | `figure_test_plot_view`, `cb_linked.rec` | `figure_test_plot_links`, `figure_test_plot_view` |
 | `plot-zoom-levels`: a line plot pictured at three or four zoom levels (§4: one where P4's decimation switches off) | `figure_test_plot_view` | the plot's limits, set by the test |
-| `view3d-orbit`: a 3-D view or plot turned by dragging it | `cb_trajectory.rec`, `cb_view3d.rec` | `figure_test_gizmo`, `figure_test_plot3d`, `figure_test_view3d` |
+| `view3d-orbit`: a 3-D view or plot turned by dragging it | `cb_trajectory_winding.rec`, `cb_view3d.rec` | `figure_test_gizmo`, `figure_test_plot3d`, `figure_test_view3d` |
 | `view3d-gizmo`: a 3-D view's gizmo dragged | `cb_gizmo.rec` | `figure_test_gizmo` |
 | `view3d-cube`: a 3-D view's view cube clicked | `cb_gizmo.rec` | `figure_test_gizmo` |
 
@@ -285,28 +285,28 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `ig_tree_pop` | `cb_dnd.rec`, `cb_tree.rec`, `tut11_input.rec` (+14) | `figure_test_dnd`, `figure_test_errors`, `figure_test_forms` (+3) |
 | `ig_unindent` | `canvas_primitives_winding.rec`, `colormaps-jet.rec`, `colormaps.rec` (+17) | `figure_test_forms` |
 | `ig_window_dock` | `figure_test_dock_view`, `tut16_robust.rec`, `tut17_tested.rec` (+5) | `figure_test_app`, `figure_test_dock_view`, `figure_test_headless` (+2) |
-| `ip3_begin_plot` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
-| `ip3_end_plot` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
-| `ip3_image` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_line` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_trajectory.rec` (+19) | `figure_test_plot3d`, `figure_test_plot3d_more` |
+| `ip3_begin_plot` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick_winding.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_end_plot` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick_winding.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_image` | `cb_plot3d_pick_winding.rec` | `figure_test_plot3d_items` |
+| `ip3_line` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_trajectory_winding.rec` (+19) | `figure_test_plot3d`, `figure_test_plot3d_more` |
 | `ip3_mesh` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
-| `ip3_mouse_ray` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_plot_to_pixels` | `figure_test_plot3d`, `cb_plot3d_pick.rec`, `cb_trajectory.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
-| `ip3_pop_style_color` | `figure_test_plot3d`, `cb_plot3d_style.rec` | `figure_test_plot3d`, `figure_test_plot3d_more` |
-| `ip3_pop_style_var` | `cb_plot3d_style.rec` | `figure_test_plot3d_more` |
-| `ip3_push_style_color` | `figure_test_plot3d`, `cb_plot3d_style.rec` | `figure_test_plot3d`, `figure_test_plot3d_more` |
-| `ip3_push_style_var` | `cb_plot3d_style.rec` | `figure_test_plot3d_more` |
-| `ip3_quads` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_scatter` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_style.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_more` |
-| `ip3_setup_axes` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
-| `ip3_setup_axis` | `cb_plot3d_style.rec` | `figure_test_plot3d_items`, `figure_test_plot3d_more` |
-| `ip3_setup_axis_ticks` | `cb_plot3d_style.rec` | `figure_test_plot3d_more` |
-| `ip3_setup_box` | `figure_test_plot3d`, `cb_plot3d_pick.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
-| `ip3_setup_legend` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
-| `ip3_spec` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_style.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_mouse_ray` | `cb_plot3d_pick_winding.rec` | `figure_test_plot3d_items` |
+| `ip3_plot_to_pixels` | `figure_test_plot3d`, `cb_plot3d_pick_winding.rec`, `cb_trajectory_winding.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
+| `ip3_pop_style_color` | `figure_test_plot3d`, `cb_plot3d_style_winding.rec` | `figure_test_plot3d`, `figure_test_plot3d_more` |
+| `ip3_pop_style_var` | `cb_plot3d_style_winding.rec` | `figure_test_plot3d_more` |
+| `ip3_push_style_color` | `figure_test_plot3d`, `cb_plot3d_style_winding.rec` | `figure_test_plot3d`, `figure_test_plot3d_more` |
+| `ip3_push_style_var` | `cb_plot3d_style_winding.rec` | `figure_test_plot3d_more` |
+| `ip3_quads` | `cb_plot3d_pick_winding.rec` | `figure_test_plot3d_items` |
+| `ip3_scatter` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_style_winding.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_more` |
+| `ip3_setup_axes` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_pick_winding.rec` (+21) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_setup_axis` | `cb_plot3d_style_winding.rec` | `figure_test_plot3d_items`, `figure_test_plot3d_more` |
+| `ip3_setup_axis_ticks` | `cb_plot3d_style_winding.rec` | `figure_test_plot3d_more` |
+| `ip3_setup_box` | `figure_test_plot3d`, `cb_plot3d_pick_winding.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
+| `ip3_setup_legend` | `cb_plot3d_pick_winding.rec` | `figure_test_plot3d_items` |
+| `ip3_spec` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `cb_plot3d_style_winding.rec` (+20) | `figure_test_plot3d`, `figure_test_plot3d_items`, `figure_test_plot3d_more` |
 | `ip3_surface` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
 | `ip3_text` | `figure_test_plot3d`, `canvas_primitives_winding.rec`, `colormaps-jet.rec` (+18) | `figure_test_plot3d` |
-| `ip3_triangles` | `cb_plot3d_pick.rec` | `figure_test_plot3d_items` |
+| `ip3_triangles` | `cb_plot3d_pick_winding.rec` | `figure_test_plot3d_items` |
 | `ip_annotation` | `canvas_primitives_winding.rec`, `cb_contour.rec`, `cb_plot_readout.rec` (+32) | `figure_test_plot_capture`, `figure_test_plots` |
 | `ip_bar_groups` | `cb_bar_groups.rec` | `figure_test_plot_capture`, `figure_test_plot_links` |
 | `ip_bars` | `cb_items.rec` | `figure_test_headless`, `figure_test_plot_capture`, `figure_test_plot_data` |
@@ -411,7 +411,7 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `p%running` | `cb_process.rec`, `tut06_work.rec`, `tut12_run.rec` (+13) | `figure_test_process` |
 | `p%start` | `cb_process.rec`, `tut06_work.rec`, `tut12_run.rec` (+13) | `figure_test_process` |
 | `player_object` | `cb_player.rec`, `tut23_player.rec`, `tut24_windows.rec` (+2) | `figure_test_player` |
-| `plot3d_spec_object` | `figure_test_plot3d`, `cb_plot3d_style.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
+| `plot3d_spec_object` | `figure_test_plot3d`, `cb_plot3d_style_winding.rec` | `figure_test_plot3d`, `figure_test_plot3d_items` |
 | `plot_spec_object` | `cb_items.rec`, `cb_plot_readout.rec` | `figure_test_headless`, `figure_test_plot_data`, `figure_test_plot_links` |
 | `selection_object` | `cb_select.rec` | `figure_test_select` |
 | `t%cancel` | `cb_task.rec`, `tut15_task.rec`, `tut16_robust.rec` (+9) | `figure_test_tasks` |
@@ -452,8 +452,8 @@ Gaps: 0 of the public names' 938 checks, 0 of the interaction classes' 64.
 | `test_next_frame` | `figure_test_dock_view`, `figure_test_foresight_follow`, `figure_test_gizmo` (+6) | `figure_test_canvas`, `figure_test_dnd`, `figure_test_dock_view` (+11) |
 | `test_notification_rect` | `cb_status.rec`, `cb_status_end.rec` | `figure_test_tools` |
 | `test_opened_url` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec` | `figure_test_popups` |
-| `test_plot_copies` | `figure_test_plot3d`, `cb_trajectory.rec` | `figure_test_plot3d`, `figure_test_plot_data`, `figure_test_plot_marks` |
-| `test_plot_stride` | `figure_test_plot3d`, `cb_trajectory.rec` | `figure_test_plot3d`, `figure_test_plot_data` |
+| `test_plot_copies` | `figure_test_plot3d`, `cb_trajectory_winding.rec` | `figure_test_plot3d`, `figure_test_plot_data`, `figure_test_plot_marks` |
+| `test_plot_stride` | `figure_test_plot3d`, `cb_trajectory_winding.rec` | `figure_test_plot3d`, `figure_test_plot_data` |
 | `test_plot_tick` | `cb_two_axes.rec` | `figure_test_plot_axes`, `figure_test_plots` |
 | `test_popup_rect` | `cb_context_menu.rec`, `cb_context_menu_tooltip.rec`, `tut17_tested.rec` (+8) | `figure_test_forms`, `figure_test_player`, `figure_test_popups` |
 | `test_quit` | exempt: figure_testing: it drives or inspects the GUI, it has no picture of its own | `figure_test_before_init`, `figure_test_popups` |

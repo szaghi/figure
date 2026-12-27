@@ -1234,13 +1234,11 @@ contains
    if (convex(px(1:n), py(1:n))) then
       if (abs(signed_area(px(1:n), py(1:n))) < 2.0_R8P * SOLID_AREA .and. .not. aa) then
          call put_poly(self, OP_SOLID, px(1:n), py(1:n), col)
-      elseif (signed_area(px(1:n), py(1:n)) < 0.0_R8P) then
-         call put_poly(self, OP_CONVEX, px(n:1:-1), py(n:1:-1), col)
       else
-         call put_poly(self, OP_CONVEX, px(1:n), py(1:n), col)
+         call put_poly(self, OP_CONVEX, px(1:n), py(1:n), col) ! either winding
       endif
    elseif (.not. crossing(px(1:n), py(1:n))) then
-      call put_poly(self, OP_CONCAVE, px(1:n), py(1:n), col) ! the core reverses a counter-clockwise ring (#23)
+      call put_poly(self, OP_CONCAVE, px(1:n), py(1:n), col) ! either winding (#23)
    else
       call even_odd(self, px(1:n), py(1:n), col)
    endif

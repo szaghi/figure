@@ -10,8 +10,9 @@ program figure_test_pixels
 !< .diff.png it writes and removes; app%save_image in headless mode equal to the capture's rectangle; the same window in
 !< remote mode (no client) equal to headless mode's, its save_image too; the refusals; a concave polygon (an L, its
 !< notch the concavity) filled alike in both windings: the notch empty, the arms full, the two copies equal pixel for
-!< pixel, anti-aliased fringe included (szaghi/figure#23). The files are
-!< `figure_test_pixels.*.tmp` and `figure_test_pixels.ref*.png`, removed at the end.
+!< pixel, anti-aliased fringe included (szaghi/figure#23); convex quads (a diamond, a rectangle; opaque, translucent)
+!< filled alike in both windings. The files are `figure_test_pixels.*.tmp` and `figure_test_pixels.ref*.png`, removed
+!< at the end.
 use, intrinsic :: iso_c_binding, only : c_int, c_loc
 use, intrinsic :: iso_fortran_env, only : error_unit, int8, int32, int64, output_unit, real32, real64
 use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK, fig_read_image, &
@@ -19,6 +20,7 @@ use figure, only : app_object, FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, 
                    ig_draw_image, ig_draw_line, ig_draw_polygon, ig_draw_rect, ig_set_next_window, ig_slider, ig_text, &
                    ip_begin_plot, ip_colormap, &
                    ip_end_plot, ip_field_image, ip_plot_to_pixels, ip_setup_axes_limits, texture_object
+use figure_core, only : core_color, core_draw_begin, core_draw_convex_poly_filled, core_draw_end, CORE_LAYER_FOREGROUND
 use figure_hub_loop, only : loop_render_threads
 use figure_image_files, only : img_write
 use figure_testing, only : test_capture, test_compare_image, test_field_pixel
@@ -34,6 +36,7 @@ character(len=*), parameter :: TEXS = 'figure_test_pixels.textures.png.tmp'  !< 
 character(len=*), parameter :: GLYPH = 'figure_test_pixels.glyph.png.tmp'    !< The glyph.
 character(len=*), parameter :: TIES_SHOT = 'figure_test_pixels.ties.png.tmp' !< A rectangle on pixel centres.
 character(len=*), parameter :: WIND_SHOT = 'figure_test_pixels.winding.png.tmp' !< A concave polygon, both windings.
+character(len=*), parameter :: CONV_SHOT = 'figure_test_pixels.convex.png.tmp' !< Convex quads, both windings.
 character(len=*), parameter :: REF = 'figure_test_pixels.ref.png'            !< A reference made by the test.
 character(len=*), parameter :: ALTER = 'figure_test_pixels.alter.png.tmp'    !< The reference, altered.
 character(len=*), parameter :: SMALL = 'figure_test_pixels.small.png.tmp'    !< A part of it.
@@ -42,7 +45,7 @@ character(len=*), parameter :: RSAVED = 'figure_test_pixels.rsaved.png.tmp'  !< 
 integer(int32),   parameter :: W = 480_int32                                 !< Display width [pixels].
 integer(int32),   parameter :: H = 360_int32                                 !< Display height [pixels].
 type(app_object)            :: app             !< Application.
-logical                     :: test_passed(16) !< Per-check outcome.
+logical                     :: test_passed(17) !< Per-check outcome.
 logical                     :: checked         !< The scene's check box.
 real(real64)                :: value           !< The scene's slider.
 real(real64)                :: win(4)          !< The scene's window rectangle [pixels].
@@ -62,6 +65,7 @@ call glyph_exact(test_passed(12))
 call refusals(test_passed(13))
 call ties(test_passed(15))
 call concave_winding(test_passed(16))
+call convex_winding(test_passed(17))
 call app%destroy()
 call remote_mode(test_passed(14))
 call get_environment_variable('FIGURE_TEST_KEEP', keep)
@@ -675,13 +679,70 @@ contains
    ok = all(notch == 0_int32) .and. all(arms == 4200_int32) .and. unlike == 0_int32
    endsubroutine concave_winding
 
+   subroutine convex_winding(ok)
+   !< Convex quads filled on the foreground layer through the core's convex fill, each clockwise on the screen at x and
+   !< counter-clockwise (the same points reversed) at x + 130: a diamond and a rectangle on fractional corners, opaque
+   !< white (top row) and half transparent (bottom row). The two copies equal pixel for pixel within 2 a channel (the
+   !< counter-clockwise copy had its anti-aliasing fringe inside the edges: aliased, 0.5 pixels larger, a bright rim
+   !< when translucent; the 3-D frame's and the gizmo's projected quads arrive in either winding).
+   logical, intent(out)       :: ok        !< Outcome.
+   real(real64),   parameter  :: DX(4) = [50.0_real64, 90.0_real64, 50.0_real64, 10.0_real64] !< The diamond.
+   real(real64),   parameter  :: DY(4) = [10.0_real64, 50.0_real64, 90.0_real64, 50.0_real64]
+   real(real64),   parameter  :: QX(4) = [10.3_real64, 89.6_real64, 89.6_real64, 10.3_real64] !< The rectangle.
+   real(real64),   parameter  :: QY(4) = [20.4_real64, 20.4_real64, 79.7_real64, 79.7_real64]
+   real(real64),   parameter  :: RDX(4) = DX(4:1:-1) !< Reversed (named: nvfortran gives an operation on a strided
+   real(real64),   parameter  :: RDY(4) = DY(4:1:-1) !< section the parent's extent, check_nvf_patterns).
+   real(real64),   parameter  :: RQX(4) = QX(4:1:-1)
+   real(real64),   parameter  :: RQY(4) = QY(4:1:-1)
+   integer(int32), parameter  :: OX(2) = [10_int32, 245_int32] !< The shapes' left sides (clockwise copies) [pixels].
+   integer(int32), parameter  :: OY(2) = [20_int32, 140_int32] !< The rows' tops.
+   integer(int32), parameter  :: GAP = 130_int32               !< The counter-clockwise copy's offset [pixels].
+   integer(int8), allocatable :: px(:,:,:) !< The capture.
+   integer(int32)             :: col(2)    !< Colours: opaque, translucent.
+   integer(int32)             :: unlike(2, 2) !< Pixels apart per shape and row.
+   integer(int32)             :: r, c, i, j, k, s !< Row, shape, column, row of pixels, frame, status.
+
+   s = FIG_ERR_STATE
+   ok = .true.
+   col(1) = core_color(1.0_real64, 1.0_real64, 1.0_real64, 1.0_real64)
+   col(2) = core_color(1.0_real64, 1.0_real64, 1.0_real64, 0.5_real64)
+   do k = 1_int32, 2_int32
+      ok = ok .and. app%next_frame()
+      call core_draw_begin(CORE_LAYER_FOREGROUND)
+      do r = 1_int32, 2_int32
+         call core_draw_convex_poly_filled(DX + OX(1), DY + OY(r), col(r))
+         call core_draw_convex_poly_filled(RDX + (OX(1) + GAP), RDY + OY(r), col(r))
+         call core_draw_convex_poly_filled(QX + OX(2), QY + OY(r), col(r))
+         call core_draw_convex_poly_filled(RQX + (OX(2) + GAP), RQY + OY(r), col(r))
+      enddo
+      call core_draw_end()
+      if (k == 2_int32) call test_capture(CONV_SHOT, s)
+   enddo
+   ok = ok .and. app%next_frame() .and. s == FIG_OK
+   call fig_read_image(CONV_SHOT, px, s)
+   ok = ok .and. s == FIG_OK
+   if (.not. ok) return
+   unlike = 0_int32
+   do r = 1_int32, 2_int32
+      do c = 1_int32, 2_int32 ! pixel p (from 0) is column p + 1 here
+         do j = OY(r) + 1_int32, OY(r) + 100_int32
+            do i = OX(c) + 1_int32, OX(c) + 100_int32
+               if (any(abs(at(px, i, j) - at(px, i + GAP, j)) > 2_int32)) unlike(c, r) = unlike(c, r) + 1_int32
+            enddo
+         enddo
+      enddo
+   enddo
+   write(output_unit, '(A,4(1X,I0))') 'convex winding: pixels unlike (diamond, rectangle; opaque, translucent)', unlike
+   ok = all(unlike == 0_int32)
+   endsubroutine convex_winding
+
    subroutine remove_files()
    !< The test's files.
-   character(len=40) :: names(17) !< Files.
+   character(len=40) :: names(18) !< Files.
    integer(int32)    :: k, u, ios !< Counter, unit, status.
 
-   names = [character(len=40) :: SHOT1, SHOT2, ONE, SEVEN, SAVED, TEXS, GLYPH, TIES_SHOT, WIND_SHOT, REF, ALTER, SMALL, &
-            REMOTE, RSAVED, &
+   names = [character(len=40) :: SHOT1, SHOT2, ONE, SEVEN, SAVED, TEXS, GLYPH, TIES_SHOT, WIND_SHOT, CONV_SHOT, REF, ALTER, &
+            SMALL, REMOTE, RSAVED, &
             'figure_test_pixels.ref.new.png', 'figure_test_pixels.ref.diff.png', 'figure_test_pixels.none.png.tmp']
    do k = 1_int32, size(names, kind=int32)
       if (.not. exists(trim(names(k)))) cycle

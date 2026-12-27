@@ -59,8 +59,8 @@ use figure_cimgui_enums, only : ImDrawFlags_AAFill, ImDrawFlags_AALineEnds, ImDr
                                 ImDrawFlags_StrokeInside, ImDrawFlags_StrokeLegacy, ImDrawFlags_StrokeMask_,             &
                                 ImDrawFlags_StrokeOutside, ImDrawFlags_UseTexForRoundCorners
 use figure_drawlist, only : draw_list, draw_vert, dl_convex_poly_filled, dl_line, dl_open, dl_prim_rect, dl_quad_uv, &
-                            dl_rect_filled_multicolor, dl_reserve, dl_reset, dl_unreserve, dl_vtx_current,        &
-                            DL_LINE_TEXTURES, DL_BATCH_VERTICES
+                            dl_rect_filled_multicolor, dl_reserve, dl_reset, dl_ring_area2, dl_unreserve,         &
+                            dl_vtx_current, DL_LINE_TEXTURES, DL_BATCH_VERTICES
 use figure_render, only : render_frame, render_list, RENDER_DRAW
 
 implicit none
@@ -964,7 +964,8 @@ contains
    endsubroutine ui_dl_add_polyline
 
    subroutine ui_dl_add_convex_poly_filled(l, px, py, col, flags)
-   !< `AddConvexPolyFilled` (figure_drawlist's `dl_convex_poly_filled`): clockwise points, anti-aliased with `AAFill`.
+   !< `AddConvexPolyFilled` (figure_drawlist's `dl_convex_poly_filled`): points in either winding, anti-aliased with
+   !< `AAFill`.
    type(ui_draw_list), intent(inout) :: l     !< List.
    real(c_float),      intent(in)    :: px(:) !< Abscissae [pixels].
    real(c_float),      intent(in)    :: py(:) !< Ordinates [pixels].
@@ -979,8 +980,8 @@ contains
    endsubroutine ui_dl_add_convex_poly_filled
 
    subroutine ui_dl_add_concave_poly_filled(l, px, py, col)
-   !< `AddConcavePolyFilled`: a simple polygon (no holes, no self-intersection) by ear clipping, anti-aliased with the
-   !< list's `AAFill`.
+   !< `AddConcavePolyFilled`: a simple polygon (no holes, no self-intersection) in either winding, by ear clipping,
+   !< anti-aliased with the list's `AAFill`.
    type(ui_draw_list), intent(inout)          :: l     !< List.
    real(c_float),      intent(in), contiguous :: px(:) !< Abscissae [pixels].
    real(c_float),      intent(in), contiguous :: py(:) !< Ordinates [pixels].
@@ -3251,7 +3252,42 @@ contains
    ! private: the concave fill (ear clipping, ImTriangulator)
 
    subroutine concave_fill(l, px, py, n, col)
-   !< `AddConcavePolyFilled` of n points.
+   !< `AddConcavePolyFilled` of n points in either winding. Dear ImGui's ear clipping wants them clockwise on the screen
+   !< (y down): it tells a convex corner by the turn of its two edges, so in a counter-clockwise ring a reflex corner
+   !< passes for an ear and a triangle of the concavity is filled, and the fringe goes inward
+   !< (szaghi/figure#23). A counter-clockwise ring (negative signed area) is triangulated reversed.
+   type(ui_draw_list), intent(inout) :: l            !< List.
+   real(c_float),      intent(in)    :: px(*), py(*) !< Points [pixels].
+   integer(int32),     intent(in)    :: n            !< Points.
+   integer(c_int32_t), intent(in)    :: col          !< Colour.
+   integer(int32),     parameter     :: NFIX = 64_int32 !< Points reversed in fixed arrays (the canvas' own bound).
+   real(c_float)                     :: fx(NFIX), fy(NFIX) !< The points reversed.
+   real(c_float), allocatable        :: rx(:), ry(:) !< ... beyond NFIX.
+   integer(int32)                    :: k            !< Counter.
+
+   if (n < 3_int32) return
+   if (dl_ring_area2(px, py, n) < 0.0_c_float) then ! copied by a loop: nvfortran 26.9 gives rx = px(n:1:-1) of an
+      if (n <= NFIX) then                          ! assumed-size px the size 0
+         do k = 1_int32, n
+            fx(k) = px(n + 1_int32 - k)
+            fy(k) = py(n + 1_int32 - k)
+         enddo
+         call concave_ring(l, fx, fy, n, col)
+         return
+      endif
+      allocate(rx(n), ry(n))
+      do k = 1_int32, n
+         rx(k) = px(n + 1_int32 - k)
+         ry(k) = py(n + 1_int32 - k)
+      enddo
+      call concave_ring(l, rx, ry, n, col)
+      return
+   endif
+   call concave_ring(l, px, py, n, col)
+   endsubroutine concave_fill
+
+   subroutine concave_ring(l, px, py, n, col)
+   !< `AddConcavePolyFilled` of n points, as Dear ImGui draws it: the points clockwise on the screen.
    type(ui_draw_list), intent(inout) :: l            !< List.
    real(c_float),      intent(in)    :: px(*), py(*) !< Points [pixels].
    integer(int32),     intent(in)    :: n            !< Points.
@@ -3321,7 +3357,7 @@ contains
          call tri(l, ki, b + t(1), b + t(2), b + t(3))
       enddo
    endif
-   endsubroutine concave_fill
+   endsubroutine concave_ring
 
    subroutine ear_init(l, px, py, n, tl)
    !< `ImTriangulator::Init`: the nodes linked in a ring, the reflex vertices and the ears listed. The work array

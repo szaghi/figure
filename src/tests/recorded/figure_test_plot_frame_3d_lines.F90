@@ -35,7 +35,7 @@ use figure_plot3d_frame, only : pf3_begin_plot, pf3_end_plot, pf3_mouse_ray, pf3
 use figure_plot3d_items, only : pf3_line, pf3_scatter, pf3_spec
 use figure_testing, only : test_capture, test_mouse_move
 use figure_test_drawdata, only : dd_snapshot, draw_data, expect_dd
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_capture, only : expect_capture
 
 implicit none
@@ -60,6 +60,10 @@ real(real64)              :: state(NSTATE, NF) !< Per frame.
 integer(int32)            :: c, f, s, i        !< Case, frame, status, counter.
 character(len=32)         :: label             !< A check's label.
 
+! the data recorded again (2026-12-26) once a counter-clockwise filled polygon is drawn as its reverse (the draw list's
+! winding rule): the projected quads that arrive counter-clockwise are anti-aliased now; a new name, the old data removed
+! (none overwritten)
+call expect_init('figure_test_plot_frame_3d_lines_winding')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do i = 1_int32, NP

@@ -203,7 +203,7 @@ finished application, a solver studio; the [cookbook](./manual/cookbook) answers
 <Media name="gallery-cycle" video alt="One program switching through the seven built-in styles" caption="Seven built-in styles, or a theme file of your own" />
 <Media name="cb_dock" video alt="A window dragged by its title bar docks as a tab" caption="Docking: the user rearranges the windows" />
 <Media name="cb_view3d" alt="A slender body with its grid lines, coloured by a field, a view's buttons and the probed cell's value above it" caption="3-D views: a mesh coloured by a field, probed by the mouse" />
-<Media name="plot3d" alt="Three 3-D plots side by side, each in a box with grid planes and labelled axes" caption="3-D plots: lines, scatter, surfaces and meshes over labelled axes" />
+<Media name="plot3d_winding" alt="Three 3-D plots side by side, each in a box with grid planes and labelled axes" caption="3-D plots: lines, scatter, surfaces and meshes over labelled axes" />
 </div>
 
 Every picture on this site is a recording of the program it describes, made by `scripts/docs_media.py`: the frames

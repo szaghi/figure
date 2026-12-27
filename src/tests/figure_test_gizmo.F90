@@ -30,7 +30,7 @@ use figure_testing, only : test_capture, test_compare_image, test_field_pixel, t
                            test_mouse_move, test_next_frame, test_window_rect
 
 implicit none
-character(len=*), parameter :: GOLDEN = 'src/tests/data/figure_test_gizmo.golden.png' !< The committed reference.
+character(len=*), parameter :: GOLDEN = 'src/tests/data/figure_test_gizmo.winding.golden.png' !< The committed reference.
 character(len=*), parameter :: SHOT = 'figure_test_gizmo.shot.png.tmp' !< The window.
 character(len=*), parameter :: CSV = 'figure_test_gizmo.rgb.csv.tmp'   !< A map of three colours.
 integer(int32),   parameter :: W = 640_int32                           !< Display width [pixels].

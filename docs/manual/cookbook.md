@@ -1181,7 +1181,7 @@ the limits.
 
 <<< @/examples/snippets/cb_trajectory-draw.F90{fortran}
 
-<Media name="cb_trajectory" video alt="A 3-D plot titled trajectory: a red path of the Lorenz system grows inside a box with grid planes and labelled axes x, y and z, a blue marker at its newest point; the count of points below rises. A right drag across the plot turns the box to the right and back, its two wings coming into view; a turn of the wheel zooms in." caption="docs/examples/src/cb_trajectory.F90" />
+<Media name="cb_trajectory_winding" video alt="A 3-D plot titled trajectory: a red path of the Lorenz system grows inside a box with grid planes and labelled axes x, y and z, a blue marker at its newest point; the count of points below rises. A right drag across the plot turns the box to the right and back, its two wings coming into view; a turn of the wheel zooms in." caption="docs/examples/src/cb_trajectory.F90" />
 
 The solver keeps the path as the columns of a `3 × n` matrix and the plot reads its three rows where they are: one
 stride (24 bytes) for the three arrays, no copy. `auto_fit=.true.` refits the box as the path grows; `elevation` and
@@ -1197,7 +1197,7 @@ For meshes of many faces, a field on a body, cuts and clipping planes, take a [3
 
 <<< @/examples/snippets/cb_plot3d_style-style.F90{fortran}
 
-<Media name="cb_plot3d_style" alt="A 3-D plot titled core: sixty probes on a helix around a vertical axis, coloured from blue at the base and the top to red in the middle, the red ones larger. The x and y tick labels read -0.3 m to 0.3 m; the height axis has three ticks, base, core and top; the plot area is dark, with a margin around it." caption="docs/examples/src/cb_plot3d_style.F90: colours and sizes per point, formats and named ticks, ImPlot3D's style for one plot" />
+<Media name="cb_plot3d_style_winding" alt="A 3-D plot titled core: sixty probes on a helix around a vertical axis, coloured from blue at the base and the top to red in the middle, the red ones larger. The x and y tick labels read -0.3 m to 0.3 m; the height axis has three ticks, base, core and top; the plot area is dark, with a margin around it." caption="docs/examples/src/cb_plot3d_style.F90: colours and sizes per point, formats and named ticks, ImPlot3D's style for one plot" />
 
 `ip3_scatter` takes a colour (`colors(:, i)`, RGBA in [0, 1]) and a radius in pixels (`sizes(i)`) for each point: here
 the temperature of each probe, blue to red and small to large. `ip3_setup_axis` gives an axis a `printf` format for its
@@ -1210,7 +1210,7 @@ button](#one-red-button) does for a widget. [3-D plots](/guide/plots#_3-d-plots)
 
 <<< @/examples/snippets/cb_plot3d_pick-pick.F90{fortran}
 
-<Media name="cb_plot3d_pick" video alt="A 3-D plot of a wedge of two triangles and a quad over a floor image, a ring of warm colours on a cool field, in a flattened box with its legend in the north-east corner. The pointer moves over the floor: the readout under the plot gives the x and y where the pointer's ray meets the floor, the same as ImPlot3D's own readout of the point under the pointer." caption="docs/examples/src/cb_plot3d_pick.F90: picking with the pointer's ray" />
+<Media name="cb_plot3d_pick_winding" video alt="A 3-D plot of a wedge of two triangles and a quad over a floor image, a ring of warm colours on a cool field, in a flattened box with its legend in the north-east corner. The pointer moves over the floor: the readout under the plot gives the x and y where the pointer's ray meets the floor, the same as ImPlot3D's own readout of the point under the pointer." caption="docs/examples/src/cb_plot3d_pick.F90: picking with the pointer's ray" />
 
 A wedge of two triangles (`ip3_triangles`: each three points in a row are one) and its back face (`ip3_quads`: each
 four) stand on a field drawn on the floor (`ip3_image`, a texture on four corners in the box). `ip3_mouse_ray` gives the

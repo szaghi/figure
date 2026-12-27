@@ -31,7 +31,7 @@ use figure_plot3d_items, only : pf3_line, pf3_scatter, pf3_surface, pf3_spec
 use figure_style, only : hex_color
 use figure_plot3d_style, only : pf3_push_style_color, pf3_pop_style_color, pf3_push_style_var, pf3_pop_style_var
 use figure_testing, only : test_capture, test_mouse_move
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_capture, only : expect_capture
 
 implicit none
@@ -54,6 +54,10 @@ logical                   :: ok_expect         !< The recorded checks passed.
 character(len=32)         :: label             !< A check's label.
 integer(int32)            :: c, f, s, i, ii, jj     !< Case, frame, status, counters.
 
+! the data recorded again (2026-12-26) once a counter-clockwise filled polygon is drawn as its reverse (the draw list's
+! winding rule): the projected quads that arrive counter-clockwise are anti-aliased now; a new name, the old data removed
+! (none overwritten)
+call expect_init('figure_test_plot_frame_3d_style_winding')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 do i = 1_int32, NP

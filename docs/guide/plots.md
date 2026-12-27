@@ -896,7 +896,7 @@ item's look is a `plot3d_spec_object`, built by `ip3_spec` from ImPlot3D's defau
 
 <<< @/examples/snippets/gallery-plot3d.F90{fortran}
 
-<Media name="plot3d" alt="Three 3-D plots side by side, each in a box with grid planes and labelled axes, titled with its calls. Left, ip3_line, ip3_scatter, ip3_text: a red spiral rising from a point labelled release, past three blue diamond markers, axes x [m], y [m], z [m]. Middle, ip3_surface: a field as heights, a bump and a hollow over a square grid, coloured blue to red by the cool-warm map, its grid lines drawn. Right, ip3_mesh: an octahedron of blue triangles with light edges, seen from above its equator." caption="docs/examples/src/gallery.F90, run with plot3d" />
+<Media name="plot3d_winding" alt="Three 3-D plots side by side, each in a box with grid planes and labelled axes, titled with its calls. Left, ip3_line, ip3_scatter, ip3_text: a red spiral rising from a point labelled release, past three blue diamond markers, axes x [m], y [m], z [m]. Middle, ip3_surface: a field as heights, a bump and a hollow over a square grid, coloured blue to red by the cool-warm map, its grid lines drawn. Right, ip3_mesh: an octahedron of blue triangles with light edges, seen from above its equator." caption="docs/examples/src/gallery.F90, run with plot3d" />
 
 **The box.** x, y and z are right-handed, z up. `elevation` [degrees] raises the eye above the x-y plane (negative:
 below it); `azimuth` [degrees] turns the box about z, counterclockwise seen from above for a positive angle. At 0 and
@@ -939,12 +939,12 @@ axis's ticks at the program's values, named by its labels.
 
 <<< @/examples/snippets/cb_plot3d_style-style.F90{fortran}
 
-<Media name="cb_plot3d_style" alt="A 3-D plot titled core: sixty probes on a helix around a vertical axis, coloured from blue at the base and the top to red in the middle, the red ones larger. The x and y tick labels read -0.3 m to 0.3 m; the height axis has three ticks, base, core and top; the plot area is dark, with a margin around it." caption="docs/examples/src/cb_plot3d_style.F90: colours and sizes per point, formats and named ticks, ImPlot3D's style for one plot" />
+<Media name="cb_plot3d_style_winding" alt="A 3-D plot titled core: sixty probes on a helix around a vertical axis, coloured from blue at the base and the top to red in the middle, the red ones larger. The x and y tick labels read -0.3 m to 0.3 m; the height axis has three ticks, base, core and top; the plot area is dark, with a margin around it." caption="docs/examples/src/cb_plot3d_style.F90: colours and sizes per point, formats and named ticks, ImPlot3D's style for one plot" />
 
 A marker drawn at the point picked on the floor would be hidden: ImPlot3D sorts each triangle by its centre, and the
 floor's two large triangles are nearer the eye than a point lying on them. The readout shows the point instead.
 
-<Media name="cb_plot3d_pick" video alt="A 3-D plot of a wedge of two triangles and a quad over a floor image, a ring of warm colours on a cool field, in a flattened box with its legend in the north-east corner. The pointer moves over the floor: the readout under the plot gives the x and y where the pointer's ray meets the floor, the same as ImPlot3D's own readout of the point under the pointer." caption="docs/examples/src/cb_plot3d_pick.F90: picking with the pointer's ray" />
+<Media name="cb_plot3d_pick_winding" video alt="A 3-D plot of a wedge of two triangles and a quad over a floor image, a ring of warm colours on a cool field, in a flattened box with its legend in the north-east corner. The pointer moves over the floor: the readout under the plot gives the x and y where the pointer's ray meets the floor, the same as ImPlot3D's own readout of the point under the pointer." caption="docs/examples/src/cb_plot3d_pick.F90: picking with the pointer's ray" />
 
 A recipe for this: [Point at the floor of a 3-D plot](/manual/cookbook#point-at-the-floor-of-a-3-d-plot).
 

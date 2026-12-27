@@ -36,7 +36,7 @@ use figure_testing, only : test_capture, test_compare_image, test_drawn_extent, 
                            test_mouse_move, test_next_frame, test_plot_copies, test_plot_stride
 
 implicit none
-character(len=*), parameter :: GOLDEN = 'src/tests/data/figure_test_plot3d.golden.png' !< The committed reference.
+character(len=*), parameter :: GOLDEN = 'src/tests/data/figure_test_plot3d.winding.golden.png' !< The committed reference.
 character(len=*), parameter :: SHOT = 'figure_test_plot3d.shot.png.tmp' !< The window.
 character(len=*), parameter :: CSV = 'figure_test_plot3d.rgb.csv.tmp'   !< A map of three colours.
 integer(int32),   parameter :: W = 560_int32                            !< Display width [pixels].

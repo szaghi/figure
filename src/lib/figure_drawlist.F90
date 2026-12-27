@@ -52,7 +52,7 @@ implicit none
 private
 public :: draw_vert, draw_list
 public :: dl_reset, dl_set_state, dl_rect_filled, dl_rect_filled_multicolor, dl_convex_poly_filled, dl_triangle_filled
-public :: dl_line, dl_prim_rect, dl_batch, dl_prims
+public :: dl_line, dl_prim_rect, dl_batch, dl_prims, dl_ring_area2
 public :: dl_quad_uv, dl_put_quad_uv, dl_open, dl_reserve, dl_unreserve, dl_vtx_current, dl_sink
 public :: DL_LINE_TEXTURES, DL_BATCH_VERTICES
 
@@ -410,7 +410,61 @@ contains
    endsubroutine dl_triangle_filled
 
    subroutine dl_convex_poly_filled(dl, px, py, col, flags)
-   !< `AddConvexPolyFilled`: a convex polygon, its points clockwise; anti-aliased with the list's `AAFill` flag.
+   !< `AddConvexPolyFilled`: a convex polygon, its points in either winding; anti-aliased with the list's `AAFill` flag.
+   !< Dear ImGui's fill wants them clockwise on the screen (y down): its fringe goes along the edges' normals (dy, -dx),
+   !< outward only then. A counter-clockwise ring (negative signed area) is drawn reversed, so its edge is anti-aliased
+   !< as the clockwise one's, not aliased half a pixel outside with the fringe inside (the 3-D frame's and the gizmo's
+   !< projected quads arrive in either winding). Without anti-aliasing the points are drawn as given.
+   type(draw_list),    intent(inout) :: dl      !< List.
+   real(c_float),      intent(in)    :: px(:)   !< Points' abscissae [pixels].
+   real(c_float),      intent(in)    :: py(:)   !< Points' ordinates [pixels].
+   integer(c_int32_t), intent(in)    :: col     !< Colour.
+   integer(c_int),     intent(in)    :: flags   !< `ImDrawFlags` (or-ed with the list's).
+   integer(int32),     parameter     :: NFIX = 128_int32 !< Points reversed in fixed arrays (the gizmo's rotation fan,
+                                                         !< 65, every frame).
+   real(c_float)                     :: fx(NFIX), fy(NFIX) !< The points reversed.
+   real(c_float),      allocatable   :: rx(:), ry(:) !< ... beyond NFIX.
+   integer(int32)                    :: n, k    !< Points, counter.
+
+   n = size(px, kind=int32)
+   if (n >= 3_int32 .and. iand(ior(flags, dl%flags), ImDrawFlags_AAFill) /= 0_c_int) then
+      if (dl_ring_area2(px, py, n) < 0.0_c_float) then ! copied by a loop: nvfortran copies a section px(n:1:-1)
+         if (n <= NFIX) then                         ! passed into a heap temporary
+            do k = 1_int32, n
+               fx(k) = px(n + 1_int32 - k)
+               fy(k) = py(n + 1_int32 - k)
+            enddo
+            call convex_fill(dl, fx(1:n), fy(1:n), col, flags)
+            return
+         endif
+         allocate(rx(n), ry(n))
+         do k = 1_int32, n
+            rx(k) = px(n + 1_int32 - k)
+            ry(k) = py(n + 1_int32 - k)
+         enddo
+         call convex_fill(dl, rx, ry, col, flags)
+         return
+      endif
+   endif
+   call convex_fill(dl, px, py, col, flags)
+   endsubroutine dl_convex_poly_filled
+
+   pure function dl_ring_area2(px, py, n) result(a)
+   !< Twice the signed area of the ring of n points, positive clockwise on the screen (y down); the points taken from
+   !< the first, so the products stay small however far the ring lies from the origin.
+   real(c_float),  intent(in) :: px(*), py(*) !< Points [pixels].
+   integer(int32), intent(in) :: n            !< Points.
+   real(c_float)              :: a            !< Twice the area [pixels^2].
+   integer(int32)             :: k            !< Counter.
+
+   a = 0.0_c_float
+   do k = 2_int32, n - 1_int32
+      a = a + (px(k) - px(1)) * (py(k + 1_int32) - py(1)) - (px(k + 1_int32) - px(1)) * (py(k) - py(1))
+   enddo
+   endfunction dl_ring_area2
+
+   subroutine convex_fill(dl, px, py, col, flags)
+   !< `AddConvexPolyFilled` as Dear ImGui draws it: the points clockwise on the screen.
    type(draw_list),    intent(inout) :: dl      !< List.
    real(c_float),      intent(in)    :: px(:)   !< Points' abscissae [pixels].
    real(c_float),      intent(in)    :: py(:)   !< Points' ordinates [pixels].
@@ -514,7 +568,7 @@ contains
    do i = 3_int32, n ! the fill
       call put_tri(dl, b, b + i - 2_int32, b + i - 1_int32)
    enddo
-   endsubroutine dl_convex_poly_filled
+   endsubroutine convex_fill
 
    subroutine dl_prims(dl, px, py, pu, pv, col, idx)
    !< Vertices and triangles as given (the 3-D plots' depth-sorted triangles, ImPlot3D's `SortedMoveToImGuiDrawList`):

@@ -25,7 +25,7 @@ use, intrinsic :: iso_fortran_env, only : int32, real64, output_unit
 use figure, only : app_object, ig_begin, ig_end, ig_item_rect, ig_set_next_window, view3d_object, &
                    ImGuiWindowFlags_NoDecoration
 use figure_testing, only : test_capture, test_mouse_button, test_mouse_move
-use figure_test_expect, only : expect, expect_done
+use figure_test_expect, only : expect, expect_done, expect_init
 use figure_test_expect_capture, only : expect_capture
 
 implicit none
@@ -55,6 +55,10 @@ integer(int32)            :: c, f, i, mesh, st  !< Case, frame, counter, mesh, s
 cube_xyz = reshape([-1, -1, -1,  1, -1, -1,  1, 1, -1,  -1, 1, -1, &
                     -1, -1,  1,  1, -1,  1,  1, 1,  1,  -1, 1,  1], [3, 8]) * 1.0_real64
 cube_quads = reshape([1, 2, 3, 4,  5, 6, 7, 8,  1, 2, 6, 5,  2, 3, 7, 6,  3, 4, 8, 7,  4, 1, 5, 8], [4, 6])
+! the data recorded again (2026-12-26) once a counter-clockwise filled polygon is drawn as its reverse (the draw list's
+! winding rule): the projected quads that arrive counter-clockwise are anti-aliased now; a new name, the old data removed
+! (none overwritten)
+call expect_init('figure_test_gizmo_cube_winding')
 call app%init_headless(W, H)
 call test_mouse_move(-100.0_real64, -100.0_real64)
 call v%init(lighting=.false., background=[0.1_real64, 0.1_real64, 0.1_real64])
