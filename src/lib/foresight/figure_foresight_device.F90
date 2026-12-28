@@ -64,6 +64,9 @@ type, extends(backend_object) :: foresight_device
    integer(I4P)                      :: calls(22) = 0_I4P    !< Calls of each primitive on the page (`CALL_*` order:
                                                              !< foresight_device_test's).
    logical                           :: recording = .false.  !< What the page draws is kept in `tape` too.
+   logical                           :: thin = .true.        !< A long open polyline denser than the display's columns
+                                                             !< thinned to what they show (`.false.`: every point, the
+                                                             !< reference figure_test_foresight_device compares with).
    type(device_tape)                 :: tape                 !< The last page recorded.
    type(axes_view), allocatable      :: panels(:)            !< The page's panels, as `begin_axes` gave them: each one's
                                                              !< plot area [page px] and axis ranges (zoom, pan).

@@ -106,9 +106,11 @@ integer(int64), allocatable :: bound(:)  !< bound(k): first point in the pixel c
 integer(int64), allocatable :: centre(:) !< centre(k): first point at or right of the centre of column k.
 
 contains
-   function decimate_r64(axis, x, y, keep, nkeep, y2, fill, cache) result(done)
+   function decimate_r64(axis, x, y, keep, nkeep, y2, fill, cache, gate) result(done)
    !< Decimate a series of `real(real64)` points (x(i), y(i)) (and y2(i)): `.true.` with the kept indices, else draw
-   !< every point (unsorted x, too few points per column).
+   !< every point (unsorted x, too few points per column). `gate`: the points a column the series must average to be
+   !< decimated, instead of DECIMATE_GATE * DECIMATE_THRESHOLD (a series thinned once and drawn many times, foresight's
+   !< recorded page, gains below the plots' gate; the columns are reduced by the same rule).
    type(decimate_axis),         intent(in)           :: axis     !< The x axis.
    real(real64),                intent(in)           :: x(:)     !< Abscissae, any stride.
    real(real64),                intent(in)           :: y(:)     !< Ordinates, any stride.
@@ -117,6 +119,7 @@ contains
    real(real64),                intent(in), optional :: y2(:)    !< Second ordinates (a shaded item's), any stride.
    logical,                     intent(in), optional :: fill     !< Keep the points about each column's centre.
    type(decimate_cache),        intent(inout), optional :: cache !< What is kept between frames (unchanged data).
+   real(real64),                intent(in), optional :: gate     !< Points a column to decimate (default the plots').
    logical                                           :: done     !< Decimated.
    integer(int64)                                    :: n        !< Points.
    integer(int64)                                    :: kmin     !< First column (the left margin's).
@@ -125,7 +128,7 @@ contains
    nkeep = 0_int64
    done = .false.
    n = size(y, kind=int64)
-   if (.not. columns(axis, n, kmin, kmax)) return
+   if (.not. columns(axis, n, kmin, kmax, gate)) return
    if (present(cache)) then
       if (.not. cache%valid) call build_r64(cache, sorted_r64(x), y, y2)
       if (.not. cache%sorted) return
@@ -292,17 +295,19 @@ contains
    ok = columns(axis, n, kmin, kmax)
    endfunction decimate_columns
 
-   function columns(axis, n, kmin, kmax) result(ok)
+   function columns(axis, n, kmin, kmax, gate) result(ok)
    !< The display columns of the plot area and its margins, kmin to kmax; `.false.` when the series is too short to
-   !< decimate (at most DECIMATE_GATE * DECIMATE_THRESHOLD points per column of the plot area) or the axis cannot be
-   !< mapped.
-   type(decimate_axis), intent(in)  :: axis !< The x axis.
-   integer(int64),      intent(in)  :: n    !< Points.
-   integer(int64),      intent(out) :: kmin !< First column.
-   integer(int64),      intent(out) :: kmax !< Last column.
-   logical                          :: ok   !< Decimate.
-   real(real64)                     :: w    !< Plot area's width [display pixels].
-   integer(int64)                   :: mg   !< Margin [columns].
+   !< decimate (at most DECIMATE_GATE * DECIMATE_THRESHOLD points per column of the plot area, or `gate`) or the axis
+   !< cannot be mapped.
+   type(decimate_axis), intent(in)           :: axis !< The x axis.
+   integer(int64),      intent(in)           :: n    !< Points.
+   integer(int64),      intent(out)          :: kmin !< First column.
+   integer(int64),      intent(out)          :: kmax !< Last column.
+   real(real64),        intent(in), optional :: gate !< Points a column to decimate.
+   logical                                   :: ok   !< Decimate.
+   real(real64)                              :: w    !< Plot area's width [display pixels].
+   real(real64)                              :: g    !< Points a column to decimate.
+   integer(int64)                            :: mg   !< Margin [columns].
 
    ok = .false.
    kmin = 0_int64
@@ -311,7 +316,9 @@ contains
    if (axis%scale /= DECIMATE_LINEAR .and. .not. (axis%sca_max > axis%sca_min)) return
    w = (axis%right - axis%left) * axis%fb_scale
    if (.not. (w >= 1.0_real64) .or. w > 1.0e6_real64) return
-   if (real(n, real64) <= real(DECIMATE_GATE * DECIMATE_THRESHOLD, real64) * w) return
+   g = real(DECIMATE_GATE * DECIMATE_THRESHOLD, real64)
+   if (present(gate)) g = gate
+   if (real(n, real64) <= g * w) return
    mg = int(ceiling(axis%reach * axis%fb_scale), int64) + 2_int64
    kmin = int(floor(axis%left * axis%fb_scale), int64) - mg
    kmax = int(ceiling(axis%right * axis%fb_scale), int64) + mg - 1_int64

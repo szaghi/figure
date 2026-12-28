@@ -23,8 +23,9 @@ use figure_core, only : core_draw_prims, core_white_pixel, &
                         core_line_texture, core_run_reserve, core_run_vtx_current, core_color, core_draw_begin, &
                         core_draw_circle, core_draw_concave_poly_filled, &
                         core_draw_convex_poly_filled, core_draw_end, core_draw_image, core_draw_polyline, &
-                        core_draw_quad_uv, core_draw_triangle_filled, core_font_glyph, core_pop_clip_rect, &
-                        core_push_clip_rect, core_texture_sampling, CORE_LAYER_WINDOW
+                        core_draw_quad_uv, core_draw_triangle_filled, core_font_glyph, core_framebuffer_scale, &
+                        core_pop_clip_rect, core_push_clip_rect, core_texture_sampling, CORE_LAYER_WINDOW
+use figure_decimate, only : decimate, decimate_axis, DECIMATE_LINEAR, DECIMATE_THRESHOLD
 use figure_core_layout, only : cl_pop_font, cl_push_font
 use figure_font_registry, only : get_font
 
@@ -54,6 +55,10 @@ real(R8P),      parameter :: SOLID_AREA = 256.0_R8P !< A convex polygon of a sma
 integer(int32), parameter :: STRIP_MIN = 1024_int32 !< Points from which an open polyline is drawn as a strip of
                                                     !< segments (`line_strip`).
 integer(int32), parameter :: IDX16_SIGN = 32768_int32 !< A run's vertex v (0 to 65535) is stored as its 16-bit pattern.
+integer(int32), parameter :: STRIP_YES = 1_int32 !< A thinned polyline on the tape (aux2): drawn as a strip of segments.
+real(real64),   parameter :: THIN_GATE = real(DECIMATE_THRESHOLD, real64) !< Points a pixel column an open polyline
+                                                    !< averages for it to be thinned (`thinned`): the columns denser than
+                                                    !< DECIMATE_THRESHOLD reduced, figure_decimate's rule.
 
 contains
    ! the page, panels and groups
@@ -570,8 +575,13 @@ contains
          select case (t%op(1, k))
          case (OP_POLYLINE)
             m = (n - 1_int32) / 2_int32
-            call draw_line(t%r(a:a + m - 1_int32), t%r(a + m:a + 2_int32 * m - 1_int32), d, col, t%r(a + n - 1_int32), &
-                           t%op(5, k) /= 0_int32)
+            if (t%op(6, k) == 0_int32) then
+               call draw_line(t%r(a:a + m - 1_int32), t%r(a + m:a + 2_int32 * m - 1_int32), d, col, t%r(a + n - 1_int32), &
+                              t%op(5, k) /= 0_int32)
+            else ! thinned (STRIP_YES): a strip of segments, as every point was drawn
+               call draw_line(t%r(a:a + m - 1_int32), t%r(a + m:a + 2_int32 * m - 1_int32), d, col, t%r(a + n - 1_int32), &
+                              .false., .true.)
+            endif
          case (OP_CONVEX)
             m = n / 2_int32
             call core_draw_convex_poly_filled(t%r(a:a + m - 1_int32) + d(1), t%r(a + m:a + n - 1_int32) + d(2), col)
@@ -646,23 +656,89 @@ contains
    integer(int32),          intent(in)    :: col       !< Packed colour.
    real(real64),            intent(in)    :: thickness !< Thickness [pixels].
    logical,                 intent(in)    :: closed    !< Closed.
+   integer(int64), allocatable            :: kept(:)   !< The points a thinned polyline keeps.
+   integer(int64)                         :: nkept     !< How many.
 
+   ! thinned only when drawn as a strip of segments, as the plots' lines are: with AddPolyline's joins a point's miter
+   ! depends on its neighbours, which thinning changes (a thick noisy series' edges moved by up to 234 of 255)
+   if (self%thin .and. .not. closed .and. size(x) >= STRIP_MIN) then
+      if (strip_fits(x, y, thickness)) then
+         if (thinned(x, y, thickness, kept, nkept)) then ! a strip, as every point would be
+            call draw_line(x(kept(1:nkept)), y(kept(1:nkept)), [0.0_real64, 0.0_real64], col, thickness, .false., &
+                           .true.)
+            if (self%recording) call keep(self, OP_POLYLINE, [x(kept(1:nkept)), y(kept(1:nkept)), thickness], col, &
+                                          0_int32, STRIP_YES)
+            return
+         endif
+      endif
+   endif
    call draw_line(x, y, [0.0_real64, 0.0_real64], col, thickness, closed)
    if (self%recording) call keep(self, OP_POLYLINE, [x, y, thickness], col, merge(1_int32, 0_int32, closed))
    endsubroutine put_polyline
 
-   subroutine draw_line(x, y, d, col, thickness, closed)
+   function thinned(x, y, thickness, kept, nkept) result(done)
+   !< An open polyline drawn as a strip, of monotone abscissae averaging more than THIN_GATE points a display column,
+   !< thinned as FIGURE's plots thin a long series (figure_decimate: a column of at most DECIMATE_THRESHOLD points kept
+   !< whole, a denser one reduced in each sixteenth to its first, last, lowest and highest points): what the page keeps
+   !< and draws again each frame costs the columns, not the points (szaghi/figure#17 2.4). The abscissae are screen
+   !< pixels.
+   real(real64),                intent(in)    :: x(:), y(:) !< Points [pixels].
+   real(real64),                intent(in)    :: thickness  !< Thickness [pixels].
+   integer(int64), allocatable, intent(inout) :: kept(:)    !< The points kept, ascending.
+   integer(int64),              intent(out)   :: nkept      !< How many.
+   logical                                    :: done       !< Thinned.
+   type(decimate_axis)                        :: axis       !< The screen's abscissa as an axis: pixel = x.
+   real(real64)                               :: sxs, sys   !< Framebuffer scale.
+   integer(int64)                             :: n, k, j    !< Points, counter, a swapped index.
+
+   call core_framebuffer_scale(sxs, sys)
+   axis%pix_min = 0.0_real64
+   axis%plt_min = 0.0_real64
+   axis%plt_max = 1.0_real64
+   axis%m = 1.0_real64
+   axis%left = minval(x)
+   axis%right = maxval(x)
+   axis%fb_scale = sxs
+   axis%reach = 0.5_real64 * max(1.0_real64, thickness) + 1.5_real64
+   axis%scale = DECIMATE_LINEAR
+   n = size(x, kind=int64)
+   if (x(n) < x(1)) then ! drawn right to left (foresight's lines can be): thinned from its other end, kept in its order
+      done = decimate(axis, x(n:1:-1), y(n:1:-1), kept, nkept, gate=THIN_GATE)
+      if (done) then ! reversed by swaps (an assignment from its own reversed section: check_nvf_patterns temp-overlap)
+         do k = 1_int64, nkept / 2_int64
+            j = kept(k)
+            kept(k) = kept(nkept + 1_int64 - k)
+            kept(nkept + 1_int64 - k) = j
+         enddo
+         kept(1:nkept) = n + 1_int64 - kept(1:nkept)
+      endif
+   else
+      done = decimate(axis, x, y, kept, nkept, gate=THIN_GATE)
+   endif
+   if (done) done = nkept < n
+   endfunction thinned
+
+   subroutine draw_line(x, y, d, col, thickness, closed, strip)
    !< A polyline moved by `d` [screen pixels]: Dear ImGui's (`AddPolyline`, its joins), or for a long open one (data,
    !< STRIP_MIN points or more) whose joins are unseen (`strip_fits`) a strip of segments as the plots' lines are drawn
-   !< (`line_strip`): AddPolyline's joins cost most of a page drawn again.
-   real(real64),   intent(in) :: x(:), y(:) !< Points [pixels].
-   real(real64),   intent(in) :: d(2)       !< Displacement [pixels].
-   integer(int32), intent(in) :: col        !< Packed colour.
-   real(real64),   intent(in) :: thickness  !< Thickness [pixels].
-   logical,        intent(in) :: closed     !< Closed.
-   real(real64), allocatable  :: px(:), py(:) !< The points moved.
+   !< (`line_strip`): AddPolyline's joins cost most of a page drawn again. `strip`: the choice made before (a thinned
+   !< polyline drawn as all its points would be).
+   real(real64),   intent(in)           :: x(:), y(:) !< Points [pixels].
+   real(real64),   intent(in)           :: d(2)       !< Displacement [pixels].
+   integer(int32), intent(in)           :: col        !< Packed colour.
+   real(real64),   intent(in)           :: thickness  !< Thickness [pixels].
+   logical,        intent(in)           :: closed     !< Closed.
+   logical,        intent(in), optional :: strip      !< A strip of segments, else the joins.
+   real(real64), allocatable            :: px(:), py(:) !< The points moved.
+   logical                              :: as_strip   !< A strip of segments.
 
-   if (size(x) >= STRIP_MIN .and. .not. closed .and. strip_fits(x, y, thickness)) then
+   if (present(strip)) then
+      as_strip = strip .and. .not. closed
+   else
+      as_strip = size(x) >= STRIP_MIN .and. .not. closed
+      if (as_strip) as_strip = strip_fits(x, y, thickness)
+   endif
+   if (as_strip) then
       call line_strip(x, y, d, col, thickness)
    elseif (all(d == 0.0_real64)) then
       call core_draw_polyline(x, y, col, thickness=thickness, closed=closed)

@@ -59,6 +59,13 @@ of a frame's UI time; `ip_line` on the same data takes 0.87 ms. Laying the figur
 of segments, as the plots' lines are, rather than with joins. Between points a pixel or less apart the joins cannot
 be seen.
 
+Such a strip denser than the screen, more than 64 points a pixel column on average, is kept thinned as the plots thin
+their long series: a column of up to 64 points keeps them all, a denser one keeps, in each sixteenth of it, its first,
+last, lowest and highest points. What each frame draws again then grows with the area's width, not with the data: a
+solver's six residuals of 8000 points each, in a window 75 pixels wide, are drawn from 15920 points instead of 48978.
+A line drawn with joins (thicker than 1.5 pixels, its points farther apart than its width) is kept whole: a join's
+corner depends on the points around it.
+
 The images of a figure (`with image`, `pixmap`) become textures. A texture made on a frame shows from the next one
 with the CPU renderer of headless and remote mode, so on the frame that lays a figure with images out they are
 missing. The next frame, drawn from the kept page, shows them.
