@@ -11,10 +11,17 @@ submodule (figure_foresight) figure_foresight_impl
 !< plot ranges (`axis_object`'s `plot_min`, `plot_max`: gnuplot's `plot [a:b]`, over the user's ranges), the figure's
 !< own kept in `homes` for the reset; the device's panels are the figure's panels that are drawn (a multiplot's panels
 !< without series are not), in order.
-use, intrinsic :: iso_fortran_env, only : int64
+use, intrinsic :: iso_c_binding, only : c_float
+use, intrinsic :: iso_fortran_env, only : int8, int64
 use figure_base, only : figure_fail, figure_time
 use figure_canvas, only : ig_canvas, ig_draw_rect, ig_draw_text
-use figure_core, only : core_get_id, core_text_size
+use figure_core, only : core_draw_begin, core_draw_end, core_draw_image, core_framebuffer_scale, core_get_id,   &
+                        core_offscreen_begin, core_offscreen_frame, core_text_size, core_texture_sampling, &
+                        CORE_LAYER_OFFSCREEN, CORE_LAYER_WINDOW
+use figure_render, only : render_frame
+use figure_render_cpu, only : cpu_renderer
+use figure_texture, only : texture_ref
+use figure_im_types, only : im_texture_ref
 use figure_status, only : FIG_ERR_ARGUMENT, FIG_ERR_FAILED, FIG_ERR_STATE, FIG_OK
 use foresight_fingerprint, only : file_fingerprint
 use foresight_axis, only : axis_object
@@ -27,6 +34,10 @@ implicit none
 type(foresight_view), allocatable, target, save :: views(:)          !< `ig_foresight`'s views.
 integer(int32),       allocatable,         save :: keys(:)           !< Their labels' ids.
 integer(int32),                            save :: nviews = 0_int32  !< Views kept.
+type(cpu_renderer),                        save :: painter           !< Draws the pictures of the pages (#17 2.6).
+type(render_frame),                        save :: offscreen         !< A page's list as the painter reads it.
+integer(int8),        allocatable,         save :: rgb(:)            !< A picture as the painter draws it ...
+integer(int8),        allocatable,         save :: rgba(:,:,:)       !< ... and as its texture takes it.
 
 contains
    module subroutine fv_draw(self, label, fig, width, height, changed, interactive, stat)
@@ -79,12 +90,13 @@ contains
       self%render_seconds = figure_time() - t0
       self%valid = ios == 0
       self%laid = self%event%size
+      self%picture_valid = .false.
       if (ios /= 0) then
          if (.not. allocated(iomsg)) iomsg = 'the figure was not drawn'
          call figure_fail(FIG_ERR_FAILED, 'ig_foresight: '//trim(label)//': '//iomsg, stat)
          return
       endif
-   else
+   elseif (.not. from_picture(self)) then
       call self%device%replay(real(self%event%origin, R8P))
    endif
    if (live) call overlay(self)
@@ -100,6 +112,8 @@ contains
    class(foresight_view), intent(inout) :: self !< View.
 
    call self%device%release()
+   if (self%picture%is_initialized()) call self%picture%destroy()
+   self%picture_valid = .false.
    self%valid = .false.
    self%laid = -1.0_real64
    self%zoomed = .false.
@@ -830,6 +844,95 @@ contains
    axis%plot_min = real(home%plot_min, R8P)
    axis%plot_max = real(home%plot_max, R8P)
    endsubroutine put_home
+
+   function from_picture(self) result(drawn)
+   !< The page kept drawn from its picture (#17 2.6). When the picture is not the page on the tape, or the area moved by
+   !< a fraction of a pixel, the picture is drawn instead: the tape replayed on the core's offscreen list, over the box
+   !< of whole pixels around the area, drawn by the CPU renderer at the framebuffer's scale as that part of the
+   !< display's picture (its `view` and `offset`), cleared to the page's
+   !< background, and uploaded into the view's texture; the frame that does it draws the page from the tape (`.false.`),
+   !< as a texture made on a frame shows from the next one in headless and remote modes. `.false.` too (nothing drawn)
+   !< when the view does not keep pictures, the page has no opaque background or holds images, or the box is empty or
+   !< too large for a texture.
+   class(foresight_view), intent(inout) :: self    !< View.
+   logical                              :: drawn   !< The page is drawn.
+   real(real64)                         :: o(2)    !< The area's top left [pixels].
+   real(R8P)                            :: at(2)   !< ... as the device takes it.
+   real(real64)                         :: box(4)  !< The box of whole pixels around the area: left, top, right, bottom.
+   real(real64)                         :: frac(2) !< The area's top left past the box's [pixels].
+   real(real64)                         :: sx, sy  !< Framebuffer pixels a pixel.
+   real(real64)                         :: t0      !< Clock at the picture's start [s].
+   real(c_float)                        :: clear(3) !< The page's background, RGB in [0, 1].
+   integer(int32)                       :: pw, ph  !< The picture's size [framebuffer pixels].
+   integer(int32)                       :: i, j, k !< Column, row, byte.
+   integer(int32)                       :: s       !< Status.
+   type(im_texture_ref)                 :: ref     !< The picture's texture.
+
+   drawn = .false.
+   if (.not. self%as_picture .or. .not. self%device%opaque .or. self%device%tape%ntex > 0_int32 .or. &
+       self%device%tape%nop == 0_int32) return
+   o = self%event%origin
+   box = [real(floor(o(1)), real64), real(floor(o(2)), real64), real(ceiling(o(1) + self%laid(1)), real64), &
+          real(ceiling(o(2) + self%laid(2)), real64)]
+   frac = o - box(1:2)
+   if (.not. self%picture_valid .or. any(abs(frac - self%picture_frac) > 1.0e-6_real64)) then
+      call core_framebuffer_scale(sx, sy)
+      pw = nint((box(3) - box(1)) * sx, int32)
+      ph = nint((box(4) - box(2)) * sy, int32)
+      if (pw <= 0_int32 .or. ph <= 0_int32 .or. pw > 8192_int32 .or. ph > 8192_int32) return
+      t0 = figure_time()
+      call core_offscreen_begin(box(1), box(2), box(3), box(4))
+      self%device%layer = CORE_LAYER_OFFSCREEN
+      at = real(o, R8P)
+      call self%device%replay(at)
+      self%device%layer = CORE_LAYER_WINDOW
+      call core_offscreen_frame(offscreen)
+      painter%view = nint(offscreen%size * offscreen%fb_scale, int32) ! the display's picture, of which ...
+      painter%offset = nint(box(1:2) * [sx, sy], int32)                 ! ... the box's part, to the bit
+      if (allocated(rgb)) then
+         if (size(rgb) < 3 * pw * ph) deallocate(rgb)
+      endif
+      if (.not. allocated(rgb)) allocate(rgb(3 * pw * ph))
+      if (allocated(rgba)) then
+         if (size(rgba, 2) /= pw .or. size(rgba, 3) /= ph) deallocate(rgba)
+      endif
+      if (.not. allocated(rgba)) allocate(rgba(4, pw, ph))
+      associate(c => self%device%backdrop)
+         clear = [real(iand(c, 255_int32), c_float), real(ibits(c, 8, 8), c_float), real(ibits(c, 16, 8), c_float)] / &
+                 255.0_c_float
+      endassociate
+      call painter%render(offscreen, pw, ph, clear, rgb)
+      k = 0_int32
+      do j = 1_int32, ph
+         do i = 1_int32, pw
+            rgba(1:3, i, j) = rgb(k + 1_int32:k + 3_int32)
+            rgba(4, i, j) = -1_int8
+            k = k + 3_int32
+         enddo
+      enddo
+      if (self%picture%is_initialized()) then
+         if (self%picture%width() /= pw .or. self%picture%height() /= ph) call self%picture%destroy()
+      endif
+      if (.not. self%picture%is_initialized()) then
+         call self%picture%init(pw, ph, stat=s)
+         if (s /= FIG_OK) return
+      endif
+      call self%picture%update(rgba, stat=s)
+      if (s /= FIG_OK) return
+      self%picture_valid = .true.
+      self%picture_frac = frac
+      self%pictures = self%pictures + 1_int32
+      self%picture_seconds = figure_time() - t0
+      return ! a texture made on a frame shows from the next one (headless and remote modes): this frame the tape's
+   endif
+   call core_draw_begin(CORE_LAYER_WINDOW)
+   call core_texture_sampling(.true.) ! the texture's own filter: nearest, a texel a pixel
+   ref = texture_ref(self%picture)
+   call core_draw_image(int(ref%TexID, int64), box(1), box(2), box(3), box(4))
+   call core_texture_sampling(.false.)
+   call core_draw_end()
+   drawn = .true.
+   endfunction from_picture
 
    subroutine overlay(self)
    !< Over the figure, this frame: the box a right drag draws, and the data coordinates under the pointer at the plot

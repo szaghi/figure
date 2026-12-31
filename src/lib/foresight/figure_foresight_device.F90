@@ -23,6 +23,10 @@ module figure_foresight_device
 !<   changed so). The glyphs are looked up again in the atlas, the images are the page's textures (kept until the next
 !<   page or `release`).
 !<
+!< - `layer` is the core's list the page and its replay draw on: the window's (figure_core's `CORE_LAYER_WINDOW`), or
+!<   the offscreen one (`CORE_LAYER_OFFSCREEN`) for a picture of the page (figure_foresight's view, #17 2.6); `opaque`
+!<   says whether the page's background is an opaque rectangle covering it (`backdrop` its colour).
+!<
 !< Main thread, inside a frame and a window. The procedures are in the submodule figure_foresight_device_impl.
 use, intrinsic :: iso_c_binding, only : c_ptr
 use, intrinsic :: iso_fortran_env, only : int32, int64, real64
@@ -68,6 +72,11 @@ type, extends(backend_object) :: foresight_device
                                                              !< thinned to what they show (`.false.`: every point, the
                                                              !< reference figure_test_foresight_device compares with).
    type(device_tape)                 :: tape                 !< The last page recorded.
+   integer(int32)                    :: layer = 1_int32      !< The core's list drawn on (figure_core's `CORE_LAYER_*`:
+                                                             !< the window's; the offscreen one for a picture, #17 2.6).
+   logical                           :: opaque = .false.     !< The page's background is an opaque rectangle covering
+                                                             !< the page (what is under the page does not show).
+   integer(int32)                    :: backdrop = 0_int32   !< ... its packed colour.
    type(axes_view), allocatable      :: panels(:)            !< The page's panels, as `begin_axes` gave them: each one's
                                                              !< plot area [page px] and axis ranges (zoom, pan).
    integer(I4P)                      :: npanels = 0_I4P      !< Panels on the page.

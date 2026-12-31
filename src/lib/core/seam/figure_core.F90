@@ -36,7 +36,7 @@ use, intrinsic :: iso_fortran_env, only : int32, int64, real32, real64
 use figure_cimgui_enums, only : ImDrawFlags_Closed, ImDrawFlags_AALines, ImGuiInputFlags_Repeat
 use figure_core_state, only : core_b_missing, cs_ctx, cs_layer
 use figure_drawlist, only : draw_list, draw_vert, dl_prims, dl_reserve, dl_vtx_current
-use figure_render, only : RENDER_DRAW
+use figure_render, only : render_frame, RENDER_DRAW
 use figure_style_engine, only : style_var
 use figure_ui_atlas, only : atlas_baked, atlas_find_glyph, ATLAS_MAX_TEXTURES
 use figure_ui_context, only : ui_atlas_retarget, ui_atlas_sync, ui_button_behavior, ui_calc_text_size,                    &
@@ -53,7 +53,8 @@ use figure_ui_drawlist, only : ui_draw_list, ui_dl_add_circle, ui_dl_add_circle_
                                ui_dl_add_rect_filled_multicolor, ui_dl_add_triangle_filled, ui_dl_add_callback,             &
                                ui_dl_pop_clip_rect, ui_dl_pop_texture, ui_dl_prim_done, ui_dl_push_clip_rect,               &
                                ui_dl_push_texture, ui_dl_vtx_current, ui_dl_idx16_mark, ui_dl_idx16_room,     &
-                               ui_dl_prim_unreserve
+                               ui_dl_prim_unreserve, ui_draw_data_add, ui_draw_data_begin, ui_dl_reset,       &
+                               ui_dl_set_pixel_density
 use figure_ui_dragdrop, only : ui_accept_drag_drop_payload, ui_begin_drag_drop_target, ui_end_drag_drop_target
 use figure_ui_font, only : text_add
 use figure_ui_idstack, only : ids_push_override
@@ -64,7 +65,7 @@ use figure_ui_layout, only : ui_begin_group, ui_dummy, ui_end_group, ui_get_curs
                              ui_set_cursor_screen_pos
 use figure_ui_popup, only : ui_begin_popup, ui_begin_popup_ex, ui_end_popup, ui_open_popup, ui_open_popup_ex
 use figure_ui_render, only : ui_add_text, ui_background_draw_list, ui_color_u32, ui_foreground_draw_list, &
-                             ui_sampler_callback
+                             ui_sampler_callback, ui_texture_of
 use figure_ui_stack, only : ui_pop_style_var, ui_push_style_var, ui_style_var_field
 use figure_ui_storage, only : storage_get_int, storage_set_int
 use figure_ui_style, only : style_get_var
@@ -111,6 +112,7 @@ public :: core_window_skip_items
 public :: core_prim_reserve, core_prim_unreserve, core_prim_vtx_current, core_prim_list
 public :: core_run_reserve, core_run_unreserve, core_run_vtx_current
 public :: CORE_LAYER_WINDOW, CORE_LAYER_FOREGROUND, CORE_LAYER_BACKGROUND, core_draw_vertices  ! szaghi/figure#15 G3
+public :: CORE_LAYER_OFFSCREEN, core_offscreen_begin, core_offscreen_frame ! szaghi/figure#17 2.6
 public :: core_has_context, core_has_window, core_set_item_key_owner, core_item_deactivated, core_item_rect_max
 public :: core_mouse_clicked_pos
 public :: core_begin_window, core_end_window, core_color_edit4, core_drag_float ! G3 H7
@@ -119,6 +121,8 @@ integer(int32), parameter :: BUF_LEN = 4096_int32 !< A's buffer: labels cut to i
 integer(int32), parameter :: CORE_LAYER_WINDOW = 1_int32     !< The current window's draw list.
 integer(int32), parameter :: CORE_LAYER_FOREGROUND = 2_int32 !< The foreground list of its viewport (over every window).
 integer(int32), parameter :: CORE_LAYER_BACKGROUND = 3_int32 !< The background list of its viewport (under every window).
+integer(int32), parameter :: CORE_LAYER_OFFSCREEN = 4_int32  !< A list of its own, drawn by no frame: a picture's
+                                                             !< (`core_offscreen_begin`, `core_offscreen_frame`).
 integer(int32), parameter :: TEX_LINES_WIDTH_MAX = 32_int32     !< IM_DRAWLIST_TEX_LINES_WIDTH_MAX.
 integer(int32), parameter :: TEX_LINES_DETAILED_WIDTH = 4_int32 !< IM_DRAWLIST_TEX_LINES_DETAILED_WIDTH.
 integer(int32), parameter :: TEX_LINES_SAMPLE_COUNT = 4_int32   !< IM_DRAWLIST_TEX_LINES_SAMPLE_COUNT.
@@ -130,6 +134,7 @@ integer(int32), save :: saved_w = 0_int32        !< ... and window.
 integer(int32), save :: run_from = 0_int32       !< The first place a run's indices wait at (0: none waiting).
 integer(int32), save :: run_layer = 0_int32      !< The target of the indices waiting: its layer ...
 integer(int32), save :: run_w = 0_int32          !< ... and window.
+type(ui_draw_list), target, save :: off_list     !< The offscreen layer's list (`CORE_LAYER_OFFSCREEN`).
 
 contains
    ! IDs
@@ -1011,7 +1016,8 @@ contains
    subroutine core_draw_begin(layer)
    !< Start drawing into the current window's list, or with `layer` into the foreground or background list of the
    !< current window's viewport (`GetForegroundDrawList()`, `GetBackgroundDrawList()`: the window's list not touched;
-   !< `core_draw_end` binds the list bound before again).
+   !< `core_draw_end` binds the list bound before again), or into the offscreen list (`CORE_LAYER_OFFSCREEN`, set up
+   !< by `core_offscreen_begin`).
    integer(int32), intent(in), optional :: layer !< `CORE_LAYER_WINDOW` (default), `_FOREGROUND`, `_BACKGROUND`.
    integer(int32)                       :: l     !< Layer.
    integer(int32)                       :: w     !< The current window.
@@ -1020,7 +1026,7 @@ contains
    l = CORE_LAYER_WINDOW
    if (present(layer)) l = layer
    select case (l)
-   case (CORE_LAYER_FOREGROUND, CORE_LAYER_BACKGROUND)
+   case (CORE_LAYER_FOREGROUND, CORE_LAYER_BACKGROUND, CORE_LAYER_OFFSCREEN)
       if (.not. layer_bound) then
          saved_layer = cs_layer
          saved_w = bound_w
@@ -1355,6 +1361,34 @@ contains
    if (n > 0_int32) vtx => l%dl%vtx(1:n)
    endsubroutine core_draw_vertices
 
+   subroutine core_offscreen_begin(x0, y0, x1, y1)
+   !< The offscreen list (`CORE_LAYER_OFFSCREEN`) emptied for a picture of the box (x0, y0)-(x1, y1) [pixels]: set up as
+   !< a viewport's list (the atlas' texture, the pixel density), its clip rectangle the box. Drawn into after
+   !< `core_draw_begin(CORE_LAYER_OFFSCREEN)`, handed to a renderer by `core_offscreen_frame`; no frame draws it
+   !< (szaghi/figure#17 2.6: a foresight page drawn once into a texture).
+   real(real64), intent(in) :: x0, y0, x1, y1 !< Box [pixels].
+
+   call run_flush()
+   call ui_dl_reset(off_list, cs_ctx%draw_shared)
+   call ui_dl_set_pixel_density(off_list, cs_ctx%fb_scale(1))
+   call ui_dl_push_texture(off_list, cs_ctx%atlas_ref, 0_c_long_long)
+   call ui_dl_push_clip_rect(off_list, real(x0, c_float), real(y0, c_float), real(x1, c_float), real(y1, c_float), &
+                             .false.)
+   endsubroutine core_offscreen_begin
+
+   subroutine core_offscreen_frame(frame)
+   !< The offscreen list as a frame of one list (no list when nothing was drawn), in the view of the frames the core
+   !< renders (the display's position, size and framebuffer scale: a part of the picture drawn from it is that part
+   !< of the frame's, figure_render_cpu's `view` and `offset`), with the atlas' textures. The frame reads the list in
+   !< place: valid until the next `core_offscreen_begin`.
+   type(render_frame), intent(inout) :: frame !< Frame.
+
+   call run_flush()
+   call ui_draw_data_begin(frame, 1_int32, [0.0_c_float, 0.0_c_float], cs_ctx%display_size, cs_ctx%fb_scale)
+   frame%texture_of => ui_texture_of
+   call ui_draw_data_add(frame, off_list)
+   endsubroutine core_offscreen_frame
+
    function core_delta_time() result(dt)
    !< io.DeltaTime: the time since the last frame [s] (the 3-D plots' rotation animation).
    real(real64) :: dt !< Time [s].
@@ -1638,7 +1672,7 @@ contains
    logical, intent(in), optional :: flush !< Copy the indices waiting (default true).
    type(ui_draw_list), pointer   :: l     !< List.
 
-   if (run_from == 0_int32 .and. cs_layer /= CORE_LAYER_FOREGROUND .and. cs_layer /= CORE_LAYER_BACKGROUND .and. &
+   if (run_from == 0_int32 .and. cs_layer == CORE_LAYER_WINDOW .and. &
        bound_w > 0_int32 .and. bound_w <= cs_ctx%n_windows) then
       l => cs_ctx%windows(bound_w)%draw_list
       return
@@ -1663,6 +1697,8 @@ contains
    case (CORE_LAYER_BACKGROUND)
       call ui_background_draw_list(cs_ctx)
       l => cs_ctx%bg_list
+   case (CORE_LAYER_OFFSCREEN)
+      l => off_list
    case default
       if (bound_w <= 0_int32 .or. bound_w > cs_ctx%n_windows) then ! none bound yet: the current window's
          w = ui_write_window(cs_ctx)

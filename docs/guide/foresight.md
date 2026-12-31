@@ -66,6 +66,17 @@ solver's six residuals of 8000 points each, in a window 75 pixels wide, are draw
 A line drawn with joins (thicker than 1.5 pixels, its points farther apart than its width) is kept whole: a join's
 corner depends on the points around it.
 
+Below that density the kept page still holds every point, and a window of a few thousand points a series would
+rebuild hundreds of thousands of vertices each frame. So a page that has not changed is drawn from a picture of it.
+On the first frame after its layout with no change, the kept page is drawn once on the CPU, with the renderer of
+headless pictures, into a texture of the area's size. Each frame after that draws the texture, one quad, however many
+points the page holds. The picture is drawn again after the next layout, or when the area moves by a fraction of a
+pixel; a move by whole pixels draws the same picture elsewhere. The frame from the picture is the frame from the kept
+page, pixel for pixel, in headless mode (`figure_test_foresight_picture`). Two kinds of page are drawn from the kept
+page every frame instead: one whose background is not an opaque fill over the whole page (`set_pdf(background='none')`:
+what is under it shows through), and one that holds images. `view%as_picture = .false.` asks for the same;
+`view%pictures` counts the pictures drawn, `view%picture_seconds` is the last one's time.
+
 The images of a figure (`with image`, `pixmap`) become textures. A texture made on a frame shows from the next one
 with the CPU renderer of headless and remote mode, so on the frame that lays a figure with images out they are
 missing. The next frame, drawn from the kept page, shows them.

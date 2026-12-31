@@ -24,7 +24,7 @@ use figure_core, only : core_draw_prims, core_white_pixel, &
                         core_draw_circle, core_draw_concave_poly_filled, &
                         core_draw_convex_poly_filled, core_draw_end, core_draw_image, core_draw_polyline, &
                         core_draw_quad_uv, core_draw_triangle_filled, core_font_glyph, core_framebuffer_scale, &
-                        core_pop_clip_rect, core_push_clip_rect, core_texture_sampling, CORE_LAYER_WINDOW
+                        core_pop_clip_rect, core_push_clip_rect, core_texture_sampling
 use figure_decimate, only : decimate, decimate_axis, DECIMATE_LINEAR, DECIMATE_THRESHOLD
 use figure_core_layout, only : cl_pop_font, cl_push_font
 use figure_font_registry, only : get_font
@@ -80,6 +80,8 @@ contains
    self%depth = 0_I4P
    self%hidden_at = 0_I4P
    self%clips = 0_I4P
+   self%opaque = .false.
+   self%backdrop = 0_int32
    if (len(file) > 0 .or. font_size < 0.0_R8P) continue ! (the file is draw's empty name; the size is the texts')
    if (self%recording) then
       self%tape%nop = 0_int32
@@ -88,7 +90,7 @@ contains
       self%tape%ntex = 0_int32
       self%tape%origin = self%origin
    endif
-   call core_draw_begin(CORE_LAYER_WINDOW)
+   call core_draw_begin(self%layer)
    endsubroutine fd_begin_page
 
    module subroutine fd_end_page(self)
@@ -159,9 +161,19 @@ contains
    character(len=*),        intent(in)    :: stroke     !< Stroke color.
    character(len=*),        intent(in)    :: fill       !< Fill color.
    real(R8P),               intent(in)    :: line_width !< Stroke width [px].
+   integer(int32)                         :: col        !< The fill, packed.
+   logical                                :: ok         !< ... it is a colour.
 
    call tally(self, CALL_RECT)
    if (.not. shown(self)) return
+   ! the page's background: an opaque fill over the whole page (#17 2.6: what is under the page then does not show)
+   if (x <= 0.0_R8P .and. y <= 0.0_R8P .and. x + width >= self%page(1) .and. y + height >= self%page(2)) then
+      call packed_color(self%theme%map(fill), 1.0_R8P, col, ok)
+      if (ok .and. ibits(col, 24, 8) == 255_int32) then
+         self%opaque = .true.
+         self%backdrop = col
+      endif
+   endif
    call paint(self, [x, x + width, x + width, x], [y, y, y + height, y + height], fill, 1.0_R8P, stroke, line_width, &
               .false.)
    endsubroutine fd_rect
@@ -566,7 +578,7 @@ contains
 
    if (self%tape%nop == 0_int32) return
    d = real(origin, real64) - self%tape%origin
-   call core_draw_begin(CORE_LAYER_WINDOW)
+   call core_draw_begin(self%layer)
    associate(t => self%tape)
       do k = 1_int32, t%nop
          a = t%op(2, k)

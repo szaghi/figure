@@ -16,6 +16,14 @@ module figure_foresight
 !< - `view%draw(label, fig, ...)`: the same with a view the program keeps (its own cache, the renderings counted in
 !<   `renders`, the last one's time in `render_seconds`), `view%invalidate()`, `view%release()`.
 !<
+!< A page that has not changed is drawn from a picture of it (szaghi/figure#17 2.6, D8): on the first frame after its
+!< layout with no change, the page kept is drawn once on the CPU (figure_render_cpu, as headless pictures are) into a
+!< texture of the area's size, and each frame after draws that texture, one quad, whatever the points the page holds;
+!< the picture is drawn again after the next layout (a resize, a change, a zoom, a re-run) or when the area moves by a
+!< fraction of a pixel. A page whose background is not an opaque fill over the whole page, or that holds images, is
+!< drawn from its tape every frame, as `view%as_picture = .false.` asks; the pictures are counted in `pictures`, the
+!< last one's time in `picture_seconds`.
+!<
 !< Interaction (szaghi/figure#17 2.1), on each 2-D panel of the figure (a multiplot's included), as foresight's HTML
 !< page has it: the wheel zooms about the pointer (ZOOM_STEP a step, away from the user: in), a drag with the left
 !< button pans, a drag with the right button draws a box whose ranges the panel takes, a double click restores the
@@ -44,6 +52,7 @@ module figure_foresight
 use, intrinsic :: iso_fortran_env, only : int32, real64
 use figure_canvas, only : canvas_event_object
 use figure_foresight_device, only : foresight_device
+use figure_texture, only : texture_object
 use foresight_figure, only : figure_object
 use foresight_script, only : script_object
 use penf, only : I8P
@@ -92,6 +101,12 @@ type :: foresight_view
    real(real64)              :: turn_from(2) = 0.0_real64  !< Its rot_x and rot_z at the press [deg].
    logical                   :: turned = .false.           !< Some 3-D views are the view's (`views` saved).
    real(real64), allocatable :: views(:,:)                 !< The figure's 3-D views: rot_x, rot_z, scale; panel.
+   logical                   :: as_picture = .true.        !< An unchanged page drawn from a picture of it (#17 2.6).
+   integer(int32)            :: pictures = 0_int32         !< Pictures of the page drawn so far.
+   real(real64)              :: picture_seconds = 0.0_real64 !< The last picture's time [s].
+   type(texture_object)      :: picture                    !< The picture of the page kept.
+   logical                   :: picture_valid = .false.    !< `picture` is the page on the tape ...
+   real(real64)              :: picture_frac(2) = 0.0_real64 !< ... drawn with the area at this fraction of a pixel.
    contains
       procedure, pass(self) :: draw => fv_draw             !< Draw the figure in the current window.
       procedure, pass(self) :: invalidate => fv_invalidate !< Lay the figure out again on its next draw.
@@ -126,7 +141,8 @@ interface
    endsubroutine fv_invalidate
 
    module subroutine fv_release(self)
-   !< Free the view's textures and what its page drew, and forget its zoom; the next `draw` lays the figure out again.
+   !< Free the view's textures (its picture's too) and what its page drew, and forget its zoom; the next `draw` lays the
+   !< figure out again.
    class(foresight_view), intent(inout) :: self !< View.
    endsubroutine fv_release
 

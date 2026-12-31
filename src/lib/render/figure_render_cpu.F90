@@ -21,6 +21,10 @@ module figure_render_cpu
 !< multiply-add, the picture is the same as figure_swrast's, but for the font atlas' texels past its edges (figure_swrast
 !< clamps them to the edge, as imgui_impl_opengl3 does).
 !<
+!< A picture may be a part of the frame's (`view`, `offset`: szaghi/figure#17 2.6, a foresight page drawn into a
+!< texture): the vertices and scissors placed in the whole picture, then moved by the offset in whole pixels, so that
+!< the part is drawn to the bit as in the whole picture.
+!<
 !< Rows are rendered in bands of 16, every band running every command in order (OpenMP threads take the bands in
 !< turn when the library is built with OpenMP: `FIGURE_RENDER_THREADS`, 1 to 64, else the hardware's, at most 8); the
 !< picture does not depend on the split. A triangle of one colour and one texel blends through a table of the 256
@@ -72,6 +76,10 @@ endtype list_vertices
 type, extends(renderer_object) :: cpu_renderer
    !< The CPU renderer; its work arrays kept from frame to frame.
    integer(int32)                   :: threads = 0_int32 !< Threads (0: `render_threads_default`).
+   integer(int32)                   :: view(2) = 0_int32 !< The size [pixels] the frame's view is mapped onto (0: the
+                                                         !< picture's); the picture is ...
+   integer(int32)                   :: offset(2) = 0_int32 !< ... the part of it from this top-left pixel: the same
+                                                           !< pixels, to the bit, as that part of the whole picture.
    type(list_vertices), allocatable :: verts(:)          !< Each list's vertices.
    type(command), allocatable       :: cmds(:)           !< The commands to draw.
    integer(int32)                   :: ncmds = 0_int32   !< ... how many.
@@ -117,6 +125,7 @@ contains
    real(c_float),       intent(in)    :: clear(3) !< Clear colour.
    integer(int8),       intent(inout) :: rgb(:)   !< Picture, 3 * width * height bytes.
    real(c_float)                      :: proj(4), half_w, half_h, nx, ny !< Projection, viewport.
+   integer(int32)                     :: vw, vh, ox, oy !< The whole picture's size, the part's top-left in it.
    real(real64)                       :: x, y     !< A vertex in the picture.
    real(c_float)                      :: cmin(2), cmax(2) !< A scissor in the picture.
    integer(int32)                     :: gx, gy, gw, gh  !< ... as glScissor's.
@@ -136,8 +145,16 @@ contains
              yb => frame%pos(2) + frame%size(2))
       proj = [2.0_c_float / (xr - xl), (xr + xl) / (xl - xr), 2.0_c_float / (yt - yb), (yt + yb) / (yb - yt)]
    endassociate
-   half_w = 0.5_c_float * real(width, c_float)
-   half_h = 0.5_c_float * real(height, c_float)
+   vw = width
+   vh = height
+   if (self%view(1) > 0_int32 .and. self%view(2) > 0_int32) then
+      vw = self%view(1)
+      vh = self%view(2)
+   endif
+   ox = self%offset(1)
+   oy = self%offset(2)
+   half_w = 0.5_c_float * real(vw, c_float)
+   half_h = 0.5_c_float * real(vh, c_float)
    if (allocated(self%verts)) then
       if (size(self%verts) < frame%nlists) deallocate(self%verts)
    endif
@@ -156,8 +173,8 @@ contains
          do i = 1_int32, k ! the vertex shader, ProjMtx * (pos, 0, 1), then the viewport, in single precision
             nx = proj(1) * lst%vtx(i)%x + proj(2)
             ny = proj(3) * lst%vtx(i)%y + proj(4)
-            x = real(nx * half_w + half_w, real64)
-            y = real(real(height, c_float) - (ny * half_h + half_h), real64)
+            x = real(nx * half_w + half_w, real64) - real(ox, real64) ! exact: whole pixels
+            y = real(real(vh, c_float) - (ny * half_h + half_h), real64) - real(oy, real64)
             tv%v(i)%far = .true. ! a NaN vertex too: tested first (an ordered comparison signals invalid on a NaN)
             if (finite_value(x) .and. finite_value(y)) tv%v(i)%far = .not. (abs(x) <= LIMIT .and. abs(y) <= LIMIT)
             if (.not. tv%v(i)%far) then
@@ -194,13 +211,13 @@ contains
             if (cmax(1) <= cmin(1) .or. cmax(2) <= cmin(2)) cycle
             gx = int(cmin(1), int32) ! glScissor(x, fb_height - max.y, max.x - min.x, max.y - min.y), rows from the top
             gw = int(cmax(1) - cmin(1), int32)
-            gy = int(real(height, c_float) - cmax(2), int32)
+            gy = int(real(vh, c_float) - cmax(2), int32)
             gh = int(cmax(2) - cmin(2), int32)
             c = command()
-            c%x0 = max(0_int32, gx)
-            c%x1 = min(width, gx + gw)
-            c%y0 = max(0_int32, height - (gy + gh))
-            c%y1 = min(height, height - gy)
+            c%x0 = max(0_int32, gx - ox)
+            c%x1 = min(width, gx + gw - ox)
+            c%y0 = max(0_int32, vh - (gy + gh) - oy)
+            c%y1 = min(height, vh - gy - oy)
             if (c%x0 >= c%x1 .or. c%y0 >= c%y1) cycle
             c%has_tex = .false.
             if (associated(frame%texture_of)) c%has_tex = frame%texture_of(lst%tex_data(i), lst%tex_id(i), c%tex)
@@ -255,7 +272,8 @@ contains
                ib = cmd%vtx0 + u16(lst%idx(cmd%idx0 + e + 1_int32)) + 1_int32
                ic = cmd%vtx0 + u16(lst%idx(cmd%idx0 + e + 2_int32)) + 1_int32
                if (tv(ia)%far .or. tv(ib)%far .or. tv(ic)%far) then
-                  call clipped_triangle(rgb, width, frame, cmd, ry0, ry1, lst%vtx(ia), lst%vtx(ib), lst%vtx(ic))
+                  call clipped_triangle(rgb, width, frame, cmd, ry0, ry1, lst%vtx(ia), lst%vtx(ib), lst%vtx(ic), &
+                                        self%view, self%offset)
                   cycle
                endif
                if (max(tv(ia)%y, tv(ib)%y, tv(ic)%y) < top .or. min(tv(ia)%y, tv(ib)%y, tv(ic)%y) >= bottom) cycle
@@ -416,15 +434,17 @@ contains
       endsubroutine limit
    endsubroutine triangle
 
-   subroutine clipped_triangle(fb, width, frame, cmd, ry0, ry1, v1, v2, v3)
+   subroutine clipped_triangle(fb, width, frame, cmd, ry0, ry1, v1, v2, v3, view, offset)
    !< A triangle with a vertex beyond LIMIT: clipped against the guard band in double precision (attributes
-   !< interpolated linearly), then drawn as a fan.
+   !< interpolated linearly), then drawn as a fan; the band the whole picture's (`view`), moved by `offset`.
    integer(int8),      intent(inout) :: fb(:)      !< Picture.
    integer(int32),     intent(in)    :: width      !< Its width.
    type(render_frame), intent(in)    :: frame      !< Frame (the view).
    type(command),      intent(in)    :: cmd        !< Command.
    integer(int32),     intent(in)    :: ry0, ry1   !< Rows.
    type(draw_vert),    intent(in)    :: v1, v2, v3 !< Vertices, as Dear ImGui gave them.
+   integer(int32),     intent(in)    :: view(2)    !< The whole picture's size (0: this picture's).
+   integer(int32),     intent(in)    :: offset(2)  !< This picture's top-left in it.
    real(real64)                      :: poly(8, 8), next(8, 8), r(8) !< Polygons (x, y, u, v, r, g, b, a), a vertex.
    integer(int32)                    :: n, m, i, plane, axis !< Vertices, counters, the plane's axis.
    logical                           :: upper, pin, qin !< Upper plane; the ends inside.
@@ -440,8 +460,9 @@ contains
       if (.not. (finite_value(poly(1, i)) .and. finite_value(poly(2, i)))) return
    enddo
    n = 3_int32
-   lo = [-GUARD, -GUARD]
+   lo = [-GUARD, -GUARD] - real(offset, real64)
    hi = [real(width, real64) + GUARD, real(height, real64) + GUARD]
+   if (view(1) > 0_int32 .and. view(2) > 0_int32) hi = real(view, real64) + GUARD - real(offset, real64)
    do plane = 0, 3
       if (n <= 0_int32) exit
       axis = plane / 2 + 1
@@ -480,8 +501,8 @@ contains
       real(real64),    intent(out) :: a(8) !< x, y, u, v, r, g, b, alpha.
       real(c_float)                :: c(4) !< Colour.
 
-      a(1) = (real(v%x, real64) - real(frame%pos(1), real64)) * real(frame%fb_scale(1), real64)
-      a(2) = (real(v%y, real64) - real(frame%pos(2), real64)) * real(frame%fb_scale(2), real64)
+      a(1) = (real(v%x, real64) - real(frame%pos(1), real64)) * real(frame%fb_scale(1), real64) - real(offset(1), real64)
+      a(2) = (real(v%y, real64) - real(frame%pos(2), real64)) * real(frame%fb_scale(2), real64) - real(offset(2), real64)
       a(3) = real(v%u, real64)
       a(4) = real(v%v, real64)
       c = unpack_col(v%col)
